@@ -128,7 +128,11 @@ Archive SHA256 was
 `797cab9b5634a910dfe61f087297b041cb3d21cbfec5165b4c4ef1584ef78a96` (987 bytes).
 Its source identity is the README-only commit, not this later metadata commit.
 The framework-pinned `lean-toolchain` file was then added for a new preflight;
-the first failure does not establish availability of the requested toolchain.
+the retry succeeded as job `cc429199-0692-4766-ad3a-2357ee279a16`, exit 0:
+Lean 4.31.0, aarch64-unknown-linux-gnu, Lean commit
+`68218e876d2a38b1985b8590fff244a83c321783`.
+The exact receipt is `receipts/dgx-pinned-toolchain-preflight.json`. Its source is
+the README-only base plus the one-file toolchain overlay, not a model build.
 
 Both `bash` and `forge --version` preflights were rejected before acceptance:
 HTTP 422, node allows only lake/lean entrypoints. An authorized Forge entrypoint
@@ -144,3 +148,15 @@ Finish prescribed reference/dependency reads; choose and record compiler setting
 complete source/spec/write/branch map and independent formal predicates; run
 the actual-source build; execute both vertical slices and prove world rollback.
 Only after those are accepted may the shared API and two model lanes start.
+
+Reference reads completed so far: root/app AGENTS for website, EIP AGENTS,
+Verity TRUST_ASSUMPTIONS, ARITHMETIC_PROFILE, REVERT_STATE_MODEL and Int256;
+EIP Makefile and Lido lakefile. Core.lean has been partially read (including
+storage lenses at lines 330–650), not completely. Remaining prescribed reference
+files must still be read in full. No model worker has been started.
+
+The pinned Int256 helper file contains native-backed simp facts and range
+support. Imported definitions alone are not a trust failure, but proofs must
+avoid acquiring those native facts as transitive dependencies. Reprove needed
+facts with foundational-only proofs and inspect actual declarations; a text scan
+or broad library claim cannot certify this boundary.
