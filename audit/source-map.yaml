@@ -1,0 +1,1225 @@
+{
+  "schema_version": 0,
+  "status": "OPEN; declaration inventory only, not complete call/write coverage",
+  "source_commit": "54502d162e58fef706e7c3dfd24e59c442ae5576",
+  "functions": [
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 44,
+      "function": "initialize",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 89,
+      "function": "_additionalInit",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 99,
+      "function": "depositAA",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 107,
+      "function": "depositBB",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 119,
+      "function": "tranchePrice",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 125,
+      "function": "getContractValue",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 133,
+      "function": "_managedContractValue",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 141,
+      "function": "getApr",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 164,
+      "function": "getCurrentAARatio",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 172,
+      "function": "virtualPrice",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 191,
+      "function": "_deposit",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 222,
+      "function": "_updateAccounting",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 254,
+      "function": "_virtualBalance",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 262,
+      "function": "_instantBalance",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 268,
+      "function": "_trancheSupply",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 274,
+      "function": "_lastSavedNAV",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 287,
+      "function": "_virtualPriceAux",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 344,
+      "function": "_mintSharesAtCurrPrice",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 355,
+      "function": "_mintShares",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 369,
+      "function": "_withdrawOps",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 386,
+      "function": "_updateSplitRatio",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 408,
+      "function": "_getAARatio",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 422,
+      "function": "_tranchePrice",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 434,
+      "function": "_deployTranche",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 444,
+      "function": "setBBDepositEnabled",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 450,
+      "function": "setIsAYSActive",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 461,
+      "function": "setFeeParams",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 473,
+      "function": "setGuardian",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 479,
+      "function": "setMinAprSplitAYS",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 488,
+      "function": "updateAccounting",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 494,
+      "function": "_forceUpdateAccounting",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 505,
+      "function": "emergencyShutdown",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 510,
+      "function": "_emergencyShutdown",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 514,
+      "function": "restoreOperations",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 518,
+      "function": "pause",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 525,
+      "function": "unpause",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 532,
+      "function": "_beforeUnpause",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 539,
+      "function": "_checkOnlyOwnerOrGuardian",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 546,
+      "function": "_contractTokenBalance",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 552,
+      "function": "_accrueManagementFee",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 558,
+      "function": "_calculateManagementFee",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 566,
+      "function": "_userTrancheBal",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 573,
+      "function": "_allowUnlimitedSpend",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 580,
+      "function": "_transferUnderlyings",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 587,
+      "function": "_transferFeeUnderlyings",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 596,
+      "function": "_feeReceiverAmount",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 604,
+      "function": "_transferUnderlyingsFrom",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 610,
+      "function": "_getStrategyApr",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 618,
+      "function": "_concat",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOCreditVault.sol",
+      "line": 624,
+      "function": "_checkAmountTooHigh",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 67,
+      "function": "_additionalInit",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 93,
+      "function": "_checkOnlyOwnerOrManager",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 99,
+      "function": "_checkNotAllowed",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 105,
+      "function": "_checkProgrammableBorrowerMode",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 117,
+      "function": "setEpochParams",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 131,
+      "function": "setInstantWithdrawParams",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 142,
+      "function": "setKeyringParams",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 150,
+      "function": "setIsDepositDuringEpochDisabled",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 157,
+      "function": "updateAccounting",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 166,
+      "function": "setIsInterestMinted",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 176,
+      "function": "setIsProgrammableBorrower",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 194,
+      "function": "finalizeDefault",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 233,
+      "function": "startEpoch",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 308,
+      "function": "sendFundsToBorrower",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 322,
+      "function": "stopEpoch",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 330,
+      "function": "_stopEpoch",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 520,
+      "function": "stopEpochWithDuration",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 537,
+      "function": "_beforeStopEpoch",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 540,
+      "function": "_afterStopEpochWithDuration",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 544,
+      "function": "_setScaledApr",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 550,
+      "function": "getFundsFromBorrower",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 558,
+      "function": "getInstantWithdrawFunds",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 577,
+      "function": "_handleBorrowerDefault",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 602,
+      "function": "_emergencyShutdown",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 619,
+      "function": "restoreOperations",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 635,
+      "function": "_beforeUnpause",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 644,
+      "function": "_deposit",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 656,
+      "function": "depositDuringEpoch",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 739,
+      "function": "requestWithdraw",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 794,
+      "function": "_skimDonatedAssets",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 800,
+      "function": "_calcInterest",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 807,
+      "function": "_calcInterestWithApr",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 815,
+      "function": "_trancheToUnderlyings",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 821,
+      "function": "_checkTranche",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 827,
+      "function": "_borrower",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 833,
+      "function": "_pendingInstant",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 839,
+      "function": "_isInstantWithdrawEnabled",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 856,
+      "function": "_calcInterestWithdrawRequest",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 883,
+      "function": "_calcTrancheInterestShare",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 889,
+      "function": "_netGainAfterFees",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 900,
+      "function": "_totalWithdrawFees",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 911,
+      "function": "maxWithdrawable",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 925,
+      "function": "_withdrawRequestManagementFeeDuration",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 936,
+      "function": "writeOffDeposit",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 967,
+      "function": "claimWithdrawRequest",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 975,
+      "function": "claimInstantWithdrawRequest",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 984,
+      "function": "isWalletAllowed",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 991,
+      "function": "_startEpochProgrammableBorrower",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOEpochVariant.sol",
+      "line": 1001,
+      "function": "_resolveStopEpochInterest",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 14,
+      "function": "isEpochRunning",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 15,
+      "function": "epochEndDate",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 16,
+      "function": "expectedEpochInterest",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 17,
+      "function": "pendingWithdrawFees",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 18,
+      "function": "fee",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 19,
+      "function": "isInterestMinted",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 20,
+      "function": "getContractValue",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 21,
+      "function": "lastNAVAA",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 22,
+      "function": "lastNAVBB",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 23,
+      "function": "trancheAPRSplitRatio",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 24,
+      "function": "defaulted",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 124,
+      "function": "initialize",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 163,
+      "function": "decimals",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 168,
+      "function": "strategyToken",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 174,
+      "function": "price",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 179,
+      "function": "getApr",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 185,
+      "function": "setManager",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 191,
+      "function": "setBorrower",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 198,
+      "function": "setMaxApr",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 206,
+      "function": "setAprs",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 217,
+      "function": "setAprsWithBuffer",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 225,
+      "function": "setApr",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 243,
+      "function": "requestWithdraw",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 301,
+      "function": "claimWithdrawRequest",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 319,
+      "function": "_claimFundedWithdrawRequest",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 356,
+      "function": "requestInstantWithdraw",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 380,
+      "function": "claimInstantWithdrawRequest",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 398,
+      "function": "collectInstantWithdrawFunds",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 411,
+      "function": "collectWithdrawFunds",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 440,
+      "function": "previewLossAdjustedWithdrawFunds",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 468,
+      "function": "_lossActiveBasis",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 490,
+      "function": "prepareStopEpochWithApr0",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 545,
+      "function": "_settleApr0",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 567,
+      "function": "_requestWithdrawApr0",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 581,
+      "function": "sendInterestAndDeposits",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 589,
+      "function": "burnStrategyTokens",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 596,
+      "function": "deposit",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 621,
+      "function": "mintStrategyTokens",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 629,
+      "function": "reserveDefaultRecovery",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 644,
+      "function": "defaultPendingClaimBasis",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 661,
+      "function": "finalizeDefaultRecovery",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 716,
+      "function": "_defaultPrefundedInstantReserve",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 728,
+      "function": "_defaultActiveInterestBasis",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 744,
+      "function": "_defaultBBBasis",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 760,
+      "function": "_claimPostDefaultWithdrawRequest",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 772,
+      "function": "_claimDefaultedWithdrawRequest",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 789,
+      "function": "_claimLossAdjustedWithdrawRequest",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 811,
+      "function": "_clearWithdrawClaimForEpoch",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 842,
+      "function": "_claimDefaultedInstantWithdrawRequest",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 862,
+      "function": "_withdrawClaimAmountsForEpoch",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 886,
+      "function": "_hasWithdrawRequest",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 897,
+      "function": "_transferFundedClaim",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 912,
+      "function": "_transferDefaultRecovery",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 924,
+      "function": "_ensureDefaultRecoveryInitialized",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 939,
+      "function": "_transfer",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 948,
+      "function": "setCanTransfer",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 954,
+      "function": "setWhitelistedCDO",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 963,
+      "function": "transferToken",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 968,
+      "function": "_onlyIdleCDO",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 978,
+      "function": "_concat",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 983,
+      "function": "redeem",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 989,
+      "function": "redeemUnderlying",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 994,
+      "function": "pullStkAAVE",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 1001,
+      "function": "getRewardTokens",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/strategies/idle/IdleCreditVault.sol",
+      "line": 1008,
+      "function": "redeemRewards",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOTranche.sol",
+      "line": 25,
+      "function": "mint",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/IdleCDOTranche.sol",
+      "line": 37,
+      "function": "burn",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/GuardedLaunchUpgradable.sol",
+      "line": 30,
+      "function": "__GuardedLaunch_init",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/GuardedLaunchUpgradable.sol",
+      "line": 45,
+      "function": "_guarded",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/GuardedLaunchUpgradable.sol",
+      "line": 53,
+      "function": "_checkOnlyOwner",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/GuardedLaunchUpgradable.sol",
+      "line": 58,
+      "function": "getContractValue",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/GuardedLaunchUpgradable.sol",
+      "line": 62,
+      "function": "_setLimit",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/GuardedLaunchUpgradable.sol",
+      "line": 70,
+      "function": "transferToken",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/GuardedLaunchUpgradable.sol",
+      "line": 77,
+      "function": "_checkIs0",
+      "disposition": "UNMAPPED",
+      "model": null
+    },
+    {
+      "source": "contracts/GuardedLaunchUpgradable.sol",
+      "line": 83,
+      "function": "_checkNotAuthorized",
+      "disposition": "UNMAPPED",
+      "model": null
+    }
+  ]
+}

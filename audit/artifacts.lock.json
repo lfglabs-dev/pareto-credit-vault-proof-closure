@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "brief_sha256": "4c51c64ad05c81b3e90d0acf3f80987b85bd4a3821cb908b3a70e0ea73d25bf6",
+  "repositories": [
+    {
+      "repository": "lfglabs-dev/pareto-credit-vault-proof-closure",
+      "private": true,
+      "default_branch": "main",
+      "commit": "5b5d94ff8ebc904be628e5a999f1b0532079cb0f",
+      "tree": "ec3320fabe38544aa1fc1992001301bd67a3a26f",
+      "resolved_at": "2026-09-15T18:38:58.140126+00:00"
+    },
+    {
+      "repository": "Idle-Labs/idle-tranches",
+      "private": false,
+      "default_branch": "master",
+      "commit": "54502d162e58fef706e7c3dfd24e59c442ae5576",
+      "tree": "1555e6aaab66a686f8018793642c998c741f2a2f",
+      "resolved_at": "2026-09-15T18:38:59.273212+00:00"
+    },
+    {
+      "repository": "lfglabs-dev/verity",
+      "private": false,
+      "default_branch": "main",
+      "commit": "0a64b8ab50d79a666c1e787a40693de9991eb5b6",
+      "tree": "3405ea6cb1ffb4975f7254a1e977e7d853c45e35",
+      "resolved_at": "2026-09-15T18:39:00.243146+00:00"
+    },
+    {
+      "repository": "lfglabs-dev/lido-srv3-proof-closure",
+      "private": false,
+      "default_branch": "main",
+      "commit": "962a349bb0258ed7b05ce21aca2d12ca11cae54a",
+      "tree": "821651d6755d0a5aea2dae5b8fdba77523676491",
+      "resolved_at": "2026-09-15T18:39:01.305123+00:00"
+    },
+    {
+      "repository": "lfglabs-dev/eip-8282-proof-closure",
+      "private": false,
+      "default_branch": "main",
+      "commit": "3992df2b122bc8100264576255ce7898ca3d7765",
+      "tree": "d390aabe6cf4c1b0c021dde03c0183846f4a8741",
+      "resolved_at": "2026-09-15T18:39:03.078726+00:00"
+    },
+    {
+      "repository": "lfglabs-dev/lfg_marketing",
+      "private": true,
+      "default_branch": "master",
+      "commit": "f493801c3329682d4cefdfb9e5e682cf8536f47b",
+      "tree": "7e9427f8da08088f9177be458ccb3e72f2da0f30",
+      "resolved_at": "2026-09-15T18:39:04.376036+00:00"
+    }
+  ],
+  "lean_toolchain": "leanprover/lean4:v4.31.0",
+  "solidity_compiler_required": "0.8.10",
+  "solidity_build_status": "OPEN",
+  "engagement_pr111": {
+    "head": "69fd37942352b9d5ccd1754e2d2efb63db4c6209",
+    "merge": "c719a24cafbe87522537e42b898c7899f2a14a34",
+    "latest_delta_paths": [
+      "tasks/cdo-factory.js"
+    ],
+    "in_scope_contract_delta": false
+  },
+  "compute": {
+    "policy": "remote_required",
+    "node": "dgx-spark"
+  }
+}

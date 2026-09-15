@@ -1,0 +1,42 @@
+{
+  "artifacts": [],
+  "base_tree_sha": "ec3320fabe38544aa1fc1992001301bd67a3a26f",
+  "behavior_env_digest": "5b1af58c836ef0ad4de34ca130e20bdfc5157798a31ea83af1873f0264d65b87",
+  "build_protocol_version": "1",
+  "command": [
+    "lean",
+    "--version"
+  ],
+  "commit": "5b5d94ff8ebc904be628e5a999f1b0532079cb0f",
+  "created_at": "2026-09-15T18:39:35.741697149+00:00",
+  "error": "command exited with Some(1)",
+  "estimated_disk_bytes": 12884901888,
+  "exit_code": 1,
+  "finished_at": "2026-09-15T18:42:26.492276796+00:00",
+  "job_id": "81ccab1c-2faa-4e3f-bbed-c2069bcf170f",
+  "log_tail": "source archive verified sha256=797cab9b5634a910dfe61f087297b041cb3d21cbfec5165b4c4ef1584ef78a96 commit=5b5d94ff8ebc904be628e5a999f1b0532079cb0f bytes=987\nHEAD is now at 5b5d94f Initial commit\nerror: no default toolchain configured. run `elan default stable` to install & configure the latest Lean 4 stable release.\n",
+  "mission_id": "f7395315-90f3-47a4-8138-550178d98c0f",
+  "node_id": "dgx-spark",
+  "receipt_state": "failed",
+  "repository": "https://github.com/lfglabs-dev/pareto-credit-vault-proof-closure.git",
+  "requirements": [
+    "lean"
+  ],
+  "source_archive_sha256": "797cab9b5634a910dfe61f087297b041cb3d21cbfec5165b4c4ef1584ef78a96",
+  "source_archive_size_bytes": 987,
+  "started_at": "2026-09-15T18:42:26.361351164+00:00",
+  "state": "failed",
+  "validation": {
+    "base_tree_sha": "ec3320fabe38544aa1fc1992001301bd67a3a26f",
+    "behavior_env_digest": "5b1af58c836ef0ad4de34ca130e20bdfc5157798a31ea83af1873f0264d65b87",
+    "build_protocol_version": "1",
+    "command": [
+      "lean",
+      "--version"
+    ],
+    "commit": "5b5d94ff8ebc904be628e5a999f1b0532079cb0f",
+    "cwd_rel_known": true,
+    "repository": "https://github.com/lfglabs-dev/pareto-credit-vault-proof-closure.git",
+    "version": 1
+  }
+}

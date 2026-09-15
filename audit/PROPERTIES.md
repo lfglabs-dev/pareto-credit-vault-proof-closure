@@ -1,0 +1,60 @@
+# Pareto Credit Vault mandatory properties
+
+Status: all seven properties OPEN. The sole machine-readable guarantee registry is `guarantees.yaml`; its original statements are copied exactly from the SHA-checked owner brief. Formal predicates and clause-level evidence are not implemented yet.
+
+## Units and domain under development
+
+Underlying balances and NAV use underlying smallest units. Tranche supplies use 18 decimal units. Strategy receipts use underlying decimals. APR uses `1e18` per percentage point (100e18 denotes 100%); allocation percentages use 100000 and recovery/APR0 rates use 1e18. Epoch indices remain full uint256 keys and participant identities remain full addresses.
+
+The domain begins at a well-formed initialized accounting checkpoint and covers the included episode and resulting claims over arbitrary finite eligible participant sets and sequences. Checkpoint mapping/aggregate consistency must be maintained through transitions, not re-assumed at every call. A concrete independent checkpoint predicate is still OPEN.
+
+Saved price, virtual price, and NAV per share are separate observations. Deposits may change supply; ordinary zero-delta accounting may retain saved prices while forced accounting recomputes NAV per share. Exact price-times-supply equality is not a checkpoint assumption.
+
+## Outcomes
+
+### PRICE-1 — Price preservation and permitted reductions.
+
+For initialized nonempty tranches, included epoch/accounting transitions do not reduce tranche prices except manager-registered loss or hard-default finalization. NAV updates, saved prices and virtual observations follow share/NAV and rounding policy. Distinguish saved/virtual, empty/wiped, ordinary/forced accounting, supply changes. Include relevant fees/deposits/write-offs. Derive coherent checkpoint relationship rather than unjustified exact NAV/price equality. Prove useful non-loss lemmas on independent domain, but if other reductions exist reproduce them and retain primary counterexample; weaker lemmas do not establish original exception restriction.
+
+**Evidence: OPEN.**
+
+### APR-1 — Current-epoch APR stability.
+
+Once epoch starts, APR inputs USED for calculations stay fixed; next-epoch updates cannot alter running-epoch interest. Include all relevant strategy setters/readers, not only cached expected interest. Prior pin setters lacked running-epoch guard: recheck and replay FIRST. Do not assume managers refrain from permitted calls then claim enforced lock. Any no-in-epoch-update assumption visible, original counterexample retained.
+
+**Evidence: OPEN.**
+
+### INTEREST-1 — Correct epoch interest/settlement.
+
+Start, permitted adjustments and stop use specified APR scaling/duration/signed adjustments/rounding. Balances, active NAV, withdrawal liabilities and fees reconcile without double attribution or counting recalled principal as interest. Include expected interest, override, close-pool sentinel, cash-funded/minted-interest modes, relevant mid-epoch deposits/write-offs and nonzero fees. No separate fee-bounds audit. Principal-backed strategy tokens ≠ current cash. Preserve division order. Prior start pendingFees + max(calcInterest(NAV)+signedAdjustment,0), then clear adjustment: verify current formula AND producers/consumers, not isolated arithmetic.
+
+**Evidence: OPEN.**
+
+### APR0-1 — APR-zero principal/interest once.
+
+Request retains principal once, receives only request epoch's realized-interest share. Repeated settlement/later requests/later epochs cannot credit twice. Rounded individual interest sums <= bucket allocation; identify residue. Separate request epochs, open/settled principal, stored rate and per-user rounding. APR0 can have positive realized interest. Claim basis distinct from receipt burn when interest never minted as receipts.
+
+**Evidence: OPEN.**
+
+### LOSS-1 — Explicit-loss allocation.
+
+Successful registered-loss stop: pending+active loss=L. Pending allocation floor(L*Q/(A+Q)) for actual eligible active A and pending Q; remainder active, BB first. Old funded receipts not charged again. Establish actual computed bases/updates, not free helper inputs. Preserve zero-basis, rejected-loss and zero-price cases.
+
+**Evidence: OPEN.**
+
+### RECOVERY-1 — One-time backed default finalization.
+
+Requires default, cannot finalize twice. Counts each eligible contribution/basis once, establishes reserve/common multiplier, updates active NAV/prices. Include active gross backing, applicable interest, current normal/APR0 receipts, applicable instant receipts, already reserved eligible funds, partially funded instant claims. Exclude old funded claims from recovery basis while preserving backing. r=floor(R0*10^18/T), T>0. Actual AA/BB basis and rounding/remainder assignment, not independently rounding both. Zero/subprecision/par/above-par recovery and waived fees. Equal ratio means shared multiplier over defined bases, not identical original-deposit percentages.
+
+**Evidence: OPEN.**
+
+### CLAIM-1 — Complete single-use claims/reserve protection.
+
+From settlement/finalization every eligible included entitlement has successful claim path under INDEPENDENT token/execution conditions. Payment consumes correct receipt at most once and preserves others' entitlement/backing. Cover old funded,current normal/APR0,applicable instant,loss-adjusted,post-default,mixed old/current where permitted,zero-payout clearing. Post-default requests already haircut; no second haircut. Repeated claims may revert/return0, never repay same entitlement.
+For arbitrary finite eligible recovery sequences:
+ remainingReserve + cumulativeRecoveryPayouts = initialRecoveryReserve
+ strategyUnderlyingBalance >= remainingReserve
+plus sufficient backing for other remaining eligible liabilities. Derive solvency from finalization/allocation, never assume all future claims funded. Old funded cannot spend recovery reserve; recovery cannot exhaust cash for other accounted funded liabilities. Dust need not be distributable; no inclusion/token-availability promise.
+Arbitrary finite participant sets and ghost sums TIED to real mappings; consistency at initial checkpoint preserved through episode, never re-assumed per step. No silent one-address/mode/epoch restriction where overlapping source states possible: model, counterexample or disclosed restriction.
+
+**Evidence: OPEN.**
