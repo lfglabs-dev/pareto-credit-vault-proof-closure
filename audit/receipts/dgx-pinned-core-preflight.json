@@ -1,0 +1,48 @@
+{
+  "artifacts": [],
+  "base_tree_sha": "1eabccf91c8f8492ca69e1b7dcd36e65d2c9d72f",
+  "behavior_env_digest": "5b1af58c836ef0ad4de34ca130e20bdfc5157798a31ea83af1873f0264d65b87",
+  "build_protocol_version": "1",
+  "command": [
+    "lake",
+    "build",
+    "Verity.Core"
+  ],
+  "commit": "5f6d8d451526a36fc258c05186e3edc981a0a8e9",
+  "created_at": "2026-09-15T18:51:41.428896960+00:00",
+  "error": null,
+  "estimated_disk_bytes": 12884901888,
+  "exit_code": 0,
+  "finished_at": "2026-09-15T18:52:40.128106236+00:00",
+  "job_id": "6bcebd37-3d84-4295-931c-dd0f88585767",
+  "log_tail": "HEAD is now at 5f6d8d4 Record successful DGX pinned-toolchain preflight\nRemoving .lake/\nRemoving lake-manifest.json\nRemoving lakefile.lean\nsource bundle verified sha256=9e54c2a997f440c3cea2bdaf0653ac0615939f188a9ee162e8654d22d1c86b0a operations_sha256=bd457403ec0a08b1ad082b7bd73f7b978df42f8f1c98a51292f68933d6434afd files=3 deletions=0 bytes=20215\ninfo: verity: cloning https://github.com/lfglabs-dev/verity.git\ninfo: verity: checking out revision '0a64b8ab50d79a666c1e787a40693de9991eb5b6'\ninfo: evmyul: cloning https://github.com/lfglabs-dev/EVMYulLean.git\ninfo: evmyul: checking out revision 'f7e4ee0dc8f8d5265ce822a937ab5be771f182e9'\ninfo: mathlib: cloning https://github.com/leanprover-community/mathlib4.git\ninfo: mathlib: checking out revision 'fabf563a7c95a166b8d7b6efca11c8b4dc9d911f'\ninfo: plausible: cloning https://github.com/leanprover-community/plausible\ninfo: plausible: checking out revision '63045536fe95024e6c18fc7b48e03f506701c5bc'\ninfo: LeanSearchClient: cloning https://github.com/leanprover-community/LeanSearchClient\ninfo: LeanSearchClient: checking out revision 'c5d5b8fe6e5158def25cd28eb94e4141ad97c843'\ninfo: importGraph: cloning https://github.com/leanprover-community/import-graph\ninfo: importGraph: checking out revision '5c7542ed018c78194f1e2b903eaf6a792b74c03d'\ninfo: proofwidgets: cloning https://github.com/leanprover-community/ProofWidgets4\ninfo: proofwidgets: checking out revision '24b0d9dc081c5423f8eec7e866c441e5184f29d9'\ninfo: aesop: cloning https://github.com/leanprover-community/aesop\ninfo: aesop: checking out revision 'e3cb2f741431ce31bf73549fb52316a57368b06f'\ninfo: Qq: cloning https://github.com/leanprover-community/quote4\ninfo: Qq: checking out revision 'f46324995fca5f0483b742e4eb4daec7f4ee50d2'\ninfo: batteries: cloning https://github.com/leanprover-community/batteries\ninfo: batteries: checking out revision 'fa08db58b30eb033edcdab331bba000827f9f785'\ninfo: Cli: cloning https://github.com/leanprover/lean4-cli\ninfo: Cli: checking out revision '92564e5770e4d09f2d86dfbf8ada1e9c715b384c'\n\u2714 [2/11] Built Verity.Core.Address (223ms)\n\u2714 [3/11] Built Verity.Core.Model.Yul.Ast (411ms)\n\u2714 [4/11] Built Verity.Core.Uint256 (520ms)\n\u2714 [5/11] Built Verity.Core.FiniteSet (327ms)\n\u2714 [6/11] Built Verity.Core.StorageAttr (621ms)\n\u2714 [7/11] Built Verity.Core.Uint16 (198ms)\n\u2714 [8/11] Built Verity.Core.Int256 (313ms)\n\u2714 [9/11] Built Verity.Core.Intrinsics (424ms)\n\u2714 [10/11] Built Verity.Core.NarrowTypes (283ms)\n\u26a0 [11/11] Built Verity.Core (2.2s)\nwarning: Verity/Core.lean:612:2: try 'simp' instead of 'simpa'\n\nNote: This linter can be disabled with `set_option linter.unnecessarySimpa false`\nwarning: Verity/Core.lean:1057:2: try 'simp' instead of 'simpa'\n\nNote: This linter can be disabled with `set_option linter.unnecessarySimpa false`\nwarning: Verity/Core.lean:1292:2: try 'simp' instead of 'simpa'\n\nNote: This linter can be disabled with `set_option linter.unnecessarySimpa false`\nBuild completed successfully (11 jobs).\n",
+  "mission_id": "f7395315-90f3-47a4-8138-550178d98c0f",
+  "node_id": "dgx-spark",
+  "receipt_state": "succeeded",
+  "repository": "https://github.com/lfglabs-dev/pareto-credit-vault-proof-closure.git",
+  "requirements": [
+    "lean"
+  ],
+  "source_archive_sha256": "7ad530c00951e7c31ba9fe45a1ede05127d891f4af26a9f8e788aa85e364e15b",
+  "source_archive_size_bytes": 22787,
+  "source_bundle_sha256": "9e54c2a997f440c3cea2bdaf0653ac0615939f188a9ee162e8654d22d1c86b0a",
+  "started_at": "2026-09-15T18:51:41.439121216+00:00",
+  "state": "succeeded",
+  "toolchain": "leanprover/lean4:v4.31.0",
+  "validation": {
+    "base_tree_sha": "1eabccf91c8f8492ca69e1b7dcd36e65d2c9d72f",
+    "behavior_env_digest": "5b1af58c836ef0ad4de34ca130e20bdfc5157798a31ea83af1873f0264d65b87",
+    "build_protocol_version": "1",
+    "command": [
+      "lake",
+      "build",
+      "Verity.Core"
+    ],
+    "commit": "5f6d8d451526a36fc258c05186e3edc981a0a8e9",
+    "cwd_rel_known": true,
+    "repository": "https://github.com/lfglabs-dev/pareto-credit-vault-proof-closure.git",
+    "source_bundle_digest": "12efc6e4845b9b79d87cb84d8190e69e089dce8a895742f247cd51144136e1ed",
+    "toolchain": "leanprover/lean4:v4.31.0",
+    "version": 1
+  }
+}

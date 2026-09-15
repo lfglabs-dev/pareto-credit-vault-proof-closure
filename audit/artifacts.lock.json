@@ -65,5 +65,16 @@
   "compute": {
     "policy": "remote_required",
     "node": "dgx-spark"
+  },
+  "solidity_build_settings": {
+    "compiler": "0.8.10",
+    "evm_version": "london",
+    "optimizer": true,
+    "optimizer_runs": 1,
+    "via_ir": false,
+    "source_roots": "reference/source-provenance.json",
+    "config": "foundry.toml",
+    "rationale": "Pinned CDO/Epoch Hardhat overrides use runs=1. London is supported by solc 0.8.10; the upstream Foundry Cancun setting is incompatible. This is a source-harness build profile, not a deployment-identity claim. Standalone strategy Hardhat default runs=999999 is not reproduced by this profile.",
+    "status": "CONFIGURED_NOT_BUILT"
   }
 }
