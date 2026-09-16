@@ -2,6 +2,32 @@
 
 Gate 0 is OPEN. Gate 1 has not run. No shared model API is frozen.
 
+## Gate 0 advance: declared independent predicates (2026-09-16)
+
+Independent formal predicates now exist for all seven mandatory properties in
+`ParetoCreditVault/Audit/Spec/{Units,Predicates}.lean`. They import only
+source-pinned constants (never implementation transition bodies) and are
+DECLARED ONLY: no theorem claims any of them for any implementation, all
+seven registry entries remain OPEN, and no model completeness is claimed.
+`audit/guarantees.yaml` records the predicate declaration for each property.
+
+`audit/source-map.yaml` dispositions for the APR setter/live-reader slice
+(strategy `setApr`/`setAprs`/`setAprsWithBuffer`/`setMaxApr`, live `getApr`
+readers, CDO `_getStrategyApr`, epoch `_setScaledApr` and the
+`_calcInterest*` family, tranche price readers) and the combined
+finalizeDefault/claim slice (CDO `finalizeDefault`, strategy
+`finalizeDefaultRecovery` and its basis helpers, all claim buckets, APR0
+settlement and loss-allocation paths) are now `SPEC_DECLARED` pointing at the
+corresponding predicate. Everything else remains UNMAPPED and every property
+remains OPEN.
+
+Lean infrastructure scaffolding (lakefile, pinned manifest, `Audit/Common`
+call adapter and checked arithmetic) is now committed; the predecessor's
+overlay-only `Calls.lean` structure-update syntax errors are fixed. A DGX
+Spark receipt for the exact pushed commit is recorded under
+`audit/receipts/`; it certifies compilation of the infrastructure and spec
+modules only, not any proof.
+
 ## Frozen inputs
 
 `artifacts.lock.json` records default-branch commits resolved at execution start.

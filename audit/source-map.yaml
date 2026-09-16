@@ -1,6 +1,6 @@
 {
   "schema_version": 0,
-  "status": "OPEN; declaration inventory only, not complete call/write coverage",
+  "status": "OPEN; declaration inventory plus SPEC_DECLARED independent predicates for the APR setter/live-reader slice and the combined finalizeDefault/claim slice; predicates are declared, not proved; not complete call/write coverage",
   "source_commit": "54502d162e58fef706e7c3dfd24e59c442ae5576",
   "functions": [
     {
@@ -35,8 +35,8 @@
       "source": "contracts/IdleCDOCreditVault.sol",
       "line": 119,
       "function": "tranchePrice",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.PricePreservation (PRICE-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/IdleCDOCreditVault.sol",
@@ -56,8 +56,8 @@
       "source": "contracts/IdleCDOCreditVault.sol",
       "line": 141,
       "function": "getApr",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.CurrentEpochAprStability (APR-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/IdleCDOCreditVault.sol",
@@ -161,8 +161,8 @@
       "source": "contracts/IdleCDOCreditVault.sol",
       "line": 422,
       "function": "_tranchePrice",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.PricePreservation (PRICE-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/IdleCDOCreditVault.sol",
@@ -336,8 +336,8 @@
       "source": "contracts/IdleCDOCreditVault.sol",
       "line": 610,
       "function": "_getStrategyApr",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.CurrentEpochAprStability (APR-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/IdleCDOCreditVault.sol",
@@ -434,8 +434,8 @@
       "source": "contracts/IdleCDOEpochVariant.sol",
       "line": 194,
       "function": "finalizeDefault",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.OneTimeDefaultFinalization (RECOVERY-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/IdleCDOEpochVariant.sol",
@@ -490,8 +490,8 @@
       "source": "contracts/IdleCDOEpochVariant.sol",
       "line": 544,
       "function": "_setScaledApr",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.CurrentEpochAprStability (APR-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/IdleCDOEpochVariant.sol",
@@ -511,8 +511,8 @@
       "source": "contracts/IdleCDOEpochVariant.sol",
       "line": 577,
       "function": "_handleBorrowerDefault",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.OneTimeDefaultFinalization (RECOVERY-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/IdleCDOEpochVariant.sol",
@@ -567,15 +567,15 @@
       "source": "contracts/IdleCDOEpochVariant.sol",
       "line": 800,
       "function": "_calcInterest",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.CorrectEpochInterest (INTEREST-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/IdleCDOEpochVariant.sol",
       "line": 807,
       "function": "_calcInterestWithApr",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.CorrectEpochInterest (INTEREST-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/IdleCDOEpochVariant.sol",
@@ -616,15 +616,15 @@
       "source": "contracts/IdleCDOEpochVariant.sol",
       "line": 856,
       "function": "_calcInterestWithdrawRequest",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.CorrectEpochInterest (INTEREST-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/IdleCDOEpochVariant.sol",
       "line": 883,
       "function": "_calcTrancheInterestShare",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.CorrectEpochInterest (INTEREST-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/IdleCDOEpochVariant.sol",
@@ -693,8 +693,8 @@
       "source": "contracts/IdleCDOEpochVariant.sol",
       "line": 1001,
       "function": "_resolveStopEpochInterest",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.CorrectEpochInterest (INTEREST-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
@@ -770,8 +770,8 @@
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 24,
       "function": "defaulted",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.OneTimeDefaultFinalization (RECOVERY-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
@@ -805,8 +805,8 @@
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 179,
       "function": "getApr",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.CurrentEpochAprStability (APR-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
@@ -826,113 +826,113 @@
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 198,
       "function": "setMaxApr",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.CurrentEpochAprStability (APR-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 206,
       "function": "setAprs",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.CurrentEpochAprStability (APR-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 217,
       "function": "setAprsWithBuffer",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.CurrentEpochAprStability (APR-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 225,
       "function": "setApr",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.CurrentEpochAprStability (APR-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 243,
       "function": "requestWithdraw",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.RecoveryReserveConservation (CLAIM-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 301,
       "function": "claimWithdrawRequest",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.RecoveryReserveConservation (CLAIM-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 319,
       "function": "_claimFundedWithdrawRequest",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.RecoveryReserveConservation (CLAIM-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 356,
       "function": "requestInstantWithdraw",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.RecoveryReserveConservation (CLAIM-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 380,
       "function": "claimInstantWithdrawRequest",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.RecoveryReserveConservation (CLAIM-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 398,
       "function": "collectInstantWithdrawFunds",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.RecoveryReserveConservation (CLAIM-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 411,
       "function": "collectWithdrawFunds",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.RecoveryReserveConservation (CLAIM-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 440,
       "function": "previewLossAdjustedWithdrawFunds",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.ExplicitLossAllocation (LOSS-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 468,
       "function": "_lossActiveBasis",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.ExplicitLossAllocation (LOSS-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 490,
       "function": "prepareStopEpochWithApr0",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.Apr0PrincipalInterestOnce (APR0-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 545,
       "function": "_settleApr0",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.Apr0PrincipalInterestOnce (APR0-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 567,
       "function": "_requestWithdrawApr0",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.Apr0PrincipalInterestOnce (APR0-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
@@ -966,113 +966,113 @@
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 629,
       "function": "reserveDefaultRecovery",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.OneTimeDefaultFinalization (RECOVERY-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 644,
       "function": "defaultPendingClaimBasis",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.OneTimeDefaultFinalization (RECOVERY-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 661,
       "function": "finalizeDefaultRecovery",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.OneTimeDefaultFinalization (RECOVERY-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 716,
       "function": "_defaultPrefundedInstantReserve",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.OneTimeDefaultFinalization (RECOVERY-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 728,
       "function": "_defaultActiveInterestBasis",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.OneTimeDefaultFinalization (RECOVERY-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 744,
       "function": "_defaultBBBasis",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.OneTimeDefaultFinalization (RECOVERY-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 760,
       "function": "_claimPostDefaultWithdrawRequest",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.RecoveryReserveConservation (CLAIM-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 772,
       "function": "_claimDefaultedWithdrawRequest",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.RecoveryReserveConservation (CLAIM-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 789,
       "function": "_claimLossAdjustedWithdrawRequest",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.RecoveryReserveConservation (CLAIM-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 811,
       "function": "_clearWithdrawClaimForEpoch",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.RecoveryReserveConservation (CLAIM-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 842,
       "function": "_claimDefaultedInstantWithdrawRequest",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.RecoveryReserveConservation (CLAIM-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 862,
       "function": "_withdrawClaimAmountsForEpoch",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.RecoveryReserveConservation (CLAIM-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 886,
       "function": "_hasWithdrawRequest",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.RecoveryReserveConservation (CLAIM-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 897,
       "function": "_transferFundedClaim",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.RecoveryReserveConservation (CLAIM-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 912,
       "function": "_transferDefaultRecovery",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.RecoveryReserveConservation (CLAIM-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 924,
       "function": "_ensureDefaultRecoveryInitialized",
-      "disposition": "UNMAPPED",
-      "model": null
+      "disposition": "SPEC_DECLARED",
+      "model": "ParetoCreditVault.Audit.Spec.OneTimeDefaultFinalization (RECOVERY-1; predicate declared, unproved)"
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
