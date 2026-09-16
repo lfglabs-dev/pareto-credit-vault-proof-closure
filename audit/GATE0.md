@@ -18,15 +18,22 @@ readers, CDO `_getStrategyApr`, epoch `_setScaledApr` and the
 finalizeDefault/claim slice (CDO `finalizeDefault`, strategy
 `finalizeDefaultRecovery` and its basis helpers, all claim buckets, APR0
 settlement and loss-allocation paths) are now `SPEC_DECLARED` pointing at the
-corresponding predicate. Everything else remains UNMAPPED and every property
-remains OPEN.
+corresponding predicate (46 dispositions). The remaining 128 dispositions
+stay UNMAPPED and every property remains OPEN.
 
 Lean infrastructure scaffolding (lakefile, pinned manifest, `Audit/Common`
 call adapter and checked arithmetic) is now committed; the predecessor's
-overlay-only `Calls.lean` structure-update syntax errors are fixed. A DGX
-Spark receipt for the exact pushed commit is recorded under
-`audit/receipts/`; it certifies compilation of the infrastructure and spec
-modules only, not any proof.
+overlay-only `Calls.lean` structure-update syntax errors are fixed. As of
+commit `62f8383ae1963cf1a4ee7165f2f80254387b0910` there was NO recorded
+receipt certifying compilation of `Predicates.lean`, `Units.lean`, the
+rewritten `Calls.lean`, or `lakefile.lean`: the five receipts under
+`audit/receipts/` bind only commits `5b5d94ff` and `5f6d8d45` (toolchain
+preflights and `Verity.Core`/infrastructure attempts from that earlier
+tree). A DGX Spark build of these modules at the commit that records this
+note has been dispatched; its terminal receipt, bound to that exact commit,
+is stored under `audit/receipts/` and named below in "Compute evidence"
+with its job id and exit code. It certifies compilation of the
+infrastructure and spec modules only, not any proof.
 
 ## Frozen inputs
 
@@ -45,7 +52,9 @@ The three selected source contracts, IdleCDOStorage, IdleCDOTranche and
 GuardedLaunchUpgradable have been read. Third-party dependency bodies and
 the complete prescribed reference surfaces remain to be read before model
 implementation. `source-map.yaml` is a declaration inventory, not a completed
-call/write graph. Every disposition is explicitly UNMAPPED.
+call/write graph. Of its 174 dispositions, 46 are `SPEC_DECLARED` (the two
+slices above, pointing at declared-but-unproved predicates) and 128 remain
+explicitly UNMAPPED.
 
 Website PR427 is merged. The frozen default also contains PR438's authenticated
 EIP report rendering fix and PR430's shared review-auth work. Those later
