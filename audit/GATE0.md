@@ -29,11 +29,18 @@ receipt certifying compilation of `Predicates.lean`, `Units.lean`, the
 rewritten `Calls.lean`, or `lakefile.lean`: the five receipts under
 `audit/receipts/` bind only commits `5b5d94ff` and `5f6d8d45` (toolchain
 preflights and `Verity.Core`/infrastructure attempts from that earlier
-tree). A DGX Spark build of these modules at the commit that records this
-note has been dispatched; its terminal receipt, bound to that exact commit,
-is stored under `audit/receipts/` and named below in "Compute evidence"
-with its job id and exit code. It certifies compilation of the
-infrastructure and spec modules only, not any proof.
+tree). A DGX Spark build of these modules at commit
+`ae04814c00cf7a92cc60311a2175f6395f4019e1` has now completed: job
+`1212a583-d3c1-48f8-9edb-5a2bb31c17d2` on node `dgx-spark`, command
+`lake build ParetoCreditVault.Audit.Spec.Predicates ParetoCreditVault.Audit.Spec.Units ParetoCreditVault.Audit.Common.Calls`,
+exit 0 (succeeded, 64 s). Its terminal receipt, bound to that exact commit,
+is stored at `audit/receipts/dgx-spec-modules-build.json`. It certifies
+compilation of the infrastructure and spec modules only, not any proof.
+(A duplicate submission of the identical immutable request, job
+`c19d1907-6610-43b0-9879-3c497954b769`, failed during dependency cloning
+with a git credential transport error before any compilation; it is a
+submission flake, not a compile result, and is superseded by the succeeded
+receipt above.)
 
 ## Frozen inputs
 
@@ -168,6 +175,17 @@ Lean 4.31.0, aarch64-unknown-linux-gnu, Lean commit
 `68218e876d2a38b1985b8590fff244a83c321783`.
 The exact receipt is `receipts/dgx-pinned-toolchain-preflight.json`. Its source is
 the README-only base plus the one-file toolchain overlay, not a model build.
+
+The committed Lean modules were then compiled on `dgx-spark` at commit
+`ae04814c00cf7a92cc60311a2175f6395f4019e1`: job
+`1212a583-d3c1-48f8-9edb-5a2bb31c17d2`, command
+`lake build ParetoCreditVault.Audit.Spec.Predicates ParetoCreditVault.Audit.Spec.Units ParetoCreditVault.Audit.Common.Calls`,
+exit 0. Receipt: `receipts/dgx-spec-modules-build.json`. This certifies that
+`Units.lean`, `Predicates.lean` and `Calls.lean` (and, transitively,
+`Verity.Core`) compile under the pinned toolchain; it is not a proof
+artifact and certifies no guarantee. `Common/Arithmetic` and
+`InfrastructureTrust` were not targets of this job and remain uncompiled by
+any recorded job.
 
 Both `bash` and `forge --version` preflights were rejected before acceptance:
 HTTP 422, node allows only lake/lean entrypoints. An authorized Forge entrypoint
