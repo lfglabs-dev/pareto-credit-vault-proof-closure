@@ -33,11 +33,19 @@ RECOVERY-1/CLAIM-1 theorems.
 
 ## Spark build
 
-No Gate-1 module compile receipt exists until a later commit records a DGX
-Spark job bound to that compiled SHA. Gate 0's Fable CLEAN status at
-`6293be49e66c278435d1edfa785ef995791171fb` is unchanged: job
+Gate 0 remains Fable CLEAN at `6293be49e66c278435d1edfa785ef995791171fb`: job
 `1212a583-d3c1-48f8-9edb-5a2bb31c17d2` compiled spec/infrastructure modules at
-`ae04814`, exit 0. Do not treat that receipt as a Gate-1 model build.
+`ae04814`, exit 0. That receipt is not a Gate-1 model build.
+
+Gate-1 Spark job `c47f7fbd-6c7e-459e-8dc3-9afb9715deac` on node `dgx-spark`
+compiled SHA `57fbdc9ac16ad0b6d9df4d8aefa0b22a5b339741` with command
+`lake build ParetoCreditVault.Audit.Verity.Gate1 ParetoCreditVault.Audit.Verity.Strategy ParetoCreditVault.Audit.Verity.CreditVault`
+and exit 1 (failed). World.lean opened `Verity` inside
+`ParetoCreditVault.Audit.Verity`, so `Core.Address`/`getStorage`/`ContractResult`
+did not resolve. Receipt:
+`audit/receipts/dgx-gate1-verity-modules-build-57fbdc9-failed.json`. A later
+commit must recompile after the namespace fix; do not treat this failed job as
+a successful Gate-1 compile.
 
 ## Remaining Gate-1 obligations
 

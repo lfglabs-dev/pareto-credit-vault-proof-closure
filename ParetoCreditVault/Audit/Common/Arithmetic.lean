@@ -61,38 +61,38 @@ theorem div_zero (a b : Uint256) (s : ContractState) (h : b.val = 0) :
   simp only [div, if_pos h]
 
 /-- Same-width uint/int reinterpretation is wrapping in Solidity 0.8. -/
-def asInt256 (x : Uint256) : Int256 := Core.Int256.ofUint256 x
-def asUint256 (x : Int256) : Uint256 := Core.Int256.toUint256 x
+def asInt256 (x : Uint256) : Int256 := _root_.Verity.Core.Int256.ofUint256 x
+def asUint256 (x : Int256) : Uint256 := _root_.Verity.Core.Int256.toUint256 x
 
 /-- Solidity 0.8 checked signed arithmetic. -/
 def addInt (a b : Int256) : Contract Int256 := fun s =>
-  let sum := Core.Int256.toInt a + Core.Int256.toInt b
-  if sum < Core.Int256.minValue ∨ Core.Int256.maxValue < sum then
-    .revert arithmeticPanic s
+  let sum := _root_.Verity.Core.Int256.toInt a + _root_.Verity.Core.Int256.toInt b
+  if sum < _root_.Verity.Core.Int256.minValue ∨ _root_.Verity.Core.Int256.maxValue < sum then
+    ContractResult.revert arithmeticPanic s
   else
-    .success (Core.Int256.ofInt sum) s
+    ContractResult.success (_root_.Verity.Core.Int256.ofInt sum) s
 
 def subInt (a b : Int256) : Contract Int256 := fun s =>
-  let diff := Core.Int256.toInt a - Core.Int256.toInt b
-  if diff < Core.Int256.minValue ∨ Core.Int256.maxValue < diff then
-    .revert arithmeticPanic s
+  let diff := _root_.Verity.Core.Int256.toInt a - _root_.Verity.Core.Int256.toInt b
+  if diff < _root_.Verity.Core.Int256.minValue ∨ _root_.Verity.Core.Int256.maxValue < diff then
+    ContractResult.revert arithmeticPanic s
   else
-    .success (Core.Int256.ofInt diff) s
+    ContractResult.success (_root_.Verity.Core.Int256.ofInt diff) s
 
 def mulInt (a b : Int256) : Contract Int256 := fun s =>
-  let prod := Core.Int256.toInt a * Core.Int256.toInt b
-  if prod < Core.Int256.minValue ∨ Core.Int256.maxValue < prod then
-    .revert arithmeticPanic s
+  let prod := _root_.Verity.Core.Int256.toInt a * _root_.Verity.Core.Int256.toInt b
+  if prod < _root_.Verity.Core.Int256.minValue ∨ _root_.Verity.Core.Int256.maxValue < prod then
+    ContractResult.revert arithmeticPanic s
   else
-    .success (Core.Int256.ofInt prod) s
+    ContractResult.success (_root_.Verity.Core.Int256.ofInt prod) s
 
 def divInt (a b : Int256) : Contract Int256 := fun s =>
-  if Core.Int256.toInt b = 0 then .revert divisionPanic s
+  if _root_.Verity.Core.Int256.toInt b = 0 then ContractResult.revert divisionPanic s
   else
-    let q := Core.Int256.toInt a / Core.Int256.toInt b
-    if q < Core.Int256.minValue ∨ Core.Int256.maxValue < q then
-      .revert arithmeticPanic s
+    let q := _root_.Verity.Core.Int256.toInt a / _root_.Verity.Core.Int256.toInt b
+    if q < _root_.Verity.Core.Int256.minValue ∨ _root_.Verity.Core.Int256.maxValue < q then
+      ContractResult.revert arithmeticPanic s
     else
-      .success (Core.Int256.ofInt q) s
+      ContractResult.success (_root_.Verity.Core.Int256.ofInt q) s
 
 end ParetoCreditVault.Audit.Common.Arithmetic

@@ -7,7 +7,7 @@ Balances, allowances, supplies and Transfer/Approval logs live in the same
 because they revert the Contract monad.
 -/
 namespace ParetoCreditVault.Audit.Verity.Tokens
-open Verity
+open _root_.Verity
 open ParetoCreditVault.Audit.Common
 open ParetoCreditVault.Audit.Verity.World
 open ParetoCreditVault.Audit.Common.Arithmetic

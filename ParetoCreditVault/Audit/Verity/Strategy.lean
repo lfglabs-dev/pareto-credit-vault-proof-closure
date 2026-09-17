@@ -6,7 +6,7 @@ bodies. No running-epoch guard is present on the setters. Internal `setApr`
 keeps the original caller. Live `getApr` returns `lastApr`.
 -/
 namespace ParetoCreditVault.Audit.Verity.Strategy
-open Verity
+open _root_.Verity
 open ParetoCreditVault.Audit.Common
 open ParetoCreditVault.Audit.Common.Arithmetic
 open ParetoCreditVault.Audit.Verity.World
@@ -56,19 +56,19 @@ def setApr (apr : Uint256) : Contract Unit := fun s =>
     let sender := s.sender
     let mgr := s.readAddrSlot strategyManagerSlot
     if sender ≠ cdo ∧ sender ≠ mgr then
-      .revert notAllowed s
+      ContractResult.revert notAllowed s
     else
       let cap := s.readSlot strategyMaxAprSlot
       if cap ≠ (0 : Uint256) ∧ cap.val < apr.val then
-        .revert notAllowed s
+        ContractResult.revert notAllowed s
       else
-        .success () (s.writeSlot strategyLastAprSlot apr)
+        ContractResult.success () (s.writeSlot strategyLastAprSlot apr)
   else
     let cap := s.readSlot strategyMaxAprSlot
     if cap ≠ (0 : Uint256) ∧ cap.val < apr.val then
-      .revert notAllowed s
+      ContractResult.revert notAllowed s
     else
-      .success () (s.writeSlot strategyLastAprSlot apr)
+      ContractResult.success () (s.writeSlot strategyLastAprSlot apr)
 
 def setAprs (newUnscaled newApr : Uint256) : Contract Unit := do
   setStorage ⟨strategyUnscaledAprSlot⟩ newUnscaled

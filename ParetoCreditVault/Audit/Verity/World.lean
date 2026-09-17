@@ -10,7 +10,7 @@ Address and epoch keys remain full-width; `(user, epoch)` receipts use the
 injective `contractSlot` channel rather than truncating epoch to Address.
 -/
 namespace ParetoCreditVault.Audit.Verity.World
-open Verity
+open _root_.Verity
 open ParetoCreditVault.Audit.Common
 
 abbrev TokenId := Nat
@@ -93,8 +93,8 @@ def cdoIsInterestMintedSlot : Nat := 143
 def cdoIsProgrammableBorrowerSlot : Nat := 144
 
 /-- Bases keep `(user, epoch)` receipt maps injective and off real contract ids. -/
-def withdrawsRequestsByEpochBase : Nat := Core.Address.modulus
-def instantWithdrawsRequestsByEpochBase : Nat := 2 * Core.Address.modulus
+def withdrawsRequestsByEpochBase : Nat := _root_.Verity.Core.Address.modulus
+def instantWithdrawsRequestsByEpochBase : Nat := 2 * _root_.Verity.Core.Address.modulus
 
 def userEpochContract (base : Nat) (user : Address) : Nat := base + user.val
 
@@ -123,11 +123,7 @@ def aaRatioLimUp : Uint256 := (99000 : Uint256)
 def aaRatioLimDown : Uint256 := (50000 : Uint256)
 
 def uint256Max : Uint256 :=
-  ⟨Core.Uint256.MAX_UINT256, by
-    have h : Core.Uint256.MAX_UINT256 + 1 = Core.Uint256.modulus :=
-      Core.Uint256.max_uint256_succ_eq_modulus
-    rw [← h]
-    exact Nat.lt_succ_self _⟩
+  _root_.Verity.Core.Uint256.ofNat _root_.Verity.Core.MAX_UINT256
 
 def getBool (slot : Nat) : Contract Bool := do
   let w ← getStorage ⟨slot⟩
@@ -143,16 +139,17 @@ def writeEpochMap (slot : Nat) (epoch value : Uint256) : Contract Unit :=
   setMappingUint ⟨slot⟩ epoch value
 
 def readUserEpoch (base : Nat) (user : Address) (epoch : Uint256) : Contract Uint256 :=
-  fun s => .success (s.storageWords (.contractSlot (userEpochContract base user) epoch.val)) s
+  fun s => ContractResult.success
+    (s.storageWords (StorageKey.contractSlot (userEpochContract base user) epoch.val)) s
 
 def writeUserEpoch (base : Nat) (user : Address) (epoch value : Uint256) : Contract Unit :=
   fun s =>
-    .success ()
+    ContractResult.success ()
       { s with storageWords := fun key =>
-          if key == .contractSlot (userEpochContract base user) epoch.val then value
+          if key == StorageKey.contractSlot (userEpochContract base user) epoch.val then value
           else s.storageWords key }
 
 def requireNotAllowed (cond : Prop) [Decidable cond] : Contract Unit :=
-  fun s => if cond then .revert notAllowed s else .success () s
+  fun s => if cond then ContractResult.revert notAllowed s else ContractResult.success () s
 
 end ParetoCreditVault.Audit.Verity.World

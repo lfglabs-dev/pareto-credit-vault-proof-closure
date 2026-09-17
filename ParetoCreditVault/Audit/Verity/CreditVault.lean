@@ -5,7 +5,7 @@ IdleCDOCreditVault Gate-1 fragment: live APR readers, token-balance NAV,
 forced accounting, and CDO-side helpers used by finalizeDefault.
 -/
 namespace ParetoCreditVault.Audit.Verity.CreditVault
-open Verity
+open _root_.Verity
 open ParetoCreditVault.Audit.Common
 open ParetoCreditVault.Audit.Common.Arithmetic
 open ParetoCreditVault.Audit.Verity.World
@@ -126,10 +126,10 @@ def _virtualPriceAux (tranche : Address) (nav lastNAV lastTrancheNAV split : Uin
   let lastNAVI := asInt256 lastNAV
   let mut totalGain ← subInt navI lastNAVI
   let skip ← skipDefaultCheck
-  if Core.Int256.toInt totalGain = 0 ∧ skip = false then do
+  if _root_.Verity.Core.Int256.toInt totalGain = 0 ∧ skip = false then do
     let saved ← _tranchePrice tranche
     return (saved, (0 : Int256))
-  if (0 : Int) < Core.Int256.toInt totalGain then do
+  if (0 : Int) < _root_.Verity.Core.Int256.toInt totalGain then do
     let feeW ← fee
     let feeI := asInt256 feeW
     let fullI := asInt256 fullAlloc
@@ -143,7 +143,7 @@ def _virtualPriceAux (tranche : Address) (nav lastNAV lastTrancheNAV split : Uin
     totalTrancheGain := (0 : Int256)
   else if lastNAV == lastTrancheNAV then
     totalTrancheGain := totalGain
-  else if (0 : Int) < Core.Int256.toInt totalGain then do
+  else if (0 : Int) < _root_.Verity.Core.Int256.toInt totalGain then do
     let fullI := asInt256 fullAlloc
     let splitI := asInt256 split
     let bbShare ← subInt fullI splitI
@@ -157,7 +157,7 @@ def _virtualPriceAux (tranche : Address) (nav lastNAV lastTrancheNAV split : Uin
     let savedBBI := asInt256 savedBB
     let maxBBLoss ← subInt (0 : Int256) savedBBI
     let totalBBLoss :=
-      if Core.Int256.toInt maxBBLoss < Core.Int256.toInt totalGain then totalGain else maxBBLoss
+      if _root_.Verity.Core.Int256.toInt maxBBLoss < _root_.Verity.Core.Int256.toInt totalGain then totalGain else maxBBLoss
     if isAA then
       totalTrancheGain ← subInt totalGain totalBBLoss
     else
@@ -262,8 +262,8 @@ def _updateAccounting : Contract Bool := do
   setStorage ⟨cdoLastNAVBBSlot⟩ newBB
   let mut shutdown := false
   let bbWiped :=
-    Core.Int256.toInt totalBBGain < 0 ∧
-      (-Core.Int256.toInt totalBBGain) ≥ Int.ofNat savedBB.val
+    _root_.Verity.Core.Int256.toInt totalBBGain < 0 ∧
+      (-_root_.Verity.Core.Int256.toInt totalBBGain) ≥ Int.ofNat savedBB.val
   if bbWiped ∨ (lastNAV.val ≠ 0 ∧ nav.val = 0) then do
     shutdown := true
     let skip ← skipDefaultCheck

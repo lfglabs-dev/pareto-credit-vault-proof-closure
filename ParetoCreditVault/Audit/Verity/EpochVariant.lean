@@ -7,7 +7,7 @@ IdleCDOEpochVariant Gate-1 slice: `_setScaledApr` (external strategy call),
 body is not caught by that same catch.
 -/
 namespace ParetoCreditVault.Audit.Verity.EpochVariant
-open Verity
+open _root_.Verity
 open ParetoCreditVault.Audit.Common
 open ParetoCreditVault.Audit.Common.Arithmetic
 open ParetoCreditVault.Audit.Verity.World
