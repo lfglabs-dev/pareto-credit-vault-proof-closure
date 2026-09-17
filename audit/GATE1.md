@@ -1,6 +1,7 @@
 # Gate 1: APR and finalize/claim rollback slices
 
-Gate 1 is OPEN. Shared model APIs are not frozen. All seven properties remain
+Gate 1 has advanced on the APR setter/live-reader and finalizeDefault/claim
+rollback slices. Shared model APIs are not frozen. All seven properties remain
 OPEN. Independent spec predicates in `ParetoCreditVault/Audit/Spec` still import
 only units; no theorem claims any named clause.
 
@@ -37,7 +38,17 @@ Gate 0 remains Fable CLEAN at `6293be49e66c278435d1edfa785ef995791171fb`: job
 `1212a583-d3c1-48f8-9edb-5a2bb31c17d2` compiled spec/infrastructure modules at
 `ae04814`, exit 0. That receipt is not a Gate-1 model build.
 
-Gate-1 Spark jobs so far (none succeeded):
+Succeeded Gate-1 compile (live PR head at job time equalled this SHA; not
+stale): job `17d90751-d4c5-40d3-b837-46470de03b8b` on `dgx-spark`, compiled
+SHA `d7b0cdcf0ff79aae2ed378fec048ca892cd8768a`, command
+`lake build ParetoCreditVault.Audit.Verity.Gate1 ParetoCreditVault.Audit.Verity.Strategy ParetoCreditVault.Audit.Verity.CreditVault`,
+exit 0. Receipt:
+`audit/receipts/dgx-gate1-verity-modules-build.json`. It certifies those
+modules (and EpochVariant/World/Tokens as deps) under Lean 4.31.0. It is not
+a proof of any of the seven properties. The commit that stores this receipt
+is a later SHA and is not the compiled identity.
+
+Earlier failed Gate-1 jobs (not compile success):
 
 - job `c47f7fbd-6c7e-459e-8dc3-9afb9715deac` on `dgx-spark`, SHA
   `57fbdc9ac16ad0b6d9df4d8aefa0b22a5b339741`, command
@@ -79,8 +90,9 @@ Gate-1 Spark jobs so far (none succeeded):
   `if`; `writeSlot_readSlot_ne` still took `Uint256` as `ContractState`.
   Receipt: `audit/receipts/dgx-gate1-verity-modules-build-6cafc8f-failed.json`.
 
-A later commit must recompile after those fixes; do not treat a failed job as
-a successful Gate-1 compile.
+Do not treat a failed job as a successful Gate-1 compile. The succeeded
+receipt above is bound to SHA `d7b0cdc`, not to a later receipt-recording
+commit.
 
 ## Remaining Gate-1 obligations
 

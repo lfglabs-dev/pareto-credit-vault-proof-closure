@@ -1,6 +1,15 @@
 # Gate 0: source assessment
 
-Gate 0 is OPEN. Gate 1 has not run. No shared model API is frozen.
+Gate 0 remains Fable CLEAN at `6293be49e66c278435d1edfa785ef995791171fb`
+(job `1212a583-d3c1-48f8-9edb-5a2bb31c17d2` compiled spec/infrastructure
+modules at `ae04814`, exit 0). That is not a Gate-1 model build. No shared
+model API is frozen.
+
+Gate 1 later compiled APR/finalize-claim modules on `dgx-spark` as job
+`17d90751-d4c5-40d3-b837-46470de03b8b` at SHA
+`d7b0cdcf0ff79aae2ed378fec048ca892cd8768a`, exit 0. Receipt:
+`audit/receipts/dgx-gate1-verity-modules-build.json`. All seven properties
+remain OPEN.
 
 ## Gate 0 advance: declared independent predicates (2026-09-16)
 
