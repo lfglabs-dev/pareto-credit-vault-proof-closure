@@ -161,7 +161,7 @@ theorem writeSlot_readAddrSlot (s : ContractState) (wordSlot : Nat)
 theorem writeSlot_sender (s : ContractState) (wordSlot : Nat) (value : Uint256) :
     (s.writeSlot wordSlot value).sender = s.sender := rfl
 
-theorem writeSlot_readSlot_ne (s : ContractState) {wordSlot other : Nat}
+theorem writeSlot_readSlot_ne (s : ContractState) (wordSlot other : Nat)
     (value : Uint256) (hne : wordSlot ≠ other) :
     (s.writeSlot wordSlot value).readSlot other = s.readSlot other := by
   simp [ContractState.writeSlot, ContractState.readSlot, ContractState.storage]

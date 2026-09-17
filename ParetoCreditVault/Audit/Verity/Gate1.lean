@@ -33,9 +33,8 @@ theorem setApr_rejected_caller
     (hmanager : s.sender ≠ s.readAddrSlot strategyManagerSlot) :
     Strategy.setApr apr s = ContractResult.revert notAllowed s := by
   unfold Strategy.setApr
-  split
-  · next heq => exact (hcdo heq).elim
-  · next => simp [hsender, hmanager]
+  rw [if_neg hcdo]
+  simp [hsender, hmanager]
 
 theorem setApr_rejected_caller_rolls_back
     (s : ContractState) (apr : Uint256)
@@ -52,7 +51,8 @@ theorem setApr_above_cap
     (habove : (s.readSlot strategyMaxAprSlot).val < apr.val) :
     Strategy.setApr apr s = ContractResult.revert notAllowed s := by
   unfold Strategy.setApr
-  simp [hcdo, hcap, habove]
+  rw [if_pos hcdo]
+  simp [hcap, habove]
 
 theorem setApr_above_cap_rolls_back
     (s : ContractState) (apr : Uint256)
@@ -90,8 +90,8 @@ theorem setAprsWithBuffer_zero_duration_uses_unscaled
   have hcap' :
       ((s.writeSlot strategyUnscaledAprSlot newUnscaled).readSlot strategyMaxAprSlot).val = 0 := by
     have hne : strategyUnscaledAprSlot ≠ strategyMaxAprSlot := by decide
-    simpa [writeSlot_readSlot_ne (wordSlot := strategyUnscaledAprSlot)
-      (other := strategyMaxAprSlot) newUnscaled hne] using hcap
+    rw [writeSlot_readSlot_ne s strategyUnscaledAprSlot strategyMaxAprSlot newUnscaled hne]
+    exact hcap
   unfold Strategy.setAprsWithBuffer Contract.run Strategy.setApr
   simp [hcdo', hcap']
 

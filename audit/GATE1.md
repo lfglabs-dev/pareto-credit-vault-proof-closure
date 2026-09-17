@@ -73,6 +73,11 @@ Gate-1 Spark jobs so far (none succeeded):
   not split the `cdo = 0` branch; `writeSlot_readSlot_ne` was applied with
   metavariable slots. Receipt:
   `audit/receipts/dgx-gate1-verity-modules-build-7a39316-failed.json`.
+- job `46deb78b-3e80-484c-bdbf-6a6ca42fe301` on `dgx-spark`, SHA
+  `6cafc8f6eacf91cc5ee39d6e74bacf9c99189d33`, same command, exit 1.
+  Live PR head equalled that SHA (not stale). `split` failed on `have`-bound
+  `if`; `writeSlot_readSlot_ne` still took `Uint256` as `ContractState`.
+  Receipt: `audit/receipts/dgx-gate1-verity-modules-build-6cafc8f-failed.json`.
 
 A later commit must recompile after those fixes; do not treat a failed job as
 a successful Gate-1 compile.
