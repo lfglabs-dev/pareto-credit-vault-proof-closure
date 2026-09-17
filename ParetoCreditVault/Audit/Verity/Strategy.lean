@@ -59,13 +59,13 @@ def setApr (apr : Uint256) : Contract Unit := fun s =>
       ContractResult.revert notAllowed s
     else
       let cap := s.readSlot strategyMaxAprSlot
-      if cap ≠ (0 : Uint256) ∧ cap.val < apr.val then
+      if cap ≠ u256 0 ∧ cap.val < apr.val then
         ContractResult.revert notAllowed s
       else
         ContractResult.success () (s.writeSlot strategyLastAprSlot apr)
   else
     let cap := s.readSlot strategyMaxAprSlot
-    if cap ≠ (0 : Uint256) ∧ cap.val < apr.val then
+    if cap ≠ u256 0 ∧ cap.val < apr.val then
       ContractResult.revert notAllowed s
     else
       ContractResult.success () (s.writeSlot strategyLastAprSlot apr)
@@ -96,15 +96,15 @@ def strategy_burn (account : Address) (amount : Uint256) : Contract Unit :=
 def _ensureDefaultRecoveryInitialized : Contract Unit := do
   let initialized ← defaultRecoveryInitialized
   if initialized then
-    pure ()
+    Pure.pure ()
   else do
     let pendingInstant ← pendingInstantWithdraws
-    requireNotAllowed (pendingInstant ≠ (0 : Uint256))
+    requireNotAllowed (pendingInstant ≠ u256 0)
     let pending ← pendingWithdraws
-    if pending ≠ (0 : Uint256) then do
+    if pending ≠ u256 0 then do
       let epochEnd ← getStorage ⟨cdoEpochEndDateSlot⟩
       let isDefaulted ← getBool cdoDefaultedSlot
-      requireNotAllowed (epochEnd ≠ (0 : Uint256) ∨ isDefaulted = true)
+      requireNotAllowed (epochEnd ≠ u256 0 ∨ isDefaulted = true)
       setStorage ⟨strategyPendingWithdrawsSlot⟩ 0
       setStorage ⟨strategyApr0TotalPrincipalSlot⟩ 0
     setBool strategyDefaultRecoveryInitializedSlot true
@@ -113,30 +113,30 @@ def _ensureDefaultRecoveryInitialized : Contract Unit := do
 def _defaultPrefundedInstantReserve : Contract Uint256 := do
   let pendingInstant ← pendingInstantWithdraws
   if pendingInstant.val = 0 then
-    pure (0 : Uint256)
+    Pure.pure (u256 0)
   else do
     let currentEpoch ← epochNumber
     let instantBasis ← readEpochMap strategyInstantWithdrawClaimsByEpochSlot currentEpoch
     if instantBasis.val > pendingInstant.val then
       sub instantBasis pendingInstant
     else
-      pure (0 : Uint256)
+      Pure.pure (u256 0)
 
 def defaultPendingClaimBasis : Contract Uint256 := do
   let basis ← pendingWithdraws
   let pendingInstant ← pendingInstantWithdraws
-  if pendingInstant ≠ (0 : Uint256) then do
+  if pendingInstant ≠ u256 0 then do
     let currentEpoch ← epochNumber
     let instantBasis ← readEpochMap strategyInstantWithdrawClaimsByEpochSlot currentEpoch
     add basis instantBasis
   else
-    pure basis
+    Pure.pure basis
 
 def _defaultActiveInterestBasis : Contract Uint256 := do
   let expectedInterest ← getStorage ⟨cdoExpectedEpochInterestSlot⟩
   let pendingFees ← getStorage ⟨cdoPendingWithdrawFeesSlot⟩
   if expectedInterest.val ≤ pendingFees.val then
-    pure (0 : Uint256)
+    Pure.pure (u256 0)
   else do
     let net ← sub expectedInterest pendingFees
     let fee ← getStorage ⟨cdoFeeSlot⟩
@@ -149,9 +149,9 @@ def _defaultBBBasis (activeBalance activeInterest : Uint256) : Contract Uint256 
   let savedBB ← getStorage ⟨cdoLastNAVBBSlot⟩
   let activeBasis ← add activeBalance activeInterest
   if savedBB.val = 0 ∨ activeBasis.val = 0 then
-    pure (0 : Uint256)
+    Pure.pure (u256 0)
   else if savedAA.val = 0 then
-    pure activeBasis
+    Pure.pure activeBasis
   else do
     let savedNAV ← add savedAA savedBB
     let grossProd ← mul activeBalance savedBB
@@ -164,7 +164,7 @@ def _defaultBBBasis (activeBalance activeInterest : Uint256) : Contract Uint256 
 
 def _transferDefaultRecovery (user : Address) (amount : Uint256) : Contract Unit := do
   if amount.val = 0 then
-    pure ()
+    Pure.pure ()
   else do
     let reserve ← defaultRecoveryReserve
     let newReserve ← sub reserve amount
@@ -173,10 +173,10 @@ def _transferDefaultRecovery (user : Address) (amount : Uint256) : Contract Unit
 
 def _transferFundedClaim (user : Address) (amount : Uint256) : Contract Unit := do
   if amount.val = 0 then
-    pure ()
+    Pure.pure ()
   else do
     let reserve ← defaultRecoveryReserve
-    if reserve ≠ (0 : Uint256) then do
+    if reserve ≠ u256 0 then do
       let this ← contractAddress
       let bal ← balanceOf underlyingToken this
       requireNotAllowed (bal.val < reserve.val)
@@ -191,32 +191,32 @@ def _withdrawClaimAmountsForEpoch (user : Address) (claimEpoch : Uint256) :
   let principalEpoch ← getMapping ⟨strategyApr0PrincipalEpochSlot⟩ user
   let mut apr0Principal : Uint256 := 0
   let mut apr0Interest : Uint256 := 0
-  if principal ≠ (0 : Uint256) ∧ principalEpoch = claimEpoch then do
+  if principal ≠ u256 0 ∧ principalEpoch = claimEpoch then do
     apr0Principal := principal
     let rate ← readEpochMap strategyApr0RateByEpochSlot principalEpoch
-    if rate ≠ (0 : Uint256) then do
+    if rate ≠ u256 0 then do
       let prod ← mul principal rate
       let interest ← div prod recoveryFull
       apr0Interest := interest
   let claimBasis ← add normalAmount (← add apr0Principal apr0Interest)
   let burnAmount ← add normalAmount apr0Principal
-  pure (claimBasis, burnAmount)
+  Pure.pure (claimBasis, burnAmount)
 
 def _clearWithdrawClaimForEpoch (user : Address) (claimEpoch : Uint256)
     (isClearingApr0 : Bool) : Contract (Uint256 × Uint256) := do
   let (claimBasis, burnAmount) ← _withdrawClaimAmountsForEpoch user claimEpoch
   if claimBasis.val = 0 then
-    pure (claimBasis, burnAmount)
+    Pure.pure (claimBasis, burnAmount)
   else do
     let normalAmount ← readUserEpoch withdrawsRequestsByEpochBase user claimEpoch
-    if normalAmount ≠ (0 : Uint256) then do
+    if normalAmount ≠ u256 0 then do
       writeUserEpoch withdrawsRequestsByEpochBase user claimEpoch 0
       let aggregate ← getMapping ⟨strategyWithdrawsRequestsSlot⟩ user
       let remaining ← sub aggregate normalAmount
       setMapping ⟨strategyWithdrawsRequestsSlot⟩ user remaining
     let apr0Principal ← getMapping ⟨strategyApr0PrincipalSlot⟩ user
     let apr0Epoch ← getMapping ⟨strategyApr0PrincipalEpochSlot⟩ user
-    if apr0Principal ≠ (0 : Uint256) ∧ apr0Epoch = claimEpoch then do
+    if apr0Principal ≠ u256 0 ∧ apr0Epoch = claimEpoch then do
       if isClearingApr0 then do
         let totalApr0 ← apr0TotalPrincipal
         if apr0Principal.val ≥ totalApr0.val then
@@ -229,23 +229,23 @@ def _clearWithdrawClaimForEpoch (user : Address) (claimEpoch : Uint256)
     let lastReq ← getMapping ⟨strategyLastWithdrawRequestSlot⟩ user
     if lastReq == claimEpoch then
       setMapping ⟨strategyLastWithdrawRequestSlot⟩ user 0
-    pure (claimBasis, burnAmount)
+    Pure.pure (claimBasis, burnAmount)
 
 def _claimPostDefaultWithdrawRequest (user : Address) : Contract Uint256 := do
   let amount ← getMapping ⟨strategyPostDefaultRequestsSlot⟩ user
   if amount.val = 0 then
-    pure amount
+    Pure.pure amount
   else do
     setMapping ⟨strategyPostDefaultRequestsSlot⟩ user 0
     strategy_burn user amount
     _transferDefaultRecovery user amount
-    pure amount
+    Pure.pure amount
 
 def _claimDefaultedWithdrawRequest (user : Address) : Contract Uint256 := do
   let defaultEpoch ← defaultRecoveryEpoch
   let (claimBasis, burnAmount) ← _clearWithdrawClaimForEpoch user defaultEpoch true
   if claimBasis.val = 0 then
-    pure (0 : Uint256)
+    Pure.pure (u256 0)
   else do
     let pending ← pendingWithdraws
     let remaining ← sub pending claimBasis
@@ -255,39 +255,39 @@ def _claimDefaultedWithdrawRequest (user : Address) : Contract Uint256 := do
     let prod ← mul claimBasis price
     let paid ← div prod recoveryFull
     _transferDefaultRecovery user paid
-    pure paid
+    Pure.pure paid
 
 def _claimLossAdjustedWithdrawRequest (user : Address) : Contract Uint256 := do
   let lossEpoch ← getMapping ⟨strategyLastWithdrawRequestSlot⟩ user
   let lossPrice ← readEpochMap strategyLossRecoveryPriceByEpochSlot lossEpoch
   if lossPrice.val = 0 then
-    pure (0 : Uint256)
+    Pure.pure (u256 0)
   else do
     let (claimBasis, burnAmount) ← _clearWithdrawClaimForEpoch user lossEpoch false
     if claimBasis.val = 0 then
-      pure (0 : Uint256)
+      Pure.pure (u256 0)
     else do
       strategy_burn user burnAmount
       let prod ← mul claimBasis lossPrice
       let paid ← div prod recoveryFull
       _transferFundedClaim user paid
-      pure paid
+      Pure.pure paid
 
 def _settleApr0 (user : Address) : Contract Unit := do
   let principal ← getMapping ⟨strategyApr0PrincipalSlot⟩ user
   if principal.val = 0 then
-    pure ()
+    Pure.pure ()
   else do
     let reqEpoch ← getMapping ⟨strategyApr0PrincipalEpochSlot⟩ user
     let current ← epochNumber
     if reqEpoch.val ≥ current.val then
-      pure ()
+      Pure.pure ()
     else do
       let settledP ← getMapping ⟨strategyApr0SettledPrincipalSlot⟩ user
       let newSettledP ← add settledP principal
       setMapping ⟨strategyApr0SettledPrincipalSlot⟩ user newSettledP
       let rate ← readEpochMap strategyApr0RateByEpochSlot reqEpoch
-      if rate ≠ (0 : Uint256) then do
+      if rate ≠ u256 0 then do
         let prod ← mul principal rate
         let interest ← div prod recoveryFull
         let settledI ← getMapping ⟨strategyApr0SettledInterestSlot⟩ user
@@ -300,7 +300,7 @@ def _claimFundedWithdrawRequest (user : Address) : Contract Uint256 := do
   let epochEnd ← getStorage ⟨cdoEpochEndDateSlot⟩
   let lastReq ← getMapping ⟨strategyLastWithdrawRequestSlot⟩ user
   let current ← epochNumber
-  requireNotAllowed (epochEnd ≠ (0 : Uint256) ∧ current.val ≤ lastReq.val)
+  requireNotAllowed (epochEnd ≠ u256 0 ∧ current.val ≤ lastReq.val)
   _settleApr0 user
   let normalAmount ← getMapping ⟨strategyWithdrawsRequestsSlot⟩ user
   let settledP ← getMapping ⟨strategyApr0SettledPrincipalSlot⟩ user
@@ -312,13 +312,13 @@ def _claimFundedWithdrawRequest (user : Address) : Contract Uint256 := do
   strategy_burn user burnAmt
   setMapping ⟨strategyWithdrawsRequestsSlot⟩ user 0
   setMapping ⟨strategyLastWithdrawRequestSlot⟩ user 0
-  if apr0Principal ≠ (0 : Uint256) ∨ apr0Interest ≠ (0 : Uint256) then do
+  if apr0Principal ≠ u256 0 ∨ apr0Interest ≠ u256 0 then do
     setMapping ⟨strategyApr0PrincipalSlot⟩ user 0
     setMapping ⟨strategyApr0PrincipalEpochSlot⟩ user 0
     setMapping ⟨strategyApr0SettledPrincipalSlot⟩ user 0
     setMapping ⟨strategyApr0SettledInterestSlot⟩ user 0
   _transferFundedClaim user amount
-  pure amount
+  Pure.pure amount
 
 def claimWithdrawRequest (user : Address) : Contract Uint256 := do
   _onlyIdleCDO
@@ -326,7 +326,7 @@ def claimWithdrawRequest (user : Address) : Contract Uint256 := do
   let finalized ← defaultRecoveryFinalized
   if finalized then do
     amount ← _claimPostDefaultWithdrawRequest user
-    if amount ≠ (0 : Uint256) then
+    if amount ≠ u256 0 then
       return amount
     amount ← _claimDefaultedWithdrawRequest user
   let lossAmt ← _claimLossAdjustedWithdrawRequest user
@@ -338,7 +338,7 @@ def _claimDefaultedInstantWithdrawRequest (user : Address) : Contract Uint256 :=
   let defaultEpoch ← defaultRecoveryEpoch
   let claimBasis ← readUserEpoch instantWithdrawsRequestsByEpochBase user defaultEpoch
   if claimBasis.val = 0 then
-    pure claimBasis
+    Pure.pure claimBasis
   else do
     writeUserEpoch instantWithdrawsRequestsByEpochBase user defaultEpoch 0
     let aggregate ← getMapping ⟨strategyInstantWithdrawsRequestsSlot⟩ user
@@ -358,7 +358,7 @@ def _claimDefaultedInstantWithdrawRequest (user : Address) : Contract Uint256 :=
     let prod ← mul claimBasis price
     let paid ← div prod recoveryFull
     _transferDefaultRecovery user paid
-    pure claimBasis
+    Pure.pure claimBasis
 
 def claimInstantWithdrawRequest (user : Address) : Contract Unit := do
   _onlyIdleCDO
@@ -387,7 +387,7 @@ def finalizeDefaultRecovery (recoveredAmount : Uint256) (recoverySource : Addres
   let alreadyFinal ← defaultRecoveryFinalized
   let isDefaulted ← getBool cdoDefaultedSlot
   requireNotAllowed (alreadyFinal = true ∨ isDefaulted = false)
-  requireNotAllowed (recoveredAmount ≠ (0 : Uint256) ∧ recoverySource = zeroAddress)
+  requireNotAllowed (recoveredAmount ≠ u256 0 ∧ recoverySource = zeroAddress)
   let activeBalance ← strategyBalanceOf cdo
   let activeInterest ← _defaultActiveInterestBasis
   let activeBasis ← add activeBalance activeInterest
@@ -406,7 +406,7 @@ def finalizeDefaultRecovery (recoveredAmount : Uint256) (recoverySource : Addres
   let currentEpoch ← epochNumber
   setStorage ⟨strategyDefaultRecoveryEpochSlot⟩ currentEpoch
   let pendingInstant ← pendingInstantWithdraws
-  setBool strategyDefaultInstantWithdrawsFinalizedSlot (pendingInstant != (0 : Uint256))
+  setBool strategyDefaultInstantWithdrawsFinalizedSlot (pendingInstant != u256 0)
   let activeProd ← mul activeBasis recoveryPrice
   let activeFinalNAV ← div activeProd recoveryFull
   let bbProd ← mul defaultBBNav recoveryPrice
@@ -417,8 +417,8 @@ def finalizeDefaultRecovery (recoveredAmount : Uint256) (recoverySource : Addres
   else if activeFinalNAV.val > activeBalance.val then do
     let delta ← sub activeFinalNAV activeBalance
     strategy_mint cdo delta
-  if recoveredAmount ≠ (0 : Uint256) then
+  if recoveredAmount ≠ u256 0 then
     safeTransferFrom underlyingToken recoverySource (← contractAddress) recoveredAmount
-  pure defaultBBNav
+  Pure.pure defaultBBNav
 
 end ParetoCreditVault.Audit.Verity.Strategy

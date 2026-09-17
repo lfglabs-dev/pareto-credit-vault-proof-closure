@@ -76,18 +76,18 @@ def _burn (token : TokenId) (account : Address) (amount : Uint256) : Contract Un
 def transfer (token : TokenId) (toAddr : Address) (amount : Uint256) : Contract Bool := do
   let owner ← msgSender
   _transfer token owner toAddr amount
-  pure true
+  Pure.pure true
 
 def transferFrom (token : TokenId) (fromAddr toAddr : Address) (amount : Uint256) : Contract Bool := do
   let spender ← msgSender
   _spendAllowance token fromAddr spender amount
   _transfer token fromAddr toAddr amount
-  pure true
+  Pure.pure true
 
 def approve (token : TokenId) (spender : Address) (amount : Uint256) : Contract Bool := do
   let owner ← msgSender
   _approve token owner spender amount
-  pure true
+  Pure.pure true
 
 /-- `safeTransfer` moves the calling contract's balance, not `msg.sender`'s. -/
 def safeTransfer (token : TokenId) (toAddr : Address) (amount : Uint256) : Contract Unit := do

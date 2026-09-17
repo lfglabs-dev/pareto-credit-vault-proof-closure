@@ -59,7 +59,7 @@ theorem setAprs_auth_failure_rolls_back_unscaled
 theorem setAprsWithBuffer_zero_duration_uses_unscaled
     (s : ContractState) (newUnscaled buffer : Uint256)
     (hcdo : s.readAddrSlot strategyIdleCDOSlot = zeroAddress)
-    (hcap : s.readSlot strategyMaxAprSlot = (0 : Uint256)) :
+    (hcap : s.readSlot strategyMaxAprSlot = u256 0) :
     (Strategy.setAprsWithBuffer newUnscaled 0 buffer).run s =
       ContractResult.success ()
         (((s.writeSlot strategyUnscaledAprSlot newUnscaled).writeSlot

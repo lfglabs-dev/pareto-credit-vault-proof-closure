@@ -42,15 +42,15 @@ def _contractTokenBalance (token : TokenId) : Contract Uint256 := do
 def tokenIdOf (addr : Address) : Contract TokenId := do
   let aa ← AATranche
   let bb ← BBTranche
-  if addr == aa then pure aaTrancheToken
-  else if addr == bb then pure bbTrancheToken
+  if addr == aa then Pure.pure aaTrancheToken
+  else if addr == bb then Pure.pure bbTrancheToken
   else do
     let stratTok ← cdoStrategyToken
-    if addr == stratTok then pure strategyToken
+    if addr == stratTok then Pure.pure strategyToken
     else do
       let tok ← cdoToken
       require (addr == tok) notAllowed
-      pure underlyingToken
+      Pure.pure underlyingToken
 
 def _trancheSupply (tranche : Address) : Contract Uint256 := do
   let token ← tokenIdOf tranche
@@ -71,7 +71,7 @@ def _lastSavedNAV (tranche : Address) : Contract Uint256 := do
 def _managedContractValue : Contract Uint256 := do
   let strategyTokBal ← _contractTokenBalance strategyToken
   let fees ← unclaimedFees
-  if strategyTokBal.val > fees.val then sub strategyTokBal fees else pure (0 : Uint256)
+  if strategyTokBal.val > fees.val then sub strategyTokBal fees else Pure.pure (u256 0)
 
 def getContractValue : Contract Uint256 := do
   let stratBal ← _contractTokenBalance strategyToken
@@ -121,7 +121,7 @@ def _virtualPriceAux (tranche : Address) (nav lastNAV lastTrancheNAV split : Uin
     let ot ← oneToken
     return (ot, (0 : Int256))
   if lastNAV.val = 0 ∧ nav.val = 0 then
-    return ((0 : Uint256), (0 : Int256))
+    return (u256 0, (0 : Int256))
   let navI := asInt256 nav
   let lastNAVI := asInt256 lastNAV
   let mut totalGain ← subInt navI lastNAVI
@@ -167,7 +167,7 @@ def _virtualPriceAux (tranche : Address) (nav lastNAV lastTrancheNAV split : Uin
   let newNavU := asUint256 newNavI
   let prod ← mul newNavU oneTrancheToken
   let vprice ← div prod trancheSupply
-  pure (vprice, totalTrancheGain)
+  Pure.pure (vprice, totalTrancheGain)
 
 def virtualPrice (tranche : Address) : Contract Uint256 := do
   let nav ← _managedContractValue
@@ -177,7 +177,7 @@ def virtualPrice (tranche : Address) : Contract Uint256 := do
   let lastTranche ← _lastSavedNAV tranche
   let split ← trancheAPRSplitRatio
   let (vp, _) ← _virtualPriceAux tranche nav lastNAV lastTranche split
-  pure vp
+  Pure.pure vp
 
 def _instantBalance (tranche : Address) : Contract Uint256 := do
   let supply ← _trancheSupply tranche
@@ -198,7 +198,7 @@ def _getAARatio (instant : Bool) : Contract Uint256 := do
   let BBBal ← if instant then _instantBalance bb else _virtualBalance bb
   let contractVal ← add AABal BBBal
   if contractVal.val = 0 then
-    pure (0 : Uint256)
+    Pure.pure (u256 0)
   else do
     let prod ← mul AABal fullAlloc
     div prod contractVal
@@ -208,7 +208,7 @@ def getApr (tranche : Address) : Contract Uint256 := do
   let stratApr ← _getStrategyApr
   if aaRatio.val = 0 ∨ aaRatio = fullAlloc then do
     let aa ← AATranche
-    if (tranche == aa) == (aaRatio.val == 0) then pure (0 : Uint256) else pure stratApr
+    if (tranche == aa) == (aaRatio.val == 0) then Pure.pure (u256 0) else Pure.pure stratApr
   else do
     let split ← trancheAPRSplitRatio
     let aa ← AATranche
@@ -223,7 +223,7 @@ def getApr (tranche : Address) : Contract Uint256 := do
 
 def _calcInterestWithApr (amount apr : Uint256) : Contract Uint256 := do
   let duration ← getStorage ⟨cdoEpochDurationSlot⟩
-  let aprDiv ← div apr (100 : Uint256)
+  let aprDiv ← div apr (u256 100)
   let prod1 ← mul amount aprDiv
   let prod2 ← mul prod1 duration
   let yearProd ← mul yearSeconds oneTrancheToken
@@ -268,11 +268,11 @@ def _updateAccounting : Contract Bool := do
     shutdown := true
     let skip ← skipDefaultCheck
     if !skip then require false defaultError
-    if nav.val = 0 then priceA := (0 : Uint256)
+    if nav.val = 0 then priceA := u256 0
     _emergencyShutdown true
   setStorage ⟨cdoPriceAASlot⟩ priceA
   setStorage ⟨cdoPriceBBSlot⟩ priceB
-  pure shutdown
+  Pure.pure shutdown
 
 def _forceUpdateAccounting : Contract Unit := do
   let wasSkipping ← skipDefaultCheck
@@ -282,7 +282,7 @@ def _forceUpdateAccounting : Contract Unit := do
     setBool cdoSkipDefaultCheckSlot wasSkipping
 
 def _transferUnderlyings (toAddr : Address) (amount : Uint256) : Contract Unit := do
-  if amount.val = 0 then pure ()
+  if amount.val = 0 then Pure.pure ()
   else safeTransfer underlyingToken toAddr amount
 
 def _skimDonatedAssets : Contract Unit := do

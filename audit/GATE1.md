@@ -37,15 +37,20 @@ Gate 0 remains Fable CLEAN at `6293be49e66c278435d1edfa785ef995791171fb`: job
 `1212a583-d3c1-48f8-9edb-5a2bb31c17d2` compiled spec/infrastructure modules at
 `ae04814`, exit 0. That receipt is not a Gate-1 model build.
 
-Gate-1 Spark job `c47f7fbd-6c7e-459e-8dc3-9afb9715deac` on node `dgx-spark`
-compiled SHA `57fbdc9ac16ad0b6d9df4d8aefa0b22a5b339741` with command
-`lake build ParetoCreditVault.Audit.Verity.Gate1 ParetoCreditVault.Audit.Verity.Strategy ParetoCreditVault.Audit.Verity.CreditVault`
-and exit 1 (failed). World.lean opened `Verity` inside
-`ParetoCreditVault.Audit.Verity`, so `Core.Address`/`getStorage`/`ContractResult`
-did not resolve. Receipt:
-`audit/receipts/dgx-gate1-verity-modules-build-57fbdc9-failed.json`. A later
-commit must recompile after the namespace fix; do not treat this failed job as
-a successful Gate-1 compile.
+Gate-1 Spark jobs so far (none succeeded):
+
+- job `c47f7fbd-6c7e-459e-8dc3-9afb9715deac` on `dgx-spark`, SHA
+  `57fbdc9ac16ad0b6d9df4d8aefa0b22a5b339741`, command
+  `lake build ParetoCreditVault.Audit.Verity.Gate1 ParetoCreditVault.Audit.Verity.Strategy ParetoCreditVault.Audit.Verity.CreditVault`,
+  exit 1. World.lean opened `Verity` inside `ParetoCreditVault.Audit.Verity`.
+  Receipt: `audit/receipts/dgx-gate1-verity-modules-build-57fbdc9-failed.json`.
+- job `7cca6a20-f1c8-47c4-b71f-3785a6227d57` on `dgx-spark`, SHA
+  `ea867d2f1a9fd3d50bd8ffe770d4825aebbba25e`, same command, exit 1.
+  `HPow Uint256 Nat` failed for `10 ^ 18 : Uint256`; `pure` was ambiguous.
+  Receipt: `audit/receipts/dgx-gate1-verity-modules-build-ea867d2-failed.json`.
+
+A later commit must recompile after those fixes; do not treat either failed
+job as a successful Gate-1 compile.
 
 ## Remaining Gate-1 obligations
 

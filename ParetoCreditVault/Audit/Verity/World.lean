@@ -114,20 +114,21 @@ def erc20ApproveToZero : String := "ERC20: approve to the zero address"
 def erc20InsufficientAllowance : String := "ERC20: insufficient allowance"
 def defaultError : String := "Default()"
 
-def fullAlloc : Uint256 := (100000 : Uint256)
-def recoveryFull : Uint256 := (10 ^ 18 : Uint256)
-def oneTrancheToken : Uint256 := (10 ^ 18 : Uint256)
-def yearSeconds : Uint256 := (365 * 24 * 60 * 60 : Uint256)
-def managementFeeDivisor : Uint256 := (3153600000000 : Uint256)
-def aaRatioLimUp : Uint256 := (99000 : Uint256)
-def aaRatioLimDown : Uint256 := (50000 : Uint256)
+def u256 (n : Nat) : Uint256 := _root_.Verity.Core.Uint256.ofNat n
+def fullAlloc : Uint256 := u256 100000
+def recoveryFull : Uint256 := u256 (10 ^ 18)
+def oneTrancheToken : Uint256 := u256 (10 ^ 18)
+def yearSeconds : Uint256 := u256 (365 * 24 * 60 * 60)
+def managementFeeDivisor : Uint256 := u256 3153600000000
+def aaRatioLimUp : Uint256 := u256 99000
+def aaRatioLimDown : Uint256 := u256 50000
 
 def uint256Max : Uint256 :=
   _root_.Verity.Core.Uint256.ofNat _root_.Verity.Core.MAX_UINT256
 
 def getBool (slot : Nat) : Contract Bool := do
   let w ← getStorage ⟨slot⟩
-  pure (wordBool w)
+  Pure.pure (wordBool w)
 
 def setBool (slot : Nat) (b : Bool) : Contract Unit :=
   setStorage ⟨slot⟩ (boolWord b)
