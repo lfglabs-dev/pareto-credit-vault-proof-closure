@@ -62,6 +62,11 @@ Gate-1 Spark jobs so far (none succeeded):
   Live PR head equalled that SHA (not stale). Bodies compiled; Gate1 lemmas
   failed unfolding `Monad.bind`/`setStorage` and `Uint256.val`. Receipt:
   `audit/receipts/dgx-gate1-verity-modules-build-9086119-failed.json`.
+- job `1b236b91-b28b-441b-9484-359818370109` on `dgx-spark`, SHA
+  `e8e851119513323cac2021bce4d1bd1527f15707`, same command, exit 1.
+  Live PR head equalled that SHA (not stale). `writeSlot_readSlot_ne` left
+  the `beq` equality case unsolved. Receipt:
+  `audit/receipts/dgx-gate1-verity-modules-build-e8e8511-failed.json`.
 
 A later commit must recompile after those fixes; do not treat a failed job as
 a successful Gate-1 compile.

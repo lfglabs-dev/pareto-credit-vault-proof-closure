@@ -164,6 +164,8 @@ theorem writeSlot_sender (s : ContractState) (wordSlot : Nat) (value : Uint256) 
 theorem writeSlot_readSlot_ne (s : ContractState) {wordSlot other : Nat}
     (value : Uint256) (hne : wordSlot ≠ other) :
     (s.writeSlot wordSlot value).readSlot other = s.readSlot other := by
-  simp [ContractState.writeSlot, ContractState.readSlot, ContractState.storage, hne]
+  simp [ContractState.writeSlot, ContractState.readSlot, ContractState.storage]
+  intro h
+  exact (hne h.symm).elim
 
 end ParetoCreditVault.Audit.Verity.World
