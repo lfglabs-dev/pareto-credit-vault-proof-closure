@@ -48,6 +48,10 @@ Gate-1 Spark jobs so far (none succeeded):
   `ea867d2f1a9fd3d50bd8ffe770d4825aebbba25e`, same command, exit 1.
   `HPow Uint256 Nat` failed for `10 ^ 18 : Uint256`; `pure` was ambiguous.
   Receipt: `audit/receipts/dgx-gate1-verity-modules-build-ea867d2-failed.json`.
+- job `e2aaf17b-f54b-4ad1-bf0a-eaf2919f17bf` on `dgx-spark`, SHA
+  `45a5778f9421fe7d7d8dde548ea82438c8659e05`, same command, exit 1.
+  World/Tokens/Strategy compiled; CreditVault rejected `let (mut priceA, _)`.
+  Receipt: `audit/receipts/dgx-gate1-verity-modules-build-45a5778-failed.json`.
 
 A later commit must recompile after those fixes; do not treat either failed
 job as a successful Gate-1 compile.

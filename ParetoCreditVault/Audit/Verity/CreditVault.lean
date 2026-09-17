@@ -250,7 +250,7 @@ def _updateAccounting : Contract Bool := do
     setStorage ⟨cdoUnclaimedFeesSlot⟩ newFees
   let aa ← AATranche
   let bb ← BBTranche
-  let (mut priceA, totalAAGain) ← _virtualPriceAux aa nav lastNAV savedAA split
+  let (priceA0, totalAAGain) ← _virtualPriceAux aa nav lastNAV savedAA split
   let (priceB, totalBBGain) ← _virtualPriceAux bb nav lastNAV savedBB split
   let savedAAI := asInt256 savedAA
   let newAAI ← addInt savedAAI totalAAGain
@@ -260,16 +260,15 @@ def _updateAccounting : Contract Bool := do
   let newBBI ← addInt savedBBI totalBBGain
   let newBB := asUint256 newBBI
   setStorage ⟨cdoLastNAVBBSlot⟩ newBB
-  let mut shutdown := false
   let bbWiped :=
     _root_.Verity.Core.Int256.toInt totalBBGain < 0 ∧
       (-_root_.Verity.Core.Int256.toInt totalBBGain) ≥ Int.ofNat savedBB.val
-  if bbWiped ∨ (lastNAV.val ≠ 0 ∧ nav.val = 0) then do
-    shutdown := true
+  let shutdown := bbWiped ∨ (lastNAV.val ≠ 0 ∧ nav.val = 0)
+  if shutdown then do
     let skip ← skipDefaultCheck
     if !skip then require false defaultError
-    if nav.val = 0 then priceA := u256 0
     _emergencyShutdown true
+  let priceA := if shutdown ∧ nav.val = 0 then u256 0 else priceA0
   setStorage ⟨cdoPriceAASlot⟩ priceA
   setStorage ⟨cdoPriceBBSlot⟩ priceB
   Pure.pure shutdown

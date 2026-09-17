@@ -189,10 +189,10 @@ def _withdrawClaimAmountsForEpoch (user : Address) (claimEpoch : Uint256) :
   let normalAmount ← readUserEpoch withdrawsRequestsByEpochBase user claimEpoch
   let principal ← getMapping ⟨strategyApr0PrincipalSlot⟩ user
   let principalEpoch ← getMapping ⟨strategyApr0PrincipalEpochSlot⟩ user
-  let mut apr0Principal : Uint256 := 0
-  let mut apr0Interest : Uint256 := 0
+  let apr0Principal :=
+    if principal ≠ u256 0 ∧ principalEpoch = claimEpoch then principal else u256 0
+  let mut apr0Interest : Uint256 := u256 0
   if principal ≠ u256 0 ∧ principalEpoch = claimEpoch then do
-    apr0Principal := principal
     let rate ← readEpochMap strategyApr0RateByEpochSlot principalEpoch
     if rate ≠ u256 0 then do
       let prod ← mul principal rate
@@ -322,17 +322,20 @@ def _claimFundedWithdrawRequest (user : Address) : Contract Uint256 := do
 
 def claimWithdrawRequest (user : Address) : Contract Uint256 := do
   _onlyIdleCDO
-  let mut amount : Uint256 := 0
   let finalized ← defaultRecoveryFinalized
   if finalized then do
-    amount ← _claimPostDefaultWithdrawRequest user
-    if amount ≠ u256 0 then
-      return amount
-    amount ← _claimDefaultedWithdrawRequest user
-  let lossAmt ← _claimLossAdjustedWithdrawRequest user
-  amount ← add amount lossAmt
-  let funded ← _claimFundedWithdrawRequest user
-  add amount funded
+    let postAmt ← _claimPostDefaultWithdrawRequest user
+    if postAmt ≠ u256 0 then
+      return postAmt
+    let defaultedAmt ← _claimDefaultedWithdrawRequest user
+    let lossAmt ← _claimLossAdjustedWithdrawRequest user
+    let withLoss ← add defaultedAmt lossAmt
+    let funded ← _claimFundedWithdrawRequest user
+    add withLoss funded
+  else do
+    let lossAmt ← _claimLossAdjustedWithdrawRequest user
+    let funded ← _claimFundedWithdrawRequest user
+    add lossAmt funded
 
 def _claimDefaultedInstantWithdrawRequest (user : Address) : Contract Uint256 := do
   let defaultEpoch ← defaultRecoveryEpoch
@@ -391,7 +394,7 @@ def finalizeDefaultRecovery (recoveredAmount : Uint256) (recoverySource : Addres
   let activeBalance ← strategyBalanceOf cdo
   let activeInterest ← _defaultActiveInterestBasis
   let activeBasis ← add activeBalance activeInterest
-  let mut defaultBBNav ← _defaultBBBasis activeBalance activeInterest
+  let defaultBBNav0 ← _defaultBBBasis activeBalance activeInterest
   let pendingBasis ← defaultPendingClaimBasis
   let totalBasis ← add activeBasis pendingBasis
   requireNotAllowed (totalBasis.val = 0)
@@ -409,8 +412,8 @@ def finalizeDefaultRecovery (recoveredAmount : Uint256) (recoverySource : Addres
   setBool strategyDefaultInstantWithdrawsFinalizedSlot (pendingInstant != u256 0)
   let activeProd ← mul activeBasis recoveryPrice
   let activeFinalNAV ← div activeProd recoveryFull
-  let bbProd ← mul defaultBBNav recoveryPrice
-  defaultBBNav ← div bbProd recoveryFull
+  let bbProd ← mul defaultBBNav0 recoveryPrice
+  let defaultBBNav ← div bbProd recoveryFull
   if activeBalance.val > activeFinalNAV.val then do
     let delta ← sub activeBalance activeFinalNAV
     strategy_burn cdo delta
