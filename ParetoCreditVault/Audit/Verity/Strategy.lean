@@ -32,10 +32,11 @@ def defaultInstantWithdrawsFinalized : Contract Bool :=
 def defaultRecoveryInitialized : Contract Bool := getBool strategyDefaultRecoveryInitializedSlot
 def apr0TotalPrincipal : Contract Uint256 := getStorage ⟨strategyApr0TotalPrincipalSlot⟩
 
-def _onlyOwner : Contract Unit := do
-  let sender ← msgSender
-  let own ← owner
-  require (sender == own) ownableUnauthorized
+def _onlyOwner : Contract Unit := fun s =>
+  if s.sender = s.readAddrSlot strategyOwnerSlot then
+    ContractResult.success () s
+  else
+    ContractResult.revert ownableUnauthorized s
 
 def _onlyIdleCDO : Contract Unit := do
   let sender ← msgSender
@@ -44,45 +45,49 @@ def _onlyIdleCDO : Contract Unit := do
 
 def getApr : Contract Uint256 := lastApr
 
-def setMaxApr (newMax : Uint256) : Contract Unit := do
-  _onlyOwner
-  setStorage ⟨strategyMaxAprSlot⟩ newMax
+def setMaxApr (newMax : Uint256) : Contract Unit := fun s =>
+  match _onlyOwner s with
+  | ContractResult.success _ s' =>
+      ContractResult.success () (s'.writeSlot strategyMaxAprSlot newMax)
+  | ContractResult.revert reason attempted =>
+      ContractResult.revert reason attempted
 
 /-- Source `setApr`: no running-epoch guard. Authorization uses the current
 caller, so internal `setAprs`/`setAprsWithBuffer` keep manager/CDO context. -/
 def setApr (apr : Uint256) : Contract Unit := fun s =>
   let cdo := s.readAddrSlot strategyIdleCDOSlot
-  if cdo ≠ zeroAddress then
+  if cdo = zeroAddress then
+    let cap := s.readSlot strategyMaxAprSlot
+    if cap.val ≠ 0 ∧ cap.val < apr.val then
+      ContractResult.revert notAllowed s
+    else
+      ContractResult.success () (s.writeSlot strategyLastAprSlot apr)
+  else
     let sender := s.sender
     let mgr := s.readAddrSlot strategyManagerSlot
     if sender ≠ cdo ∧ sender ≠ mgr then
       ContractResult.revert notAllowed s
     else
       let cap := s.readSlot strategyMaxAprSlot
-      if cap ≠ u256 0 ∧ cap.val < apr.val then
+      if cap.val ≠ 0 ∧ cap.val < apr.val then
         ContractResult.revert notAllowed s
       else
         ContractResult.success () (s.writeSlot strategyLastAprSlot apr)
-  else
-    let cap := s.readSlot strategyMaxAprSlot
-    if cap ≠ u256 0 ∧ cap.val < apr.val then
-      ContractResult.revert notAllowed s
-    else
-      ContractResult.success () (s.writeSlot strategyLastAprSlot apr)
 
-def setAprs (newUnscaled newApr : Uint256) : Contract Unit := do
-  setStorage ⟨strategyUnscaledAprSlot⟩ newUnscaled
-  setApr newApr
+/-- `unscaledApr` is written first; `setApr` failure restores it via `Contract.run`. -/
+def setAprs (newUnscaled newApr : Uint256) : Contract Unit := fun s =>
+  setApr newApr (s.writeSlot strategyUnscaledAprSlot newUnscaled)
 
-def setAprsWithBuffer (newUnscaled duration buffer : Uint256) : Contract Unit := do
-  setStorage ⟨strategyUnscaledAprSlot⟩ newUnscaled
+def setAprsWithBuffer (newUnscaled duration buffer : Uint256) : Contract Unit := fun s =>
+  let s1 := s.writeSlot strategyUnscaledAprSlot newUnscaled
   if duration.val = 0 then
-    setApr newUnscaled
-  else do
-    let sum ← add duration buffer
-    let product ← mul newUnscaled sum
-    let scaled ← div product duration
-    setApr scaled
+    setApr newUnscaled s1
+  else
+    (do
+      let sum ← add duration buffer
+      let product ← mul newUnscaled sum
+      let scaled ← div product duration
+      setApr scaled) s1
 
 def strategyBalanceOf (account : Address) : Contract Uint256 :=
   balanceOf strategyToken account

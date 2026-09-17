@@ -80,9 +80,8 @@ def getContractValue : Contract Uint256 := do
   let gross ← add stratBal raw
   sub gross fees
 
-def _getStrategyApr : Contract Uint256 := do
-  let strat ← cdoStrategy
-  Calls.external strat Strategy.getApr
+def _getStrategyApr : Contract Uint256 := fun s =>
+  Calls.external (s.readAddrSlot cdoStrategySlot) Strategy.getApr s
 
 def _calculateManagementFee (nav duration : Uint256) : Contract Uint256 := do
   let feeRate ← managementFee

@@ -58,15 +58,14 @@ def _handleBorrowerDefault (funds : Uint256) : Contract Unit := do
 /-- Catch only failure of the external self-call. The success continuation
 is not covered by the same catch. -/
 def trySendFundsToBorrower (amount : Uint256)
-    (onSuccess : Contract Unit) : Contract Unit := do
-  let this ← contractAddress
-  Calls.tryExternal this (sendFundsToBorrower amount)
+    (onSuccess : Contract Unit) : Contract Unit := fun s =>
+  Calls.tryExternal s.thisAddress (sendFundsToBorrower amount)
     (fun _ => onSuccess)
     (fun _ => do
       let strat ← cdoStrategy
       CreditVault._transferUnderlyings strat amount
       Calls.external strat (Strategy.reserveDefaultRecovery amount)
-      _handleBorrowerDefault amount)
+      _handleBorrowerDefault amount) s
 
 def finalizeDefault (recoveredAmount : Uint256) (recoverySource : Address) : Contract Unit := do
   CreditVault._checkOnlyOwnerOrManager

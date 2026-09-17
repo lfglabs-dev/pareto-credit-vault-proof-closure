@@ -57,6 +57,11 @@ Gate-1 Spark jobs so far (none succeeded):
   World through EpochVariant compiled; Gate1 lemmas failed to `simp`
   `bind`/`readAddrSlot` after a word-slot write. Receipt:
   `audit/receipts/dgx-gate1-verity-modules-build-54d8b2b-failed.json`.
+- job `ecf964a7-6314-430f-8e44-b75bed7bf64e` on `dgx-spark`, SHA
+  `9086119bdbcda01323308d5315a0fdf3174c2135`, same command, exit 1.
+  Live PR head equalled that SHA (not stale). Bodies compiled; Gate1 lemmas
+  failed unfolding `Monad.bind`/`setStorage` and `Uint256.val`. Receipt:
+  `audit/receipts/dgx-gate1-verity-modules-build-9086119-failed.json`.
 
 A later commit must recompile after those fixes; do not treat a failed job as
 a successful Gate-1 compile.

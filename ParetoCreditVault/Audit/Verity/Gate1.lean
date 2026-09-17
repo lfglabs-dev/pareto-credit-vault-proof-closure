@@ -23,9 +23,17 @@ theorem live_cdo__getStrategyApr_is_external_getApr
     (s after : ContractState) (value : Uint256)
     (h : Strategy.getApr (enter (s.readAddrSlot cdoStrategySlot) s) =
       ContractResult.success value after) :
-    CreditVault._getStrategyApr s = ContractResult.success value (commit s after) := by
-  simp only [CreditVault._getStrategyApr, CreditVault.cdoStrategy, getStorageAddr,
-    _root_.Verity.bind, Calls.external, h]
+    CreditVault._getStrategyApr s = ContractResult.success value (commit s after) :=
+  Calls.external_success (s.readAddrSlot cdoStrategySlot) Strategy.getApr s after value h
+
+theorem setApr_rejected_caller
+    (s : ContractState) (apr : Uint256)
+    (hcdo : s.readAddrSlot strategyIdleCDOSlot ≠ zeroAddress)
+    (hsender : s.sender ≠ s.readAddrSlot strategyIdleCDOSlot)
+    (hmanager : s.sender ≠ s.readAddrSlot strategyManagerSlot) :
+    Strategy.setApr apr s = ContractResult.revert notAllowed s := by
+  unfold Strategy.setApr
+  simp [hcdo, hsender, hmanager]
 
 theorem setApr_rejected_caller_rolls_back
     (s : ContractState) (apr : Uint256)
@@ -33,13 +41,16 @@ theorem setApr_rejected_caller_rolls_back
     (hsender : s.sender ≠ s.readAddrSlot strategyIdleCDOSlot)
     (hmanager : s.sender ≠ s.readAddrSlot strategyManagerSlot) :
     (Strategy.setApr apr).run s = ContractResult.revert notAllowed s := by
-  unfold Strategy.setApr Contract.run
-  cases h : decide (s.readAddrSlot strategyIdleCDOSlot = zeroAddress) with
-  | true =>
-      have : s.readAddrSlot strategyIdleCDOSlot = zeroAddress := of_decide_eq_true h
-      exact absurd this hcdo
-  | false =>
-      simp [h, hsender, hmanager]
+  simp [Contract.run, setApr_rejected_caller s apr hcdo hsender hmanager]
+
+theorem setApr_above_cap
+    (s : ContractState) (apr : Uint256)
+    (hcdo : s.readAddrSlot strategyIdleCDOSlot = zeroAddress)
+    (hcap : (s.readSlot strategyMaxAprSlot).val ≠ 0)
+    (habove : (s.readSlot strategyMaxAprSlot).val < apr.val) :
+    Strategy.setApr apr s = ContractResult.revert notAllowed s := by
+  unfold Strategy.setApr
+  simp [hcdo, hcap, habove]
 
 theorem setApr_above_cap_rolls_back
     (s : ContractState) (apr : Uint256)
@@ -47,14 +58,7 @@ theorem setApr_above_cap_rolls_back
     (hcap : (s.readSlot strategyMaxAprSlot).val ≠ 0)
     (habove : (s.readSlot strategyMaxAprSlot).val < apr.val) :
     (Strategy.setApr apr).run s = ContractResult.revert notAllowed s := by
-  unfold Strategy.setApr Contract.run
-  simp [hcdo]
-  have hnz : s.readSlot strategyMaxAprSlot ≠ u256 0 := by
-    intro heq
-    have : (s.readSlot strategyMaxAprSlot).val = 0 := by
-      simpa [u256_zero_val] using congrArg Uint256.val heq
-    exact hcap this
-  simp [hnz, habove]
+  simp [Contract.run, setApr_above_cap s apr hcdo hcap habove]
 
 theorem setAprs_auth_failure_rolls_back_unscaled
     (s : ContractState) (newUnscaled newApr : Uint256)
@@ -62,28 +66,17 @@ theorem setAprs_auth_failure_rolls_back_unscaled
     (hsender : s.sender ≠ s.readAddrSlot strategyIdleCDOSlot)
     (hmanager : s.sender ≠ s.readAddrSlot strategyManagerSlot) :
     (Strategy.setAprs newUnscaled newApr).run s = ContractResult.revert notAllowed s := by
-  have hcdo' :
-      (s.writeSlot strategyUnscaledAprSlot newUnscaled).readAddrSlot strategyIdleCDOSlot ≠
-        zeroAddress := by
-    simpa [writeSlot_readAddrSlot] using hcdo
-  have hsender' :
-      (s.writeSlot strategyUnscaledAprSlot newUnscaled).sender ≠
-        (s.writeSlot strategyUnscaledAprSlot newUnscaled).readAddrSlot strategyIdleCDOSlot := by
-    simpa [writeSlot_sender, writeSlot_readAddrSlot] using hsender
-  have hmanager' :
-      (s.writeSlot strategyUnscaledAprSlot newUnscaled).sender ≠
-        (s.writeSlot strategyUnscaledAprSlot newUnscaled).readAddrSlot strategyManagerSlot := by
-    simpa [writeSlot_sender, writeSlot_readAddrSlot] using hmanager
-  have hset :=
-    setApr_rejected_caller_rolls_back
-      (s.writeSlot strategyUnscaledAprSlot newUnscaled) newApr hcdo' hsender' hmanager'
-  unfold Strategy.setAprs Contract.run setStorage _root_.Verity.bind at hset ⊢
-  simpa using hset
+  have hbody :=
+    setApr_rejected_caller (s.writeSlot strategyUnscaledAprSlot newUnscaled) newApr
+      (by simpa [writeSlot_readAddrSlot] using hcdo)
+      (by simpa [writeSlot_sender, writeSlot_readAddrSlot] using hsender)
+      (by simpa [writeSlot_sender, writeSlot_readAddrSlot] using hmanager)
+  simp [Strategy.setAprs, Contract.run, hbody]
 
 theorem setAprsWithBuffer_zero_duration_uses_unscaled
     (s : ContractState) (newUnscaled buffer : Uint256)
     (hcdo : s.readAddrSlot strategyIdleCDOSlot = zeroAddress)
-    (hcap : s.readSlot strategyMaxAprSlot = u256 0) :
+    (hcap : (s.readSlot strategyMaxAprSlot).val = 0) :
     (Strategy.setAprsWithBuffer newUnscaled 0 buffer).run s =
       ContractResult.success ()
         (((s.writeSlot strategyUnscaledAprSlot newUnscaled).writeSlot
@@ -93,17 +86,16 @@ theorem setAprsWithBuffer_zero_duration_uses_unscaled
         zeroAddress := by
     simpa [writeSlot_readAddrSlot] using hcdo
   have hcap' :
-      (s.writeSlot strategyUnscaledAprSlot newUnscaled).readSlot strategyMaxAprSlot = u256 0 := by
-    simpa [ContractState.writeSlot, ContractState.readSlot, ContractState.storage] using hcap
-  unfold Strategy.setAprsWithBuffer Contract.run setStorage _root_.Verity.bind
-  simp [Strategy.setApr, hcdo', hcap']
+      ((s.writeSlot strategyUnscaledAprSlot newUnscaled).readSlot strategyMaxAprSlot).val = 0 := by
+    simpa [writeSlot_readSlot_ne (hne := by decide)] using hcap
+  unfold Strategy.setAprsWithBuffer Contract.run Strategy.setApr
+  simp [hcdo', hcap']
 
 theorem setMaxApr_rejected_caller_rolls_back
     (s : ContractState) (newMax : Uint256)
     (howner : s.sender ≠ s.readAddrSlot strategyOwnerSlot) :
     (Strategy.setMaxApr newMax).run s = ContractResult.revert ownableUnauthorized s := by
-  unfold Strategy.setMaxApr Strategy._onlyOwner Contract.run _root_.Verity.bind
-    msgSender owner getStorageAddr require
+  unfold Strategy.setMaxApr Strategy._onlyOwner Contract.run
   simp [howner]
 
 theorem late_transfer_failure_rolls_back_world
@@ -170,8 +162,13 @@ theorem trySendFundsToBorrower_failed_call_keeps_outer_snapshot_as_catch_start
         CreditVault._transferUnderlyings strat amount
         Calls.external strat (Strategy.reserveDefaultRecovery amount)
         _handleBorrowerDefault amount) s := by
-  unfold EpochVariant.trySendFundsToBorrower contractAddress _root_.Verity.bind
-    Calls.tryExternal Calls.external
-  simp [h]
+  unfold EpochVariant.trySendFundsToBorrower
+  exact Calls.caught_failure_starts_at_snapshot s.thisAddress
+    (sendFundsToBorrower amount) (fun _ => onSuccess)
+    (fun _ => do
+      let strat ← cdoStrategy
+      CreditVault._transferUnderlyings strat amount
+      Calls.external strat (Strategy.reserveDefaultRecovery amount)
+      _handleBorrowerDefault amount) s attempted reason h
 
 end ParetoCreditVault.Audit.Verity.Gate1
