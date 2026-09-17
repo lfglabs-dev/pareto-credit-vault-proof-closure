@@ -153,4 +153,16 @@ def writeUserEpoch (base : Nat) (user : Address) (epoch value : Uint256) : Contr
 def requireNotAllowed (cond : Prop) [Decidable cond] : Contract Unit :=
   fun s => if cond then ContractResult.revert notAllowed s else ContractResult.success () s
 
+theorem writeSlot_readAddrSlot (s : ContractState) (wordSlot : Nat)
+    (value : Uint256) (addrSlot : Nat) :
+    (s.writeSlot wordSlot value).readAddrSlot addrSlot = s.readAddrSlot addrSlot := by
+  simp [ContractState.writeSlot, ContractState.readAddrSlot, ContractState.storageAddr]
+
+theorem writeSlot_sender (s : ContractState) (wordSlot : Nat) (value : Uint256) :
+    (s.writeSlot wordSlot value).sender = s.sender := rfl
+
+theorem u256_zero_val : (u256 0).val = 0 := by
+  simp [u256, _root_.Verity.Core.Uint256.ofNat, _root_.Verity.Core.Uint256.modulus,
+    _root_.Verity.Core.UINT256_MODULUS]
+
 end ParetoCreditVault.Audit.Verity.World

@@ -52,9 +52,14 @@ Gate-1 Spark jobs so far (none succeeded):
   `45a5778f9421fe7d7d8dde548ea82438c8659e05`, same command, exit 1.
   World/Tokens/Strategy compiled; CreditVault rejected `let (mut priceA, _)`.
   Receipt: `audit/receipts/dgx-gate1-verity-modules-build-45a5778-failed.json`.
+- job `3104ae80-8c55-4477-b3d7-23a5cb729ac4` on `dgx-spark`, SHA
+  `54d8b2bb8266835f99e17da69c48856101b8f05e`, same command, exit 1.
+  World through EpochVariant compiled; Gate1 lemmas failed to `simp`
+  `bind`/`readAddrSlot` after a word-slot write. Receipt:
+  `audit/receipts/dgx-gate1-verity-modules-build-54d8b2b-failed.json`.
 
-A later commit must recompile after those fixes; do not treat either failed
-job as a successful Gate-1 compile.
+A later commit must recompile after those fixes; do not treat a failed job as
+a successful Gate-1 compile.
 
 ## Remaining Gate-1 obligations
 
