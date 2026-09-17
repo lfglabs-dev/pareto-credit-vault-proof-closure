@@ -67,6 +67,12 @@ Gate-1 Spark jobs so far (none succeeded):
   Live PR head equalled that SHA (not stale). `writeSlot_readSlot_ne` left
   the `beq` equality case unsolved. Receipt:
   `audit/receipts/dgx-gate1-verity-modules-build-e8e8511-failed.json`.
+- job `895c097d-00e8-4357-8294-9e8b8c8beeee` on `dgx-spark`, SHA
+  `7a3931692d84f11cae3c931265c6efbc7e4b01f3`, same command, exit 1.
+  Live PR head equalled that SHA (not stale). `setApr_rejected_caller` did
+  not split the `cdo = 0` branch; `writeSlot_readSlot_ne` was applied with
+  metavariable slots. Receipt:
+  `audit/receipts/dgx-gate1-verity-modules-build-7a39316-failed.json`.
 
 A later commit must recompile after those fixes; do not treat a failed job as
 a successful Gate-1 compile.

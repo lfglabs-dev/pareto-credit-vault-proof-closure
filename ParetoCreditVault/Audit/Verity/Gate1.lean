@@ -33,7 +33,9 @@ theorem setApr_rejected_caller
     (hmanager : s.sender ≠ s.readAddrSlot strategyManagerSlot) :
     Strategy.setApr apr s = ContractResult.revert notAllowed s := by
   unfold Strategy.setApr
-  simp [hcdo, hsender, hmanager]
+  split
+  · next heq => exact (hcdo heq).elim
+  · next => simp [hsender, hmanager]
 
 theorem setApr_rejected_caller_rolls_back
     (s : ContractState) (apr : Uint256)
@@ -87,7 +89,9 @@ theorem setAprsWithBuffer_zero_duration_uses_unscaled
     simpa [writeSlot_readAddrSlot] using hcdo
   have hcap' :
       ((s.writeSlot strategyUnscaledAprSlot newUnscaled).readSlot strategyMaxAprSlot).val = 0 := by
-    simpa [writeSlot_readSlot_ne (hne := by decide)] using hcap
+    have hne : strategyUnscaledAprSlot ≠ strategyMaxAprSlot := by decide
+    simpa [writeSlot_readSlot_ne (wordSlot := strategyUnscaledAprSlot)
+      (other := strategyMaxAprSlot) newUnscaled hne] using hcap
   unfold Strategy.setAprsWithBuffer Contract.run Strategy.setApr
   simp [hcdo', hcap']
 
