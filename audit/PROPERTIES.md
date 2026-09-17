@@ -1,6 +1,6 @@
 # Pareto Credit Vault mandatory properties
 
-Status: all seven properties OPEN. The sole machine-readable guarantee registry is `guarantees.yaml`; its original statements are copied exactly from the SHA-checked owner brief. Independent formal predicates for all seven properties are DECLARED in `ParetoCreditVault/Audit/Spec/{Units,Predicates}.lean` (declared only: no theorem claims any of them for any implementation, and they are not yet validated against a canonical model). Clause-level evidence is not implemented yet.
+Status: all seven properties OPEN. The sole machine-readable guarantee registry is `guarantees.yaml`; its original statements are copied exactly from the SHA-checked owner brief. Independent formal predicates for all seven properties are DECLARED in `ParetoCreditVault/Audit/Spec/{Units,Predicates}.lean` (declared only: no theorem claims any of them for any implementation). Gate-1 APR setter/live-reader and finalizeDefault/claim rollback bodies exist under `ParetoCreditVault/Audit/Verity/` as infrastructure; they do not discharge any property clause.
 
 ## Units and domain under development
 

@@ -46,6 +46,11 @@ theorem mul_overflow (a b : Uint256) (s : ContractState)
     mul a b s = .revert arithmeticPanic s := by
   simp only [mul, checked, Core.Uint256.checkedMul, dif_neg h]
 
+theorem sub_success (a b : Uint256) (s : ContractState)
+    (h : b.val ≤ a.val) :
+    sub a b s = .success ⟨a.val - b.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) a.isLt⟩ s := by
+  simp only [sub, checked, Core.Uint256.checkedSub, if_pos h]
+
 theorem sub_underflow (a b : Uint256) (s : ContractState)
     (h : ¬ b.val ≤ a.val) :
     sub a b s = .revert arithmeticPanic s := by
@@ -54,5 +59,40 @@ theorem sub_underflow (a b : Uint256) (s : ContractState)
 theorem div_zero (a b : Uint256) (s : ContractState) (h : b.val = 0) :
     div a b s = .revert divisionPanic s := by
   simp only [div, if_pos h]
+
+/-- Same-width uint/int reinterpretation is wrapping in Solidity 0.8. -/
+def asInt256 (x : Uint256) : Int256 := Core.Int256.ofUint256 x
+def asUint256 (x : Int256) : Uint256 := Core.Int256.toUint256 x
+
+/-- Solidity 0.8 checked signed arithmetic. -/
+def addInt (a b : Int256) : Contract Int256 := fun s =>
+  let sum := Core.Int256.toInt a + Core.Int256.toInt b
+  if sum < Core.Int256.minValue ∨ Core.Int256.maxValue < sum then
+    .revert arithmeticPanic s
+  else
+    .success (Core.Int256.ofInt sum) s
+
+def subInt (a b : Int256) : Contract Int256 := fun s =>
+  let diff := Core.Int256.toInt a - Core.Int256.toInt b
+  if diff < Core.Int256.minValue ∨ Core.Int256.maxValue < diff then
+    .revert arithmeticPanic s
+  else
+    .success (Core.Int256.ofInt diff) s
+
+def mulInt (a b : Int256) : Contract Int256 := fun s =>
+  let prod := Core.Int256.toInt a * Core.Int256.toInt b
+  if prod < Core.Int256.minValue ∨ Core.Int256.maxValue < prod then
+    .revert arithmeticPanic s
+  else
+    .success (Core.Int256.ofInt prod) s
+
+def divInt (a b : Int256) : Contract Int256 := fun s =>
+  if Core.Int256.toInt b = 0 then .revert divisionPanic s
+  else
+    let q := Core.Int256.toInt a / Core.Int256.toInt b
+    if q < Core.Int256.minValue ∨ Core.Int256.maxValue < q then
+      .revert arithmeticPanic s
+    else
+      .success (Core.Int256.ofInt q) s
 
 end ParetoCreditVault.Audit.Common.Arithmetic

@@ -9,7 +9,8 @@ require verity from git
 
 lean_lib ParetoCreditVault where
   globs := #[.submodules `ParetoCreditVault.Audit.Common,
-    .submodules `ParetoCreditVault.Audit.Spec]
+    .submodules `ParetoCreditVault.Audit.Spec,
+    .submodules `ParetoCreditVault.Audit.Verity]
 
 lean_lib InfrastructureInspection where
   roots := #[`ParetoCreditVault.Audit.InfrastructureTrust]
