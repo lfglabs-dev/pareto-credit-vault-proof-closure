@@ -85,7 +85,7 @@
   },
   "client_answers": {
     "date": "2026-09-18",
-    "source": "audit/MISSION-BRIEF-verity-source-model.md",
+    "source": "audit/briefs/closure-source-model.md",
     "assumptions": "audit/assumptions.yaml"
   },
   "verity_source_model": {

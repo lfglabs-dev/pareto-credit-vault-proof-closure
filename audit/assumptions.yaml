@@ -1,6 +1,6 @@
 {
   "schema_version": 0,
-  "schema_status": "provisional; mirrors audit/MISSION-BRIEF-verity-source-model.md (client answers of 2026-09-18)",
+  "schema_status": "provisional; mirrors audit/briefs/closure-source-model.md (client answers of 2026-09-18)",
   "source_commit": "54502d162e58fef706e7c3dfd24e59c442ae5576",
   "domain": {
     "primary": "AA-only vaults (no live vault has a junior tranche; all live vaults except Bastion are upgraded to the pinned code)",
