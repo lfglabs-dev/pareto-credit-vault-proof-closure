@@ -18,9 +18,10 @@ Conventions are those of `IdleCDOCreditVault.lean`. Additional deviations:
   external calls); the argument form is provided by the Verity fix PR recorded
   in `audit/source-map.yaml` (VERITY-GAP).
 * `prepareStopEpochWithApr0` and `previewLossAdjustedWithdrawFunds` return two
-  values; typed interface calls accept one return value, so these two calls use
-  `linked_externals` (name-keyed, the strategy is the only callee) with tuple
-  binding (VERITY-GAP).
+  values; typed interface calls accept one return value and `callExternal`
+  cannot bind several results in the executable plane, so these two calls use
+  `linked_externals` (name-keyed, the strategy is the only callee) through
+  `tryExternalCall` plus `require ok` (VERITY-GAP G14).
 * `override` bodies cannot reference helpers of this contract (they are
   elaborated at the parent's position), so `_deposit` and `updateAccounting`
   inline `isWalletAllowed`/`_skimDonatedAssets`; `super._deposit` (no `super`
@@ -109,10 +110,16 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     BBTranche : IdleCDOTranche := ParetoCreditVault.Audit.Verity.Source.Tokens.IdleCDOTranche
     token : IERC20Detailed := ParetoCreditVault.Audit.Verity.Source.Tokens.ERC20
 
-  -- Two-value strategy calls (VERITY-GAP: typed interface calls return one value).
+  -- Two-value strategy calls (VERITY-GAP G14, verity#2424: typed interface
+  -- calls return one value, and `callExternal` cannot bind several results in
+  -- the executable plane; only the `tryExternalCall` form binds them, so the
+  -- `_try` wrappers are declared and a failed call is turned back into a
+  -- revert by `require`).
   linked_externals
     external prepareStopEpochWithApr0(Uint256) -> (Uint256, Uint256)
+    external prepareStopEpochWithApr0_try(Uint256) -> (Bool, Uint256, Uint256)
     external previewLossAdjustedWithdrawFunds(Uint256) -> (Uint256, Uint256)
+    external previewLossAdjustedWithdrawFunds_try(Uint256) -> (Bool, Uint256, Uint256)
 
   -- ---------------------------------------------------------------------------
   -- VERITY-GAP wrappers: interface calls on storage-held addresses.
@@ -753,7 +760,8 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     let resolved ← _resolveStopEpochInterest _interest0
     let _interest := resolved
     -- L360-364 (VERITY-GAP: two-value call through linked_externals)
-    let (prepared, adjustedFees) ← callExternal prepareStopEpochWithApr0(_interest)
+    let (okPrepare, prepared, adjustedFees) ← tryExternalCall "prepareStopEpochWithApr0" [_interest]
+    require okPrepare "external call failed"
     let mut _expectedInterest := prepared
     _pendingWithdrawFees := adjustedFees
     let _pendingWithdraws0 ← _strategyPendingWithdraws _strategy
@@ -800,7 +808,8 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     setStorage expectedEpochInterest _grossInterest
     setStorage pendingWithdrawFees _pendingWithdrawFees
     -- L393 (VERITY-GAP: two-value call through linked_externals)
-    let (pendingToFund, activeLoss) ← callExternal previewLossAdjustedWithdrawFunds(_lossAmount0)
+    let (okPreview, pendingToFund, activeLoss) ← tryExternalCall "previewLossAdjustedWithdrawFunds" [_lossAmount0]
+    require okPreview "external call failed"
     _pendingWithdraws := pendingToFund
     let _lossAmount := activeLoss
     -- L395-404

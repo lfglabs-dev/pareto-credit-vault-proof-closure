@@ -266,7 +266,9 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     let principal ← structMember "apr0Users" _user "principal"
     let settledPrincipal ← structMember "apr0Users" _user "settledPrincipal"
     let settledInterest ← structMember "apr0Users" _user "settledInterest"
-    return (normal != 0 || principal != 0 || settledPrincipal != 0 || settledInterest != 0)
+    -- `!= ZERO`: a struct-member read is polymorphic in its word type and a bare `0`
+    -- would default it to `Nat` (no `StorageWord ℕ` instance).
+    return (normal != 0 || principal != ZERO || settledPrincipal != ZERO || settledInterest != ZERO)
 
   -- L924-935: `_ensureDefaultRecoveryInitialized() internal`
   function internal _ensureDefaultRecoveryInitialized () : Unit := do
@@ -677,7 +679,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
           let byEpoch ← structMember2 "withdrawsRequestsByEpoch" _user lossEpoch "amount"
           let principal ← structMember "apr0Users" _user "principal"
           let principalEpoch ← structMember "apr0Users" _user "principalEpoch"
-          if byEpoch != 0 || (principal != 0 && principalEpoch == lossEpoch) then
+          if byEpoch != ZERO || (principal != ZERO && principalEpoch == lossEpoch) then
             revert NotAllowed()
           else
             pure ()
@@ -874,11 +876,15 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
           let _fee ← _cdoFee cdo
           let feeProd ← mulPanic _apr0InterestGross _fee
           let _apr0Fee ← divPanic feeProd FULL_ALLOC
+          -- LEAN-GAP (do-notation, lean4 v4.31.0): interleaving `let ← ` binds with
+          -- reassignments of these three mutables in this branch makes the
+          -- `else pure ()` arms elaborate against `Uint256`; the binds are
+          -- hoisted above the reassignments (same values, same order of effects).
           let net ← subPanic _apr0InterestGross _apr0Fee
-          _apr0NetInterest := net
           let adj ← addPanic _adjPendingWithdrawFees _apr0Fee
+          let exp ← subPanic _expInterest net
+          _apr0NetInterest := net
           _adjPendingWithdrawFees := adj
-          let exp ← subPanic _expInterest _apr0NetInterest
           _expInterest := exp
         else
           pure ()
