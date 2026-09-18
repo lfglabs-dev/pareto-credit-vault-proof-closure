@@ -602,7 +602,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
   -- onlyOwner / guardian methods (source order: L444-532)
   -- ---------------------------------------------------------------------------
 
-  -- L444-447
+  -- L444-447: `setBBDepositEnabled(bool _enabled) external`
   function setBBDepositEnabled (_enabled : Bool) : Unit := do
     _checkOnlyOwner
     if _enabled then
@@ -610,7 +610,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     else
       setStorage isBBDepositEnabled 0
 
-  -- L450-453
+  -- L450-453: `setIsAYSActive(bool _active) external virtual`
   function virtual setIsAYSActive (_active : Bool) : Unit := do
     _checkOnlyOwner
     if _active then
@@ -618,7 +618,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     else
       setStorage isAYSActive 0
 
-  -- L461-470
+  -- L461-470: `setFeeParams(address _feeReceiver, uint256 _fee, uint256 _feeSplit, uint256 _managementFee) external`
   function reentrancy_trusted allow_post_interaction_writes setFeeParams (_feeReceiver : Address, _fee : Uint256, _feeSplit : Uint256, _managementFee : Uint256) : Unit := do
     _checkOnlyOwner
     let maxManagementFee ← divPanic MAX_FEE 10
@@ -630,13 +630,13 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     setStorage feeSplit _feeSplit
     setStorage managementFee _managementFee
 
-  -- L473-476
+  -- L473-476: `setGuardian(address _guardian) external`
   function setGuardian (_guardian : Address) : Unit := do
     _checkOnlyOwner
     setStorageAddr guardian _guardian
     _checkIs0 (_guardian == zeroAddress)
 
-  -- L479-482
+  -- L479-482: `setMinAprSplitAYS(uint256 _aprSplit) external virtual`
   function virtual setMinAprSplitAYS (_aprSplit : Uint256) : Unit := do
     _checkOnlyOwner
     setStorage minAprSplitAYS _aprSplit
@@ -647,7 +647,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     _checkOnlyOwnerOrGuardian
     _forceUpdateAccounting
 
-  -- L505-508
+  -- L505-508: `emergencyShutdown() external`
   function emergencyShutdown () : Unit := do
     _checkOnlyOwnerOrGuardian
     _emergencyShutdown false
@@ -660,12 +660,12 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
   function internal virtual _beforeUnpause () : Unit := do
     pure ()
 
-  -- L518-521
+  -- L518-521: `pause() external`
   function pause () : Unit := do
     _checkOnlyOwnerOrGuardian
     _pause
 
-  -- L525-529
+  -- L525-529: `unpause() external`
   function unpause () : Unit := do
     _checkOnlyOwnerOrGuardian
     _beforeUnpause

@@ -805,6 +805,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     let _lossAmount := activeLoss
     -- L395-404
     let _isProgrammableBorrower ← getStorage isProgrammableBorrower
+    let mut borrowerDefaulted := 0
     if _isProgrammableBorrower != 0 then
       let b ← _borrower
       let requested ← addPanic _amountToPullFromBorrower _pendingWithdraws
@@ -812,139 +813,144 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
       if ok then
         pure ()
       else
+        -- L401-402: `_handleBorrowerDefault(...); return;` (no `return ()` in the DSL:
+        -- the remainder of the function is skipped through `borrowerDefaulted`)
         _handleBorrowerDefault requested
-        return ()
+        borrowerDefaulted := 1
     else
       pure ()
     -- L408-505
     let toPull ← addPanic _amountToPullFromBorrower _pendingWithdraws
-    tryCall (selfCall getFundsFromBorrower(toPull)) then
-      (do
-        -- L410
-        _strategyCollectWithdrawFunds _strategy _pendingWithdraws
-        -- L413-415
-        if _mintInterest && _isProgrammableBorrower != 0 then
-          let b ← _borrower
-          _borrowerSettleBorrowerInterest b
-        else
-          pure ()
-        -- L418-420
-        if _mintInterest then
-          pure ()
-        else
-          _transferFeeUnderlyings _pendingWithdrawFees
-        -- L422-426
-        if _isRequestingAllFunds then
-          _transferUnderlyings _strategy _totBorrowed
-        else
-          pure ()
-        -- L428-433
-        if _mintInterest then
-          if _grossInterest != 0 then
-            _strategyMintStrategyTokens _strategy _grossInterest
-          else
-            pure ()
-          let _unclaimedFees0 ← getStorage unclaimedFees
-          let withFees ← addPanic _unclaimedFees0 _pendingWithdrawFees
-          setStorage unclaimedFees withFees
-        else
-          pure ()
-        -- L436
-        let _ ← _updateAccounting
-        -- L439-457
-        let _fees0 ← getStorage unclaimedFees
-        let mut _fees := _fees0
-        if _mintInterest then
-          if _fees != 0 then
-            let feeReceiverAmount ← _feeReceiverAmount _fees
-            let _feeReceiver ← getStorageAddr feeReceiver
-            let _AATranche ← getStorageAddr AATranche
-            if feeReceiverAmount != 0 then
-              let _ ← _mintSharesAtCurrPrice feeReceiverAmount _feeReceiver _AATranche
-            else
-              pure ()
-            let _owner ← owner
-            let ownerAmount ← subPanic _fees feeReceiverAmount
-            let _ ← _mintSharesAtCurrPrice ownerAmount _owner _AATranche
-            let ratio ← _getAARatio true
-            _updateSplitRatio ratio
-          else
-            pure ()
-        else
-          let mut _availableForFees := 0
-          if _grossInterest > _pendingWithdrawFees then
-            let a ← subPanic _grossInterest _pendingWithdrawFees
-            _availableForFees := a
-          else
-            _availableForFees := 0
-          if _fees > _availableForFees then
-            _fees := _availableForFees
-          else
-            pure ()
-          _transferFeeUnderlyings _fees
-        -- L459
-        let _unclaimedFees1 ← getStorage unclaimedFees
-        let remainingFees ← subPanic _unclaimedFees1 _fees
-        setStorage unclaimedFees remainingFees
-        -- L461-466
-        let mut _totalFees := _fees
-        if _mintInterest then
-          _totalFees := _fees
-        else
-          let t ← addPanic _fees _pendingWithdrawFees
-          _totalFees := t
-        let mut netInterest := 0
-        if _grossInterest > _totalFees then
-          let n ← subPanic _grossInterest _totalFees
-          netInterest := n
-        else
-          netInterest := 0
-        setStorage lastEpochInterest netInterest
-        if _mintInterest then
-          let _ ← _strategyDeposit _strategy 0
-        else
-          let _ ← _strategyDeposit _strategy netInterest
-        -- L469-471
-        let unscaled ← _strategyUnscaledApr _strategy
-        setStorage lastEpochApr unscaled
-        _setScaledApr _newApr
-        -- L474-476
-        setStorage isEpochRunning 0
-        setStorage expectedEpochInterest 0
-        setStorage pendingWithdrawFees 0
-        -- L478-483
-        let _skipDefaultCheck ← getStorage skipDefaultCheck
-        if _skipDefaultCheck == 0 then
-          _unpause
-          setStorage allowAAWithdrawRequest 1
-          setStorage allowBBWithdrawRequest 1
-        else
-          pure ()
-        -- L486
-        if _isRequestingAllFunds then
-          setStorage allowInstantWithdraw 1
-        else
-          setStorage allowInstantWithdraw 0
-        -- L488-493
-        if _isRequestingAllFunds then
-          setStorage disableInstantWithdraw 1
-          setStorage epochDuration 0
-          setStorage epochEndDate 0
-        else
-          pure ()
-        -- L495
-        let accrued ← subPanic _expectedInterest _totBorrowed
-        emit "AccrueInterest" [accrued, _totalFees]
-        -- L496-500
-        if _lossAmount != 0 then
-          _strategyBurnStrategyTokens _strategy _lossAmount
-          _forceUpdateAccounting
-        else
-          pure ())
-    catch
-      (do
-        let requested ← addPanic _amountToPullFromBorrower _pendingWithdraws
-        _handleBorrowerDefault requested)
+    if borrowerDefaulted != 0 then
+      pure ()
+    else
+     tryCall (selfCall getFundsFromBorrower(toPull)) then
+       (do
+         -- L410
+         _strategyCollectWithdrawFunds _strategy _pendingWithdraws
+         -- L413-415
+         if _mintInterest && _isProgrammableBorrower != 0 then
+           let b ← _borrower
+           _borrowerSettleBorrowerInterest b
+         else
+           pure ()
+         -- L418-420
+         if _mintInterest then
+           pure ()
+         else
+           _transferFeeUnderlyings _pendingWithdrawFees
+         -- L422-426
+         if _isRequestingAllFunds then
+           _transferUnderlyings _strategy _totBorrowed
+         else
+           pure ()
+         -- L428-433
+         if _mintInterest then
+           if _grossInterest != 0 then
+             _strategyMintStrategyTokens _strategy _grossInterest
+           else
+             pure ()
+           let _unclaimedFees0 ← getStorage unclaimedFees
+           let withFees ← addPanic _unclaimedFees0 _pendingWithdrawFees
+           setStorage unclaimedFees withFees
+         else
+           pure ()
+         -- L436
+         let _ ← _updateAccounting
+         -- L439-457
+         let _fees0 ← getStorage unclaimedFees
+         let mut _fees := _fees0
+         if _mintInterest then
+           if _fees != 0 then
+             let feeReceiverAmount ← _feeReceiverAmount _fees
+             let _feeReceiver ← getStorageAddr feeReceiver
+             let _AATranche ← getStorageAddr AATranche
+             if feeReceiverAmount != 0 then
+               let _ ← _mintSharesAtCurrPrice feeReceiverAmount _feeReceiver _AATranche
+             else
+               pure ()
+             let _owner ← owner
+             let ownerAmount ← subPanic _fees feeReceiverAmount
+             let _ ← _mintSharesAtCurrPrice ownerAmount _owner _AATranche
+             let ratio ← _getAARatio true
+             _updateSplitRatio ratio
+           else
+             pure ()
+         else
+           let mut _availableForFees := 0
+           if _grossInterest > _pendingWithdrawFees then
+             let a ← subPanic _grossInterest _pendingWithdrawFees
+             _availableForFees := a
+           else
+             _availableForFees := 0
+           if _fees > _availableForFees then
+             _fees := _availableForFees
+           else
+             pure ()
+           _transferFeeUnderlyings _fees
+         -- L459
+         let _unclaimedFees1 ← getStorage unclaimedFees
+         let remainingFees ← subPanic _unclaimedFees1 _fees
+         setStorage unclaimedFees remainingFees
+         -- L461-466
+         let mut _totalFees := _fees
+         if _mintInterest then
+           _totalFees := _fees
+         else
+           let t ← addPanic _fees _pendingWithdrawFees
+           _totalFees := t
+         let mut netInterest := 0
+         if _grossInterest > _totalFees then
+           let n ← subPanic _grossInterest _totalFees
+           netInterest := n
+         else
+           netInterest := 0
+         setStorage lastEpochInterest netInterest
+         if _mintInterest then
+           let _ ← _strategyDeposit _strategy 0
+         else
+           let _ ← _strategyDeposit _strategy netInterest
+         -- L469-471
+         let unscaled ← _strategyUnscaledApr _strategy
+         setStorage lastEpochApr unscaled
+         _setScaledApr _newApr
+         -- L474-476
+         setStorage isEpochRunning 0
+         setStorage expectedEpochInterest 0
+         setStorage pendingWithdrawFees 0
+         -- L478-483
+         let _skipDefaultCheck ← getStorage skipDefaultCheck
+         if _skipDefaultCheck == 0 then
+           _unpause
+           setStorage allowAAWithdrawRequest 1
+           setStorage allowBBWithdrawRequest 1
+         else
+           pure ()
+         -- L486
+         if _isRequestingAllFunds then
+           setStorage allowInstantWithdraw 1
+         else
+           setStorage allowInstantWithdraw 0
+         -- L488-493
+         if _isRequestingAllFunds then
+           setStorage disableInstantWithdraw 1
+           setStorage epochDuration 0
+           setStorage epochEndDate 0
+         else
+           pure ()
+         -- L495
+         let accrued ← subPanic _expectedInterest _totBorrowed
+         emit "AccrueInterest" [accrued, _totalFees]
+         -- L496-500
+         if _lossAmount != 0 then
+           _strategyBurnStrategyTokens _strategy _lossAmount
+           _forceUpdateAccounting
+         else
+           pure ())
+     catch
+       (do
+         let requested ← addPanic _amountToPullFromBorrower _pendingWithdraws
+         _handleBorrowerDefault requested)
 
   -- L537: `_beforeStopEpoch(bool _isClosing) internal view virtual returns (uint256)`
   function internal virtual _beforeStopEpoch (_isClosing : Bool) : Uint256 := do

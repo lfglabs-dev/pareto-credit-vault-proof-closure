@@ -68,7 +68,7 @@ verity_contract GuardedLaunchUpgradable is Initializable, OwnableUpgradeable, Re
     let bal ← _token.balanceOf _account
     return bal
 
-  -- L59: abstract `getContractValue() public virtual view returns (uint256)`.
+  -- L59: `getContractValue() public virtual view returns (uint256)` (abstract in Solidity).
   function virtual getContractValue () : Uint256 := do
     require false "GuardedLaunchUpgradable: abstract getContractValue"
     return 0

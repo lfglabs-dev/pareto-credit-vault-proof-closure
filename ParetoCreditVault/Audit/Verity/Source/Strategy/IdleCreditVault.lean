@@ -77,6 +77,8 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     error NotAllowed()
 
   constants
+    -- typed zero word for struct-member writes (bare `0` is a Nat in the executable plane)
+    ZERO : Uint256 := 0
     YEAR : Uint256 := 31536000
     FULL_ALLOC : Uint256 := 100000
     DEFAULT_MAX_APR : Uint256 := 20000000000000000000
@@ -316,8 +318,8 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
           setStructMember "apr0Users" _user "settledInterest" newSettledInterest
         else
           pure ()
-        setStructMember "apr0Users" _user "principal" 0
-        setStructMember "apr0Users" _user "principalEpoch" 0
+        setStructMember "apr0Users" _user "principal" ZERO
+        setStructMember "apr0Users" _user "principalEpoch" ZERO
 
   -- L567-577: `_requestWithdrawApr0(uint256 _amount, address _user) internal`
   function internal _requestWithdrawApr0 (_amount : Uint256, _user : Address) : Unit := do
@@ -400,7 +402,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
       pure ()
     let normalAmount ← structMember2 "withdrawsRequestsByEpoch" _user _claimEpoch "amount"
     if normalAmount != 0 then
-      setStructMember2 "withdrawsRequestsByEpoch" _user _claimEpoch "amount" 0
+      setStructMember2 "withdrawsRequestsByEpoch" _user _claimEpoch "amount" ZERO
       let aggregate ← getMapping withdrawsRequests _user
       let remaining ← subPanic aggregate normalAmount
       setMapping withdrawsRequests _user remaining
@@ -418,8 +420,8 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
           setStorage apr0TotalPrincipal rest
       else
         pure ()
-      setStructMember "apr0Users" _user "principal" 0
-      setStructMember "apr0Users" _user "principalEpoch" 0
+      setStructMember "apr0Users" _user "principal" ZERO
+      setStructMember "apr0Users" _user "principalEpoch" ZERO
     else
       pure ()
     let lastReq ← getMapping lastWithdrawRequest _user
@@ -501,10 +503,10 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     setMapping withdrawsRequests _user 0
     setMapping lastWithdrawRequest _user 0
     if apr0PrincipalAmount != 0 || apr0InterestAmount != 0 then
-      setStructMember "apr0Users" _user "principal" 0
-      setStructMember "apr0Users" _user "principalEpoch" 0
-      setStructMember "apr0Users" _user "settledPrincipal" 0
-      setStructMember "apr0Users" _user "settledInterest" 0
+      setStructMember "apr0Users" _user "principal" ZERO
+      setStructMember "apr0Users" _user "principalEpoch" ZERO
+      setStructMember "apr0Users" _user "settledPrincipal" ZERO
+      setStructMember "apr0Users" _user "settledInterest" ZERO
     else
       pure ()
     _transferFundedClaim _user amount
@@ -518,7 +520,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
       return claimBasis
     else
       pure ()
-    setStructMember2 "instantWithdrawsRequestsByEpoch" _user defaultEpoch "amount" 0
+    setStructMember2 "instantWithdrawsRequestsByEpoch" _user defaultEpoch "amount" ZERO
     let aggregate ← getMapping instantWithdrawsRequests _user
     let remainingUser ← subPanic aggregate claimBasis
     setMapping instantWithdrawsRequests _user remainingUser
@@ -642,68 +644,66 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
   -- ---------------------------------------------------------------------------
 
   -- L243-295: `requestWithdraw(uint256 _amount, address _user, uint256 _principal) external`
+  -- (early `return;` statements are nested as `if`/`else`: the DSL has no `return ()`)
   function reentrancy_trusted allow_post_interaction_writes requestWithdraw (_amount : Uint256, _user : Address, _principal : Uint256) : Unit := do
     _onlyIdleCDO
     _ensureDefaultRecoveryInitialized
     if _amount == 0 then
-      return ()
-    else
       pure ()
-    let sender ← msgSender
-    -- L247-258
-    let finalized ← getStorage defaultRecoveryFinalized
-    if finalized != 0 then
-      let hasRequest ← _hasWithdrawRequest _user
-      let instantReq ← getMapping instantWithdrawsRequests _user
-      let postDefault ← getMapping postDefaultRequests _user
-      if hasRequest || instantReq != 0 || postDefault != 0 then
-        revert NotAllowed()
+    else
+      let sender ← msgSender
+      -- L247-258
+      let finalized ← getStorage defaultRecoveryFinalized
+      if finalized != 0 then
+        let hasRequest ← _hasWithdrawRequest _user
+        let instantReq ← getMapping instantWithdrawsRequests _user
+        let postDefault ← getMapping postDefaultRequests _user
+        if hasRequest || instantReq != 0 || postDefault != 0 then
+          revert NotAllowed()
+        else
+          pure ()
+        _burn sender _amount
+        _mint _user _amount
+        setMapping postDefaultRequests _user _amount
       else
-        pure ()
-      _burn sender _amount
-      _mint _user _amount
-      setMapping postDefaultRequests _user _amount
-      return ()
-    else
-      pure ()
-    -- L259-271
-    let cdo ← getStorageAddr idleCDO
-    let endDate ← _cdoEpochEndDate cdo
-    let isClosed := endDate == 0
-    let currentEpoch ← getStorage epochNumber
-    let lossEpoch ← getMapping lastWithdrawRequest _user
-    let lossRecoveryPrice ← getMappingUint lossRecoveryPriceByEpoch lossEpoch
-    if lossRecoveryPrice != 0 then
-      let byEpoch ← structMember2 "withdrawsRequestsByEpoch" _user lossEpoch "amount"
-      let principal ← structMember "apr0Users" _user "principal"
-      let principalEpoch ← structMember "apr0Users" _user "principalEpoch"
-      if byEpoch != 0 || (principal != 0 && principalEpoch == lossEpoch) then
-        revert NotAllowed()
-      else
-        pure ()
-    else
-      pure ()
-    -- L273-282
-    _burn sender _principal
-    _mint _user _amount
-    if isClosed then
-      pure ()
-    else
-      let _pendingWithdraws ← getStorage pendingWithdraws
-      let next ← addPanic _pendingWithdraws _amount
-      setStorage pendingWithdraws next
-    setMapping lastWithdrawRequest _user currentEpoch
-    -- L285-294
-    let _unscaledApr ← getStorage unscaledApr
-    if _unscaledApr == 0 && isClosed == false then
-      _requestWithdrawApr0 _amount _user
-    else
-      let aggregate ← getMapping withdrawsRequests _user
-      let nextAggregate ← addPanic aggregate _amount
-      setMapping withdrawsRequests _user nextAggregate
-      let byEpoch ← structMember2 "withdrawsRequestsByEpoch" _user currentEpoch "amount"
-      let nextByEpoch ← addPanic byEpoch _amount
-      setStructMember2 "withdrawsRequestsByEpoch" _user currentEpoch "amount" nextByEpoch
+        -- L259-271
+        let cdo ← getStorageAddr idleCDO
+        let endDate ← _cdoEpochEndDate cdo
+        let isClosed := endDate == 0
+        let currentEpoch ← getStorage epochNumber
+        let lossEpoch ← getMapping lastWithdrawRequest _user
+        let lossRecoveryPrice ← getMappingUint lossRecoveryPriceByEpoch lossEpoch
+        if lossRecoveryPrice != 0 then
+          let byEpoch ← structMember2 "withdrawsRequestsByEpoch" _user lossEpoch "amount"
+          let principal ← structMember "apr0Users" _user "principal"
+          let principalEpoch ← structMember "apr0Users" _user "principalEpoch"
+          if byEpoch != 0 || (principal != 0 && principalEpoch == lossEpoch) then
+            revert NotAllowed()
+          else
+            pure ()
+        else
+          pure ()
+        -- L273-282
+        _burn sender _principal
+        _mint _user _amount
+        if isClosed then
+          pure ()
+        else
+          let _pendingWithdraws ← getStorage pendingWithdraws
+          let next ← addPanic _pendingWithdraws _amount
+          setStorage pendingWithdraws next
+        setMapping lastWithdrawRequest _user currentEpoch
+        -- L285-294
+        let _unscaledApr ← getStorage unscaledApr
+        if _unscaledApr == 0 && isClosed == false then
+          _requestWithdrawApr0 _amount _user
+        else
+          let aggregate ← getMapping withdrawsRequests _user
+          let nextAggregate ← addPanic aggregate _amount
+          setMapping withdrawsRequests _user nextAggregate
+          let byEpoch ← structMember2 "withdrawsRequestsByEpoch" _user currentEpoch "amount"
+          let nextByEpoch ← addPanic byEpoch _amount
+          setStructMember2 "withdrawsRequestsByEpoch" _user currentEpoch "amount" nextByEpoch
 
   -- L301-314: `claimWithdrawRequest(address _user) external returns (uint256 amount)`
   function reentrancy_trusted allow_post_interaction_writes claimWithdrawRequest (_user : Address) : Uint256 := do
@@ -1043,13 +1043,15 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
   function reentrancy_trusted transferToken (_token : IERC20Detailed, value : Uint256, _to : Address) with onlyOwner : Unit := do
     _safeTransfer _token _to value
 
-  -- L983-986, L989-991, L994-998: unused IIdleCDOStrategy stubs (return the default 0)
+  -- L983-986: `redeem(uint256 _amount)` unused IIdleCDOStrategy stub (returns the default 0)
   function redeem (_amount : Uint256) : Uint256 := do
     return 0
 
+  -- L989-991: `redeemUnderlying(uint256)` unused stub
   function redeemUnderlying (_amount : Uint256) : Uint256 := do
     return 0
 
+  -- L994-998: `pullStkAAVE()` unused stub
   function pure pullStkAAVE () : Uint256 := do
     return 0
 
