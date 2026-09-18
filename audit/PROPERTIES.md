@@ -2,6 +2,19 @@
 
 Status: all seven properties OPEN. The sole machine-readable guarantee registry is `guarantees.yaml`; its original statements are copied exactly from the SHA-checked owner brief. Independent formal predicates for all seven properties are DECLARED in `ParetoCreditVault/Audit/Spec/{Units,Predicates}.lean` (declared only: no theorem claims any of them for any implementation). Gate-1 APR setter/live-reader and finalizeDefault/claim rollback bodies exist under `ParetoCreditVault/Audit/Verity/` as infrastructure; they do not discharge any property clause.
 
+## Client-fixed domain (answers of 2026-09-18, see `audit/assumptions.yaml`)
+
+AA-only vaults are the PRIMARY domain (no live vault has a junior tranche; all
+live vaults except Bastion are upgraded to the pinned code). The BB path is
+still modeled faithfully and every result is also stated for it as a
+SECONDARY result. The prefunded and programmable-borrower variants are out of
+scope and results do not transfer to them. `isInterestMinted` only ever
+changes from cash to minted (A6); `bufferPeriod` is fixed after the first
+epoch (A5); the strategy rescue is never used (A4). APR-1 is delivered as a
+counterexample on the pinned source plus a theorem under A7 (no APR setter
+call during a running epoch); the client intends to add that guard later.
+All seven properties stay OPEN until machine-checked.
+
 ## Units and domain under development
 
 Underlying balances and NAV use underlying smallest units. Tranche supplies use 18 decimal units. Strategy receipts use underlying decimals. APR uses `1e18` per percentage point (100e18 denotes 100%); allocation percentages use 100000 and recovery/APR0 rates use 1e18. Epoch indices remain full uint256 keys and participant identities remain full addresses.

@@ -1,0 +1,83 @@
+{
+  "schema_version": 0,
+  "schema_status": "provisional; mirrors audit/MISSION-BRIEF-verity-source-model.md (client answers of 2026-09-18)",
+  "source_commit": "54502d162e58fef706e7c3dfd24e59c442ae5576",
+  "domain": {
+    "primary": "AA-only vaults (no live vault has a junior tranche; all live vaults except Bastion are upgraded to the pinned code)",
+    "secondary": "BB path modeled faithfully and proved as a secondary result; new vaults may enable BB deposits (PR #111 gotchas)",
+    "excluded": [
+      "prefunded variant (IdleCDOEpochVariantPrefunded); results do not transfer",
+      "programmable-borrower vaults (isProgrammableBorrower = true); results do not transfer",
+      "initialization history (initialize/_additionalInit) - the analysis starts at the A1 checkpoint"
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A1",
+      "title": "Well-formed initialized checkpoint",
+      "statement": "The analysed episode starts from a checkpoint where the strategy recovery accounting is initialized (defaultRecoveryInitialized = true), adaptive yield split is off (isAYSActive = false), the vault is the base epoch variant (not prefunded, not programmable), no epoch is running, the saved tranche price is at most NAV per share, and every aggregate (pendingWithdraws, pendingInstantWithdraws, apr0TotalPrincipal, instantWithdrawClaimsByEpoch) equals the sum of its per-user mapping entries.",
+      "classification": "checkpoint invariant",
+      "producer": "client answer 3 (upgrade of all live vaults except Bastion) and initialization code not in the analysed domain",
+      "status": "named; concrete predicate still OPEN"
+    },
+    {
+      "id": "A2",
+      "title": "Standard ERC-20 underlying",
+      "statement": "The underlying token behaves as OpenZeppelin ERC20 (balances/allowances/totalSupply bookkeeping, boolean returns, reverts on insufficient balance or allowance, no fee-on-transfer, no callbacks). SafeERC20 wrappers therefore reduce to the plain calls whose boolean result must be true.",
+      "classification": "external interface",
+      "producer": "client deployment (USDC/USDT-like vault currencies)",
+      "model": "ParetoCreditVault.Audit.Verity.Source.Tokens.ERC20"
+    },
+    {
+      "id": "A3",
+      "title": "Borrower is opaque",
+      "statement": "The borrower is an externally owned or contract account whose only observable behaviour is whether transferFrom of the requested amount succeeds; no solvency or yield accuracy is assumed.",
+      "classification": "external interface",
+      "producer": "brief; programmable-borrower hooks are out of scope"
+    },
+    {
+      "id": "A4",
+      "title": "No rescue, upgrade or role change during the episode",
+      "statement": "During the analysed episode nobody calls the owner rescue functions (GuardedLaunchUpgradable.transferToken, IdleCreditVault.transferToken), upgrades an implementation, or changes owner/manager/guardian/borrower/CDO wiring. The strategy rescue has never been used in production and exists only for tokens sent by mistake.",
+      "classification": "operational",
+      "producer": "client answer 8"
+    },
+    {
+      "id": "A5",
+      "title": "Fees and durations fixed during the episode",
+      "statement": "fee, feeSplit, managementFee, epochDuration, instantWithdrawDelay, instantWithdrawAprDelta and bufferPeriod are not changed while the analysed episode runs. bufferPeriod in particular is never changed after the first epoch except in extreme scenarios (source comment at IdleCDOEpochVariant.sol L114).",
+      "classification": "operational",
+      "producer": "client answer 6 and source comment"
+    },
+    {
+      "id": "A6",
+      "title": "Interest mode is monotone cash -> minted",
+      "statement": "isInterestMinted changes at most once, from false (cash-funded interest) to true (minted interest), never back. The stop -> start cash flow is checked under exactly that transition.",
+      "classification": "operational",
+      "producer": "client answer 5"
+    },
+    {
+      "id": "A7",
+      "title": "No strategy APR setter call while an epoch runs (optional)",
+      "statement": "While isEpochRunning is true, the manager does not call IdleCreditVault.setApr / setAprs / setAprsWithBuffer and the owner does not call setMaxApr. The pinned source has no such guard; APR-1 is delivered as a counterexample on the pinned source (primary) plus a theorem under A7. The client intends to add a running-epoch guard in a future upgrade.",
+      "classification": "operational (optional)",
+      "producer": "client answer 7"
+    },
+    {
+      "id": "A8",
+      "title": "Monotone time",
+      "statement": "block.timestamp never decreases between the transactions of the analysed episode.",
+      "classification": "environment",
+      "producer": "EVM"
+    }
+  ],
+  "compiler_facts": {
+    "solc": "0.8.10",
+    "optimizer_runs": {
+      "IdleCDOEpochVariant": 1,
+      "IdleCDOCreditVault": 1,
+      "IdleCreditVault": "999999 (usual production setting)"
+    },
+    "note": "Model-level work does not depend on optimizer settings (client answer 2)."
+  }
+}

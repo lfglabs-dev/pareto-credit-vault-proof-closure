@@ -22,9 +22,10 @@
       "repository": "lfglabs-dev/verity",
       "private": false,
       "default_branch": "main",
-      "commit": "0a64b8ab50d79a666c1e787a40693de9991eb5b6",
+      "commit": "c907fef037d91888d1c8d84b12ee1385d2b425a5",
       "tree": "3405ea6cb1ffb4975f7254a1e977e7d853c45e35",
-      "resolved_at": "2026-09-15T18:39:00.243146+00:00"
+      "resolved_at": "2026-09-18T08:00:00+00:00",
+      "note": "merge of PR #2413 (feat/pareto-model-support, head 2a3d8847); bumped from 0a64b8ab on 2026-09-18. PR #2414 (fix/int256-kernel-lemmas, head 131d0abc7f3d7485a0cea0b181b6db3a1131fe31) was still open at the bump; the closure pin follows its head via the integration branch recorded below once it is used."
     },
     {
       "repository": "lfglabs-dev/lido-srv3-proof-closure",
@@ -74,7 +75,22 @@
     "via_ir": false,
     "source_roots": "reference/source-provenance.json",
     "config": "foundry.toml",
-    "rationale": "Pinned CDO/Epoch Hardhat overrides use runs=1. London is supported by solc 0.8.10; the upstream Foundry Cancun setting is incompatible. This is a source-harness build profile, not a deployment-identity claim. Standalone strategy Hardhat default runs=999999 is not reproduced by this profile.",
-    "status": "CONFIGURED_NOT_BUILT"
+    "rationale": "Pinned CDO/Epoch Hardhat overrides use runs=1. London is supported by solc 0.8.10; the upstream Foundry Cancun setting is incompatible. This is a source-harness build profile, not a deployment-identity claim. Standalone strategy Hardhat default runs=999999 is not reproduced by this profile. Client answer 2 (2026-09-18): production uses solc 0.8.10 with optimizer runs 1 for IdleCDOEpochVariant/IdleCDOCreditVault and usually 999999 for IdleCreditVault; model-level results do not depend on it.",
+    "status": "BUILT_LOCALLY (forge build, solc 0.8.10, storageLayout extracted for audit/source-map.yaml on 2026-09-18; not a DGX receipt)",
+    "production_optimizer_runs": {
+      "IdleCDOEpochVariant": 1,
+      "IdleCDOCreditVault": 1,
+      "IdleCreditVault": 999999
+    }
+  },
+  "client_answers": {
+    "date": "2026-09-18",
+    "source": "audit/MISSION-BRIEF-verity-source-model.md",
+    "assumptions": "audit/assumptions.yaml"
+  },
+  "verity_source_model": {
+    "sources": "ParetoCreditVault/Audit/Verity/Source/",
+    "status": "IN PROGRESS",
+    "gaps": "audit/VERITY-GAPS.md"
   }
 }

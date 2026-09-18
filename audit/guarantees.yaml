@@ -16,7 +16,8 @@
         "Canonical execution and actual-source differential coverage",
         "Foundational-only transitive trust inspection",
         "Independent exact-commit source/spec/proof review"
-      ]
+      ],
+      "domain": "Primary: AA-only vaults (client answer 3). Secondary: BB path modeled and proved separately. Excluded: prefunded and programmable-borrower variants (client answer 4)."
     },
     {
       "id": "APR-1",
@@ -32,7 +33,9 @@
         "Canonical execution and actual-source differential coverage",
         "Foundational-only transitive trust inspection",
         "Independent exact-commit source/spec/proof review"
-      ]
+      ],
+      "delivery_plan": "Client answer 7 (2026-09-18): counterexample on the pinned source (primary; setters lack a running-epoch guard) plus a theorem under assumption A7 (no strategy APR setter call while an epoch runs). The client intends to add the guard in a future upgrade.",
+      "domain": "Primary: AA-only vaults (client answer 3). Secondary: BB path modeled and proved separately. Excluded: prefunded and programmable-borrower variants (client answer 4)."
     },
     {
       "id": "INTEREST-1",
@@ -48,7 +51,9 @@
         "Canonical execution and actual-source differential coverage",
         "Foundational-only transitive trust inspection",
         "Independent exact-commit source/spec/proof review"
-      ]
+      ],
+      "delivery_plan": "Client answer 5: isInterestMinted only changes cash -> minted (assumption A6); the stop -> start cash flow is checked under exactly that transition. Client answer 6: bufferPeriod fixed after the first epoch (A5).",
+      "domain": "Primary: AA-only vaults (client answer 3). Secondary: BB path modeled and proved separately. Excluded: prefunded and programmable-borrower variants (client answer 4)."
     },
     {
       "id": "APR0-1",
@@ -64,7 +69,8 @@
         "Canonical execution and actual-source differential coverage",
         "Foundational-only transitive trust inspection",
         "Independent exact-commit source/spec/proof review"
-      ]
+      ],
+      "domain": "Primary: AA-only vaults (client answer 3). Secondary: BB path modeled and proved separately. Excluded: prefunded and programmable-borrower variants (client answer 4)."
     },
     {
       "id": "LOSS-1",
@@ -80,7 +86,8 @@
         "Canonical execution and actual-source differential coverage",
         "Foundational-only transitive trust inspection",
         "Independent exact-commit source/spec/proof review"
-      ]
+      ],
+      "domain": "Primary: AA-only vaults (client answer 3). Secondary: BB path modeled and proved separately. Excluded: prefunded and programmable-borrower variants (client answer 4)."
     },
     {
       "id": "RECOVERY-1",
@@ -96,7 +103,8 @@
         "Canonical execution and actual-source differential coverage",
         "Foundational-only transitive trust inspection",
         "Independent exact-commit source/spec/proof review"
-      ]
+      ],
+      "domain": "Primary: AA-only vaults (client answer 3). Secondary: BB path modeled and proved separately. Excluded: prefunded and programmable-borrower variants (client answer 4)."
     },
     {
       "id": "CLAIM-1",
@@ -112,7 +120,8 @@
         "Canonical execution and actual-source differential coverage",
         "Foundational-only transitive trust inspection",
         "Independent exact-commit source/spec/proof review"
-      ]
+      ],
+      "domain": "Primary: AA-only vaults (client answer 3). Secondary: BB path modeled and proved separately. Excluded: prefunded and programmable-borrower variants (client answer 4)."
     }
   ]
 }
