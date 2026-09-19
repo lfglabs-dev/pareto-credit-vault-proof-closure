@@ -7,6 +7,7 @@ package «pareto-credit-vault-proof-closure» where
 require verity from git
   "https://github.com/lfglabs-dev/verity.git"@"8db0749759d5af733550429334c7d8ed2803a896"
 
+@[default_target]
 lean_lib ParetoCreditVault where
   globs := #[.submodules `ParetoCreditVault.Audit.Common,
     .submodules `ParetoCreditVault.Audit.Spec,
