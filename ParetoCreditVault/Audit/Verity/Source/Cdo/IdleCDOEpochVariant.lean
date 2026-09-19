@@ -72,7 +72,13 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     event BorrowerDefault(funds : Uint256)
 
   interfaces
-    interface IIdleCreditVault where
+    -- VERITY-GAP G23 (public state-variable getters vs `linked_contracts`):
+    -- the bound interface below hops into the generated strategy body, whose
+    -- Lean names for `manager`, `borrower`, ... are the storage fields
+    -- (`StorageSlot`), not getter functions; the auto-generated Solidity
+    -- getters therefore stay on the unbound `IIdleCreditVaultState`
+    -- interface (oracle stub, as before the pin bump).
+    interface IIdleCreditVaultState where
       function manager() view returns (Address)
       function borrower() view returns (Address)
       function pendingInstantWithdraws() view returns (Uint256)
@@ -80,6 +86,8 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
       function totEpochDeposits() view returns (Uint256)
       function unscaledApr() view returns (Uint256)
       function maxApr() view returns (Uint256)
+    end
+    interface IIdleCreditVault where
       function sendInterestAndDeposits(Uint256)
       function collectInstantWithdrawFunds(Uint256)
       function collectWithdrawFunds(Uint256)
@@ -101,6 +109,12 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
       function totalInterestDueNow() view returns (Uint256)
     end
 
+  -- Bound callees (Verity pin 6cbcbd51, G1 fix #2430): a typed call on a
+  -- parameter of a uniquely bound interface lowers to `Contract.hopCall` /
+  -- `hopCallView` of the generated callee body (scalar slots namespaced by
+  -- `StorageKey.contractSlot`; address/mapping channels stay global, G24).
+  -- The two tranche bindings share one interface, so tranche calls through
+  -- `_tranche` parameters keep the oracle stub (binding matched by name only).
   linked_contracts
     strategy : IIdleCreditVault := ParetoCreditVault.Audit.Verity.Source.Strategy.IdleCreditVault
     AATranche : IdleCDOTranche := ParetoCreditVault.Audit.Verity.Source.Tokens.IdleCDOTranche
@@ -121,31 +135,31 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
   -- ---------------------------------------------------------------------------
   -- VERITY-GAP wrappers: interface calls on storage-held addresses.
   -- ---------------------------------------------------------------------------
-  function internal _strategyManager (_s : IIdleCreditVault) : Address := do
+  function internal _strategyManager (_s : IIdleCreditVaultState) : Address := do
     let a ← _s.manager
     return a
 
-  function internal _strategyBorrower (_s : IIdleCreditVault) : Address := do
+  function internal _strategyBorrower (_s : IIdleCreditVaultState) : Address := do
     let a ← _s.borrower
     return a
 
-  function internal _strategyPendingInstantWithdraws (_s : IIdleCreditVault) : Uint256 := do
+  function internal _strategyPendingInstantWithdraws (_s : IIdleCreditVaultState) : Uint256 := do
     let v ← _s.pendingInstantWithdraws
     return v
 
-  function internal _strategyPendingWithdraws (_s : IIdleCreditVault) : Uint256 := do
+  function internal _strategyPendingWithdraws (_s : IIdleCreditVaultState) : Uint256 := do
     let v ← _s.pendingWithdraws
     return v
 
-  function internal _strategyTotEpochDeposits (_s : IIdleCreditVault) : Uint256 := do
+  function internal _strategyTotEpochDeposits (_s : IIdleCreditVaultState) : Uint256 := do
     let v ← _s.totEpochDeposits
     return v
 
-  function internal _strategyUnscaledApr (_s : IIdleCreditVault) : Uint256 := do
+  function internal _strategyUnscaledApr (_s : IIdleCreditVaultState) : Uint256 := do
     let v ← _s.unscaledApr
     return v
 
-  function internal _strategyMaxApr (_s : IIdleCreditVault) : Uint256 := do
+  function internal _strategyMaxApr (_s : IIdleCreditVaultState) : Uint256 := do
     let v ← _s.maxApr
     return v
 

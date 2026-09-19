@@ -1,4 +1,5 @@
 import ParetoCreditVault.Audit.Verity.Source.Gate1Parity
+import ParetoCreditVault.Audit.Verity.Source.Gate1ParityCdo
 import ParetoCreditVault.Audit.Verity.Source.Gate1ParityEpoch
 import ParetoCreditVault.Audit.Verity.Source.Gate1ParityEpoch16
 import ParetoCreditVault.Audit.Verity.Source.MutationWitness
@@ -14,6 +15,7 @@ no project axioms).
 namespace ParetoCreditVault.Audit.Verity.Source
 
 #print axioms Gate1Parity.live_getApr_reads_lastApr
+#print axioms Gate1ParityCdo.live_cdo__getStrategyApr_is_external_getApr
 #print axioms Gate1Parity.setApr_rejected_caller
 #print axioms Gate1Parity.setApr_rejected_caller_rolls_back
 #print axioms Gate1Parity.setApr_above_cap

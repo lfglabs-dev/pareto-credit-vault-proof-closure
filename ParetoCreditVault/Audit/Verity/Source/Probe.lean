@@ -26,4 +26,15 @@ are plain nested mappings read through `getMappingN` (`mappingChainSlot`). -/
 #check @Strategy.IdleCreditVault.instantWithdrawsRequestsByEpoch
 #print Strategy.IdleCreditVault._withdrawClaimAmountsForEpoch
 
+/-! G1 (verity#2415, fix #2430 on the pin 6cbcbd51): bound `linked_contracts`
+calls lower to `Contract.hopCall` / `hopCallView` of the generated callee body;
+the getters on the unbound `IIdleCreditVaultState` keep the oracle stub (G23). -/
+#print Cdo.IdleCDOEpochVariant._strategyReserveDefaultRecovery
+#print Cdo.IdleCDOEpochVariant._strategyManager
+#print Cdo.IdleCDOCreditVault._strategyGetApr
+#print Cdo.IdleCDOCreditVault._getStrategyApr
+#print Cdo.IdleCDOEpochVariant._getStrategyApr
+#print Cdo.IdleCDOEpochVariant._strategyGetApr
+#print Cdo.IdleCDOEpochVariant._safeTransfer
+
 end ParetoCreditVault.Audit.Verity.Source

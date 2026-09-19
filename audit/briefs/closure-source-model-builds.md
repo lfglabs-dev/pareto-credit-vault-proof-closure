@@ -44,9 +44,10 @@ a gap in `audit/VERITY-GAPS.md`; record commit, tree and the reason in
 |-----|------|-----|
 | `8db0749759d5af733550429334c7d8ed2803a896` | 2026-09-19 09:00Z | G3 fix #2425 (`selfCall f(args)`), Int256 sign-bit lemmas without `native_decide` |
 | `bfe9fb3497b5552c50cb1eac24315dc5ac96482e` | 2026-09-19 13:55Z | G2 fix #2432 (executable hashed nested/struct mappings, `Contracts.structMemberAt` / `structMember2At` / `mappingChainSlot`); three commits after the previous pin, Verity's own `lake-manifest.json` untouched |
+| `6cbcbd515e6500172f4b9832b7f0ff047e2015ff` | 2026-09-19 16:33Z | G1 fix #2430 (`Contract.hopCall` / `hopCallView`: bound `linked_contracts` calls execute the callee body); one commit after the previous pin, Verity's own `lake-manifest.json` untouched. Needs the G23 interface split in the epoch variant; exposes G24 (global `.addr`/mapping channels across hops) |
 
-Not pinned: G1 fix PR #2430 (`hopCall` execution of bound `linked_contracts`
-callees), open. Gate-1 parity lemma 2 stays BLOCKED on it.
+G1 fix PR #2430 merged 2026-09-19T16:33Z as `6cbcbd51` and pinned; Gate-1
+parity lemma 2 is restated on the generated model in `Source/Gate1ParityCdo.lean`.
 
 ## Status (2026-09-19)
 
@@ -57,7 +58,9 @@ callees), open. Gate-1 parity lemma 2 stays BLOCKED on it.
 | 02 | `ParetoCreditVault` (full library) | `5d6ccfd` (= `64aa846` Lean tree + build 01 receipts; nested receipt maps as `Address → Uint256 → Uint256`) | `821e9fcf` | 0 (30.5 min; CDO 253 s, strategy 462 s, epoch variant 1084 s; 17/17 `#check_contract`; axioms clean; one unused-simp-arg linter warning at `Gate1Parity.lean:59`) | `dgx-source-lib-build-5d6ccfd.json` |
 | 03 | `ParetoCreditVault` (full library) | `c9bf107` (build 02 receipt commit; Lean tree identical to `5d6ccfd`) | `2a91c96e` | 0 (33 min incl. a Mathlib/Verity dependency rebuild; CDO 252 s, strategy 462 s, epoch variant 1087 s; 17/17 `#check_contract`; axioms clean; same `Gate1Parity.lean:59` linter warning) | `dgx-source-lib-build-c9bf107.json` |
 | 04 | `ParetoCreditVault` (full library) | `c9bf107` (same tree, re-run from mission 24c0f21b's own clone; Verity `main` moved to `6cbcbd51` = G1 fix #2430 on 2026-09-19T16:33Z, not yet pinned) | `2fc2935d` | 0 (34 min incl. the dependency rebuild; CDO 252 s, strategy 462 s, epoch variant 1084 s; 17/17 `#check_contract`; axioms clean; same `Gate1Parity.lean:59` linter warning) | `dgx-source-lib-build-c9bf107-b04.json` |
-
+| 05 | `ParetoCreditVault` (full library) | overlay on `ca6e03a` (dirty=10): Verity pin `6cbcbd51`, G23 interface split, parent `IIdleCDOStrategy` binding, `Gate1ParityCdo.lean`, probes | `d3815de1` | 1 (34 min; all contract modules, the 15 earlier parity lemmas, MutationWitness, Probe and 17/17 `#check_contract` green on the new pin — CDO 236 s, strategy 441 s, epoch variant 1089 s; the only failure is the helper lemma `hopCallView_getApr`, `Gate1ParityCdo.lean:41`, `simp` unfolded `enterHop` before the `getApr` rewrite) | `dgx-source-lib-build-ca6e03a-pin-6cbcbd51-overlay-failed.json` |
+| 06 | `ParetoCreditVault.Audit.Verity.Source.Gate1ParityCdo` (targeted) | overlay on `ca6e03a` (dirty=11): build 05 tree with the lemma proof fixed (`rw` the entry-state read first, then `rfl`) and one more probe | `8cfbb0d1` | 0 (16 min; lemma 2 green; two `unreachable tactic` linter warnings from a fallback branch removed before the commit) | `dgx-source-gate1cdo-build-ca6e03a-pin-6cbcbd51-overlay.json` |
+| 07 | `ParetoCreditVault` (full library) | pin-bump commit (clean tree = build 06 overlay minus the unreachable fallback tactic) | pending | pending | pending |
 Probe output in the build 01 log (`Source/Probe.lean`, receipt `log_tail` and
 `output/builds/01-lib-bfe9fb34-pin/log` lines 915-944): the generated
 `Strategy.IdleCreditVault.structMember` / `structMember2` / `setStructMember2`
@@ -103,3 +106,29 @@ Build 04 result (job `2fc2935d`, receipt `dgx-source-lib-build-c9bf107-b04.json`
 the same timings, `#check_contract` and axiom lines as build 03. The node did
 not reuse the terminal build 03 job for the identical content; each mission's
 submission is a fresh job.
+
+Build 05 result (job `d3815de1`, receipt
+`dgx-source-lib-build-ca6e03a-pin-6cbcbd51-overlay-failed.json`,
+`output/builds/05-lib-pin-6cbcbd51-overlay/log`): first build on the Verity
+pin `6cbcbd51` (G1 fix #2430). The probe output (log lines 910-939) shows the
+new lowering: `IdleCDOEpochVariant._strategyReserveDefaultRecovery` is
+`Contract.hopCall _s (IdleCreditVault.reserveDefaultRecovery _amount)`,
+`IdleCDOCreditVault._strategyGetApr` is
+`Contract.hopCallView _strategy IdleCreditVault.getApr` (through the parent's
+new `strategyBase : IIdleCDOStrategy` binding), the child's re-elaborated
+`_safeTransfer` hops into `Tokens.ERC20.transfer` through the `token`
+binding, and `_strategyManager` stays on the oracle stub
+(`externalStaticCallContractWordsTo "IIdleCreditVaultState.manager"`, G23).
+Every contract module, the 15 earlier parity lemmas, the mutation witness and
+`#check_contract` (17/17) are green on the new pin; the single failure is the
+`hopCallView_getApr` helper of the new lemma-2 module (unsolved goals at
+`Gate1ParityCdo.lean:41`), fixed for build 06.
+
+Build 06 result (job `8cfbb0d1`, targeted
+`lake build ParetoCreditVault.Audit.Verity.Source.Gate1ParityCdo`, receipt
+`dgx-source-gate1cdo-build-ca6e03a-pin-6cbcbd51-overlay.json`,
+`output/builds/06-gate1cdo-pin-6cbcbd51-overlay/log`): lemma 2 is green on the
+generated model; the helper `hopCallView_getApr` closes by `rfl` after
+rewriting the hop with `Contract.hopCallView_of_ne` and the entry-state read
+with `getApr_at_hop_entry`. Build 07 is the full library at the committed
+pin-bump tree.

@@ -1,6 +1,7 @@
 import ParetoCreditVault.Audit.Verity.Source.Cdo.PausableUpgradeable
 import ParetoCreditVault.Audit.Verity.Source.Cdo.GuardedLaunchUpgradable
 import ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOStorage
+import ParetoCreditVault.Audit.Verity.Source.Strategy.IdleCreditVault
 
 /-!
 Source: `contracts/IdleCDOCreditVault.sol` (idle-tranches 54502d1), lines 18-627.
@@ -74,6 +75,14 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
       function mint(Address, Uint256)
       function burn(Address, Uint256)
     end
+
+  -- Bound callee (Verity pin 6cbcbd51, G1 fix #2430): the strategy interface
+  -- of the parent is bound to the generated strategy, so `_strategyGetApr` /
+  -- `_strategyDeposit` hop into `IdleCreditVault.getApr` / `.deposit`
+  -- (`Contract.hopCallView` / `hopCall`). Named `strategyBase` so that it
+  -- cannot collide with the child's `strategy : IIdleCreditVault` binding.
+  linked_contracts
+    strategyBase : IIdleCDOStrategy := ParetoCreditVault.Audit.Verity.Source.Strategy.IdleCreditVault
 
   -- ---------------------------------------------------------------------------
   -- VERITY-GAP wrappers: interface calls on storage-held addresses.

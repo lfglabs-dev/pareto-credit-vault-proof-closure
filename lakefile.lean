@@ -5,7 +5,7 @@ package «pareto-credit-vault-proof-closure» where
   version := v!"0.1.0"
 
 require verity from git
-  "https://github.com/lfglabs-dev/verity.git"@"bfe9fb3497b5552c50cb1eac24315dc5ac96482e"
+  "https://github.com/lfglabs-dev/verity.git"@"6cbcbd515e6500172f4b9832b7f0ff047e2015ff"
 
 @[default_target]
 lean_lib ParetoCreditVault where
