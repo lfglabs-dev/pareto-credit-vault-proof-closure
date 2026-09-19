@@ -17,7 +17,11 @@ Gate-1 parity); gaps: `audit/VERITY-GAPS.md`.
   build ...` job on the fleet node `dgx-spark`, launched from a private clone
   with a private `.lake` under `/workspaces/mission-<id>/closure`.
 - Runner: `output/builds/run.sh <label> build <targets>` in the mission
-  workspace, executed as a durable job. It refuses to start while another
+  workspace, executed as a durable job. Mission workspaces roll over between
+  sessions (40e836db → 501c5af0, same container); the runner is recreated
+  verbatim in the new workspace and finished build directories (`pid`, `meta`,
+  `log`, `exit`, plus an `origin` line) are copied across so every receipt in
+  the table stays backed by a persisted PID/log/exit. It refuses to start while another
   build of the mission is live, records `pid`, `meta` (commit, dirty count,
   argv, start/finish, exit) and the full `log`, and writes `exit` last. The
   `remote-lean-build` state file (minus the capability token) is copied to
@@ -50,7 +54,8 @@ callees), open. Gate-1 parity lemma 2 stays BLOCKED on it.
 |---|--------|----------------|-----------|------|---------|
 | prev | `ParetoCreditVault` (full library) | `a83eccc` (pin `8db07497`) | `095592a8` | 0 | `dgx-source-lib-build-a83eccc.json` |
 | 01 | `ParetoCreditVault` (full library) | `bbce2e1` (pin `bfe9fb34`) | `65192c17` | 0 (30 min; CDO 252 s, strategy 461 s, epoch variant 1083 s; 17/17 `#check_contract`; axioms clean) | `dgx-source-lib-build-bbce2e1.json` |
-| 02 | `ParetoCreditVault` (full library) | `64aa846`+receipts (nested receipt maps as `Address → Uint256 → Uint256`) | pending | pending | pending |
+| 02 | `ParetoCreditVault` (full library) | `5d6ccfd` (= `64aa846` Lean tree + build 01 receipts; nested receipt maps as `Address → Uint256 → Uint256`) | `821e9fcf` | 0 (30.5 min; CDO 253 s, strategy 462 s, epoch variant 1084 s; 17/17 `#check_contract`; axioms clean; one unused-simp-arg linter warning at `Gate1Parity.lean:59`) | `dgx-source-lib-build-5d6ccfd.json` |
+| 03 | `ParetoCreditVault` (full library) | build 02 receipt commit (Lean tree identical to `5d6ccfd`) | pending | pending | pending |
 
 Probe output in the build 01 log (`Source/Probe.lean`, receipt `log_tail` and
 `output/builds/01-lib-bfe9fb34-pin/log` lines 915-944): the generated
@@ -63,3 +68,20 @@ the pin). Build 02 replaces the `MappingStruct2` spelling of the two per-epoch
 receipt maps by the nested mapping `Address → Uint256 → Uint256` with
 `getMappingN` / `setMappingN` (same physical slot, closer to the Solidity
 text).
+
+Build 02 result (job `821e9fcf`, receipt `dgx-source-lib-build-5d6ccfd.json`,
+`output/builds/02-lib-nested-maps/log` lines 866-944): the library is green at
+`5d6ccfd` with the nested spelling. `Probe.lean` now prints
+`withdrawsRequestsByEpoch` / `instantWithdrawsRequestsByEpoch :
+StorageSlot (Address → Uint256 → Uint256)` and the generated
+`_withdrawClaimAmountsForEpoch` reads them through
+`Contracts.getMappingN withdrawsRequestsByEpoch [toWord _user, toWord _claimEpoch]`;
+the APR-0 struct accessors still lower to `Contracts.structMemberAt 219 k` /
+`setStructMemberAt 219 k`. Gate-1 parity lemmas 1, 3-16 and the mutation
+witness re-elaborate unchanged (axioms `propext`, `Quot.sound`,
+`Classical.choice` only). The only diagnostic is a `linter.unusedSimpArgs`
+warning at `Gate1Parity.lean:59` (`getStorage`, `setStorage` unused in one
+`simp` list), no error. Build 02 was launched from a clean tree by the
+predecessor mission 40e836db (durable job `534cdea7`, runner pid 59280,
+15:03Z-15:34Z); its `pid`/`meta`/`log`/`exit` are archived under
+`output/builds/02-lib-nested-maps` of both mission workspaces.
