@@ -90,10 +90,11 @@
   },
   "verity_source_model": {
     "sources": "ParetoCreditVault/Audit/Verity/Source/",
-    "status": "TRANSLATED; built on dgx-spark at a83eccc (job 095592a8, exit 0); #check_contract 17/17; Gate-1 parity lemmas 1,3-16 re-proved on the generated model (lemma 2 blocked by G1 verity#2415); mutation checks M1/M2 detected (receipts dgx-mutation-*.json); all seven properties OPEN",
+    "status": "TRANSLATED; built on dgx-spark at bbce2e1 with Verity pin bfe9fb34 (job 65192c17, exit 0; previously a83eccc at pin 8db07497, job 095592a8); #check_contract 17/17; Gate-1 parity lemmas 1,3-16 re-proved on the generated model (lemma 2 blocked by G1 verity#2415, fix PR #2430 open); G2 (verity#2416) fixed on the pin: generated struct/nested-mapping accessors execute at the Solidity keccak slots; mutation checks M1/M2 detected at pin 8db07497 (receipts dgx-mutation-*.json); all seven properties OPEN",
     "gaps": "audit/VERITY-GAPS.md",
     "verity_pin": "bfe9fb3497b5552c50cb1eac24315dc5ac96482e",
     "spark_receipts": [
+      "audit/receipts/dgx-source-lib-build-bbce2e1.json",
       "audit/receipts/dgx-source-lib-build-a83eccc.json",
       "audit/receipts/dgx-mutation-M1-setApr-branch-flip-failed-as-expected.json",
       "audit/receipts/dgx-mutation-M2-virtualPriceAux-rounding-failed-as-expected.json"

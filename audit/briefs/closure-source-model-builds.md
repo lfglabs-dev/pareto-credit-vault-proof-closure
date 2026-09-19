@@ -49,11 +49,17 @@ callees), open. Gate-1 parity lemma 2 stays BLOCKED on it.
 | # | target | closure commit | Spark job | exit | receipt |
 |---|--------|----------------|-----------|------|---------|
 | prev | `ParetoCreditVault` (full library) | `a83eccc` (pin `8db07497`) | `095592a8` | 0 | `dgx-source-lib-build-a83eccc.json` |
-| 01 | `ParetoCreditVault` (full library) | `bbce2e1` (pin `bfe9fb34`) | `65192c17` | running | pending |
+| 01 | `ParetoCreditVault` (full library) | `bbce2e1` (pin `bfe9fb34`) | `65192c17` | 0 (30 min; CDO 252 s, strategy 461 s, epoch variant 1083 s; 17/17 `#check_contract`; axioms clean) | `dgx-source-lib-build-bbce2e1.json` |
+| 02 | `ParetoCreditVault` (full library) | `64aa846`+receipts (nested receipt maps as `Address → Uint256 → Uint256`) | pending | pending | pending |
 
-Probe output to check in the build 01 log (`Source/Probe.lean`): the generated
+Probe output in the build 01 log (`Source/Probe.lean`, receipt `log_tail` and
+`output/builds/01-lib-bfe9fb34-pin/log` lines 915-944): the generated
 `Strategy.IdleCreditVault.structMember` / `structMember2` / `setStructMember2`
-must unfold to `Contracts.structMemberAt` / `structMember2At` /
-`setStructMember2At` at slots 219 / 226 / 228, i.e. the executable plane now
-reads and writes the APR-0 bucket and the per-epoch receipts instead of the
-former `pure default` stubs (G2).
+unfold to `Contracts.structMemberAt 219 w` / `structMember2At 226 0` /
+`setStructMember2At 226 0` (and 228 for the instant map), i.e. the executable
+plane now reads and writes the APR-0 bucket and the per-epoch receipts at the
+Solidity keccak slots instead of the former `pure default` stubs (G2 closed on
+the pin). Build 02 replaces the `MappingStruct2` spelling of the two per-epoch
+receipt maps by the nested mapping `Address → Uint256 → Uint256` with
+`getMappingN` / `setMappingN` (same physical slot, closer to the Solidity
+text).
