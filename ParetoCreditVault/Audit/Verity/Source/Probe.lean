@@ -1,4 +1,5 @@
 import ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant
+import ParetoCreditVault.Audit.Verity.Source.Strategy.IdleCreditVault
 
 /-! Signature probe (build-log only): the generated names/arities used by the
 Gate-1 parity lemma 16 restatement. -/
@@ -14,5 +15,12 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #check @Cdo.IdleCDOCreditVault._transferUnderlyings
 #check @Cdo.IdleCDOEpochVariant.strategy
 #print Cdo.IdleCDOEpochVariant._strategyReserveDefaultRecovery
+
+/-! G2 (verity#2416, fix #2432 on the pin): the generated struct-mapping helpers of
+the strategy must lower to the hashed-slot `structMemberAt` / `structMember2At`
+readers, not to the former `pure default` stubs. -/
+#print Strategy.IdleCreditVault.structMember
+#print Strategy.IdleCreditVault.structMember2
+#print Strategy.IdleCreditVault.setStructMember2
 
 end ParetoCreditVault.Audit.Verity.Source

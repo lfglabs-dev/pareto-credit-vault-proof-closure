@@ -7,10 +7,10 @@
       "type": "git",
       "subDir": null,
       "scope": "",
-      "rev": "8db0749759d5af733550429334c7d8ed2803a896",
+      "rev": "bfe9fb3497b5552c50cb1eac24315dc5ac96482e",
       "name": "verity",
       "manifestFile": "lake-manifest.json",
-      "inputRev": "8db0749759d5af733550429334c7d8ed2803a896",
+      "inputRev": "bfe9fb3497b5552c50cb1eac24315dc5ac96482e",
       "inherited": false,
       "configFile": "lakefile.lean"
     },

@@ -14,9 +14,12 @@ Conventions are those of `IdleCDOCreditVault.lean`. Additional deviations
 (VERITY-GAP, recorded in `audit/source-map.yaml`):
 * `mapping(address => mapping(uint256 => uint256))` is declared as
   `MappingStruct2(Address, Uint256, [amount @word 0])`: the executable
-  `getMappingN` needs homogeneous keys. The physical slot of `amount` is the
-  Solidity slot of the nested mapping value. The executable plane of Verity
-  models `structMember`/`getMappingN` reads as `0` and writes as no-ops.
+  `getMappingN` needed homogeneous keys at the pin where this file was
+  written. The physical slot of `amount` is the Solidity slot of the nested
+  mapping value (`keccak256(epoch ‖ keccak256(user ‖ 226)) + 0`). Since the
+  Verity pin `bfe9fb34` (G2 fix PR #2432) the generated `structMember2` /
+  `setStructMember2` helpers read and write that hashed slot in the
+  executable plane; before it they were `0` / no-op stubs.
 * `struct Apr0UserData` is a `MappingStruct` with the four words in source
   order; `delete apr0Users[u]` zeroes the four members.
 * The CDO is read through `IIdleCDOEpochVariant` interface wrappers (no

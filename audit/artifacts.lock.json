@@ -22,10 +22,10 @@
       "repository": "lfglabs-dev/verity",
       "private": false,
       "default_branch": "main",
-      "commit": "8db0749759d5af733550429334c7d8ed2803a896",
-      "tree": "5bc16c5f3e196db254f5a4aeaa62b1d8f851ec7d",
-      "resolved_at": "2026-09-19T09:00:00+00:00",
-      "note": "Verity main head on 2026-09-19 (#2409 kernel-reducible validation traversals); contains the merge of PR #2413 (c907fef0), the G3 fix PR #2425 (selfCall f(args), merged 2026-09-18 as e53c0ef1), and the Int256 sign-bit lemmas without native_decide (43d0e9b9, superseding open PR #2414). Bumped from 5176b078 (head of #2425 while open). Verity's own lake-manifest.json is byte-identical between the two pins. G1 (#2430) and G2 (#2432) fix PRs are open and are NOT pinned."
+      "commit": "bfe9fb3497b5552c50cb1eac24315dc5ac96482e",
+      "tree": "2e547aefe4195bd1212b99a95fdf82060c187d82",
+      "resolved_at": "2026-09-19T13:55:54+00:00",
+      "note": "Verity main head on 2026-09-19T13:55Z (#2429 official solc allowlist); bumped from 8db07497 to take the G2 fix PR #2432 (executable hashed nested/struct mappings, merged 2026-09-19 as 5f1b9d71) and #2402 (frame couplings). Three commits between the pins; Verity's own lake-manifest.json is untouched, so every transitive dependency pin is unchanged. Contains the #2413 merge (c907fef0), the G3 fix #2425 (e53c0ef1) and the Int256 sign-bit lemmas without native_decide (43d0e9b9). G1 fix PR #2430 is open and NOT pinned."
     },
     {
       "repository": "lfglabs-dev/lido-srv3-proof-closure",
@@ -92,7 +92,7 @@
     "sources": "ParetoCreditVault/Audit/Verity/Source/",
     "status": "TRANSLATED; built on dgx-spark at a83eccc (job 095592a8, exit 0); #check_contract 17/17; Gate-1 parity lemmas 1,3-16 re-proved on the generated model (lemma 2 blocked by G1 verity#2415); mutation checks M1/M2 detected (receipts dgx-mutation-*.json); all seven properties OPEN",
     "gaps": "audit/VERITY-GAPS.md",
-    "verity_pin": "8db0749759d5af733550429334c7d8ed2803a896",
+    "verity_pin": "bfe9fb3497b5552c50cb1eac24315dc5ac96482e",
     "spark_receipts": [
       "audit/receipts/dgx-source-lib-build-a83eccc.json",
       "audit/receipts/dgx-mutation-M1-setApr-branch-flip-failed-as-expected.json",
