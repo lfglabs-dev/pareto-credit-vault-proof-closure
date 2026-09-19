@@ -22,10 +22,10 @@
       "repository": "lfglabs-dev/verity",
       "private": false,
       "default_branch": "main",
-      "commit": "c907fef037d91888d1c8d84b12ee1385d2b425a5",
-      "tree": "3405ea6cb1ffb4975f7254a1e977e7d853c45e35",
-      "resolved_at": "2026-09-18T08:00:00+00:00",
-      "note": "merge of PR #2413 (feat/pareto-model-support, head 2a3d8847); bumped from 0a64b8ab on 2026-09-18. PR #2414 (fix/int256-kernel-lemmas, head 131d0abc7f3d7485a0cea0b181b6db3a1131fe31) was still open at the bump; the closure pin follows its head via the integration branch recorded below once it is used."
+      "commit": "8db0749759d5af733550429334c7d8ed2803a896",
+      "tree": "5bc16c5f3e196db254f5a4aeaa62b1d8f851ec7d",
+      "resolved_at": "2026-09-19T09:00:00+00:00",
+      "note": "Verity main head on 2026-09-19 (#2409 kernel-reducible validation traversals); contains the merge of PR #2413 (c907fef0), the G3 fix PR #2425 (selfCall f(args), merged 2026-09-18 as e53c0ef1), and the Int256 sign-bit lemmas without native_decide (43d0e9b9, superseding open PR #2414). Bumped from 5176b078 (head of #2425 while open). Verity's own lake-manifest.json is byte-identical between the two pins. G1 (#2430) and G2 (#2432) fix PRs are open and are NOT pinned."
     },
     {
       "repository": "lfglabs-dev/lido-srv3-proof-closure",
@@ -91,6 +91,7 @@
   "verity_source_model": {
     "sources": "ParetoCreditVault/Audit/Verity/Source/",
     "status": "IN PROGRESS",
-    "gaps": "audit/VERITY-GAPS.md"
+    "gaps": "audit/VERITY-GAPS.md",
+    "verity_pin": "8db0749759d5af733550429334c7d8ed2803a896"
   }
 }
