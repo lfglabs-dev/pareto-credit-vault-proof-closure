@@ -60,7 +60,7 @@ parity lemma 2 is restated on the generated model in `Source/Gate1ParityCdo.lean
 | 04 | `ParetoCreditVault` (full library) | `c9bf107` (same tree, re-run from mission 24c0f21b's own clone; Verity `main` moved to `6cbcbd51` = G1 fix #2430 on 2026-09-19T16:33Z, not yet pinned) | `2fc2935d` | 0 (34 min incl. the dependency rebuild; CDO 252 s, strategy 462 s, epoch variant 1084 s; 17/17 `#check_contract`; axioms clean; same `Gate1Parity.lean:59` linter warning) | `dgx-source-lib-build-c9bf107-b04.json` |
 | 05 | `ParetoCreditVault` (full library) | overlay on `ca6e03a` (dirty=10): Verity pin `6cbcbd51`, G23 interface split, parent `IIdleCDOStrategy` binding, `Gate1ParityCdo.lean`, probes | `d3815de1` | 1 (34 min; all contract modules, the 15 earlier parity lemmas, MutationWitness, Probe and 17/17 `#check_contract` green on the new pin — CDO 236 s, strategy 441 s, epoch variant 1089 s; the only failure is the helper lemma `hopCallView_getApr`, `Gate1ParityCdo.lean:41`, `simp` unfolded `enterHop` before the `getApr` rewrite) | `dgx-source-lib-build-ca6e03a-pin-6cbcbd51-overlay-failed.json` |
 | 06 | `ParetoCreditVault.Audit.Verity.Source.Gate1ParityCdo` (targeted) | overlay on `ca6e03a` (dirty=11): build 05 tree with the lemma proof fixed (`rw` the entry-state read first, then `rfl`) and one more probe | `8cfbb0d1` | 0 (16 min; lemma 2 green; two `unreachable tactic` linter warnings from a fallback branch removed before the commit) | `dgx-source-gate1cdo-build-ca6e03a-pin-6cbcbd51-overlay.json` |
-| 07 | `ParetoCreditVault` (full library) | pin-bump commit (clean tree = build 06 overlay minus the unreachable fallback tactic) | pending | pending | pending |
+| 07 | `ParetoCreditVault` (full library) | `d8789c1` (pin `6cbcbd51`; clean tree = build 06 overlay minus the unreachable fallback tactic) | `654cb38e` | 0 (34 min; CDO 237 s, strategy 441 s, epoch variant 1088 s; 17/17 `#check_contract`; axioms clean incl. lemma 2 (`propext` only); linter warnings only in `Gate1Parity.lean` (unused simp args at lines 59/76/103/121/128, pre-existing)) | `dgx-source-lib-build-d8789c1.json` |
 Probe output in the build 01 log (`Source/Probe.lean`, receipt `log_tail` and
 `output/builds/01-lib-bfe9fb34-pin/log` lines 915-944): the generated
 `Strategy.IdleCreditVault.structMember` / `structMember2` / `setStructMember2`
@@ -132,3 +132,15 @@ generated model; the helper `hopCallView_getApr` closes by `rfl` after
 rewriting the hop with `Contract.hopCallView_of_ne` and the entry-state read
 with `getApr_at_hop_entry`. Build 07 is the full library at the committed
 pin-bump tree.
+
+Build 07 result (job `654cb38e`, receipt `dgx-source-lib-build-d8789c1.json`,
+`output/builds/07-lib-pin-6cbcbd51-d8789c1/log`): the committed pin-bump tree
+`d8789c1` is green from a clean clone (runner pid 3545188, 20:06Z-20:44Z).
+`Source/Axioms.lean` lists the 16 parity lemmas and the mutation witness with
+`propext`, `Quot.sound` and `Classical.choice` only; lemma 2
+(`Gate1ParityCdo.live_cdo__getStrategyApr_is_external_getApr`) depends on
+`propext` alone. The probe also shows that the child's re-elaborated
+`IdleCDOEpochVariant._strategyGetApr` hops into `IdleCreditVault.getApr`
+like the parent's, so the parent binding is inherited. The receipt commit that
+records build 07 changes only `audit/` files (Lean tree identical to
+`d8789c1`).
