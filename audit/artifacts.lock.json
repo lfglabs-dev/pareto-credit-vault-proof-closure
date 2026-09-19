@@ -90,10 +90,12 @@
   },
   "verity_source_model": {
     "sources": "ParetoCreditVault/Audit/Verity/Source/",
-    "status": "TRANSLATED; built on dgx-spark at 5d6ccfd with Verity pin bfe9fb34 (job 821e9fcf, exit 0; per-epoch receipt maps as nested mappings; previously bbce2e1 job 65192c17 at the same pin, and a83eccc at pin 8db07497, job 095592a8); #check_contract 17/17; Gate-1 parity lemmas 1,3-16 re-proved on the generated model (lemma 2 blocked by G1 verity#2415, fix PR #2430 open); G2 (verity#2416) fixed on the pin: generated struct/nested-mapping accessors execute at the Solidity keccak slots; mutation checks M1/M2 detected at pin 8db07497 (receipts dgx-mutation-*.json); all seven properties OPEN",
+    "status": "TRANSLATED; built on dgx-spark at c9bf107 with Verity pin bfe9fb34 (jobs 2a91c96e and 2fc2935d, exit 0; Lean tree identical to 5d6ccfd, job 821e9fcf, exit 0; per-epoch receipt maps as nested mappings; previously bbce2e1 job 65192c17 at the same pin, and a83eccc at pin 8db07497, job 095592a8); #check_contract 17/17; Gate-1 parity lemmas 1,3-16 re-proved on the generated model (lemma 2 blocked by G1 verity#2415, fix PR #2430 open); G2 (verity#2416) fixed on the pin: generated struct/nested-mapping accessors execute at the Solidity keccak slots; mutation checks M1/M2 detected at pin 8db07497 (receipts dgx-mutation-*.json); all seven properties OPEN",
     "gaps": "audit/VERITY-GAPS.md",
     "verity_pin": "bfe9fb3497b5552c50cb1eac24315dc5ac96482e",
     "spark_receipts": [
+      "audit/receipts/dgx-source-lib-build-c9bf107.json",
+      "audit/receipts/dgx-source-lib-build-c9bf107-b04.json",
       "audit/receipts/dgx-source-lib-build-5d6ccfd.json",
       "audit/receipts/dgx-source-lib-build-bbce2e1.json",
       "audit/receipts/dgx-source-lib-build-a83eccc.json",

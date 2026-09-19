@@ -55,7 +55,8 @@ callees), open. Gate-1 parity lemma 2 stays BLOCKED on it.
 | prev | `ParetoCreditVault` (full library) | `a83eccc` (pin `8db07497`) | `095592a8` | 0 | `dgx-source-lib-build-a83eccc.json` |
 | 01 | `ParetoCreditVault` (full library) | `bbce2e1` (pin `bfe9fb34`) | `65192c17` | 0 (30 min; CDO 252 s, strategy 461 s, epoch variant 1083 s; 17/17 `#check_contract`; axioms clean) | `dgx-source-lib-build-bbce2e1.json` |
 | 02 | `ParetoCreditVault` (full library) | `5d6ccfd` (= `64aa846` Lean tree + build 01 receipts; nested receipt maps as `Address → Uint256 → Uint256`) | `821e9fcf` | 0 (30.5 min; CDO 253 s, strategy 462 s, epoch variant 1084 s; 17/17 `#check_contract`; axioms clean; one unused-simp-arg linter warning at `Gate1Parity.lean:59`) | `dgx-source-lib-build-5d6ccfd.json` |
-| 03 | `ParetoCreditVault` (full library) | build 02 receipt commit (Lean tree identical to `5d6ccfd`) | pending | pending | pending |
+| 03 | `ParetoCreditVault` (full library) | `c9bf107` (build 02 receipt commit; Lean tree identical to `5d6ccfd`) | `2a91c96e` | 0 (33 min incl. a Mathlib/Verity dependency rebuild; CDO 252 s, strategy 462 s, epoch variant 1087 s; 17/17 `#check_contract`; axioms clean; same `Gate1Parity.lean:59` linter warning) | `dgx-source-lib-build-c9bf107.json` |
+| 04 | `ParetoCreditVault` (full library) | `c9bf107` (same tree, re-run from mission 24c0f21b's own clone; Verity `main` moved to `6cbcbd51` = G1 fix #2430 on 2026-09-19T16:33Z, not yet pinned) | `2fc2935d` | 0 (34 min incl. the dependency rebuild; CDO 252 s, strategy 462 s, epoch variant 1084 s; 17/17 `#check_contract`; axioms clean; same `Gate1Parity.lean:59` linter warning) | `dgx-source-lib-build-c9bf107-b04.json` |
 
 Probe output in the build 01 log (`Source/Probe.lean`, receipt `log_tail` and
 `output/builds/01-lib-bfe9fb34-pin/log` lines 915-944): the generated
@@ -85,3 +86,20 @@ warning at `Gate1Parity.lean:59` (`getStorage`, `setStorage` unused in one
 predecessor mission 40e836db (durable job `534cdea7`, runner pid 59280,
 15:03Z-15:34Z); its `pid`/`meta`/`log`/`exit` are archived under
 `output/builds/02-lib-nested-maps` of both mission workspaces.
+
+Build 03 result (job `2a91c96e`, receipt `dgx-source-lib-build-c9bf107.json`,
+`output/builds/03-lib-receipt-c9bf107/log`): the receipt commit `c9bf107` is
+green with the same module timings and the same 17/17 `#check_contract` and
+axiom lines as build 02; the node rebuilt the Mathlib/Verity dependencies in
+this job (hence 33 min instead of 30). Launched from a clean tree by mission
+501c5af0 (durable-job runner pid 60746, 17:42Z-18:15Z). Its remote-build
+state file was copied to the receipt by the successor mission 24c0f21b
+(mission workspaces roll over: 501c5af0 → 24c0f21b, same container), which
+also archived the runner directory with an `origin` line.
+
+Build 04 result (job `2fc2935d`, receipt `dgx-source-lib-build-c9bf107-b04.json`,
+`output/builds/04-lib-c9bf107/log`): the same tree rebuilt from mission
+24c0f21b's own clean clone (runner pid 3393934, 18:31Z-19:05Z) is green with
+the same timings, `#check_contract` and axiom lines as build 03. The node did
+not reuse the terminal build 03 job for the identical content; each mission's
+submission is a fresh job.
