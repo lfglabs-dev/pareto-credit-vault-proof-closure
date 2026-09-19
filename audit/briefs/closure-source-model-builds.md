@@ -1,0 +1,59 @@
+# Mission brief: build track for the verity_contract source model
+
+Goal: keep the three Pareto Credit Vault `verity_contract` translations
+(`IdleCDOCreditVault`, `IdleCDOEpochVariant`, `IdleCreditVault`; Solidity pin
+Idle-Labs/idle-tranches `54502d162e58fef706e7c3dfd24e59c442ae5576`) building on
+the DGX Spark against Verity `main`, one Spark Lean build at a time, with a
+persisted PID/log/exit for every build and a receipt in `audit/receipts/`.
+This is a build track, not a proof track: all seven properties stay OPEN.
+Predecessor brief: `audit/briefs/closure-source-model.md` (translation and
+Gate-1 parity); gaps: `audit/VERITY-GAPS.md`.
+
+## Build route
+
+- The mission workspace has no local Lean toolchain
+  (`SANDBOXED_COMPUTE_POLICY=remote_required`; the `lake` shim exits 127 when
+  the real binary is absent). Every Lean build is a `remote-lean-build lake
+  build ...` job on the fleet node `dgx-spark`, launched from a private clone
+  with a private `.lake` under `/workspaces/mission-<id>/closure`.
+- Runner: `output/builds/run.sh <label> build <targets>` in the mission
+  workspace, executed as a durable job. It refuses to start while another
+  build of the mission is live, records `pid`, `meta` (commit, dirty count,
+  argv, start/finish, exit) and the full `log`, and writes `exit` last. The
+  `remote-lean-build` state file (minus the capability token) is copied to
+  `audit/receipts/dgx-source-<label>-<sha>[-failed].json`.
+- Source mode is `overlay`: uncommitted `.lean` edits ship on top of `HEAD`
+  and the receipt names `HEAD`. Every build in the table below was launched
+  from a clean tree (`dirty=0`), so the receipt commit is the built tree.
+- Full-library cost with dependencies cached: CDO ~250 s, strategy ~460 s,
+  epoch variant ~1090 s, ~30 min end to end. The first job after a Verity pin
+  bump also rebuilds Mathlib and Verity (~40 min).
+
+## Verity pin policy
+
+Pin Verity `main` commits only, never a PR head. Bump when a merged fix closes
+a gap in `audit/VERITY-GAPS.md`; record commit, tree and the reason in
+`audit/artifacts.lock.json` and keep `lakefile.lean` / `lake-manifest.json`
+(`rev` and `inputRev`) identical.
+
+| pin | date | why |
+|-----|------|-----|
+| `8db0749759d5af733550429334c7d8ed2803a896` | 2026-09-19 09:00Z | G3 fix #2425 (`selfCall f(args)`), Int256 sign-bit lemmas without `native_decide` |
+| `bfe9fb3497b5552c50cb1eac24315dc5ac96482e` | 2026-09-19 13:55Z | G2 fix #2432 (executable hashed nested/struct mappings, `Contracts.structMemberAt` / `structMember2At` / `mappingChainSlot`); three commits after the previous pin, Verity's own `lake-manifest.json` untouched |
+
+Not pinned: G1 fix PR #2430 (`hopCall` execution of bound `linked_contracts`
+callees), open. Gate-1 parity lemma 2 stays BLOCKED on it.
+
+## Status (2026-09-19)
+
+| # | target | closure commit | Spark job | exit | receipt |
+|---|--------|----------------|-----------|------|---------|
+| prev | `ParetoCreditVault` (full library) | `a83eccc` (pin `8db07497`) | `095592a8` | 0 | `dgx-source-lib-build-a83eccc.json` |
+| 01 | `ParetoCreditVault` (full library) | `bbce2e1` (pin `bfe9fb34`) | `65192c17` | running | pending |
+
+Probe output to check in the build 01 log (`Source/Probe.lean`): the generated
+`Strategy.IdleCreditVault.structMember` / `structMember2` / `setStructMember2`
+must unfold to `Contracts.structMemberAt` / `structMember2At` /
+`setStructMember2At` at slots 219 / 226 / 228, i.e. the executable plane now
+reads and writes the APR-0 bucket and the per-epoch receipts instead of the
+former `pure default` stubs (G2).
