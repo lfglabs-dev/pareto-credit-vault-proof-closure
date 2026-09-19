@@ -1,5 +1,6 @@
 import ParetoCreditVault.Audit.Verity.Source.Gate1Parity
 import ParetoCreditVault.Audit.Verity.Source.Gate1ParityEpoch
+import ParetoCreditVault.Audit.Verity.Source.Gate1ParityEpoch16
 import ParetoCreditVault.Audit.Verity.Source.MutationWitness
 
 /-!
@@ -26,6 +27,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Gate1ParityEpoch.finalizeDefault_failure_rolls_back
 #print axioms Gate1ParityEpoch.caught_self_call_starts_at_pre_call_snapshot
 #print axioms Gate1ParityEpoch.sendFunds_success_body_failure_is_not_caught
+#print axioms Gate1ParityEpoch.trySendFundsToBorrower_failed_call_keeps_outer_snapshot_as_catch_start
 #print axioms MutationWitness.virtualPriceAux_floor_witness
 
 end ParetoCreditVault.Audit.Verity.Source

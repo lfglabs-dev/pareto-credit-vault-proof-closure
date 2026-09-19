@@ -6,7 +6,7 @@ reject a faithful translation (gap G22, audit/VERITY-GAPS.md).
 Verity treats every internal helper call (statement or `let x ← helper`) as a
 possible interaction AND as a possible storage write, so any function in which
 a helper call, interface call, `tryExternalCall`, `tryCall (selfCall ..)` or an
-inlined modifier (`with m`) precedes a later storage write or helper call fails
+inlined modifier (`with m`) precedes a later storage write, helper call or external call fails
 `#check_contract` unless the function carries the opt-out.  This script applies
 the same (over-approximate) rule textually and inserts the flag; it never
 changes bodies.  Usage: annotate_cei_optout.py [--dry-run]
@@ -54,7 +54,9 @@ def needs_optout(body, fnames, has_modifier):
         k = classify(line, fnames)
         if k is None:
             continue
-        if seen and k in ("write", "call"):
+        # An interface/external call after a barrier is also rejected (build 4:
+        # `transferToken`: `_checkOnlyOwner` then `_token.transfer` + `require`).
+        if seen and k in ("write", "call", "ext"):
             return True
         if k in ("call", "ext"):
             seen = True

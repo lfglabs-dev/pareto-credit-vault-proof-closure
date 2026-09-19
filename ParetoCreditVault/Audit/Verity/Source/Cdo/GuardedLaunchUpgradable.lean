@@ -98,7 +98,7 @@ verity_contract GuardedLaunchUpgradable is Initializable, OwnableUpgradeable, Re
     setStorage limit _limit
 
   -- L71-74: `transferToken(address _token, uint256 _value) external`
-  function reentrancy_trusted transferToken (_token : IERC20Upgradeable, _value : Uint256) : Unit := do
+  function allow_post_interaction_writes reentrancy_trusted transferToken (_token : IERC20Upgradeable, _value : Uint256) : Unit := do
     _checkOnlyOwner
     let recovery ← getStorageAddr governanceRecoveryFund
     let ok ← _token.transfer recovery _value
