@@ -12,14 +12,16 @@ ReentrancyGuardUpgradeable, IIdleCDOStrategy`. Storage: slots 201..231 (solc
 
 Conventions are those of `IdleCDOCreditVault.lean`. Additional deviations
 (VERITY-GAP, recorded in `audit/source-map.yaml`):
-* `mapping(address => mapping(uint256 => uint256))` is declared as
-  `MappingStruct2(Address, Uint256, [amount @word 0])`: the executable
-  `getMappingN` needed homogeneous keys at the pin where this file was
-  written. The physical slot of `amount` is the Solidity slot of the nested
-  mapping value (`keccak256(epoch ‖ keccak256(user ‖ 226)) + 0`). Since the
-  Verity pin `bfe9fb34` (G2 fix PR #2432) the generated `structMember2` /
-  `setStructMember2` helpers read and write that hashed slot in the
-  executable plane; before it they were `0` / no-op stubs.
+* `mapping(address => mapping(uint256 => uint256))` is declared as the
+  nested mapping `Address → Uint256 → Uint256` and accessed with
+  `getMappingN` / `setMappingN` and the key list `[user, epoch]`. Executable
+  reads and writes hit the Solidity slot
+  `keccak256(epoch ‖ keccak256(user ‖ p))` (`Contracts.mappingChainSlot`)
+  since the Verity pin `bfe9fb34` (G2 fix PR #2432). Before that pin the two
+  fields were spelled `MappingStruct2(Address, Uint256, [amount @word 0])`
+  because `getMappingN` needed homogeneous keys, and the executable plane
+  modelled the struct accessors as `0` / no-op stubs; the physical slot is
+  the same in both spellings.
 * `struct Apr0UserData` is a `MappingStruct` with the four words in source
   order; `delete apr0Users[u]` zeroes the four members.
 * The CDO is read through `IIdleCDOEpochVariant` interface wrappers (no
@@ -69,9 +71,9 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     defaultRecoveryEpoch : Uint256 := slot 224
     defaultRecoveryFinalized : Uint256 := slot 225
     defaultInstantWithdrawsFinalized : Uint256 := slot 1225001
-    withdrawsRequestsByEpoch : MappingStruct2(Address, Uint256, [amount @word 0]) := slot 226
+    withdrawsRequestsByEpoch : Address → Uint256 → Uint256 := slot 226
     postDefaultRequests : Address → Uint256 := slot 227
-    instantWithdrawsRequestsByEpoch : MappingStruct2(Address, Uint256, [amount @word 0]) := slot 228
+    instantWithdrawsRequestsByEpoch : Address → Uint256 → Uint256 := slot 228
     instantWithdrawClaimsByEpoch : Uint256 → Uint256 := slot 229
     lossRecoveryPriceByEpoch : Uint256 → Uint256 := slot 230
     defaultRecoveryInitialized : Uint256 := slot 231
@@ -381,7 +383,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
 
   -- L862-881: `_withdrawClaimAmountsForEpoch(address _user, uint256 _claimEpoch) internal view returns (uint256 claimBasis, uint256 burnAmount)`
   function internal _withdrawClaimAmountsForEpoch (_user : Address, _claimEpoch : Uint256) : Tuple [Uint256, Uint256] := do
-    let normalAmount ← structMember2 "withdrawsRequestsByEpoch" _user _claimEpoch "amount"
+    let normalAmount ← getMappingN withdrawsRequestsByEpoch [_user, _claimEpoch]
     let mut apr0PrincipalAmount := 0
     let mut apr0InterestAmount := 0
     let principal ← structMember "apr0Users" _user "principal"
@@ -410,9 +412,9 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
       return (claimBasis, burnAmount)
     else
       pure ()
-    let normalAmount ← structMember2 "withdrawsRequestsByEpoch" _user _claimEpoch "amount"
+    let normalAmount ← getMappingN withdrawsRequestsByEpoch [_user, _claimEpoch]
     if normalAmount != 0 then
-      setStructMember2 "withdrawsRequestsByEpoch" _user _claimEpoch "amount" ZERO
+      setMappingN withdrawsRequestsByEpoch [_user, _claimEpoch] ZERO
       let aggregate ← getMapping withdrawsRequests _user
       let remaining ← subPanic aggregate normalAmount
       setMapping withdrawsRequests _user remaining
@@ -525,12 +527,12 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
   -- L842-856: `_claimDefaultedInstantWithdrawRequest(address _user) internal returns (uint256 claimBasis)`
   function internal reentrancy_trusted allow_post_interaction_writes _claimDefaultedInstantWithdrawRequest (_user : Address) : Uint256 := do
     let defaultEpoch ← getStorage defaultRecoveryEpoch
-    let claimBasis ← structMember2 "instantWithdrawsRequestsByEpoch" _user defaultEpoch "amount"
+    let claimBasis ← getMappingN instantWithdrawsRequestsByEpoch [_user, defaultEpoch]
     if claimBasis == 0 then
       return claimBasis
     else
       pure ()
-    setStructMember2 "instantWithdrawsRequestsByEpoch" _user defaultEpoch "amount" ZERO
+    setMappingN instantWithdrawsRequestsByEpoch [_user, defaultEpoch] ZERO
     let aggregate ← getMapping instantWithdrawsRequests _user
     let remainingUser ← subPanic aggregate claimBasis
     setMapping instantWithdrawsRequests _user remainingUser
@@ -684,7 +686,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
         let lossEpoch ← getMapping lastWithdrawRequest _user
         let lossRecoveryPrice ← getMappingUint lossRecoveryPriceByEpoch lossEpoch
         if lossRecoveryPrice != 0 then
-          let byEpoch ← structMember2 "withdrawsRequestsByEpoch" _user lossEpoch "amount"
+          let byEpoch ← getMappingN withdrawsRequestsByEpoch [_user, lossEpoch]
           let principal ← structMember "apr0Users" _user "principal"
           let principalEpoch ← structMember "apr0Users" _user "principalEpoch"
           if byEpoch != ZERO || (principal != ZERO && principalEpoch == lossEpoch) then
@@ -711,9 +713,9 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
           let aggregate ← getMapping withdrawsRequests _user
           let nextAggregate ← addPanic aggregate _amount
           setMapping withdrawsRequests _user nextAggregate
-          let byEpoch ← structMember2 "withdrawsRequestsByEpoch" _user currentEpoch "amount"
+          let byEpoch ← getMappingN withdrawsRequestsByEpoch [_user, currentEpoch]
           let nextByEpoch ← addPanic byEpoch _amount
-          setStructMember2 "withdrawsRequestsByEpoch" _user currentEpoch "amount" nextByEpoch
+          setMappingN withdrawsRequestsByEpoch [_user, currentEpoch] nextByEpoch
 
   -- L301-314: `claimWithdrawRequest(address _user) external returns (uint256 amount)`
   function reentrancy_trusted allow_post_interaction_writes claimWithdrawRequest (_user : Address) : Uint256 := do
@@ -749,9 +751,9 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     let nextAggregate ← addPanic aggregate _amount
     setMapping instantWithdrawsRequests _user nextAggregate
     let currentEpoch ← getStorage epochNumber
-    let byEpoch ← structMember2 "instantWithdrawsRequestsByEpoch" _user currentEpoch "amount"
+    let byEpoch ← getMappingN instantWithdrawsRequestsByEpoch [_user, currentEpoch]
     let nextByEpoch ← addPanic byEpoch _amount
-    setStructMember2 "instantWithdrawsRequestsByEpoch" _user currentEpoch "amount" nextByEpoch
+    setMappingN instantWithdrawsRequestsByEpoch [_user, currentEpoch] nextByEpoch
     let claims ← getMappingUint instantWithdrawClaimsByEpoch currentEpoch
     let nextClaims ← addPanic claims _amount
     setMappingUint instantWithdrawClaimsByEpoch currentEpoch nextClaims

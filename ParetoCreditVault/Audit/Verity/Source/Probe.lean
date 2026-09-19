@@ -17,10 +17,13 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print Cdo.IdleCDOEpochVariant._strategyReserveDefaultRecovery
 
 /-! G2 (verity#2416, fix #2432 on the pin): the generated struct-mapping helpers of
-the strategy must lower to the hashed-slot `structMemberAt` / `structMember2At`
-readers, not to the former `pure default` stubs. -/
+the strategy must lower to the hashed-slot `structMemberAt` / `setStructMemberAt`
+accessors, not to the former `pure default` stubs, and the per-epoch receipt maps
+are plain nested mappings read through `getMappingN` (`mappingChainSlot`). -/
 #print Strategy.IdleCreditVault.structMember
-#print Strategy.IdleCreditVault.structMember2
-#print Strategy.IdleCreditVault.setStructMember2
+#print Strategy.IdleCreditVault.setStructMember
+#check @Strategy.IdleCreditVault.withdrawsRequestsByEpoch
+#check @Strategy.IdleCreditVault.instantWithdrawsRequestsByEpoch
+#print Strategy.IdleCreditVault._withdrawClaimAmountsForEpoch
 
 end ParetoCreditVault.Audit.Verity.Source
