@@ -44,10 +44,10 @@ verity_contract OwnableUpgradeable where
     setStorageAddr _owner newOwner
     emit "OwnershipTransferred" [oldOwner, newOwner]
 
-  function renounceOwnership () with onlyOwner : Unit := do
+  function allow_post_interaction_writes renounceOwnership () with onlyOwner : Unit := do
     _transferOwnership zeroAddress
 
-  function transferOwnership (newOwner : Address) with onlyOwner : Unit := do
+  function allow_post_interaction_writes transferOwnership (newOwner : Address) with onlyOwner : Unit := do
     require (newOwner != zeroAddress) "Ownable: new owner is the zero address"
     _transferOwnership newOwner
 

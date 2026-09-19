@@ -56,7 +56,7 @@ verity_contract ERC20 where
     else
       pure ()
 
-  function internal virtual _transfer (sender_ : Address, recipient : Address, amount : Uint256) : Unit := do
+  function allow_post_interaction_writes internal virtual _transfer (sender_ : Address, recipient : Address, amount : Uint256) : Unit := do
     require (sender_ != zeroAddress) "ERC20: transfer from the zero address"
     require (recipient != zeroAddress) "ERC20: transfer to the zero address"
     _beforeTokenTransfer sender_ recipient amount
@@ -68,7 +68,7 @@ verity_contract ERC20 where
     emit "Transfer" [sender_, recipient, amount]
     _afterTokenTransfer sender_ recipient amount
 
-  function internal virtual _mint (account : Address, amount : Uint256) : Unit := do
+  function allow_post_interaction_writes internal virtual _mint (account : Address, amount : Uint256) : Unit := do
     require (account != zeroAddress) "ERC20: mint to the zero address"
     _beforeTokenTransfer zeroAddress account amount
     let supply ← getStorage _totalSupply
@@ -79,7 +79,7 @@ verity_contract ERC20 where
     emit "Transfer" [zeroAddress, account, amount]
     _afterTokenTransfer zeroAddress account amount
 
-  function internal virtual _burn (account : Address, amount : Uint256) : Unit := do
+  function allow_post_interaction_writes internal virtual _burn (account : Address, amount : Uint256) : Unit := do
     require (account != zeroAddress) "ERC20: burn from the zero address"
     _beforeTokenTransfer account zeroAddress amount
     let accountBalance ← getMapping _balances account
@@ -115,7 +115,7 @@ verity_contract ERC20 where
     _approve owner_ spender amount
     return true
 
-  function transferFrom (sender_ : Address, recipient : Address, amount : Uint256) : Bool := do
+  function allow_post_interaction_writes transferFrom (sender_ : Address, recipient : Address, amount : Uint256) : Bool := do
     let spender ← msgSender
     _spendAllowance sender_ spender amount
     _transfer sender_ recipient amount

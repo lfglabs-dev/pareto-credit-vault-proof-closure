@@ -10,7 +10,9 @@ Verity cannot pack two scalars into one slot and rejects `Bool` storage
 and `_initializing` (offset 1) is declared at the logical slot
 `1000000 + 0 * 1000 + 1 = 1000001` (see `audit/source-map.yaml`). The `initializer`/`reinitializer`/
 `onlyInitializing` modifiers wrap initialization only; initialization history is
-outside the analysed domain (assumption A1), so their bodies are not translated.
+outside the analysed domain (assumption A1), so their bodies are not translated,
+and neither are `_disableInitializers()` (constructor-only) and `_isInitializing()`
+(modifier-only); both are unreachable from the analysed contracts.
 -/
 set_option linter.unusedVariables false
 

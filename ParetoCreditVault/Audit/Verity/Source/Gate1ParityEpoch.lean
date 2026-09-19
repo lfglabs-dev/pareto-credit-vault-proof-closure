@@ -23,9 +23,7 @@ set_option linter.unusedVariables false
 namespace ParetoCreditVault.Audit.Verity.Source.Gate1ParityEpoch
 
 open _root_.Verity
-open ParetoCreditVault.Audit.Verity.Source
-
-abbrev E := Cdo.IdleCDOEpochVariant
+open ParetoCreditVault.Audit.Verity.Source.Cdo
 
 /-- The entry frame of a CALL-shaped self-call: `sender := this`, no value,
 empty returndata (Verity `Contract.selfCall`). -/
@@ -37,9 +35,9 @@ finalization, or the late transfer) leaves no trace under `Contract.run`. -/
 theorem finalizeDefault_failure_rolls_back
     (ctx : Contracts.ExecutableCallContext) (s attempted : ContractState)
     (recoveredAmount : Uint256) (recoverySource : Address) (reason : String)
-    (h : E.finalizeDefault ctx recoveredAmount recoverySource s =
+    (h : IdleCDOEpochVariant.finalizeDefault ctx recoveredAmount recoverySource s =
       ContractResult.revert reason attempted) :
-    (E.finalizeDefault ctx recoveredAmount recoverySource).run s =
+    (IdleCDOEpochVariant.finalizeDefault ctx recoveredAmount recoverySource).run s =
       ContractResult.revert reason s := by
   simp only [Contract.run, h]
 
@@ -49,13 +47,13 @@ theorem caught_self_call_starts_at_pre_call_snapshot
     (ctx : Contracts.ExecutableCallContext) (s attempted : ContractState)
     (amount : Uint256) (reason : String)
     (onSuccess : Unit → Contract Unit) (onFailure : String → Contract Unit)
-    (h : E.sendFundsToBorrower ctx amount (selfEntry s) =
+    (h : IdleCDOEpochVariant.sendFundsToBorrower ctx amount (selfEntry s) =
       ContractResult.revert reason attempted) :
-    Contract.tryWith (Contract.selfCall (E.sendFundsToBorrower ctx amount)) onSuccess onFailure s =
+    Contract.tryWith (Contract.selfCall (IdleCDOEpochVariant.sendFundsToBorrower ctx amount)) onSuccess onFailure s =
       onFailure reason s := by
-  have hrun : (Contract.selfCall (E.sendFundsToBorrower ctx amount)).run s =
+  have hrun : (Contract.selfCall (IdleCDOEpochVariant.sendFundsToBorrower ctx amount)).run s =
       ContractResult.revert reason s := by
-    have hsc := _root_.Verity.MultiContract.selfCall_failure (E.sendFundsToBorrower ctx amount) s reason attempted h
+    have hsc := _root_.Verity.MultiContract.selfCall_failure (IdleCDOEpochVariant.sendFundsToBorrower ctx amount) s reason attempted h
     simp [Contract.run, hsc]
   exact caught_failure_starts_at_snapshot _ onSuccess onFailure s reason hrun
 
@@ -65,10 +63,10 @@ theorem sendFunds_success_body_failure_is_not_caught
     (ctx : Contracts.ExecutableCallContext) (s after attempted : ContractState)
     (amount : Uint256) (reason : String)
     (onSuccess : Unit → Contract Unit) (onFailure : String → Contract Unit)
-    (hc : (Contract.selfCall (E.sendFundsToBorrower ctx amount)).run s =
+    (hc : (Contract.selfCall (IdleCDOEpochVariant.sendFundsToBorrower ctx amount)).run s =
       ContractResult.success () after)
     (hf : onSuccess () after = ContractResult.revert reason attempted) :
-    (Contract.tryWith (Contract.selfCall (E.sendFundsToBorrower ctx amount)) onSuccess onFailure).run s =
+    (Contract.tryWith (Contract.selfCall (IdleCDOEpochVariant.sendFundsToBorrower ctx amount)) onSuccess onFailure).run s =
       ContractResult.revert reason s := by
   have htry := success_body_failure_not_caught _ onSuccess onFailure s after attempted () reason hc hf
   simp only [Contract.run, htry]

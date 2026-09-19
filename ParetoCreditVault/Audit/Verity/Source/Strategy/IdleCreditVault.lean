@@ -179,7 +179,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
 
   -- L939-942: `_transfer(address sender, address recipient, uint256 amount) internal virtual override`
   -- (`super._transfer` inlined: ERC20Upgradeable L226-238)
-  function internal override _transfer (sender_ : Address, recipient : Address, amount : Uint256) : Unit := do
+  function allow_post_interaction_writes internal override _transfer (sender_ : Address, recipient : Address, amount : Uint256) : Unit := do
     let caller ← msgSender
     let _idleCDO ← getStorageAddr idleCDO
     if caller != _idleCDO then
@@ -213,16 +213,16 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     return v
 
   -- L185-187: `setManager(address _manager) external onlyOwner`
-  function setManager (_manager : Address) with onlyOwner : Unit := do
+  function allow_post_interaction_writes setManager (_manager : Address) with onlyOwner : Unit := do
     setStorageAddr manager _manager
 
   -- L191-194: `setBorrower(address _borrower) external onlyOwner`
-  function setBorrower (_borrower : Address) with onlyOwner : Unit := do
+  function allow_post_interaction_writes setBorrower (_borrower : Address) with onlyOwner : Unit := do
     require (_borrower != zeroAddress) "IS_0"
     setStorageAddr borrower _borrower
 
   -- L198-200: `setMaxApr(uint256 _maxApr) external onlyOwner`
-  function setMaxApr (_maxApr : Uint256) with onlyOwner : Unit := do
+  function allow_post_interaction_writes setMaxApr (_maxApr : Uint256) with onlyOwner : Unit := do
     setStorage maxApr _maxApr
 
   -- L225-235: `setApr(uint256 _apr) public`
@@ -250,7 +250,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     setApr _apr
 
   -- L217-220: `setAprsWithBuffer(uint256 _unscaledApr, uint256 _duration, uint256 _buffer) external`
-  function setAprsWithBuffer (_unscaledApr : Uint256, _duration : Uint256, _buffer : Uint256) : Unit := do
+  function allow_post_interaction_writes setAprsWithBuffer (_unscaledApr : Uint256, _duration : Uint256, _buffer : Uint256) : Unit := do
     setStorage unscaledApr _unscaledApr
     if _duration == 0 then
       setApr _unscaledApr
@@ -271,7 +271,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     return (normal != 0 || principal != ZERO || settledPrincipal != ZERO || settledInterest != ZERO)
 
   -- L924-935: `_ensureDefaultRecoveryInitialized() internal`
-  function internal _ensureDefaultRecoveryInitialized () : Unit := do
+  function allow_post_interaction_writes internal _ensureDefaultRecoveryInitialized () : Unit := do
     let initialized ← getStorage defaultRecoveryInitialized
     if initialized != 0 then
       pure ()
@@ -285,11 +285,16 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
       if _pendingWithdraws != 0 then
         let cdo ← getStorageAddr idleCDO
         let endDate ← _cdoEpochEndDate cdo
-        let isDefaulted ← _cdoDefaulted cdo
-        if endDate != 0 || isDefaulted then
+        -- short-circuit order preserved: `cdo.defaulted()` is only read when
+        -- `cdo.epochEndDate()` is zero
+        if endDate != 0 then
           revert NotAllowed()
         else
-          pure ()
+          let isDefaulted ← _cdoDefaulted cdo
+          if isDefaulted then
+            revert NotAllowed()
+          else
+            pure ()
         setStorage pendingWithdraws 0
         setStorage apr0TotalPrincipal 0
       else
@@ -324,7 +329,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
         setStructMember "apr0Users" _user "principalEpoch" ZERO
 
   -- L567-577: `_requestWithdrawApr0(uint256 _amount, address _user) internal`
-  function internal _requestWithdrawApr0 (_amount : Uint256, _user : Address) : Unit := do
+  function allow_post_interaction_writes internal _requestWithdrawApr0 (_amount : Uint256, _user : Address) : Unit := do
     _settleApr0 _user
     let principal ← structMember "apr0Users" _user "principal"
     if principal == 0 then
@@ -339,7 +344,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     setStorage apr0TotalPrincipal newTotal
 
   -- L897-907: `_transferFundedClaim(address _user, uint256 _amount) internal`
-  function internal reentrancy_trusted _transferFundedClaim (_user : Address, _amount : Uint256) : Unit := do
+  function allow_post_interaction_writes internal reentrancy_trusted _transferFundedClaim (_user : Address, _amount : Uint256) : Unit := do
     if _amount == 0 then
       pure ()
     else
@@ -396,7 +401,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     return (claimBasis, burnAmount)
 
   -- L811-837: `_clearWithdrawClaimForEpoch(address _user, uint256 _claimEpoch, bool _isClearingApr0) internal returns (uint256 claimBasis, uint256 burnAmount)`
-  function internal _clearWithdrawClaimForEpoch (_user : Address, _claimEpoch : Uint256, _isClearingApr0 : Bool) : Tuple [Uint256, Uint256] := do
+  function allow_post_interaction_writes internal _clearWithdrawClaimForEpoch (_user : Address, _claimEpoch : Uint256, _isClearingApr0 : Bool) : Tuple [Uint256, Uint256] := do
     let (claimBasis, burnAmount) ← _withdrawClaimAmountsForEpoch _user _claimEpoch
     if claimBasis == 0 then
       return (claimBasis, burnAmount)
@@ -558,7 +563,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
       return 0
 
   -- L728-736: `_defaultActiveInterestBasis(IIdleCDOEpochVariant _cdo) internal view returns (uint256 activeInterest)`
-  function internal _defaultActiveInterestBasis (_cdo : IIdleCDOEpochVariant) : Uint256 := do
+  function allow_post_interaction_writes internal _defaultActiveInterestBasis (_cdo : IIdleCDOEpochVariant) : Uint256 := do
     let expectedInterest ← _cdoExpectedEpochInterest _cdo
     let pendingFees ← _cdoPendingWithdrawFees _cdo
     if expectedInterest <= pendingFees then
@@ -573,7 +578,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     return activeInterest
 
   -- L744-755: `_defaultBBBasis(IIdleCDOEpochVariant _cdo, uint256 _activeBalance, uint256 _activeInterest) internal view returns (uint256 bbBasis)`
-  function internal _defaultBBBasis (_cdo : IIdleCDOEpochVariant, _activeBalance : Uint256, _activeInterest : Uint256) : Uint256 := do
+  function allow_post_interaction_writes internal _defaultBBBasis (_cdo : IIdleCDOEpochVariant, _activeBalance : Uint256, _activeInterest : Uint256) : Uint256 := do
     let savedAA ← _cdoLastNAVAA _cdo
     let savedBB ← _cdoLastNAVBB _cdo
     let activeBasis ← addPanic _activeBalance _activeInterest
@@ -608,7 +613,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
       return basis0
 
   -- L468-484: `_lossActiveBasis(IIdleCDOEpochVariant _cdo) internal view returns (uint256 activeBasis)`
-  function internal _lossActiveBasis (_cdo : IIdleCDOEpochVariant) : Uint256 := do
+  function allow_post_interaction_writes internal _lossActiveBasis (_cdo : IIdleCDOEpochVariant) : Uint256 := do
     let minted ← _cdoIsInterestMinted _cdo
     if minted then
       let _idleCDO ← getStorageAddr idleCDO
@@ -757,7 +762,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     let finalized ← getStorage defaultRecoveryFinalized
     let instantFinalized ← getStorage defaultInstantWithdrawsFinalized
     if finalized != 0 && instantFinalized != 0 then
-      let _ ← _claimDefaultedInstantWithdrawRequest _user
+      let _claimedInstant ← _claimDefaultedInstantWithdrawRequest _user
     else
       pure ()
     let amount ← getMapping instantWithdrawsRequests _user
@@ -766,7 +771,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     _transferFundedClaim _user amount
 
   -- L398-403: `collectInstantWithdrawFunds(uint256 _amount) external`
-  function reentrancy_trusted collectInstantWithdrawFunds (_amount : Uint256) : Unit := do
+  function allow_post_interaction_writes reentrancy_trusted collectInstantWithdrawFunds (_amount : Uint256) : Unit := do
     _onlyIdleCDO
     if _amount == 0 then
       pure ()
@@ -780,7 +785,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
       _safeTransferFrom _underlyingToken _idleCDO self _amount
 
   -- L411-430: `collectWithdrawFunds(uint256 _amount) external`
-  function reentrancy_trusted collectWithdrawFunds (_amount : Uint256) : Unit := do
+  function allow_post_interaction_writes reentrancy_trusted collectWithdrawFunds (_amount : Uint256) : Unit := do
     _onlyIdleCDO
     let pendingBasis ← getStorage pendingWithdraws
     if _amount < pendingBasis then
@@ -906,7 +911,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     return (_expInterest, _adjPendingWithdrawFees)
 
   -- L581-585: `sendInterestAndDeposits(uint256 _amount) external`
-  function reentrancy_trusted sendInterestAndDeposits (_amount : Uint256) : Unit := do
+  function allow_post_interaction_writes reentrancy_trusted sendInterestAndDeposits (_amount : Uint256) : Unit := do
     _onlyIdleCDO
     if _amount == 0 then
       pure ()
@@ -916,7 +921,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
       _safeTransfer _token _idleCDO _amount
 
   -- L589-592: `burnStrategyTokens(uint256 _amount) external`
-  function burnStrategyTokens (_amount : Uint256) : Unit := do
+  function allow_post_interaction_writes burnStrategyTokens (_amount : Uint256) : Unit := do
     _onlyIdleCDO
     let sender ← msgSender
     _burn sender _amount
@@ -946,13 +951,13 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     return _amount
 
   -- L621-624: `mintStrategyTokens(uint256 _amount) external`
-  function mintStrategyTokens (_amount : Uint256) : Unit := do
+  function allow_post_interaction_writes mintStrategyTokens (_amount : Uint256) : Unit := do
     _onlyIdleCDO
     let sender ← msgSender
     _mint sender _amount
 
   -- L629-633: `reserveDefaultRecovery(uint256 _amount) external`
-  function reserveDefaultRecovery (_amount : Uint256) : Unit := do
+  function allow_post_interaction_writes reserveDefaultRecovery (_amount : Uint256) : Unit := do
     _onlyIdleCDO
     let finalized ← getStorage defaultRecoveryFinalized
     if finalized != 0 then
@@ -969,11 +974,16 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     _ensureDefaultRecoveryInitialized
     let cdo ← getStorageAddr idleCDO
     let finalized ← getStorage defaultRecoveryFinalized
-    let isDefaulted ← _cdoDefaulted cdo
-    if finalized != 0 || isDefaulted == false then
+    -- short-circuit order preserved: `cdo.defaulted()` is only read when
+    -- `defaultRecoveryFinalized` is false
+    if finalized != 0 then
       revert NotAllowed()
     else
-      pure ()
+      let isDefaulted ← _cdoDefaulted cdo
+      if isDefaulted == false then
+        revert NotAllowed()
+      else
+        pure ()
     if _recoveredAmount != 0 && _recoverySource == zeroAddress then
       revert NotAllowed()
     else
@@ -1041,12 +1051,12 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     setStorage canTransfer 0
 
   -- L954-957: `setWhitelistedCDO(address _cdo) external onlyOwner`
-  function setWhitelistedCDO (_cdo : Address) with onlyOwner : Unit := do
+  function allow_post_interaction_writes setWhitelistedCDO (_cdo : Address) with onlyOwner : Unit := do
     require (_cdo != zeroAddress) "IS_0"
     setStorageAddr idleCDO _cdo
 
   -- L963-965: `transferToken(address _token, uint256 value, address _to) external onlyOwner`
-  function reentrancy_trusted transferToken (_token : IERC20Detailed, value : Uint256, _to : Address) with onlyOwner : Unit := do
+  function allow_post_interaction_writes reentrancy_trusted transferToken (_token : IERC20Detailed, value : Uint256, _to : Address) with onlyOwner : Unit := do
     _safeTransfer _token _to value
 
   -- L983-986: `redeem(uint256 _amount)` unused IIdleCDOStrategy stub (returns the default 0)

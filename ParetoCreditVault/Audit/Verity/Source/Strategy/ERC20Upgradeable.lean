@@ -65,7 +65,7 @@ verity_contract ERC20Upgradeable is ContextUpgradeable where
     else
       pure ()
 
-  function internal virtual _transfer (sender_ : Address, recipient : Address, amount : Uint256) : Unit := do
+  function allow_post_interaction_writes internal virtual _transfer (sender_ : Address, recipient : Address, amount : Uint256) : Unit := do
     require (sender_ != zeroAddress) "ERC20: transfer from the zero address"
     require (recipient != zeroAddress) "ERC20: transfer to the zero address"
     _beforeTokenTransfer sender_ recipient amount
@@ -77,7 +77,7 @@ verity_contract ERC20Upgradeable is ContextUpgradeable where
     emit "Transfer" [sender_, recipient, amount]
     _afterTokenTransfer sender_ recipient amount
 
-  function internal virtual _mint (account : Address, amount : Uint256) : Unit := do
+  function allow_post_interaction_writes internal virtual _mint (account : Address, amount : Uint256) : Unit := do
     require (account != zeroAddress) "ERC20: mint to the zero address"
     _beforeTokenTransfer zeroAddress account amount
     let supply ← getStorage _totalSupply
@@ -88,7 +88,7 @@ verity_contract ERC20Upgradeable is ContextUpgradeable where
     emit "Transfer" [zeroAddress, account, amount]
     _afterTokenTransfer zeroAddress account amount
 
-  function internal virtual _burn (account : Address, amount : Uint256) : Unit := do
+  function allow_post_interaction_writes internal virtual _burn (account : Address, amount : Uint256) : Unit := do
     require (account != zeroAddress) "ERC20: burn from the zero address"
     _beforeTokenTransfer account zeroAddress amount
     let accountBalance ← getMapping _balances account
@@ -114,30 +114,30 @@ verity_contract ERC20Upgradeable is ContextUpgradeable where
     let a ← getMapping2 _allowances owner_ spender
     return a
 
-  function transfer (recipient : Address, amount : Uint256) : Bool := do
+  function allow_post_interaction_writes transfer (recipient : Address, amount : Uint256) : Bool := do
     let owner_ ← _msgSender
     _transfer owner_ recipient amount
     return true
 
-  function approve (spender : Address, amount : Uint256) : Bool := do
+  function allow_post_interaction_writes approve (spender : Address, amount : Uint256) : Bool := do
     let owner_ ← _msgSender
     _approve owner_ spender amount
     return true
 
-  function transferFrom (sender_ : Address, recipient : Address, amount : Uint256) : Bool := do
+  function allow_post_interaction_writes transferFrom (sender_ : Address, recipient : Address, amount : Uint256) : Bool := do
     let spender ← _msgSender
     _spendAllowance sender_ spender amount
     _transfer sender_ recipient amount
     return true
 
-  function increaseAllowance (spender : Address, addedValue : Uint256) : Bool := do
+  function allow_post_interaction_writes increaseAllowance (spender : Address, addedValue : Uint256) : Bool := do
     let owner_ ← _msgSender
     let current ← getMapping2 _allowances owner_ spender
     let next ← addPanic current addedValue
     _approve owner_ spender next
     return true
 
-  function decreaseAllowance (spender : Address, subtractedValue : Uint256) : Bool := do
+  function allow_post_interaction_writes decreaseAllowance (spender : Address, subtractedValue : Uint256) : Bool := do
     let owner_ ← _msgSender
     let currentAllowance ← getMapping2 _allowances owner_ spender
     require (currentAllowance >= subtractedValue) "ERC20: decreased allowance below zero"

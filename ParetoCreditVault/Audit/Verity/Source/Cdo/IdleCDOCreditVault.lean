@@ -65,6 +65,9 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
       function allowance(Address, Address) view returns (Uint256)
       function approve(Address, Uint256) returns (Bool)
     end
+    interface IKeyring where
+      function checkCredential(Uint256, Address) view returns (Bool)
+    end
     interface IdleCDOTranche where
       function totalSupply() view returns (Uint256)
       function balanceOf(Address) view returns (Uint256)
@@ -76,6 +79,15 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
   -- VERITY-GAP wrappers: interface calls on storage-held addresses.
   -- (`_erc20BalanceOf` lives in GuardedLaunchUpgradable, see there.)
   -- ---------------------------------------------------------------------------
+  -- Hoisted from `IdleCDOEpochVariant` (VERITY-GAP G6, verity#2419): the
+  -- child's `_deposit` override is elaborated at this parent's position and
+  -- cannot reference the child's helpers, so the keyring wrapper (G5 interface
+  -- cast, `IKeyring(keyring).checkCredential(...)`) lives here. Solidity
+  -- declares it only in `IdleCDOEpochVariant.sol` L984-987 (`isWalletAllowed`).
+  function internal _keyringCheckCredential (_k : IKeyring, _policy : Uint256, _user : Address) : Bool := do
+    let ok ← _k.checkCredential _policy _user
+    return ok
+
   -- SafeERC20Upgradeable.safeTransfer (A2: standard ERC-20 returning bool)
   function internal reentrancy_trusted _safeTransfer (_token : IERC20Detailed, _to : Address, _amount : Uint256) : Unit := do
     let ok ← _token.transfer _to _amount
@@ -146,7 +158,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     return r
 
   -- L587-591: `_transferFeeUnderlyings(uint256 _amount) internal`
-  function internal reentrancy_trusted _transferFeeUnderlyings (_amount : Uint256) : Unit := do
+  function allow_post_interaction_writes internal reentrancy_trusted _transferFeeUnderlyings (_amount : Uint256) : Unit := do
     let feeReceiverAmount ← _feeReceiverAmount _amount
     let _feeReceiver ← getStorageAddr feeReceiver
     _transferUnderlyings _feeReceiver feeReceiverAmount
@@ -161,7 +173,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     return apr
 
   -- L539-541: `_checkOnlyOwnerOrGuardian() internal view`
-  function internal _checkOnlyOwnerOrGuardian () : Unit := do
+  function allow_post_interaction_writes internal _checkOnlyOwnerOrGuardian () : Unit := do
     let sender ← msgSender
     let _guardian ← getStorageAddr guardian
     let _owner ← owner
@@ -210,7 +222,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
   -- L125-128: `getContractValue() public override view`
   -- `_contractTokenBalance(x)` is spelled through the parent-level wrapper
   -- because override bodies cannot reference child helpers (VERITY-GAP).
-  function override getContractValue () : Uint256 := do
+  function allow_post_interaction_writes override getContractValue () : Uint256 := do
     let self ← contractAddress
     let _strategyToken ← getStorageAddr strategyToken
     let strategyTokenBalance ← _erc20BalanceOf _strategyToken self
@@ -242,7 +254,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     return r
 
   -- L552-555: `_accrueManagementFee() internal`
-  function internal _accrueManagementFee () : Unit := do
+  function allow_post_interaction_writes internal _accrueManagementFee () : Unit := do
     let nav ← _managedContractValue
     let now ← blockTimestamp
     let _latestHarvestBlock ← getStorage latestHarvestBlock
@@ -254,7 +266,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     setStorage latestHarvestBlock now
 
   -- L287-337: `_virtualPriceAux(...) internal virtual view returns (uint256 _virtualPrice, int256 _totalTrancheGain)`
-  function internal virtual _virtualPriceAux (_tranche : IdleCDOTranche, _nav : Uint256, _lastNAV : Uint256, _lastTrancheNAV : Uint256, _trancheAPRSplitRatio : Uint256) : Tuple [Uint256, Int256] := do
+  function allow_post_interaction_writes internal virtual _virtualPriceAux (_tranche : IdleCDOTranche, _nav : Uint256, _lastNAV : Uint256, _lastTrancheNAV : Uint256, _trancheAPRSplitRatio : Uint256) : Tuple [Uint256, Int256] := do
     -- L296-298
     let trancheSupply ← _trancheSupply _tranche
     if trancheSupply == 0 then
@@ -327,7 +339,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     return (_virtualPrice, _totalTrancheGain)
 
   -- L172-180: `virtualPrice(address _tranche) public virtual view`
-  function virtual virtualPrice (_tranche : IdleCDOTranche) : Uint256 := do
+  function allow_post_interaction_writes virtual virtualPrice (_tranche : IdleCDOTranche) : Uint256 := do
     let nav ← _managedContractValue
     let _lastNAVAA ← getStorage lastNAVAA
     let _lastNAVBB ← getStorage lastNAVBB
@@ -338,7 +350,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     return _virtualPrice
 
   -- L254-257: `_virtualBalance(address _tranche) internal view`
-  function internal _virtualBalance (_tranche : IdleCDOTranche) : Uint256 := do
+  function allow_post_interaction_writes internal _virtualBalance (_tranche : IdleCDOTranche) : Uint256 := do
     let supply ← _trancheSupply _tranche
     let price ← virtualPrice _tranche
     let prod ← mulPanic supply price
@@ -346,7 +358,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     return r
 
   -- L262-264: `_instantBalance(address _tranche) internal view`
-  function internal _instantBalance (_tranche : IdleCDOTranche) : Uint256 := do
+  function allow_post_interaction_writes internal _instantBalance (_tranche : IdleCDOTranche) : Uint256 := do
     let supply ← _trancheSupply _tranche
     let price ← _tranchePrice _tranche
     let prod ← mulPanic supply price
@@ -356,7 +368,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
   -- L408-418: `_getAARatio(bool _instant) internal view`
   -- The function pointer `_getNAV = _instant ? _instantBalance : _virtualBalance`
   -- becomes two explicit branches with the same call order (AA then BB).
-  function internal _getAARatio (_instant : Bool) : Uint256 := do
+  function allow_post_interaction_writes internal _getAARatio (_instant : Bool) : Uint256 := do
     let _AATranche ← getStorageAddr AATranche
     let _BBTranche ← getStorageAddr BBTranche
     let mut AABal := 0
@@ -381,7 +393,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     return r
 
   -- L141-157: `getApr(address _tranche) external view`
-  function getApr (_tranche : Address) : Uint256 := do
+  function allow_post_interaction_writes getApr (_tranche : Address) : Uint256 := do
     let _AATrancheSplitRatio ← _getAARatio false
     let stratApr ← _getStrategyApr
     let _AATranche ← getStorageAddr AATranche
@@ -569,7 +581,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     else
       pure ()
     _guarded _amount
-    let _ ← _updateAccounting
+    let _accountingOk ← _updateAccounting
     let _token ← getStorageAddr token
     let _preBal ← _contractTokenBalance _token
     let sender ← msgSender
@@ -581,7 +593,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     let ratio ← _getAARatio true
     _updateSplitRatio ratio
     let _strategy ← getStorageAddr strategy
-    let _ ← _strategyDeposit _strategy _amount
+    let _depositedShares ← _strategyDeposit _strategy _amount
     return _minted
 
   -- L99-101: `depositAA(uint256 _amount) external`
@@ -603,7 +615,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
   -- ---------------------------------------------------------------------------
 
   -- L444-447: `setBBDepositEnabled(bool _enabled) external`
-  function setBBDepositEnabled (_enabled : Bool) : Unit := do
+  function allow_post_interaction_writes setBBDepositEnabled (_enabled : Bool) : Unit := do
     _checkOnlyOwner
     if _enabled then
       setStorage isBBDepositEnabled 1
@@ -611,7 +623,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
       setStorage isBBDepositEnabled 0
 
   -- L450-453: `setIsAYSActive(bool _active) external virtual`
-  function virtual setIsAYSActive (_active : Bool) : Unit := do
+  function allow_post_interaction_writes virtual setIsAYSActive (_active : Bool) : Unit := do
     _checkOnlyOwner
     if _active then
       setStorage isAYSActive 1
@@ -631,13 +643,13 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     setStorage managementFee _managementFee
 
   -- L473-476: `setGuardian(address _guardian) external`
-  function setGuardian (_guardian : Address) : Unit := do
+  function allow_post_interaction_writes setGuardian (_guardian : Address) : Unit := do
     _checkOnlyOwner
     setStorageAddr guardian _guardian
     _checkIs0 (_guardian == zeroAddress)
 
   -- L479-482: `setMinAprSplitAYS(uint256 _aprSplit) external virtual`
-  function virtual setMinAprSplitAYS (_aprSplit : Uint256) : Unit := do
+  function allow_post_interaction_writes virtual setMinAprSplitAYS (_aprSplit : Uint256) : Unit := do
     _checkOnlyOwner
     setStorage minAprSplitAYS _aprSplit
     _checkAmountTooHigh (_aprSplit > FULL_ALLOC)
@@ -648,7 +660,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     _forceUpdateAccounting
 
   -- L505-508: `emergencyShutdown() external`
-  function emergencyShutdown () : Unit := do
+  function allow_post_interaction_writes emergencyShutdown () : Unit := do
     _checkOnlyOwnerOrGuardian
     _emergencyShutdown false
 
@@ -661,12 +673,12 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     pure ()
 
   -- L518-521: `pause() external`
-  function pause () : Unit := do
+  function allow_post_interaction_writes pause () : Unit := do
     _checkOnlyOwnerOrGuardian
     _pause
 
   -- L525-529: `unpause() external`
-  function unpause () : Unit := do
+  function allow_post_interaction_writes unpause () : Unit := do
     _checkOnlyOwnerOrGuardian
     _beforeUnpause
     _unpause

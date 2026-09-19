@@ -87,13 +87,13 @@ verity_contract GuardedLaunchUpgradable is Initializable, OwnableUpgradeable, Re
       pure ()
 
   -- L54-56: `_checkOnlyOwner() internal view`
-  function internal _checkOnlyOwner () : Unit := do
+  function allow_post_interaction_writes internal _checkOnlyOwner () : Unit := do
     let o ← owner
     let sender ← msgSender
     _checkNotAuthorized (o != sender)
 
   -- L63-66: `_setLimit(uint256 _limit) external`
-  function _setLimit (_limit : Uint256) : Unit := do
+  function allow_post_interaction_writes _setLimit (_limit : Uint256) : Unit := do
     _checkOnlyOwner
     setStorage limit _limit
 

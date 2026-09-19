@@ -31,7 +31,7 @@ verity_contract IdleCDOTranche is ERC20 where
     setStorageAddr minter sender
 
   -- L26-34: `mint(address account, uint256 amount) external`
-  function mint (account : Address, amount : Uint256) : Unit := do
+  function allow_post_interaction_writes mint (account : Address, amount : Uint256) : Unit := do
     let sender ← msgSender
     let _minter ← getStorageAddr minter
     require (sender == _minter) "6"

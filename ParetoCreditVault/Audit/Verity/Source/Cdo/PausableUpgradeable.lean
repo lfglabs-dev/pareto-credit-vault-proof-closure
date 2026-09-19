@@ -49,12 +49,12 @@ verity_contract PausableUpgradeable is ContextUpgradeable where
     let p ← getStorage _paused
     require (p != 0) "Pausable: not paused"
 
-  function internal virtual _pause () with whenNotPaused : Unit := do
+  function allow_post_interaction_writes internal virtual _pause () with whenNotPaused : Unit := do
     setStorage _paused 1
     let account ← _msgSender
     emit "Paused" [account]
 
-  function internal virtual _unpause () with whenPaused : Unit := do
+  function allow_post_interaction_writes internal virtual _unpause () with whenPaused : Unit := do
     setStorage _paused 0
     let account ← _msgSender
     emit "Unpaused" [account]
