@@ -65,7 +65,8 @@ parity lemma 2 is restated on the generated model in `Source/Gate1ParityCdo.lean
 | 09 | `ParetoCreditVault` (full library) | `a18c942` (hand-written Verity world deleted; generated model identical to `d8789c1`; brief `closure-gate1-parity.md`) | `dccf6931` | 0 (34 min; 1257 jobs; CDO 236 s, strategy 442 s, epoch variant 1090 s; 17/17 `#check_contract`; axioms clean incl. lemma 2) | `dgx-source-lib-build-a18c942.json` |
 | 10 | `ParetoCreditVault` (full library incl. `Spec/PriceArithmetic`, `Source/Price1`) | `cfa573e` (PRICE-1) | `2761f67d` | 1 (34 min; parse error `Source/Price1.lean:136`, a `cases` alternative named `revert`) | `dgx-source-lib-build-cfa573e-failed.json` |
 | 11 | `ParetoCreditVault` (same, fixed) | `b9344ff` (PRICE-1) | `9ce49f65` | 0 (34 min; 1259 jobs; 17/17 `#check_contract`; 28 axiom lines clean) | `dgx-source-lib-build-b9344ff.json` |
-| 12 | `ParetoCreditVault` (full library incl. `Source/Apr1`) | APR-1 commit | pending | pending | pending |
+| 12 | `ParetoCreditVault` (full library incl. `Source/Apr1`) | `b1f469a` (APR-1) | `223fbba9` | 1 (34 min; `Source/Apr1.lean:221-244`, `cases` binder count in `apr_used_stable_under_A7`; every other module green) | `dgx-source-lib-build-b1f469a-failed.json` |
+| 13 | `ParetoCreditVault` (same, fixed) | APR-1 fix commit | pending | pending | pending |
 Probe output in the build 01 log (`Source/Probe.lean`, receipt `log_tail` and
 `output/builds/01-lib-bfe9fb34-pin/log` lines 915-944): the generated
 `Strategy.IdleCreditVault.structMember` / `structMember2` / `setStructMember2`

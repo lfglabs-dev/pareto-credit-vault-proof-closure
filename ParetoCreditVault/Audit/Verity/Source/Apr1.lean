@@ -180,35 +180,58 @@ theorem manager_setCanTransfer_run (s : ContractState)
     (IdleCreditVault.setCanTransfer false).run s = ContractResult.success () (s.writeSlot canTransferSlot 0) := by
   simp [IdleCreditVault.setCanTransfer, msgSender, getStorageAddr, getStorage, setStorage, setStorageAddr, _root_.Verity.require, _root_.Verity.pure, _root_.Verity.bind, Bind.bind, Pure.pure, Contract.run, Contracts.revertCustomError, Contracts.formatCustomError, hsender]
 
+/-- `aprUsed` after a run whose result is known. -/
+theorem aprUsed_after_of_run {α : Type} {c : Contract α} {s : ContractState}
+    {r : ContractResult α} (h : Contract.run c s = r) :
+    aprUsed (after c s) = aprUsed r.snd := by
+  show aprUsed (Contract.run c s).snd = aprUsed r.snd
+  rw [h]
+
+/-- A word write to another slot does not move `lastApr`. -/
+theorem aprUsed_writeSlot_other (s : ContractState) {slot : Nat}
+    (h : lastAprSlot ≠ slot) (v : Uint256) :
+    aprUsed (s.writeSlot slot v) = aprUsed s := by
+  show ((s.writeSlot slot v).readSlot lastAprSlot).val = (s.readSlot lastAprSlot).val
+  rw [ContractState.readSlot_writeSlot_other s h v]
+
+/-- An address-slot write does not move `lastApr` (the `.addr` channel is
+disjoint from the `.slot` channel). -/
+theorem aprUsed_writeAddrSlot (s : ContractState) (slot : Nat) (a : Address) :
+    aprUsed (s.writeAddrSlot slot a) = aprUsed s := by
+  show ((s.writeAddrSlot slot a).readSlot lastAprSlot).val = (s.readSlot lastAprSlot).val
+  simp [ContractState.readSlot]
+
 /-- The strategy transitions on the APR surface that A7 leaves possible while
 an epoch runs (assumption A7: the manager does not call `setApr`, `setAprs`,
 `setAprsWithBuffer` and the owner does not call `setMaxApr`; the last clause
-is kept for fidelity to A7 although `setMaxApr` cannot move `lastApr`). -/
-inductive A7Step : ContractState → ContractState → Prop
+is kept for fidelity to A7 although `setMaxApr` cannot move `lastApr`). The
+pre-state `s` is a parameter of the relation (not an index), so `cases` on an
+`A7Step s s'` keeps `s` and substitutes only `s'`. -/
+inductive A7Step (s : ContractState) : ContractState → Prop
   /-- `setApr` attempted by a caller that is neither the CDO nor the manager. -/
-  | setAprByOther (s : ContractState) (apr : Uint256)
+  | setAprByOther (apr : Uint256)
       (hcdo : s.readAddrSlot idleCDOSlot ≠ zeroAddress)
       (hsender : s.sender ≠ s.readAddrSlot idleCDOSlot)
       (hmanager : s.sender ≠ s.readAddrSlot managerSlot) :
       A7Step s (after (IdleCreditVault.setApr apr) s)
   /-- `setAprs` attempted by a caller that is neither the CDO nor the manager. -/
-  | setAprsByOther (s : ContractState) (newUnscaled newApr : Uint256)
+  | setAprsByOther (newUnscaled newApr : Uint256)
       (hcdo : s.readAddrSlot idleCDOSlot ≠ zeroAddress)
       (hsender : s.sender ≠ s.readAddrSlot idleCDOSlot)
       (hmanager : s.sender ≠ s.readAddrSlot managerSlot) :
       A7Step s (after (IdleCreditVault.setAprs newUnscaled newApr) s)
   /-- The live reader. -/
-  | getAprView (s : ContractState) : A7Step s (after IdleCreditVault.getApr s)
+  | getAprView : A7Step s (after IdleCreditVault.getApr s)
   /-- `setMaxApr` by the owner (writes the cap only). -/
-  | setMaxAprByOwner (s : ContractState) (newMax : Uint256)
+  | setMaxAprByOwner (newMax : Uint256)
       (howner : s.sender = s.readAddrSlot ownerSlot) :
       A7Step s (after (IdleCreditVault.setMaxApr newMax) s)
   /-- `setManager` by the owner. -/
-  | setManagerByOwner (s : ContractState) (m : Address)
+  | setManagerByOwner (m : Address)
       (howner : s.sender = s.readAddrSlot ownerSlot) :
       A7Step s (after (IdleCreditVault.setManager m) s)
   /-- `setCanTransfer(false)` by the manager. -/
-  | setCanTransferByManager (s : ContractState)
+  | setCanTransferByManager
       (hsender : s.sender = s.readAddrSlot managerSlot) :
       A7Step s (after (IdleCreditVault.setCanTransfer false) s)
 
@@ -218,33 +241,26 @@ theorem apr_used_stable_under_A7 :
     ParetoCreditVault.Audit.Spec.CurrentEpochAprStability A7Step epochRunning aprUsed := by
   intro s s' hstep _
   cases hstep with
-  | setAprByOther s apr hcdo hsender hmanager =>
-    show aprUsed ((IdleCreditVault.setApr apr).run s).snd = aprUsed s
-    rw [setApr_rejected_caller_rolls_back s apr hcdo hsender hmanager]
-    try rfl
-  | setAprsByOther s newUnscaled newApr hcdo hsender hmanager =>
-    show aprUsed ((IdleCreditVault.setAprs newUnscaled newApr).run s).snd = aprUsed s
-    rw [setAprs_auth_failure_rolls_back_unscaled s newUnscaled newApr hcdo hsender hmanager]
-    try rfl
-  | getAprView s =>
-    show aprUsed (Contract.run IdleCreditVault.getApr s).snd = aprUsed s
-    simp [Contract.run, live_getApr_reads_lastApr, ContractResult.snd]
-  | setMaxAprByOwner s newMax howner =>
-    show aprUsed ((IdleCreditVault.setMaxApr newMax).run s).snd = aprUsed s
-    rw [owner_setMaxApr_run s newMax howner]
+  | setAprByOther apr hcdo hsender hmanager =>
+    exact aprUsed_after_of_run (setApr_rejected_caller_rolls_back s apr hcdo hsender hmanager)
+  | setAprsByOther newUnscaled newApr hcdo hsender hmanager =>
+    exact aprUsed_after_of_run
+      (setAprs_auth_failure_rolls_back_unscaled s newUnscaled newApr hcdo hsender hmanager)
+  | getAprView =>
+    have h : Contract.run IdleCreditVault.getApr s =
+        ContractResult.success (s.readSlot lastAprSlot) s := by
+      simp [Contract.run, live_getApr_reads_lastApr s]
+    exact aprUsed_after_of_run h
+  | setMaxAprByOwner newMax howner =>
     have hne : lastAprSlot ≠ maxAprSlot := by decide
-    show ((s.writeSlot maxAprSlot newMax).readSlot lastAprSlot).val = (s.readSlot lastAprSlot).val
-    rw [ContractState.readSlot_writeSlot_other s hne newMax]
-  | setManagerByOwner s m howner =>
-    show aprUsed ((IdleCreditVault.setManager m).run s).snd = aprUsed s
-    rw [owner_setManager_run s m howner]
-    show ((s.writeAddrSlot managerSlot m).readSlot lastAprSlot).val = (s.readSlot lastAprSlot).val
-    simp [ContractState.readSlot]
-  | setCanTransferByManager s hsender =>
-    show aprUsed ((IdleCreditVault.setCanTransfer false).run s).snd = aprUsed s
-    rw [manager_setCanTransfer_run s hsender]
+    exact (aprUsed_after_of_run (owner_setMaxApr_run s newMax howner)).trans
+      (aprUsed_writeSlot_other s hne newMax)
+  | setManagerByOwner m howner =>
+    exact (aprUsed_after_of_run (owner_setManager_run s m howner)).trans
+      (aprUsed_writeAddrSlot s managerSlot m)
+  | setCanTransferByManager hsender =>
     have hne : lastAprSlot ≠ canTransferSlot := by decide
-    show ((s.writeSlot canTransferSlot 0).readSlot lastAprSlot).val = (s.readSlot lastAprSlot).val
-    rw [ContractState.readSlot_writeSlot_other s hne 0]
+    exact (aprUsed_after_of_run (manager_setCanTransfer_run s hsender)).trans
+      (aprUsed_writeSlot_other s hne 0)
 
 end ParetoCreditVault.Audit.Verity.Source.Apr1

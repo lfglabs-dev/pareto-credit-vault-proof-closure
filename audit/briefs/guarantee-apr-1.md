@@ -101,4 +101,5 @@ A7 in `audit/assumptions.yaml` and as the definition of `A7Step`.
 
 | # | target | closure commit | Spark job | exit | receipt |
 |---|--------|----------------|-----------|------|---------|
-| 12 | `ParetoCreditVault` (full library incl. `Source/Apr1`) | pending | pending | pending | pending |
+| 12 | `ParetoCreditVault` (full library incl. `Source/Apr1`) | `b1f469a` | `223fbba9` | 1 (34 min; `Source/Apr1.lean:221-244`: the six `cases` alternatives of `apr_used_stable_under_A7` named one binder too many, the pre-state `s` being an index of `A7Step` that `cases` unifies away; the counterexample section and the three frame lemmas elaborated; every other module green) | `dgx-source-lib-build-b1f469a-failed.json` |
+| 13 | `ParetoCreditVault` (same; `s` made a parameter of `A7Step`, case bodies rewritten through `aprUsed_after_of_run`) | pending | pending | pending | pending |
