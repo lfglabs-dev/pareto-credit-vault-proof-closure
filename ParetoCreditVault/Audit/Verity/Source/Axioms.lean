@@ -7,10 +7,12 @@ import ParetoCreditVault.Audit.Verity.Source.Price1
 import ParetoCreditVault.Audit.Spec.PriceArithmetic
 import ParetoCreditVault.Audit.Verity.Source.Apr1
 import ParetoCreditVault.Audit.Verity.Source.Interest1
+import ParetoCreditVault.Audit.Spec.Apr0Arithmetic
+import ParetoCreditVault.Audit.Verity.Source.Apr0
 
 /-!
 Axiom audit of the Gate-1 parity lemmas re-proved on the generated model,
-of the mutation witness, and of the PRICE-1, APR-1 and INTEREST-1 lemmas, witnesses and counterexamples. The build log of this module is the axiom summary
+of the mutation witness, and of the PRICE-1, APR-1, INTEREST-1 and APR0-1 lemmas, witnesses and counterexamples. The build log of this module is the axiom summary
 pasted in the closure PR: every entry must list only `propext`,
 `Classical.choice` and `Quot.sound` (no `sorryAx`, no `Lean.ofReduceBool`,
 no project axioms).
@@ -75,5 +77,19 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Interest1.start_formula_clamped_negative
 #print axioms Interest1.expected_w3
 #print axioms Interest1.start_formula_small_negative
+-- APR0-1 (brief `audit/briefs/guarantee-apr0-1.md`): independent-domain lemmas
+#print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.storedRate_of_positive_principal
+#print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.storedRate_zero_principal
+#print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.rounded_sum_le_bucket
+#print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.apr0_once_of_rate
+#print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.claim_basis_ne_burn_of_positive_interest
+#print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.positive_realized_interest
+#print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.residue_witness
+-- APR0-1: generated-model kernel witnesses
+#print axioms Apr0.settle_credits_principal_once
+#print axioms Apr0.settle_second_call_is_noop
+#print axioms Apr0.claim_amounts_interest_not_burned
+#print axioms Apr0.apr0_once_generated
+#print axioms Apr0.apr0_positive_realized
 
 end ParetoCreditVault.Audit.Verity.Source
