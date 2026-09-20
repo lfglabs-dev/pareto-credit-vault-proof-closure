@@ -1,5 +1,11 @@
 # Gate 1: APR and finalize/claim rollback slices
 
+> Superseded (2026-09-20): the hand-written Verity world and `Gate1.lean`
+> described below were deleted after all 16 lemmas were re-proved on the
+> `verity_contract`-generated model (`ParetoCreditVault/Audit/Verity/Source/`,
+> brief `audit/briefs/closure-gate1-parity.md`). This file is kept as the
+> record of the hand-written slice and its Spark receipts.
+
 Gate 1 has advanced on the APR setter/live-reader and finalizeDefault/claim
 rollback slices. Shared model APIs are not frozen. All seven properties remain
 OPEN. Independent spec predicates in `ParetoCreditVault/Audit/Spec` still import

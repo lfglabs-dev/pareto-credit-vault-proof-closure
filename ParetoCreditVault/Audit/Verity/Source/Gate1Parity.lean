@@ -1,8 +1,10 @@
 import ParetoCreditVault.Audit.Verity.Source.Strategy.IdleCreditVault
 
 /-!
-Gate-1 parity (strategy half): the infrastructure lemmas of
-`Audit/Verity/Gate1.lean` that mention only the strategy, restated against the
+Gate-1 parity (strategy half): the infrastructure lemmas of the former
+hand-written `Audit/Verity/Gate1.lean` (deleted once all 16 lemmas were
+re-proved here; statements recorded in `audit/briefs/closure-gate1-parity.md`)
+that mention only the strategy, restated against the
 `verity_contract`-generated definitions under `Audit/Verity/Source/Strategy/`.
 Statements keep the Gate-1 shape (same hypotheses on the pre-state, same
 rollback conclusions). The lemmas that mention `IdleCDOEpochVariant`
@@ -17,12 +19,9 @@ external call take the executable call context as their first argument
 (`finalizeDefaultRecovery ctx ...`, `claimWithdrawRequest ctx ...`).
 
 Lemma 2 (`live_cdo__getStrategyApr_is_external_getApr`) needs the CDO to
-execute the strategy body in the same evolving world. The macro's executable
-plane turns every cross-contract call into an adversary-oracle hop
-(`Contracts.externalStaticCallContractWordsTo`), so the generated
-`IdleCDOCreditVault._getStrategyApr` returns the oracle word, never
-`lastApr`. That is gap G1 (verity#2415); lemma 2 is BLOCKED on the generated
-model and is not re-proved here.
+execute the strategy body in the same evolving world; since the Verity pin
+`6cbcbd51` (G1 fix #2430) bound `linked_contracts` calls lower to
+`Contract.hopCallView`, and lemma 2 lives in `Gate1ParityCdo.lean`.
 -/
 set_option linter.unusedVariables false
 

@@ -2,8 +2,9 @@ import ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant
 import Verity.Core.Model.ModeledCall
 
 /-!
-Gate-1 parity (epoch half): the infrastructure lemmas of
-`Audit/Verity/Gate1.lean` that mention `IdleCDOEpochVariant` (Gate-1 numbers
+Gate-1 parity (epoch half): the infrastructure lemmas of the former
+hand-written `Audit/Verity/Gate1.lean` (deleted; statements recorded in
+`audit/briefs/closure-gate1-parity.md`) that mention `IdleCDOEpochVariant` (Gate-1 numbers
 12, 14, 15, 16), restated against the `verity_contract`-generated definitions
 under `Audit/Verity/Source/Cdo/`. The strategy-only lemmas live in
 `Gate1Parity.lean`.

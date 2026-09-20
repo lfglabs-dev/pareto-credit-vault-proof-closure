@@ -90,7 +90,7 @@ def main():
         counts[entry["disposition"]] = counts.get(entry["disposition"], 0) + 1
     sm["status"] = ("OPEN; verity_contract source translation under ParetoCreditVault/Audit/Verity/Source/ "
                     "(TRANSLATED_UNPROVED = translated one-to-one, no property closed); independent predicates "
-                    "remain declared/unproved; Gate-1 hand-written slice retained until parity")
+                    "remain declared/unproved; Gate-1 hand-written slice deleted, its 16 lemmas re-proved on the generated model (audit/briefs/closure-gate1-parity.md)")
     sm["translation_summary"] = counts
     # storage layout
     layouts = {}

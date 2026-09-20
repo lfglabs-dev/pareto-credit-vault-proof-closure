@@ -1,6 +1,6 @@
 {
   "schema_version": 0,
-  "status": "OPEN; verity_contract source translation under ParetoCreditVault/Audit/Verity/Source/ (TRANSLATED_UNPROVED = translated one-to-one, no property closed); independent predicates remain declared/unproved; Gate-1 hand-written slice retained until parity",
+  "status": "OPEN; verity_contract source translation under ParetoCreditVault/Audit/Verity/Source/ (TRANSLATED_UNPROVED = translated one-to-one, no property closed); independent predicates remain declared/unproved; Gate-1 hand-written slice deleted, its 16 lemmas re-proved on the generated model (audit/briefs/closure-gate1-parity.md)",
   "source_commit": "54502d162e58fef706e7c3dfd24e59c442ae5576",
   "functions": [
     {
