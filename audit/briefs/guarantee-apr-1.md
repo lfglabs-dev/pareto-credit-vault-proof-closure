@@ -102,4 +102,5 @@ A7 in `audit/assumptions.yaml` and as the definition of `A7Step`.
 | # | target | closure commit | Spark job | exit | receipt |
 |---|--------|----------------|-----------|------|---------|
 | 12 | `ParetoCreditVault` (full library incl. `Source/Apr1`) | `b1f469a` | `223fbba9` | 1 (34 min; `Source/Apr1.lean:221-244`: the six `cases` alternatives of `apr_used_stable_under_A7` named one binder too many, the pre-state `s` being an index of `A7Step` that `cases` unifies away; the counterexample section and the three frame lemmas elaborated; every other module green) | `dgx-source-lib-build-b1f469a-failed.json` |
-| 13 | `ParetoCreditVault` (same; `s` made a parameter of `A7Step`, case bodies rewritten through `aprUsed_after_of_run`) | pending | pending | pending | pending |
+| 13 | `ParetoCreditVault` (same; `s` made a parameter of `A7Step`, case bodies rewritten through `aprUsed_after_of_run`) | `2de8d5f` | `a036ac5a` | 1 (34 min; `Source/Apr1.lean:191`/`:199`: a binder named `slot`, a token of the contract DSL, does not parse, leaving `aprUsed_writeSlot_other`/`aprUsed_writeAddrSlot` undefined at lines 257/260/264; every other module and 17/17 `#check_contract` green) | `dgx-source-lib-build-2de8d5f-failed.json` |
+| 14 | `ParetoCreditVault` (same; binder renamed `n`) | pending | pending | pending | pending |

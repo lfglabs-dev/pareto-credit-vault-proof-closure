@@ -188,17 +188,18 @@ theorem aprUsed_after_of_run {α : Type} {c : Contract α} {s : ContractState}
   rw [h]
 
 /-- A word write to another slot does not move `lastApr`. -/
-theorem aprUsed_writeSlot_other (s : ContractState) {slot : Nat}
-    (h : lastAprSlot ≠ slot) (v : Uint256) :
-    aprUsed (s.writeSlot slot v) = aprUsed s := by
-  show ((s.writeSlot slot v).readSlot lastAprSlot).val = (s.readSlot lastAprSlot).val
+-- (`slot` is a token of the contract DSL, so the binder is named `n`.)
+theorem aprUsed_writeSlot_other (s : ContractState) {n : Nat}
+    (h : lastAprSlot ≠ n) (v : Uint256) :
+    aprUsed (s.writeSlot n v) = aprUsed s := by
+  show ((s.writeSlot n v).readSlot lastAprSlot).val = (s.readSlot lastAprSlot).val
   rw [ContractState.readSlot_writeSlot_other s h v]
 
 /-- An address-slot write does not move `lastApr` (the `.addr` channel is
 disjoint from the `.slot` channel). -/
-theorem aprUsed_writeAddrSlot (s : ContractState) (slot : Nat) (a : Address) :
-    aprUsed (s.writeAddrSlot slot a) = aprUsed s := by
-  show ((s.writeAddrSlot slot a).readSlot lastAprSlot).val = (s.readSlot lastAprSlot).val
+theorem aprUsed_writeAddrSlot (s : ContractState) (n : Nat) (a : Address) :
+    aprUsed (s.writeAddrSlot n a) = aprUsed s := by
+  show ((s.writeAddrSlot n a).readSlot lastAprSlot).val = (s.readSlot lastAprSlot).val
   simp [ContractState.readSlot]
 
 /-- The strategy transitions on the APR surface that A7 leaves possible while
