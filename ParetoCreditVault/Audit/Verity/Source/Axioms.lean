@@ -6,10 +6,11 @@ import ParetoCreditVault.Audit.Verity.Source.MutationWitness
 import ParetoCreditVault.Audit.Verity.Source.Price1
 import ParetoCreditVault.Audit.Spec.PriceArithmetic
 import ParetoCreditVault.Audit.Verity.Source.Apr1
+import ParetoCreditVault.Audit.Verity.Source.Interest1
 
 /-!
 Axiom audit of the Gate-1 parity lemmas re-proved on the generated model,
-of the mutation witness, and of the PRICE-1 and APR-1 lemmas and counterexamples. The build log of this module is the axiom summary
+of the mutation witness, and of the PRICE-1, APR-1 and INTEREST-1 lemmas, witnesses and counterexamples. The build log of this module is the axiom summary
 pasted in the closure PR: every entry must list only `propext`,
 `Classical.choice` and `Quot.sound` (no `sorryAx`, no `Lean.ofReduceBool`,
 no project axioms).
@@ -59,5 +60,25 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Apr1.owner_setManager_run
 #print axioms Apr1.manager_setCanTransfer_run
 #print axioms Apr1.apr_used_stable_under_A7
+-- INTEREST-1 (brief `audit/briefs/guarantee-interest-1.md`): theorems and witnesses
+#print axioms Interest1.divPanic_run_of_ne
+#print axioms Interest1.mulPanic_run_of_le
+#print axioms Interest1.div_val
+#print axioms Interest1.calcInterestWithApr_faithful
+#print axioms Interest1.child_getStrategyApr
+#print axioms Interest1.calcInterest_faithful
+#print axioms Interest1.calc_witness
+#print axioms Interest1.calc_witness_truncation
+#print axioms Interest1.w1_check
+#print axioms Interest1.w2_check
+#print axioms Interest1.w3_check
+#print axioms Interest1.w4_check
+#print axioms Interest1.specHolds_sound
+#print axioms Interest1.meets_spec_of_check
+#print axioms Interest1.w1_meets_spec
+#print axioms Interest1.w2_meets_spec
+#print axioms Interest1.w3_meets_spec
+#print axioms Interest1.w4_meets_spec
+#print axioms Interest1.start_records_expected_interest_on_witnesses
 
 end ParetoCreditVault.Audit.Verity.Source
