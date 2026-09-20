@@ -35,7 +35,7 @@ For initialized nonempty tranches, included epoch/accounting transitions do not 
 
 Once epoch starts, APR inputs USED for calculations stay fixed; next-epoch updates cannot alter running-epoch interest. Include all relevant strategy setters/readers, not only cached expected interest. Prior pin setters lacked running-epoch guard: recheck and replay FIRST. Do not assume managers refrain from permitted calls then claim enforced lock. Any no-in-epoch-update assumption visible, original counterexample retained.
 
-**Evidence: OPEN — delivered as planned: primary counterexample machine-checked on the generated model (CE-APR-1, the manager's `setApr` moves the APR used for calculations while `isEpochRunning = 1`; `Source/Apr1.lean`) plus the theorem `apr_used_stable_under_A7` over the explicit `A7Step` surface; brief `audit/briefs/guarantee-apr-1.md` (Spark receipt pending in its build table).**
+**Evidence: OPEN — delivered as planned: primary counterexample machine-checked on the generated model (CE-APR-1, the manager's `setApr` moves the APR used for calculations while `isEpochRunning = 1`; `Source/Apr1.lean`) plus the theorem `apr_used_stable_under_A7` over the explicit `A7Step` surface; brief `audit/briefs/guarantee-apr-1.md`; Spark build 14 at `0555927` (job 91f4ab9f, exit 0; receipt `audit/receipts/dgx-source-lib-build-0555927.json`).**
 
 ### INTEREST-1 — Correct epoch interest/settlement.
 

@@ -48,7 +48,7 @@
       ],
       "delivery_plan": "Client answer 7 (2026-09-18): counterexample on the pinned source (primary; setters lack a running-epoch guard) plus a theorem under assumption A7 (no strategy APR setter call while an epoch runs). The client intends to add the guard in a future upgrade.",
       "domain": "Primary: AA-only vaults (client answer 3). Secondary: BB path modeled and proved separately. Excluded: prefunded and programmable-borrower variants (client answer 4).",
-      "evidence_note": "Spark build 12 receipt pending at the time of writing; see audit/briefs/guarantee-apr-1.md build table"
+      "evidence_note": "Machine-checked on Spark: build 14 at 0555927 (job 91f4ab9f, exit 0, clean tree), receipt audit/receipts/dgx-source-lib-build-0555927.json; the Apr1 declarations depend on propext / Quot.sound only (Source/Axioms.lean); builds 12 (b1f469a) and 13 (2de8d5f) failed on binder issues in Apr1.lean and are recorded in the build table of audit/briefs/guarantee-apr-1.md"
     },
     {
       "id": "INTEREST-1",

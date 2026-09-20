@@ -95,6 +95,9 @@
     "gaps": "audit/VERITY-GAPS.md",
     "verity_pin": "6cbcbd515e6500172f4b9832b7f0ff047e2015ff",
     "spark_receipts": [
+      "audit/receipts/dgx-source-lib-build-0555927.json",
+      "audit/receipts/dgx-source-lib-build-2de8d5f-failed.json",
+      "audit/receipts/dgx-source-lib-build-b1f469a-failed.json",
       "audit/receipts/dgx-source-lib-build-b9344ff.json",
       "audit/receipts/dgx-source-lib-build-cfa573e-failed.json",
       "audit/receipts/dgx-source-lib-build-a18c942.json",
@@ -114,6 +117,6 @@
     "gate1_parity_brief": "audit/briefs/closure-gate1-parity.md",
     "verity_main_unpinned": "58c7354f5604648276763605767d97f8ea9c9841 (#2436, G8/G10/G11/G14; merged 2026-09-20T02:30Z; not pinned yet)",
     "price1": "OPEN; primary counterexample CE-1 machine-checked at b9344ff (job 9ce49f65); audit/briefs/guarantee-price-1.md",
-    "apr1": "OPEN; counterexample CE-APR-1 and theorem under A7 in Source/Apr1.lean; Spark receipt pending; audit/briefs/guarantee-apr-1.md"
+    "apr1": "OPEN; counterexample CE-APR-1 (apr1_stability_refuted) and theorem under A7 (apr_used_stable_under_A7) in Source/Apr1.lean, machine-checked at 0555927 (Spark build 14, job 91f4ab9f, exit 0); audit/briefs/guarantee-apr-1.md"
   }
 }

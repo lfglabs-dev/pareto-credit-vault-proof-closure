@@ -96,6 +96,15 @@ calculations during a running epoch; the pinned setters have no
 running-epoch guard) plus a machine-checked THEOREM under A7 over the
 explicit `A7Step` surface. The no-in-epoch-update assumption is visible as
 A7 in `audit/assumptions.yaml` and as the definition of `A7Step`.
+Machine-checked: Spark build 14 on the clean tree `0555927` (job `91f4ab9f`,
+exit 0, receipt `audit/receipts/dgx-source-lib-build-0555927.json`) builds
+the full library with `Source/Apr1` and prints the axiom lines of
+`manager_setApr_writes_lastApr`, `manager_can_move_apr_while_epoch_runs`,
+`ce_epoch_running`, `ce_manager_setApr_moves_apr`, `ce_exists_move`,
+`apr1_stability_refuted`, `owner_setMaxApr_run`, `owner_setManager_run`,
+`manager_setCanTransfer_run` and `apr_used_stable_under_A7` as `propext` /
+`propext, Quot.sound` only (no `sorryAx`, no `Lean.ofReduceBool`, no project
+axiom).
 
 ## Build table
 
@@ -103,4 +112,4 @@ A7 in `audit/assumptions.yaml` and as the definition of `A7Step`.
 |---|--------|----------------|-----------|------|---------|
 | 12 | `ParetoCreditVault` (full library incl. `Source/Apr1`) | `b1f469a` | `223fbba9` | 1 (34 min; `Source/Apr1.lean:221-244`: the six `cases` alternatives of `apr_used_stable_under_A7` named one binder too many, the pre-state `s` being an index of `A7Step` that `cases` unifies away; the counterexample section and the three frame lemmas elaborated; every other module green) | `dgx-source-lib-build-b1f469a-failed.json` |
 | 13 | `ParetoCreditVault` (same; `s` made a parameter of `A7Step`, case bodies rewritten through `aprUsed_after_of_run`) | `2de8d5f` | `a036ac5a` | 1 (34 min; `Source/Apr1.lean:191`/`:199`: a binder named `slot`, a token of the contract DSL, does not parse, leaving `aprUsed_writeSlot_other`/`aprUsed_writeAddrSlot` undefined at lines 257/260/264; every other module and 17/17 `#check_contract` green) | `dgx-source-lib-build-2de8d5f-failed.json` |
-| 14 | `ParetoCreditVault` (same; binder renamed `n`) | pending | pending | pending | pending |
+| 14 | `ParetoCreditVault` (same; binder renamed `n`) | `0555927` | `91f4ab9f` | 0 (34 min, 08:13Z-08:47Z; 1260 jobs; CDO 236 s, strategy 441 s, epoch variant 1090 s; `Source/Apr1` 1.2 s; 17/17 `#check_contract`; 38 axiom lines, `propext`/`Quot.sound`/`Classical.choice` only, the ten `Apr1` declarations on `propext` or `propext, Quot.sound`; no error, only unused-simp-arg linter warnings; clean tree `dirty=0`; launched by mission 501c5af0, durable job bb9e8117, runner pid 77058; `pid`/`meta`/`log`/`exit` under `output/builds/14-lib-apr1-0555927` of missions 501c5af0 and e0c519ad) | `dgx-source-lib-build-0555927.json` |
