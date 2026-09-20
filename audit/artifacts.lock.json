@@ -91,10 +91,11 @@
   },
   "verity_source_model": {
     "sources": "ParetoCreditVault/Audit/Verity/Source/",
-    "status": "TRANSLATED; built on dgx-spark at d8789c1 with Verity pin 6cbcbd51 (G1 fix #2430: bound linked_contracts calls execute the callee body via hopCall/hopCallView; job 654cb38e, exit 0, full library, 17/17 #check_contract, axioms clean); Gate-1 parity lemmas 1-16 all re-proved on the generated model (lemma 2 in Source/Gate1ParityCdo.lean); G23 (public getters cannot be hop targets) worked around by the unbound IIdleCreditVaultState interface, G24 (global .addr/mapping channels across hops) recorded, both to be filed; previous pin bfe9fb34 validated at c9bf107 (jobs 2a91c96e and 2fc2935d, exit 0) and 5d6ccfd (job 821e9fcf); mutation checks M1/M2 detected at pin 8db07497; all seven properties OPEN",
+    "status": "TRANSLATED; built on dgx-spark at b59551a and d8789c1 (same Lean tree) with Verity pin 6cbcbd51 (G1 fix #2430: bound linked_contracts calls execute the callee body via hopCall/hopCallView; jobs f2277b12 and 654cb38e, exit 0, full library, 17/17 #check_contract, axioms clean); Gate-1 parity lemmas 1-16 all re-proved on the generated model (lemma 2 in Source/Gate1ParityCdo.lean); G23 (public getters cannot be hop targets) worked around by the unbound IIdleCreditVaultState interface, G24 (global .addr/mapping channels across hops) recorded, both to be filed; previous pin bfe9fb34 validated at c9bf107 (jobs 2a91c96e and 2fc2935d, exit 0) and 5d6ccfd (job 821e9fcf); mutation checks M1/M2 detected at pin 8db07497; all seven properties OPEN",
     "gaps": "audit/VERITY-GAPS.md",
     "verity_pin": "6cbcbd515e6500172f4b9832b7f0ff047e2015ff",
     "spark_receipts": [
+      "audit/receipts/dgx-source-lib-build-b59551a.json",
       "audit/receipts/dgx-source-lib-build-d8789c1.json",
       "audit/receipts/dgx-source-gate1cdo-build-ca6e03a-pin-6cbcbd51-overlay.json",
       "audit/receipts/dgx-source-lib-build-ca6e03a-pin-6cbcbd51-overlay-failed.json",
