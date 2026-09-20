@@ -62,8 +62,10 @@ matches only the `#print axioms` lines of `Source/Axioms.lean` and
 
 ## Deletion
 
-The six hand-written modules are deleted in this slice (commit recorded in
-the build table below). `lakefile.lean` is unchanged: the `ParetoCreditVault`
+The six hand-written modules are deleted at `a18c942` (Spark build 09,
+job `dccf6931`, exit 0, receipt `dgx-source-lib-build-a18c942.json`;
+runner pid 68901, `output/builds/09-lib-no-handwritten-a18c942` of mission
+501c5af0). `lakefile.lean` is unchanged: the `ParetoCreditVault`
 library still globs `.submodules ParetoCreditVault.Audit.Verity`, which now
 contains only `Source/`. The doc comments of `Source/Gate1Parity.lean` and
 `Source/Gate1ParityEpoch.lean` that described lemma 2 as blocked or pointed at
@@ -94,4 +96,4 @@ build-track item; after it, the `else pure ()`, `let t ← e; x := t`, dropped
 
 | # | target | closure commit | Spark job | exit | receipt |
 |---|--------|----------------|-----------|------|---------|
-| 09 | `ParetoCreditVault` (full library, hand-written world deleted) | pending | pending | pending | pending |
+| 09 | `ParetoCreditVault` (full library, hand-written world deleted) | `a18c942` (clean tree; generated model identical to `d8789c1`) | `dccf6931` | 0 (34 min; 1257 Lake jobs, six fewer than build 08; CDO 236 s, strategy 442 s, epoch variant 1090 s; 17/17 `#check_contract`; 16 lemmas + witness with `propext`/`Quot.sound`/`Classical.choice` only, lemma 2 `propext`; no hand-written module in the log; only the pre-existing `Gate1Parity.lean` unused-simp-arg warnings) | `dgx-source-lib-build-a18c942.json` |

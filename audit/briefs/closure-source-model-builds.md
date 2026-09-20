@@ -62,6 +62,7 @@ parity lemma 2 is restated on the generated model in `Source/Gate1ParityCdo.lean
 | 06 | `ParetoCreditVault.Audit.Verity.Source.Gate1ParityCdo` (targeted) | overlay on `ca6e03a` (dirty=11): build 05 tree with the lemma proof fixed (`rw` the entry-state read first, then `rfl`) and one more probe | `8cfbb0d1` | 0 (16 min; lemma 2 green; two `unreachable tactic` linter warnings from a fallback branch removed before the commit) | `dgx-source-gate1cdo-build-ca6e03a-pin-6cbcbd51-overlay.json` |
 | 07 | `ParetoCreditVault` (full library) | `d8789c1` (pin `6cbcbd51`; clean tree = build 06 overlay minus the unreachable fallback tactic) | `654cb38e` | 0 (34 min; CDO 237 s, strategy 441 s, epoch variant 1088 s; 17/17 `#check_contract`; axioms clean incl. lemma 2 (`propext` only); linter warnings only in `Gate1Parity.lean` (unused simp args at lines 59/76/103/121/128, pre-existing)) | `dgx-source-lib-build-d8789c1.json` |
 | 08 | `ParetoCreditVault` (full library) | `b59551a` (build 07 receipt commit; Lean tree identical to `d8789c1`, pin `6cbcbd51`) | `f2277b12` | 0 (34 min; CDO 236 s, strategy 442 s, epoch variant 1088 s; 17/17 `#check_contract`; axioms clean incl. lemma 2 (`propext` only); linter warnings only the pre-existing `Gate1Parity.lean` unused simp args) | `dgx-source-lib-build-b59551a.json` |
+| 09 | `ParetoCreditVault` (full library) | `a18c942` (hand-written Verity world deleted; generated model identical to `d8789c1`; brief `closure-gate1-parity.md`) | `dccf6931` | 0 (34 min; 1257 jobs; CDO 236 s, strategy 442 s, epoch variant 1090 s; 17/17 `#check_contract`; axioms clean incl. lemma 2) | `dgx-source-lib-build-a18c942.json` |
 Probe output in the build 01 log (`Source/Probe.lean`, receipt `log_tail` and
 `output/builds/01-lib-bfe9fb34-pin/log` lines 915-944): the generated
 `Strategy.IdleCreditVault.structMember` / `structMember2` / `setStructMember2`
@@ -158,3 +159,13 @@ alone); no error, and the only closure-side diagnostics are the pre-existing
 `linter.unusedSimpArgs` warnings in `Gate1Parity.lean` (lines 59/76/103/121/128).
 The receipt commit that records build 08 again changes only `audit/` files,
 so its Lean tree is the one validated by builds 07 and 08.
+
+Build 09 result (job `dccf6931`, receipt `dgx-source-lib-build-a18c942.json`,
+`output/builds/09-lib-no-handwritten-a18c942/log`): the tree without the
+hand-written world (`a18c942`, live PR head at launch and completion) is
+green from a clean tree of mission 501c5af0's worktree (durable job
+`18064834`, runner pid 68901, 2026-09-20 02:37Z-03:12Z; 1257 Lake jobs, six
+fewer than build 08, 2050 s on the node). Same module timings, 17/17
+`#check_contract` and the same 17 axiom lines as builds 07/08; no
+`Audit.Verity.{World,Tokens,Strategy,CreditVault,EpochVariant,Gate1}` module
+appears in the log. Per-lemma parity table: `audit/briefs/closure-gate1-parity.md`.
