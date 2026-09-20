@@ -1,0 +1,26 @@
+{
+  "artifacts": [],
+  "command": [
+    "lake",
+    "build",
+    "ParetoCreditVault"
+  ],
+  "commit": "5bbc01f12431417ee0f5ab777262aa98ee917002",
+  "created_at": "2026-09-20T17:42:22Z",
+  "error": "Interest1.lean:285/294/302 failed to synthesize Decidable (Spec.CorrectEpochInterest ...)",
+  "exit_code": 1,
+  "finished_at": "2026-09-20T17:42:28Z",
+  "job_id": "2bbe59e2-946c-469a-b1d3-b8162663e5ee",
+  "log_tail": "Vault/Audit/Verity/Source/Interest1.lean -o /workspaces/mission-beee9c9c/pareto-interest1/.lake/build/lib/lean/ParetoCreditVault/Audit/Verity/Source/Interest1.olean -i /workspaces/mission-beee9c9c/pareto-interest1/.lake/build/lib/lean/ParetoCreditVault/Audit/Verity/Source/Interest1.ilean -c /workspaces/mission-beee9c9c/pareto-interest1/.lake/build/ir/ParetoCreditVault/Audit/Verity/Source/Interest1.c --setup /workspaces/mission-beee9c9c/pareto-interest1/.lake/build/ir/ParetoCreditVault/Audit/Verity/Source/Interest1.setup.json --json\ninfo: ParetoCreditVault/Audit/Verity/Source/Interest1.lean:53:0: IdleCDOEpochVariant._calcInterestWithApr : Uint256 \u2192 Uint256 \u2192 Contract Uint256\ninfo: ParetoCreditVault/Audit/Verity/Source/Interest1.lean:54:0: IdleCDOEpochVariant._calcInterest : Uint256 \u2192 Contract Uint256\ninfo: ParetoCreditVault/Audit/Verity/Source/Interest1.lean:55:0: IdleCDOEpochVariant._getStrategyApr : Contract Uint256\ninfo: ParetoCreditVault/Audit/Verity/Source/Interest1.lean:56:0: IdleCDOEpochVariant.getContractValue : Contract Uint256\ninfo: ParetoCreditVault/Audit/Verity/Source/Interest1.lean:57:0: IdleCDOEpochVariant.startEpoch : Contracts.ExecutableCallContext \u2192 Contract Unit\ninfo: ParetoCreditVault/Audit/Verity/Source/Interest1.lean:58:0: IdleCDOEpochVariant.ONE_TRANCHE_TOKEN : Uint256\ninfo: ParetoCreditVault/Audit/Verity/Source/Interest1.lean:59:0: IdleCDOEpochVariant.interestForOverUnderPerformance : StorageSlot Uint256\nerror: ParetoCreditVault/Audit/Verity/Source/Interest1.lean:285:2: failed to synthesize\n  Decidable (Spec.CorrectEpochInterest 777 2000000000000 10000000000000000000 2592000 12345 16438369286 0)\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\nerror: ParetoCreditVault/Audit/Verity/Source/Interest1.lean:294:2: failed to synthesize\n  Decidable (Spec.CorrectEpochInterest 777 2000000000000 10000000000000000000 2592000 (-100000000000) 777 0)\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\nerror: ParetoCreditVault/Audit/Verity/Source/Interest1.lean:302:2: failed to synthesize\n  Decidable (Spec.CorrectEpochInterest 777 2000000000000 10000000000000000000 2592000 (-1000) 16438355941 0)\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\nerror: Lean exited with code 1\nSome required targets logged failures:\n- ParetoCreditVault.Audit.Verity.Source.Interest1\nerror: build failed\n",
+  "mission_id": "beee9c9c-d396-43dd-9dc1-919ac0904518",
+  "node_id": "dgx-spark",
+  "receipt_state": "failed",
+  "repository": "https://github.com/lfglabs-dev/pareto-credit-vault-proof-closure.git",
+  "requirements": [
+    "lean"
+  ],
+  "started_at": "2026-09-20T17:42:22Z",
+  "state": "failed",
+  "toolchain": "leanprover/lean4:v4.31.0",
+  "note": "Spark build 16 at 5bbc01f (INTEREST-1 slim tree, job 2bbe59e2, exit 1, 6 s, dirty=1 from untracked .paloma): every other module replayed and 17/17 #check_contract ok; Interest1 failed because decide cannot synthesize Decidable on Spec.CorrectEpochInterest (a Prop conjunction). pid/meta/log/exit under .paloma/16-lib-interest1-5bbc01f of mission beee9c9c; predecessor hung job 6c91944e on 1c91d1c recorded in the brief."
+}

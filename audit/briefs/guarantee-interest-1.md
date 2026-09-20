@@ -100,11 +100,13 @@ and independent-domain instantiations `start_formula_positive_adjustment` /
 `start_formula_clamped_negative` / `start_formula_small_negative` of
 `Spec.CorrectEpochInterest`. No CE. Full generated `startEpoch` kernel
 evaluation, stop-side and mid-epoch clauses remain OPEN (above).
+Machine-checked: Spark build 17 on the clean tree `d5ae666` (job
+`7164a369`, exit 0, receipt `audit/receipts/dgx-source-lib-build-d5ae666.json`).
 
 ## Build table
 
 | # | target | closure commit | Spark job | exit | receipt |
 |---|--------|----------------|-----------|------|---------|
 | 15 | `ParetoCreditVault` (full library incl. `Source/Interest1` of `1c91d1c`, kernel `startEpoch` `decide`) | `1c91d1c` | `6c91944e` | none (durable job SIGTERM at 17:40Z deadline; lean RSS ~21 GiB for 38 min on `Interest1.lean`; no olean, no `exit` file; predecessor 5bbe0652 TurnComplete with no new SHA) | none |
-| 16 | `ParetoCreditVault` (full library; `Interest1` without full-`startEpoch` kernel `decide`) | `5bbc01f` | `2bbe59e2` | 1 (6 s; `Interest1.lean:285/294/302`: `failed to synthesize Decidable (Spec.CorrectEpochInterest ...)`; every other module and 17/17 `#check_contract` replayed; dirty=1 from untracked `.paloma`) | pending |
-| 17 | `ParetoCreditVault` (same; `CorrectEpochInterest` via `expected_w*` `decide` on `startEpochExpectedInterest` plus `rfl` on the cleared adjustment) | (this commit) | pending | pending | pending |
+| 16 | `ParetoCreditVault` (full library; `Interest1` without full-`startEpoch` kernel `decide`) | `5bbc01f` | `2bbe59e2` | 1 (6 s; `Interest1.lean:285/294/302`: `failed to synthesize Decidable (Spec.CorrectEpochInterest ...)`; every other module and 17/17 `#check_contract` replayed; dirty=1 from untracked `.paloma`) | `dgx-source-lib-build-5bbc01f-failed.json` |
+| 17 | `ParetoCreditVault` (same; `CorrectEpochInterest` via `expected_w*` `decide` on `startEpochExpectedInterest` plus `rfl` on the cleared adjustment) | `d5ae666` | `7164a369` | 0 (5 s replay, 17:44:59Z-17:45:04Z; 1254 jobs; `Source/Interest1` 1.9 s; `Source/Axioms` 1.7 s; 17/17 `#check_contract`; Interest1 faithful theorems on `propext` only, start-formula theorems axiom-free; no error; clean tree `dirty=0`; launched by mission beee9c9c, durable job 7164a369, runner pid 405653; `pid`/`meta`/`log`/`exit` under `.paloma/17-lib-interest1-d5ae666`) | `dgx-source-lib-build-d5ae666.json` |

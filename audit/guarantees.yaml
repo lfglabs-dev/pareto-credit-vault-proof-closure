@@ -55,9 +55,16 @@
       "title": "Correct epoch interest/settlement.",
       "original_statement": "Start, permitted adjustments and stop use specified APR scaling/duration/signed adjustments/rounding. Balances, active NAV, withdrawal liabilities and fees reconcile without double attribution or counting recalled principal as interest. Include expected interest, override, close-pool sentinel, cash-funded/minted-interest modes, relevant mid-epoch deposits/write-offs and nonzero fees. No separate fee-bounds audit. Principal-backed strategy tokens ≠ current cash. Preserve division order. Prior start pendingFees + max(calcInterest(NAV)+signedAdjustment,0), then clear adjustment: verify current formula AND producers/consumers, not isolated arithmetic.",
       "status": "OPEN",
-      "predicate": "ParetoCreditVault.Audit.Spec.CorrectEpochInterest (declared, unproved)",
-      "theorems": [],
+      "predicate": "ParetoCreditVault.Audit.Spec.CorrectEpochInterest (declared; start-fragment instantiations proved on the independent domain)",
+      "theorems": [
+        "ParetoCreditVault.Audit.Verity.Source.Interest1.calcInterestWithApr_faithful (generated _calcInterestWithApr = Spec.Units.calcInterestWithApr for all states; apr/100 truncated first, division last)",
+        "ParetoCreditVault.Audit.Verity.Source.Interest1.calcInterest_faithful (generated _calcInterest applies that formula to the strategy lastApr through the view hop)",
+        "ParetoCreditVault.Audit.Verity.Source.Interest1.start_formula_positive_adjustment",
+        "ParetoCreditVault.Audit.Verity.Source.Interest1.start_formula_clamped_negative",
+        "ParetoCreditVault.Audit.Verity.Source.Interest1.start_formula_small_negative"
+      ],
       "counterexamples": [],
+      "evidence_note": "Machine-checked on Spark: build 17 at d5ae666 (job 7164a369, exit 0, clean tree), receipt audit/receipts/dgx-source-lib-build-d5ae666.json; Interest1 faithful theorems depend on propext only, start-formula theorems on no axioms (Source/Axioms.lean); build 16 (5bbc01f) failed on Decidable synthesis and is recorded in the build table of audit/briefs/guarantee-interest-1.md; predecessor hung job 6c91944e on 1c91d1c (full startEpoch kernel decide) produced no exit",
       "independent_acceptance": null,
       "open_obligations": [
         "Independent formal specification and full clause mapping",

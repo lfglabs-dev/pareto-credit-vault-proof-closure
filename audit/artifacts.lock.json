@@ -95,6 +95,8 @@
     "gaps": "audit/VERITY-GAPS.md",
     "verity_pin": "6cbcbd515e6500172f4b9832b7f0ff047e2015ff",
     "spark_receipts": [
+      "audit/receipts/dgx-source-lib-build-d5ae666.json",
+      "audit/receipts/dgx-source-lib-build-5bbc01f-failed.json",
       "audit/receipts/dgx-source-lib-build-0555927.json",
       "audit/receipts/dgx-source-lib-build-2de8d5f-failed.json",
       "audit/receipts/dgx-source-lib-build-b1f469a-failed.json",
@@ -117,6 +119,7 @@
     "gate1_parity_brief": "audit/briefs/closure-gate1-parity.md",
     "verity_main_unpinned": "58c7354f5604648276763605767d97f8ea9c9841 (#2436, G8/G10/G11/G14; merged 2026-09-20T02:30Z; not pinned yet)",
     "price1": "OPEN; primary counterexample CE-1 machine-checked at b9344ff (job 9ce49f65); audit/briefs/guarantee-price-1.md",
-    "apr1": "OPEN; counterexample CE-APR-1 (apr1_stability_refuted) and theorem under A7 (apr_used_stable_under_A7) in Source/Apr1.lean, machine-checked at 0555927 (Spark build 14, job 91f4ab9f, exit 0); audit/briefs/guarantee-apr-1.md"
+    "apr1": "OPEN; counterexample CE-APR-1 (apr1_stability_refuted) and theorem under A7 (apr_used_stable_under_A7) in Source/Apr1.lean, machine-checked at 0555927 (Spark build 14, job 91f4ab9f, exit 0); audit/briefs/guarantee-apr-1.md",
+    "interest1": "OPEN; start fragment: theorems calcInterestWithApr_faithful / calcInterest_faithful, kernel witnesses calc_witness / calc_witness_truncation, independent-domain Spec.CorrectEpochInterest instantiations start_formula_* in Source/Interest1.lean, machine-checked at d5ae666 (Spark build 17, job 7164a369, exit 0); full generated startEpoch kernel evaluation remains OPEN; audit/briefs/guarantee-interest-1.md"
   }
 }

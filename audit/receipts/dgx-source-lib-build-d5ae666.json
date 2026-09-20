@@ -1,0 +1,26 @@
+{
+  "artifacts": [],
+  "command": [
+    "lake",
+    "build",
+    "ParetoCreditVault"
+  ],
+  "commit": "d5ae6667416d22ff6780d293701ade028816d7aa",
+  "created_at": "2026-09-20T17:44:59Z",
+  "error": null,
+  "exit_code": 0,
+  "finished_at": "2026-09-20T17:45:04Z",
+  "job_id": "7164a369-3c34-460a-a981-a7073a26ea85",
+  "log_tail": "n axioms: [propext]\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:62:0: 'ParetoCreditVault.Audit.Verity.Source.Apr1.apr_used_stable_under_A7' depends on axioms: [propext, Quot.sound]\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:64:0: 'ParetoCreditVault.Audit.Verity.Source.Interest1.divPanic_run_of_ne' depends on axioms: [propext]\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:65:0: 'ParetoCreditVault.Audit.Verity.Source.Interest1.mulPanic_run_of_le' depends on axioms: [propext]\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:66:0: 'ParetoCreditVault.Audit.Verity.Source.Interest1.div_val' depends on axioms: [propext]\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:67:0: 'ParetoCreditVault.Audit.Verity.Source.Interest1.calcInterestWithApr_faithful' depends on axioms: [propext]\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:68:0: 'ParetoCreditVault.Audit.Verity.Source.Interest1.child_getStrategyApr' depends on axioms: [propext]\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:69:0: 'ParetoCreditVault.Audit.Verity.Source.Interest1.calcInterest_faithful' depends on axioms: [propext]\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:70:0: 'ParetoCreditVault.Audit.Verity.Source.Interest1.calc_witness' depends on axioms: [propext]\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:71:0: 'ParetoCreditVault.Audit.Verity.Source.Interest1.calc_witness_truncation' depends on axioms: [propext]\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:72:0: 'ParetoCreditVault.Audit.Verity.Source.Interest1.expected_w1' does not depend on any axioms\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:73:0: 'ParetoCreditVault.Audit.Verity.Source.Interest1.start_formula_positive_adjustment' does not depend on any axioms\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:74:0: 'ParetoCreditVault.Audit.Verity.Source.Interest1.expected_w2' does not depend on any axioms\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:75:0: 'ParetoCreditVault.Audit.Verity.Source.Interest1.start_formula_clamped_negative' does not depend on any axioms\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:76:0: 'ParetoCreditVault.Audit.Verity.Source.Interest1.expected_w3' does not depend on any axioms\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:77:0: 'ParetoCreditVault.Audit.Verity.Source.Interest1.start_formula_small_negative' does not depend on any axioms\nBuild completed successfully (1254 jobs).\n",
+  "mission_id": "beee9c9c-d396-43dd-9dc1-919ac0904518",
+  "node_id": "dgx-spark",
+  "receipt_state": "succeeded",
+  "repository": "https://github.com/lfglabs-dev/pareto-credit-vault-proof-closure.git",
+  "requirements": [
+    "lean"
+  ],
+  "started_at": "2026-09-20T17:44:59Z",
+  "state": "succeeded",
+  "toolchain": "leanprover/lean4:v4.31.0",
+  "note": "Spark build 17 at d5ae666 (INTEREST-1 slice): full ParetoCreditVault library green (1254 jobs, exit 0, 5 s replay + Interest1 1.9s + Axioms 1.7s); 17/17 #check_contract; Interest1 theorems calcInterestWithApr_faithful / calcInterest_faithful / calc_witness / calc_witness_truncation on propext only; expected_w1/w2/w3 and start_formula_* depend on no axioms; no sorryAx, no Lean.ofReduceBool, no project axiom. Clean tree dirty=0. Launched by mission beee9c9c, durable job 7164a369, runner pid 405653, 2026-09-20 17:44:59Z-17:45:04Z; pid/meta/log/exit under .paloma/17-lib-interest1-d5ae666."
+}

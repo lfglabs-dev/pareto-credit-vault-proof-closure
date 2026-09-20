@@ -41,7 +41,7 @@ Once epoch starts, APR inputs USED for calculations stay fixed; next-epoch updat
 
 Start, permitted adjustments and stop use specified APR scaling/duration/signed adjustments/rounding. Balances, active NAV, withdrawal liabilities and fees reconcile without double attribution or counting recalled principal as interest. Include expected interest, override, close-pool sentinel, cash-funded/minted-interest modes, relevant mid-epoch deposits/write-offs and nonzero fees. No separate fee-bounds audit. Principal-backed strategy tokens ≠ current cash. Preserve division order. Prior start pendingFees + max(calcInterest(NAV)+signedAdjustment,0), then clear adjustment: verify current formula AND producers/consumers, not isolated arithmetic.
 
-**Evidence: OPEN.**
+**Evidence: OPEN — start fragment machine-checked on the generated model: theorems `calcInterestWithApr_faithful` / `calcInterest_faithful` (APR scaling/duration/rounding/division order for all states) plus kernel witnesses `calc_witness` / `calc_witness_truncation` and independent-domain `Spec.CorrectEpochInterest` instantiations `start_formula_positive_adjustment` / `start_formula_clamped_negative` / `start_formula_small_negative`; brief `audit/briefs/guarantee-interest-1.md`; Spark build 17 at `d5ae666` (job 7164a369, exit 0; receipt `audit/receipts/dgx-source-lib-build-d5ae666.json`). Full generated `startEpoch` kernel evaluation, stop-side and mid-epoch clauses remain OPEN.**
 
 ### APR0-1 — APR-zero principal/interest once.
 
