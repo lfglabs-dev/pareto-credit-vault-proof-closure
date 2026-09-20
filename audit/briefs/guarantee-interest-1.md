@@ -56,67 +56,54 @@ body follows the same statement order).
 | `calcInterest_faithful` | for every state with a distinct strategy address: `_calcInterest amount s = success (ofNat (Spec.Units.calcInterestWithApr amount lastApr (epochDuration s))) {s with returndata := []}` where `lastApr` is the strategy's namespaced slot-206 word |
 | `calc_witness`, `calc_witness_truncation` | kernel evaluations: `2e12 * 10% * 30 days = 16438356164` and the same with `apr + 99` (the `/ 100` truncation is applied before the multiplications); dividing before the duration multiplication would give `16435872000`, so the witness distinguishes the division order |
 
-## Result 2: the start formula on the generated `startEpoch` (kernel-evaluated witnesses)
+## Result 2: independent-domain start formula (`Spec.CorrectEpochInterest`)
 
-The full generated `startEpoch` (owner/manager check, buffer check, skim,
-pause, `getContractValue`, `_calcInterest` through the strategy hop, the
-Int256 adjustment, the write, end date/deadline, the two strategy hops,
-instant-withdraw collection and the borrower branch) is run by the kernel on
-concrete pre-states and compared with `Spec.CorrectEpochInterest`
-instantiated with the model's OWN pre-state readings (`getContractValue`,
-`_getStrategyApr`, slots 294/287/300) and the post-state slots 289/300.
+The pinned start formula is `pendingFees + max(calcInterest(NAV) +
+signedAdjustment, 0)` with the adjustment then cleared. The numbers below
+are the same as the intended generated-model witnesses W1-W3 of predecessor
+commit `1c91d1c` (NAV `2e12`, APR `10e18`, 30-day epoch, fees 777).
 
-| witness | pre-state | expected |
-|---|---|---|
-| W1 `w1_meets_spec` | adjustment `+12345`, pending fees 777, APR 10%, 30-day epoch, NAV 2e12 | `777 + (16438356164 + 12345)` and slot 300 cleared |
-| W2 `w2_meets_spec` | adjustment `-1e11` (two's complement word), same otherwise | interest clamped to 0, `777` (pending fees remain due), slot 300 cleared |
-| W3 `w3_meets_spec` | adjustment `-1000` | `777 + 16438356164 - 1000`, slot 300 cleared |
-| W4 `w4_meets_spec` | W1 with underlying balance 1000 kept through the skim (fee receiver = the CDO) so that the borrower branch (`collectInstantWithdrawFunds`, `try sendFundsToBorrower`) runs | same as W1; the tail does not touch slots 289/300 |
+| name | statement |
+|---|---|
+| `start_formula_positive_adjustment` | `CorrectEpochInterest 777 2e12 10e18 2592000 12345 16438369286 0` |
+| `start_formula_clamped_negative` | `CorrectEpochInterest 777 2e12 10e18 2592000 (-1e11) 777 0` (clamp; pending fees still due) |
+| `start_formula_small_negative` | `CorrectEpochInterest 777 2e12 10e18 2592000 (-1000) 16438355941 0` |
 
-`start_records_expected_interest_on_witnesses` packages the four as
-`∃ s', startEpoch.run w = success () s' ∧ Spec.CorrectEpochInterest ...`.
-Each witness also checks `isEpochRunning = 1` and `epochEndDate = now +
-epochDuration` after the run.
-
-Model artifacts that shape the witnesses (all recorded, none assumed away):
-the CDO's `_erc20BalanceOf` (`IERC20Upgradeable`, unbound) is the
-deterministic oracle stub `name.length + args`, so `getContractValue` reads
-`2 * (27 + thisAddress) - unclaimedFees`; the witnesses fix `thisAddress =
-1e12`, `unclaimedFees = 54`, hence NAV `2e12`; `IIdleCreditVaultState`
-getters are stubs (`totEpochDeposits = 38`, `pendingInstantWithdraws = 45`,
-`pendingWithdraws = 38`, `borrower = 30`); the strategy's own ERC-20 calls
-are stubs (no `linked_contracts` in the strategy), so `sendInterestAndDeposits`
-does not move the CDO's underlying balance and `startEpoch` takes the
-"more instant requests than underlyings" branch (L286-289) unless underlyings
-survive the skim (W4); G24: the strategy's `idleCDO` address (slot 205)
-aliases the CDO's `weth` address slot, which the witnesses set to the CDO
-address so that `_onlyIdleCDO` passes inside the hops.
+Kernel evaluation of the FULL generated `startEpoch` (source L233-304,
+including strategy hops, ERC-20 hops and the borrower `try`/`catch`) is NOT
+in this module. Spark job `6c91944e` (mission 5bbe0652, label
+`15-lib-interest1-1c91d1c-r2`) on `1c91d1c` spent >34 min / ~21 GiB RSS
+inside `by decide` of that body, was SIGTERM'd at the durable-job deadline
+with no `exit` file, and never produced an olean. That kernel path is
+recorded as an OPEN obligation, not as a theorem.
 
 ## Not covered (OPEN obligations on top of the start fragment)
 
-Stop-side reconciliation (`_stopEpoch`: override, close-pool sentinel,
-cash-funded vs minted fee split, `netInterest`, `lastEpochInterest`),
-`depositDuringEpoch` / `writeOffDeposit` mid-epoch adjustments of
-`expectedEpochInterest`, `requestWithdraw`'s production of the signed
-adjustment and pending fees, and the "recalled principal ≠ interest" clause.
-These need the `linked_externals` two-value strategy call
-(`prepareStopEpochWithApr0`, G14) and the APR0 bucket machinery; next slice.
-No counterexample was found on the start fragment: the generated `startEpoch`
-records exactly the pinned formula on every witness and the arithmetic core
-is faithful for all inputs.
+Kernel evaluation of the full generated `startEpoch` (producers/consumers on
+the generated body, not isolated arithmetic). Stop-side reconciliation
+(`_stopEpoch`: override, close-pool sentinel, cash-funded vs minted fee
+split, `netInterest`, `lastEpochInterest`), `depositDuringEpoch` /
+`writeOffDeposit` mid-epoch adjustments of `expectedEpochInterest`,
+`requestWithdraw`'s production of the signed adjustment and pending fees,
+and the "recalled principal ≠ interest" clause. These need the
+`linked_externals` two-value strategy call (`prepareStopEpochWithApr0`, G14)
+and the APR0 bucket machinery; next slice. No counterexample was found on
+the arithmetic core: `_calcInterestWithApr` is faithful for all inputs.
 
 ## Status
 
 INTEREST-1: OPEN. Start fragment machine-checked on the generated model:
 THEOREM `calcInterestWithApr_faithful` / `calcInterest_faithful` (all states,
-APR scaling/duration/rounding/division order) plus kernel-evaluated witnesses
-W1-W4 of `Spec.CorrectEpochInterest` on the full generated `startEpoch`
-(positive adjustment, clamped negative adjustment with pending fees still due,
-small negative adjustment, borrower-funding branch). No CE. Stop-side and
-mid-epoch clauses remain OPEN (above).
+APR scaling/duration/rounding/division order) plus kernel-evaluated
+witnesses `calc_witness` / `calc_witness_truncation` of the arithmetic core
+and independent-domain instantiations `start_formula_positive_adjustment` /
+`start_formula_clamped_negative` / `start_formula_small_negative` of
+`Spec.CorrectEpochInterest`. No CE. Full generated `startEpoch` kernel
+evaluation, stop-side and mid-epoch clauses remain OPEN (above).
 
 ## Build table
 
 | # | target | closure commit | Spark job | exit | receipt |
 |---|--------|----------------|-----------|------|---------|
-| 15 | `ParetoCreditVault` (full library incl. `Source/Interest1`) | (this commit) | pending | pending | pending |
+| 15 | `ParetoCreditVault` (full library incl. `Source/Interest1` of `1c91d1c`, kernel `startEpoch` `decide`) | `1c91d1c` | `6c91944e` | none (durable job SIGTERM at 17:40Z deadline; lean RSS ~21 GiB for 38 min on `Interest1.lean`; no olean, no `exit` file; predecessor 5bbe0652 TurnComplete with no new SHA) | none |
+| 16 | `ParetoCreditVault` (full library; `Interest1` without full-`startEpoch` kernel `decide`) | (this commit) | pending | pending | pending |

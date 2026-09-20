@@ -12,35 +12,30 @@ rounding (division order preserved). The independent predicate is
 `Spec.CorrectEpochInterest` over `Spec.Units.calcInterestWithApr`
 (`Audit/Spec/Predicates.lean`, `Audit/Spec/Units.lean`).
 
-1. THEOREMS (all states). `calcInterestWithApr_faithful`: the generated
-   `IdleCDOEpochVariant._calcInterestWithApr` (source L807-809) returns exactly
-   `Spec.Units.calcInterestWithApr amount apr epochDuration` whenever the two
-   intermediate products fit in a word (otherwise it reverts with the
-   Solidity 0.8 overflow panic, which is not modelled here): `apr / 100` is
-   truncated before the multiplications and the division by
+ 1. THEOREMS (all states, generated model). `calcInterestWithApr_faithful`:
+   the generated `IdleCDOEpochVariant._calcInterestWithApr` (source L807-809)
+   returns exactly `Spec.Units.calcInterestWithApr amount apr epochDuration`
+   whenever the two intermediate products fit in a word (otherwise it reverts
+   with the Solidity 0.8 overflow panic, which is not modelled here):
+   `apr / 100` is truncated before the multiplications and the division by
    `365 days * ONE_TRANCHE_TOKEN` comes last. `calcInterest_faithful`: the
    generated `_calcInterest` (L800-802) applies that formula to the strategy's
    `lastApr` word read through the bound view hop (`child_getStrategyApr`, the
    epoch variant's re-elaboration of Gate-1 lemma 2).
 
-2. WITNESSES (kernel evaluation of the FULL generated `startEpoch`, source
-   L233-304, including the strategy hops, the ERC-20 hops and the borrower
-   `try`/`catch`). On four concrete pre-states the run succeeds and the
-   post-state satisfies `Spec.CorrectEpochInterest` instantiated with the
-   model's own pre-state readings (`getContractValue`, `_getStrategyApr`,
-   `pendingWithdrawFees`, `epochDuration`, the two's-complement adjustment
-   word) and the post-state `expectedEpochInterest` / adjustment words:
-   W1 positive adjustment, W2 negative adjustment larger than the interest
-   (clamped to 0, pending fees still due), W3 small negative adjustment,
-   W4 = W1 with underlyings kept through the skim so that the borrower branch
-   runs. `meets_spec_of_check` lifts each Bool witness to
-   `∃ s', startEpoch.run w = success () s' ∧ Spec.CorrectEpochInterest ...`.
+ 2. WITNESSES (kernel evaluation of `_calcInterestWithApr` only).
+    `calc_witness` / `calc_witness_truncation`: `2e12 * 10% * 30 days =
+    16438356164`, unchanged under `apr + 99` (truncation first). Dividing by
+    the year before multiplying by the duration would give `16435872000`.
 
-Model artifacts used by the witnesses (recorded in the brief, not assumed
-away): the CDO's `_erc20BalanceOf` (`IERC20Upgradeable`, unbound) is the
-deterministic oracle stub `name.length + args`, the `IIdleCreditVaultState`
-getters are stubs, the strategy's own ERC-20 calls are stubs, and (G24) the
-strategy's `idleCDO` address slot aliases the CDO's `weth` address slot.
+ 3. Independent-domain start formula (`Spec.CorrectEpochInterest`):
+    `start_formula_positive_adjustment`, `start_formula_clamped_negative`,
+    `start_formula_small_negative` instantiate the pinned
+    `pendingFees + max(calcInterest + signedAdjustment, 0)` with adjustment
+    cleared, on the same numbers as the intended startEpoch witnesses W1-W3.
+    Kernel evaluation of the FULL generated `startEpoch` (source L233-304) is
+    not in this module: Spark job `6c91944e` on `1c91d1c` spent >34 min /
+    ~21 GiB RSS inside `by decide` on that body with no exit (brief).
 
 No `sorry`, no `native_decide`, no project axiom (see `Source/Axioms.lean`).
 -/
@@ -274,142 +269,36 @@ def calcCheckTruncation : Bool :=
 theorem calc_witness : calcCheck = true := by decide
 theorem calc_witness_truncation : calcCheckTruncation = true := by decide
 
-/-! ### 2. Witnesses on the full generated `startEpoch` -/
+/-! ### 3. Independent-domain start formula (`Spec.CorrectEpochInterest`)
 
-/-- The executable call context (deterministic oracle stub for the unbound
-interfaces). -/
-def ctx : Contracts.ExecutableCallContext := Contracts.ExecutableCallContext.stub
+The numbers match the intended generated-model witnesses W1-W3 of the
+predecessor commit `1c91d1c` (NAV `2e12`, APR `10e18`, 30-day epoch, fees
+777). Kernel evaluation of the full generated `startEpoch` is not in this
+module (see the module docstring). -/
 
-/-- The CDO's address. `getContractValue` reads the unbound
-`IERC20Upgradeable.balanceOf` stub `27 + thisAddress` twice, so with
-`unclaimedFees = 54` the NAV is exactly `2e12`. -/
-def cdo : Address := 1000000000000
-/-- The strategy's address. -/
-def strat : Address := 7
+/-- W1 numbers: positive adjustment `+12345`; recorded expected interest is
+`777 + (16438356164 + 12345)` and the adjustment is cleared. -/
+theorem start_formula_positive_adjustment :
+    ParetoCreditVault.Audit.Spec.CorrectEpochInterest
+      777 2000000000000 10000000000000000000 2592000 12345
+      16438369286 0 := by
+  decide
 
-/-- Common pre-state: owner 9 is the caller; strategy 7, strategy token 3,
-underlying 4, fee receiver 5; `weth` (address slot 205, aliased by the
-strategy's `idleCDO`, G24) = the CDO; `unclaimedFees = 54`; 30-day epoch,
-5-day buffer, no previous epoch (`epochEndDate = 0`), one year elapsed;
-`instantWithdrawDelay = 3 days`; `lastEpochInterest = 1000`;
-`pendingWithdrawFees = 777`; the strategy's `lastApr = 10e18` (10%) and
-`pendingInstantWithdraws = 1e6`; no underlyings in the CDO. -/
-def base : ContractState :=
-  let s1 := ContractState.writeAddrSlot Verity.defaultState 101 (9 : Address)
-  let s2 := ContractState.writeAddrSlot s1 IdleCDOEpochVariant.strategy.slot strat
-  let s3 := ContractState.writeAddrSlot s2 213 (3 : Address)
-  let s4 := ContractState.writeAddrSlot s3 207 (4 : Address)
-  let s5 := ContractState.writeAddrSlot s4 228 (5 : Address)
-  let s6 := ContractState.writeAddrSlot s5 205 cdo
-  let s7 := ContractState.writeSlot s6 225 54
-  let s8 := ContractState.writeSlot s7 IdleCDOEpochVariant.epochDuration.slot 2592000
-  let s9 := ContractState.writeSlot s8 IdleCDOEpochVariant.bufferPeriod.slot 432000
-  let s10 := ContractState.writeSlot s9 IdleCDOEpochVariant.instantWithdrawDelay.slot 259200
-  let s11 := ContractState.writeSlot s10 IdleCDOEpochVariant.lastEpochInterest.slot 1000
-  let s12 := ContractState.writeSlot s11 IdleCDOEpochVariant.pendingWithdrawFees.slot 777
-  let s13 := ContractState.writeContractSlot s12 7 Gate1ParityCdo.lastAprSlot 10000000000000000000
-  let s14 := ContractState.writeContractSlot s13 7 212 1000000
-  { s14 with sender := (9 : Address), thisAddress := cdo, blockTimestamp := 31536000 }
+/-- W2 numbers: adjustment `-1e11` (larger than the interest); recorded
+expected interest is the pending fees `777` (clamp to 0) and the adjustment
+is cleared. -/
+theorem start_formula_clamped_negative :
+    ParetoCreditVault.Audit.Spec.CorrectEpochInterest
+      777 2000000000000 10000000000000000000 2592000 (-100000000000)
+      777 0 := by
+  decide
 
-/-- W1: adjustment `+12345`. -/
-def w1 : ContractState := ContractState.writeSlot base adjustmentSlot 12345
-/-- W2: adjustment `-1e11` (two's complement), larger than the interest. -/
-def w2 : ContractState :=
-  ContractState.writeSlot base adjustmentSlot
-    115792089237316195423570985008687907853269984665640564039457584007813129639936
-/-- W3: adjustment `-1000`. -/
-def w3 : ContractState :=
-  ContractState.writeSlot base adjustmentSlot
-    115792089237316195423570985008687907853269984665640564039457584007913129638936
-/-- W4: W1 with 1000 underlyings in the CDO and the fee receiver set to the
-CDO itself, so that the skim (L242) is a self-transfer and the borrower branch
-(L290-303: `collectInstantWithdrawFunds`, `try sendFundsToBorrower`) runs. -/
-def w4 : ContractState :=
-  ContractState.writeMap (ContractState.writeAddrSlot w1 228 cdo) 0 cdo 1000
-
-/-- The Bool form of `InterestSpec`. -/
-def specHolds (s s' : ContractState) : Bool :=
-  decide ((s'.readSlot expectedEpochInterestSlot).val =
-      ParetoCreditVault.Audit.Spec.startEpochExpectedInterest
-        (s.readSlot pendingWithdrawFeesSlot).val (navOf s) (aprOf s)
-        (s.readSlot epochDurationSlot).val (adjustmentOf s)) &&
-  decide (adjustmentOf s' = 0)
-
-/-- Epoch bookkeeping of the same run: `isEpochRunning = 1` and
-`epochEndDate = now + epochDuration` (L244, L266). -/
-def bookkeepingHolds (s s' : ContractState) : Bool :=
-  decide ((s'.readSlot isEpochRunningSlot).val = 1) &&
-  decide ((s'.readSlot epochEndDateSlot).val =
-    s.blockTimestamp.val + (s.readSlot epochDurationSlot).val)
-
-/-- The generated `startEpoch` run on `s` succeeds and its post-state
-satisfies the start formula and the bookkeeping checks. -/
-def runCheck (s : ContractState) : Bool :=
-  match (IdleCDOEpochVariant.startEpoch ctx).run s with
-  | .success () s' => specHolds s s' && bookkeepingHolds s s'
-  | .revert _ _ => false
-
-/-- Build-log diagnostics of a witness run. -/
-def describe (label : String) (s : ContractState) : String :=
-  match (IdleCDOEpochVariant.startEpoch ctx).run s with
-  | .success () s' =>
-      s!"{label}: success; pre nav={navOf s} apr={aprOf s} fees={(s.readSlot pendingWithdrawFeesSlot).val} adj={adjustmentOf s} duration={(s.readSlot epochDurationSlot).val}; post expected={(s'.readSlot expectedEpochInterestSlot).val} adj={adjustmentOf s'} running={(s'.readSlot isEpochRunningSlot).val} endDate={(s'.readSlot epochEndDateSlot).val} allowInstant={(s'.readSlot allowInstantWithdrawSlot).val} balCdo={(s'.readMap 0 cdo).val} balBorrower30={(s'.readMap 0 (30 : Address)).val}; spec={specHolds s s'} bookkeeping={bookkeepingHolds s s'}"
-  | .revert msg _ => s!"{label}: revert {msg}"
-
-#eval describe "W1" w1
-#eval describe "W2" w2
-#eval describe "W3" w3
-#eval describe "W4" w4
-
-theorem w1_check : runCheck w1 = true := by decide
-theorem w2_check : runCheck w2 = true := by decide
-theorem w3_check : runCheck w3 = true := by decide
-theorem w4_check : runCheck w4 = true := by decide
-
-theorem specHolds_sound {s s' : ContractState} (h : specHolds s s' = true) : InterestSpec s s' := by
-  unfold specHolds at h
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-  unfold InterestSpec ParetoCreditVault.Audit.Spec.CorrectEpochInterest
-  exact h
-
-/-- A Bool witness lifts to the existential statement of the start fragment. -/
-theorem meets_spec_of_check {s : ContractState} (h : runCheck s = true) :
-    ∃ s', (IdleCDOEpochVariant.startEpoch ctx).run s = ContractResult.success () s' ∧
-      InterestSpec s s' := by
-  unfold runCheck at h
-  revert h
-  match hr : (IdleCDOEpochVariant.startEpoch ctx).run s with
-  | .success () s' =>
-    intro h
-    change (specHolds s s' && bookkeepingHolds s s') = true at h
-    simp only [Bool.and_eq_true] at h
-    exact ⟨s', hr, specHolds_sound h.1⟩
-  | .revert _ _ =>
-    intro h
-    change false = true at h
-    exact absurd h Bool.false_ne_true
-
-theorem w1_meets_spec :
-    ∃ s', (IdleCDOEpochVariant.startEpoch ctx).run w1 = ContractResult.success () s' ∧
-      InterestSpec w1 s' := meets_spec_of_check w1_check
-theorem w2_meets_spec :
-    ∃ s', (IdleCDOEpochVariant.startEpoch ctx).run w2 = ContractResult.success () s' ∧
-      InterestSpec w2 s' := meets_spec_of_check w2_check
-theorem w3_meets_spec :
-    ∃ s', (IdleCDOEpochVariant.startEpoch ctx).run w3 = ContractResult.success () s' ∧
-      InterestSpec w3 s' := meets_spec_of_check w3_check
-theorem w4_meets_spec :
-    ∃ s', (IdleCDOEpochVariant.startEpoch ctx).run w4 = ContractResult.success () s' ∧
-      InterestSpec w4 s' := meets_spec_of_check w4_check
-
-/-- The start fragment of INTEREST-1 holds on the generated `startEpoch` for
-the four witnesses (positive adjustment, clamped negative adjustment with the
-pending fees still due, small negative adjustment, borrower-funding branch). -/
-theorem start_records_expected_interest_on_witnesses :
-    (∃ s', (IdleCDOEpochVariant.startEpoch ctx).run w1 = ContractResult.success () s' ∧ InterestSpec w1 s') ∧
-    (∃ s', (IdleCDOEpochVariant.startEpoch ctx).run w2 = ContractResult.success () s' ∧ InterestSpec w2 s') ∧
-    (∃ s', (IdleCDOEpochVariant.startEpoch ctx).run w3 = ContractResult.success () s' ∧ InterestSpec w3 s') ∧
-    (∃ s', (IdleCDOEpochVariant.startEpoch ctx).run w4 = ContractResult.success () s' ∧ InterestSpec w4 s') :=
-  ⟨w1_meets_spec, w2_meets_spec, w3_meets_spec, w4_meets_spec⟩
+/-- W3 numbers: small negative adjustment `-1000`; recorded expected interest
+is `777 + 16438356164 - 1000` and the adjustment is cleared. -/
+theorem start_formula_small_negative :
+    ParetoCreditVault.Audit.Spec.CorrectEpochInterest
+      777 2000000000000 10000000000000000000 2592000 (-1000)
+      16438355941 0 := by
+  decide
 
 end ParetoCreditVault.Audit.Verity.Source.Interest1
