@@ -128,13 +128,16 @@ theorem ce1_exists_reduction :
     ∃ s', stepUpdateAccounting preState s' ∧ priceAAOf s' < priceAAOf preState := by
   have h : reducedCheck = true := management_fee_reduces_priceAA
   unfold reducedCheck at h
-  cases hr : accountingRun with
-  | success b s' =>
-    rw [hr] at h
+  revert h
+  -- `revert` is a tactic keyword, so the alternatives are written as
+  -- term-level constructor patterns (`.success`, `.revert`).
+  match hr : accountingRun with
+  | .success b s' =>
+    intro h
     change decide (priceAAOf s' < priceAAOf preState) = true at h
     exact ⟨s', ⟨b, hr⟩, of_decide_eq_true h⟩
-  | revert m s =>
-    rw [hr] at h
+  | .revert _ _ =>
+    intro h
     change false = true at h
     exact absurd h Bool.false_ne_true
 

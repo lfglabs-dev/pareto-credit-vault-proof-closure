@@ -150,4 +150,5 @@ Not covered yet: BB path (secondary domain), forced accounting after a loss
 
 | # | target | closure commit | Spark job | exit | receipt |
 |---|--------|----------------|-----------|------|---------|
-| 10 | `ParetoCreditVault` (full library incl. `Spec/PriceArithmetic`, `Source/Price1`) | pending | pending | pending | pending |
+| 10 | `ParetoCreditVault` (full library incl. `Spec/PriceArithmetic`, `Source/Price1`) | `cfa573e` | `2761f67d` | 1 (34 min; parse error `Source/Price1.lean:136`: a `cases` alternative named `revert`, a tactic keyword; every other module green) | `dgx-source-lib-build-cfa573e-failed.json` |
+| 11 | `ParetoCreditVault` (same, alternative rewritten as a term-level `match`) | pending | pending | pending | pending |
