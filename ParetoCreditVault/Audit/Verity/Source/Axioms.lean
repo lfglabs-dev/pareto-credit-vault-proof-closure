@@ -3,10 +3,12 @@ import ParetoCreditVault.Audit.Verity.Source.Gate1ParityCdo
 import ParetoCreditVault.Audit.Verity.Source.Gate1ParityEpoch
 import ParetoCreditVault.Audit.Verity.Source.Gate1ParityEpoch16
 import ParetoCreditVault.Audit.Verity.Source.MutationWitness
+import ParetoCreditVault.Audit.Verity.Source.Price1
+import ParetoCreditVault.Audit.Spec.PriceArithmetic
 
 /-!
-Axiom audit of the Gate-1 parity lemmas re-proved on the generated model and
-of the mutation witness. The build log of this module is the axiom summary
+Axiom audit of the Gate-1 parity lemmas re-proved on the generated model,
+of the mutation witness, and of the PRICE-1 lemmas and counterexample. The build log of this module is the axiom summary
 pasted in the closure PR: every entry must list only `propext`,
 `Classical.choice` and `Quot.sound` (no `sorryAx`, no `Lean.ofReduceBool`,
 no project axioms).
@@ -31,5 +33,19 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Gate1ParityEpoch.sendFunds_success_body_failure_is_not_caught
 #print axioms Gate1ParityEpoch.trySendFundsToBorrower_failed_call_keeps_outer_snapshot_as_catch_start
 #print axioms MutationWitness.virtualPriceAux_floor_witness
+
+-- PRICE-1 (brief `audit/briefs/guarantee-price-1.md`): independent-domain lemmas
+#print axioms ParetoCreditVault.Audit.Spec.PriceArithmetic.virtualPrice_ge_saved_of_nonneg_gain
+#print axioms ParetoCreditVault.Audit.Spec.PriceArithmetic.virtualPrice_lt_saved_of_loss
+#print axioms ParetoCreditVault.Audit.Spec.PriceArithmetic.savedPriceCoherent_mint
+#print axioms ParetoCreditVault.Audit.Spec.PriceArithmetic.savedPriceCoherent_burn
+-- PRICE-1: generated-model counterexample CE-1 and witnesses
+#print axioms Price1.ce1_step_succeeds_without_shutdown
+#print axioms Price1.management_fee_reduces_priceAA
+#print axioms Price1.ce1_exists_reduction
+#print axioms Price1.price1_exception_restriction_refuted
+#print axioms Price1.no_management_fee_keeps_priceAA
+#print axioms Price1.positive_gain_keeps_or_raises_priceAA
+#print axioms Price1.zero_delta_keeps_saved_price
 
 end ParetoCreditVault.Audit.Verity.Source
