@@ -69,8 +69,11 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Interest1.calcInterest_faithful
 #print axioms Interest1.calc_witness
 #print axioms Interest1.calc_witness_truncation
+#print axioms Interest1.expected_w1
 #print axioms Interest1.start_formula_positive_adjustment
+#print axioms Interest1.expected_w2
 #print axioms Interest1.start_formula_clamped_negative
+#print axioms Interest1.expected_w3
 #print axioms Interest1.start_formula_small_negative
 
 end ParetoCreditVault.Audit.Verity.Source

@@ -277,28 +277,42 @@ predecessor commit `1c91d1c` (NAV `2e12`, APR `10e18`, 30-day epoch, fees
 module (see the module docstring). -/
 
 /-- W1 numbers: positive adjustment `+12345`; recorded expected interest is
-`777 + (16438356164 + 12345)` and the adjustment is cleared. -/
+`777 + (16438356164 + 12345)`. -/
+theorem expected_w1 :
+    ParetoCreditVault.Audit.Spec.startEpochExpectedInterest
+      777 2000000000000 10000000000000000000 2592000 12345 = 16438369286 := by
+  decide
+
 theorem start_formula_positive_adjustment :
     ParetoCreditVault.Audit.Spec.CorrectEpochInterest
       777 2000000000000 10000000000000000000 2592000 12345
-      16438369286 0 := by
-  decide
+      16438369286 0 :=
+  ⟨expected_w1, rfl⟩
 
 /-- W2 numbers: adjustment `-1e11` (larger than the interest); recorded
-expected interest is the pending fees `777` (clamp to 0) and the adjustment
-is cleared. -/
+expected interest is the pending fees `777` (clamp to 0). -/
+theorem expected_w2 :
+    ParetoCreditVault.Audit.Spec.startEpochExpectedInterest
+      777 2000000000000 10000000000000000000 2592000 (-100000000000) = 777 := by
+  decide
+
 theorem start_formula_clamped_negative :
     ParetoCreditVault.Audit.Spec.CorrectEpochInterest
       777 2000000000000 10000000000000000000 2592000 (-100000000000)
-      777 0 := by
-  decide
+      777 0 :=
+  ⟨expected_w2, rfl⟩
 
 /-- W3 numbers: small negative adjustment `-1000`; recorded expected interest
-is `777 + 16438356164 - 1000` and the adjustment is cleared. -/
+is `777 + 16438356164 - 1000`. -/
+theorem expected_w3 :
+    ParetoCreditVault.Audit.Spec.startEpochExpectedInterest
+      777 2000000000000 10000000000000000000 2592000 (-1000) = 16438355941 := by
+  decide
+
 theorem start_formula_small_negative :
     ParetoCreditVault.Audit.Spec.CorrectEpochInterest
       777 2000000000000 10000000000000000000 2592000 (-1000)
-      16438355941 0 := by
-  decide
+      16438355941 0 :=
+  ⟨expected_w3, rfl⟩
 
 end ParetoCreditVault.Audit.Verity.Source.Interest1

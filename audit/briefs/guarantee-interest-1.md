@@ -106,4 +106,5 @@ evaluation, stop-side and mid-epoch clauses remain OPEN (above).
 | # | target | closure commit | Spark job | exit | receipt |
 |---|--------|----------------|-----------|------|---------|
 | 15 | `ParetoCreditVault` (full library incl. `Source/Interest1` of `1c91d1c`, kernel `startEpoch` `decide`) | `1c91d1c` | `6c91944e` | none (durable job SIGTERM at 17:40Z deadline; lean RSS ~21 GiB for 38 min on `Interest1.lean`; no olean, no `exit` file; predecessor 5bbe0652 TurnComplete with no new SHA) | none |
-| 16 | `ParetoCreditVault` (full library; `Interest1` without full-`startEpoch` kernel `decide`) | (this commit) | pending | pending | pending |
+| 16 | `ParetoCreditVault` (full library; `Interest1` without full-`startEpoch` kernel `decide`) | `5bbc01f` | `2bbe59e2` | 1 (6 s; `Interest1.lean:285/294/302`: `failed to synthesize Decidable (Spec.CorrectEpochInterest ...)`; every other module and 17/17 `#check_contract` replayed; dirty=1 from untracked `.paloma`) | pending |
+| 17 | `ParetoCreditVault` (same; `CorrectEpochInterest` via `expected_w*` `decide` on `startEpochExpectedInterest` plus `rfl` on the cleared adjustment) | (this commit) | pending | pending | pending |
