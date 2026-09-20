@@ -5,10 +5,11 @@ import ParetoCreditVault.Audit.Verity.Source.Gate1ParityEpoch16
 import ParetoCreditVault.Audit.Verity.Source.MutationWitness
 import ParetoCreditVault.Audit.Verity.Source.Price1
 import ParetoCreditVault.Audit.Spec.PriceArithmetic
+import ParetoCreditVault.Audit.Verity.Source.Apr1
 
 /-!
 Axiom audit of the Gate-1 parity lemmas re-proved on the generated model,
-of the mutation witness, and of the PRICE-1 lemmas and counterexample. The build log of this module is the axiom summary
+of the mutation witness, and of the PRICE-1 and APR-1 lemmas and counterexamples. The build log of this module is the axiom summary
 pasted in the closure PR: every entry must list only `propext`,
 `Classical.choice` and `Quot.sound` (no `sorryAx`, no `Lean.ofReduceBool`,
 no project axioms).
@@ -47,5 +48,16 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Price1.no_management_fee_keeps_priceAA
 #print axioms Price1.positive_gain_keeps_or_raises_priceAA
 #print axioms Price1.zero_delta_keeps_saved_price
+-- APR-1 (brief `audit/briefs/guarantee-apr-1.md`): counterexample and theorem under A7
+#print axioms Apr1.manager_setApr_writes_lastApr
+#print axioms Apr1.manager_can_move_apr_while_epoch_runs
+#print axioms Apr1.ce_epoch_running
+#print axioms Apr1.ce_manager_setApr_moves_apr
+#print axioms Apr1.ce_exists_move
+#print axioms Apr1.apr1_stability_refuted
+#print axioms Apr1.owner_setMaxApr_run
+#print axioms Apr1.owner_setManager_run
+#print axioms Apr1.manager_setCanTransfer_run
+#print axioms Apr1.apr_used_stable_under_A7
 
 end ParetoCreditVault.Audit.Verity.Source

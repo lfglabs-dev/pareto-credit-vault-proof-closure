@@ -138,7 +138,7 @@ theorems; the general non-loss theorem on the generated `_virtualPriceAux`
 ## Status
 
 PRICE-1: OPEN with a machine-checked primary COUNTEREXAMPLE on the generated
-model (CE-1, management-fee accrual) and machine-checked non-loss lemmas on
+model (CE-1, management-fee accrual; Spark build 11, job `9ce49f65`, exit 0) and machine-checked non-loss lemmas on
 the independent domain. The exception restriction "except manager-registered
 loss or hard-default finalization" does not hold for the pinned source; a
 refined statement adding management-fee accrual is the candidate theorem.
@@ -151,4 +151,4 @@ Not covered yet: BB path (secondary domain), forced accounting after a loss
 | # | target | closure commit | Spark job | exit | receipt |
 |---|--------|----------------|-----------|------|---------|
 | 10 | `ParetoCreditVault` (full library incl. `Spec/PriceArithmetic`, `Source/Price1`) | `cfa573e` | `2761f67d` | 1 (34 min; parse error `Source/Price1.lean:136`: a `cases` alternative named `revert`, a tactic keyword; every other module green) | `dgx-source-lib-build-cfa573e-failed.json` |
-| 11 | `ParetoCreditVault` (same, alternative rewritten as a term-level `match`) | pending | pending | pending | pending |
+| 11 | `ParetoCreditVault` (same, alternative rewritten as a term-level `match`) | `b9344ff` | `9ce49f65` | 0 (34 min; 1259 jobs; 17/17 `#check_contract`; CE-1 witnesses, `price1_exception_restriction_refuted` and the four `PriceArithmetic` lemmas listed in `Source/Axioms.lean` with `propext`/`Quot.sound`/`Classical.choice` only) | `dgx-source-lib-build-b9344ff.json` |

@@ -1,0 +1,104 @@
+# Mission brief: APR-1 on the generated model
+
+Goal: a labeled APR-1 counterexample on the `verity_contract`-generated model
+(`ParetoCreditVault/Audit/Verity/Source/`, Verity pin `6cbcbd51`) plus a
+theorem under assumption A7, with one Spark build (PID/log/exit receipt) and
+no `sorry`/`admit`/`native_decide`/project axiom. Delivery plan fixed by the
+client (answer 7, 2026-09-18, `audit/guarantees.yaml`): counterexample on
+the pinned source (primary; the strategy setters lack a running-epoch guard)
+plus a theorem under A7 (no strategy APR setter call while an epoch runs);
+the client intends to add the guard in a future upgrade.
+
+## Owner statement (`audit/guarantees.yaml`, APR-1)
+
+> Once epoch starts, APR inputs USED for calculations stay fixed; next-epoch
+> updates cannot alter running-epoch interest. Include all relevant strategy
+> setters/readers, not only cached expected interest. Prior pin setters
+> lacked running-epoch guard: recheck and replay FIRST. Do not assume
+> managers refrain from permitted calls then claim enforced lock. Any
+> no-in-epoch-update assumption visible, original counterexample retained.
+
+Independent predicate: `Spec.CurrentEpochAprStability step epochRunning
+aprUsedForCalculations` (`Audit/Spec/Predicates.lean`).
+
+## APR surface in the pinned source (idle-tranches `54502d1`)
+
+| item | where | generated model |
+|---|---|---|
+| APR word | `IdleCreditVault.lastApr` (slot 206) | `Strategy.IdleCreditVault.lastApr` |
+| live reader | `IdleCreditVault.getApr` L179-181 | Gate-1 lemma 1: returns slot 206 |
+| CDO reader | `IdleCDOCreditVault._getStrategyApr` L610-612 | Gate-1 lemma 2: `hopCallView strategy getApr`, reads the strategy's namespaced slot 206 |
+| calculations | `IdleCDOEpochVariant._calcInterest` L800-802 (through `_getStrategyApr`), used by `startEpoch` L260-263 (`expectedEpochInterest`), `depositDuringEpoch` L691-697 (mid-epoch interest, adds to `expectedEpochInterest`), `_calcInterestWithdrawRequest` L865/L875 (withdraw-request interest) | same call graph in `Cdo/IdleCDOEpochVariant.lean` |
+| setters (only writers of slot 206) | `setApr` L225-235 (`msg.sender ∈ {idleCDO, manager}` when the CDO is set; cap check; NO `isEpochRunning` check), `setAprs` L206-210 and `setAprsWithBuffer` L217-220 (both end in `setApr`) | `setStorage lastApr` appears once in `Strategy/IdleCreditVault.lean` (inside `setApr`); `setAprs`/`setAprsWithBuffer` call `setApr` |
+| cap setter | `setMaxApr` L198-200 (`onlyOwner`), writes slot 221 only | `owner_setMaxApr_run` |
+| CDO-side setter | `_setScaledApr` L544-546 → `setAprsWithBuffer` as `idleCDO`; called from `_stopEpoch` L469-471, `stopEpochWithDuration`, `finalizeDefault` L224 — never while an epoch runs | `Cdo/IdleCDOEpochVariant.lean` lines 414-418, 959, 1009, 666 |
+| cached input | `expectedEpochInterest` (slot 289), set at `startEpoch` and consumed at `_stopEpoch` | not the only input: `depositDuringEpoch` and `_calcInterestWithdrawRequest` read the live APR mid-epoch |
+
+The strategy can read the CDO's running flag (`_cdoIsEpochRunning`, an
+`IIdleCDOEpochVariant` view) but none of the setters does. Replaying the
+prior finding on the pinned source: `setApr`/`setAprs`/`setAprsWithBuffer`
+have no running-epoch guard (confirmed, L225-235).
+
+## Result 1: primary counterexample (`Source/Apr1.lean`)
+
+Observations: `epochRunning s` := the CDO's `isEpochRunning` word (slot
+286) read from the strategy's world through the CDO's namespaced
+`contractSlot` channel at the `idleCDO` address is nonzero;
+`aprUsed s` := the strategy's `lastApr` word (justified by lemmas 1 and 2
+and the `_calcInterest` call graph above). Step: the generated `setApr`
+(successful runs).
+
+| name | statement |
+|---|---|
+| `manager_setApr_writes_lastApr` | symbolic: for every state with the CDO set, the manager as caller and the cap disabled, `(setApr apr).run s = success () (s.writeSlot 206 apr)` |
+| `manager_can_move_apr_while_epoch_runs` | symbolic: under the same hypotheses and `epochRunning s`, there is a successor state with a different `aprUsed` |
+| `ce_epoch_running`, `ce_manager_setApr_moves_apr`, `ce_exists_move` | concrete state (`ceState`: CDO at 7 with `isEpochRunning = 1`, manager 9 calling, `lastApr = 1000`, `maxApr = 0`): `setApr 5000` succeeds and `aprUsed` moves 1000 → 5000 (kernel `decide`) |
+| `apr1_stability_refuted` | `¬ Spec.CurrentEpochAprStability stepSetApr epochRunning aprUsed` |
+
+The counterexample transfers to the pinned Solidity verbatim (L225-235 has
+no `isEpochRunning` read). Consequence on the running epoch: a manager
+`setApr`/`setAprs` after `startEpoch` changes the interest computed by
+`depositDuringEpoch` (L691-697) and `_calcInterestWithdrawRequest`
+(L865/L875) for the rest of the epoch, while `expectedEpochInterest` keeps
+the start-of-epoch value; the two are therefore computed with different APRs.
+
+## Result 2: theorem under A7
+
+`A7Step` (inductive) lists the strategy transitions on the APR surface that
+A7 leaves possible while an epoch runs:
+
+| constructor | transition | frame fact used |
+|---|---|---|
+| `setAprByOther` | `setApr` by a caller that is neither the CDO nor the manager | Gate-1 lemma 4 (`Contract.run` restores the state) |
+| `setAprsByOther` | `setAprs` by such a caller | Gate-1 lemma 7 |
+| `getAprView` | the live reader | Gate-1 lemma 1 |
+| `setMaxAprByOwner` | `setMaxApr` by the owner | `owner_setMaxApr_run`: writes slot 221 only |
+| `setManagerByOwner` | `setManager` by the owner | `owner_setManager_run`: writes the `manager` address slot only |
+| `setCanTransferByManager` | `setCanTransfer(false)` by the manager | `manager_setCanTransfer_run`: writes slot 214 only |
+
+`apr_used_stable_under_A7 : Spec.CurrentEpochAprStability A7Step
+epochRunning aprUsed`. The theorem is a named-assumption result: A7 is
+encoded as the absence of the four setter calls by their authorized callers
+from the step relation; the `setMaxApr` clause of A7 is shown unnecessary for
+the reader-side statement (the cap write cannot move `lastApr`). Not in
+`A7Step` (next slice): `setAprsWithBuffer` by an unauthorized caller (no
+Gate-1 rollback lemma yet), the CDO-initiated strategy calls of a running
+epoch (`requestWithdraw`, `requestInstantWithdraw`, `claimWithdrawRequest`,
+`claimInstantWithdrawRequest`, `mintStrategyTokens`, `deposit`, ...), whose
+frame lemmas need the hop and mapping-write machinery, and a write-set
+theorem on the generated compilation model (`IdleCreditVault.spec`).
+
+## Status
+
+APR-1: OPEN, delivered as planned: machine-checked primary COUNTEREXAMPLE on
+the generated model (the manager's `setApr` moves the APR used for
+calculations during a running epoch; the pinned setters have no
+running-epoch guard) plus a machine-checked THEOREM under A7 over the
+explicit `A7Step` surface. The no-in-epoch-update assumption is visible as
+A7 in `audit/assumptions.yaml` and as the definition of `A7Step`.
+
+## Build table
+
+| # | target | closure commit | Spark job | exit | receipt |
+|---|--------|----------------|-----------|------|---------|
+| 12 | `ParetoCreditVault` (full library incl. `Source/Apr1`) | pending | pending | pending | pending |

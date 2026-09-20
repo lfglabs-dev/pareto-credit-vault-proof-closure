@@ -8,8 +8,15 @@
       "original_statement": "For initialized nonempty tranches, included epoch/accounting transitions do not reduce tranche prices except manager-registered loss or hard-default finalization. NAV updates, saved prices and virtual observations follow share/NAV and rounding policy. Distinguish saved/virtual, empty/wiped, ordinary/forced accounting, supply changes. Include relevant fees/deposits/write-offs. Derive coherent checkpoint relationship rather than unjustified exact NAV/price equality. Prove useful non-loss lemmas on independent domain, but if other reductions exist reproduce them and retain primary counterexample; weaker lemmas do not establish original exception restriction.",
       "status": "OPEN",
       "predicate": "ParetoCreditVault.Audit.Spec.PricePreservation (declared, unproved)",
-      "theorems": [],
-      "counterexamples": [],
+      "theorems": [
+        "ParetoCreditVault.Audit.Spec.PriceArithmetic.virtualPrice_ge_saved_of_nonneg_gain (independent domain)",
+        "ParetoCreditVault.Audit.Spec.PriceArithmetic.virtualPrice_lt_saved_of_loss",
+        "ParetoCreditVault.Audit.Spec.PriceArithmetic.savedPriceCoherent_mint",
+        "ParetoCreditVault.Audit.Spec.PriceArithmetic.savedPriceCoherent_burn"
+      ],
+      "counterexamples": [
+        "CE-1: ParetoCreditVault.Audit.Verity.Source.Price1.price1_exception_restriction_refuted (management-fee accrual lowers priceAA in an ordinary _updateAccounting step; witnesses management_fee_reduces_priceAA, ce1_exists_reduction); Spark build 11 job 9ce49f65 at b9344ff, receipt audit/receipts/dgx-source-lib-build-b9344ff.json; brief audit/briefs/guarantee-price-1.md"
+      ],
       "independent_acceptance": null,
       "open_obligations": [
         "Independent formal specification and full clause mapping",
@@ -25,8 +32,13 @@
       "original_statement": "Once epoch starts, APR inputs USED for calculations stay fixed; next-epoch updates cannot alter running-epoch interest. Include all relevant strategy setters/readers, not only cached expected interest. Prior pin setters lacked running-epoch guard: recheck and replay FIRST. Do not assume managers refrain from permitted calls then claim enforced lock. Any no-in-epoch-update assumption visible, original counterexample retained.",
       "status": "OPEN",
       "predicate": "ParetoCreditVault.Audit.Spec.CurrentEpochAprStability (declared, unproved)",
-      "theorems": [],
-      "counterexamples": [],
+      "theorems": [
+        "ParetoCreditVault.Audit.Verity.Source.Apr1.apr_used_stable_under_A7 (Spec.CurrentEpochAprStability over the explicit A7Step surface; named-assumption theorem under A7)",
+        "ParetoCreditVault.Audit.Verity.Source.Apr1.manager_setApr_writes_lastApr (symbolic success path of the manager's setApr)"
+      ],
+      "counterexamples": [
+        "CE-APR-1: ParetoCreditVault.Audit.Verity.Source.Apr1.apr1_stability_refuted (the manager's setApr moves the APR used for calculations while isEpochRunning = 1; witnesses ce_manager_setApr_moves_apr, ce_exists_move, manager_can_move_apr_while_epoch_runs); brief audit/briefs/guarantee-apr-1.md"
+      ],
       "independent_acceptance": null,
       "open_obligations": [
         "Independent formal specification and full clause mapping",
@@ -35,12 +47,13 @@
         "Independent exact-commit source/spec/proof review"
       ],
       "delivery_plan": "Client answer 7 (2026-09-18): counterexample on the pinned source (primary; setters lack a running-epoch guard) plus a theorem under assumption A7 (no strategy APR setter call while an epoch runs). The client intends to add the guard in a future upgrade.",
-      "domain": "Primary: AA-only vaults (client answer 3). Secondary: BB path modeled and proved separately. Excluded: prefunded and programmable-borrower variants (client answer 4)."
+      "domain": "Primary: AA-only vaults (client answer 3). Secondary: BB path modeled and proved separately. Excluded: prefunded and programmable-borrower variants (client answer 4).",
+      "evidence_note": "Spark build 12 receipt pending at the time of writing; see audit/briefs/guarantee-apr-1.md build table"
     },
     {
       "id": "INTEREST-1",
       "title": "Correct epoch interest/settlement.",
-      "original_statement": "Start, permitted adjustments and stop use specified APR scaling/duration/signed adjustments/rounding. Balances, active NAV, withdrawal liabilities and fees reconcile without double attribution or counting recalled principal as interest. Include expected interest, override, close-pool sentinel, cash-funded/minted-interest modes, relevant mid-epoch deposits/write-offs and nonzero fees. No separate fee-bounds audit. Principal-backed strategy tokens \u2260 current cash. Preserve division order. Prior start pendingFees + max(calcInterest(NAV)+signedAdjustment,0), then clear adjustment: verify current formula AND producers/consumers, not isolated arithmetic.",
+      "original_statement": "Start, permitted adjustments and stop use specified APR scaling/duration/signed adjustments/rounding. Balances, active NAV, withdrawal liabilities and fees reconcile without double attribution or counting recalled principal as interest. Include expected interest, override, close-pool sentinel, cash-funded/minted-interest modes, relevant mid-epoch deposits/write-offs and nonzero fees. No separate fee-bounds audit. Principal-backed strategy tokens ≠ current cash. Preserve division order. Prior start pendingFees + max(calcInterest(NAV)+signedAdjustment,0), then clear adjustment: verify current formula AND producers/consumers, not isolated arithmetic.",
       "status": "OPEN",
       "predicate": "ParetoCreditVault.Audit.Spec.CorrectEpochInterest (declared, unproved)",
       "theorems": [],

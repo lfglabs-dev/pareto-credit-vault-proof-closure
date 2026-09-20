@@ -29,13 +29,13 @@ Saved price, virtual price, and NAV per share are separate observations. Deposit
 
 For initialized nonempty tranches, included epoch/accounting transitions do not reduce tranche prices except manager-registered loss or hard-default finalization. NAV updates, saved prices and virtual observations follow share/NAV and rounding policy. Distinguish saved/virtual, empty/wiped, ordinary/forced accounting, supply changes. Include relevant fees/deposits/write-offs. Derive coherent checkpoint relationship rather than unjustified exact NAV/price equality. Prove useful non-loss lemmas on independent domain, but if other reductions exist reproduce them and retain primary counterexample; weaker lemmas do not establish original exception restriction.
 
-**Evidence: OPEN.**
+**Evidence: OPEN — primary counterexample machine-checked on the generated model (CE-1, management-fee accrual reduces `priceAA` in an ordinary accounting step; `Source/Price1.lean`, Spark build 11 at `b9344ff`) and non-loss/checkpoint lemmas on the independent domain (`Spec/PriceArithmetic.lean`); brief `audit/briefs/guarantee-price-1.md`.**
 
 ### APR-1 — Current-epoch APR stability.
 
 Once epoch starts, APR inputs USED for calculations stay fixed; next-epoch updates cannot alter running-epoch interest. Include all relevant strategy setters/readers, not only cached expected interest. Prior pin setters lacked running-epoch guard: recheck and replay FIRST. Do not assume managers refrain from permitted calls then claim enforced lock. Any no-in-epoch-update assumption visible, original counterexample retained.
 
-**Evidence: OPEN.**
+**Evidence: OPEN — delivered as planned: primary counterexample machine-checked on the generated model (CE-APR-1, the manager's `setApr` moves the APR used for calculations while `isEpochRunning = 1`; `Source/Apr1.lean`) plus the theorem `apr_used_stable_under_A7` over the explicit `A7Step` surface; brief `audit/briefs/guarantee-apr-1.md` (Spark receipt pending in its build table).**
 
 ### INTEREST-1 — Correct epoch interest/settlement.
 
