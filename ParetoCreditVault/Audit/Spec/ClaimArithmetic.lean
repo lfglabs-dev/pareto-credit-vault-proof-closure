@@ -98,27 +98,23 @@ theorem post_default_no_second_haircut :
 theorem single_use_w1 :
     SingleUseClaims [1, 0, 1] := by
   intro c hc
-  cases hc with
-  | head => decide
-  | tail _ h =>
-    cases h with
-    | head => decide
-    | tail _ h =>
-      cases h with
-      | head => decide
-      | tail _ h => cases h
+  simp at hc
+  rcases hc with (rfl | rfl | rfl)
+  · exact Nat.le_refl 1
+  · exact Nat.zero_le 1
+  · exact Nat.le_refl 1
 
 theorem single_use_empty :
     SingleUseClaims [] := by
   intro c hc
-  cases hc
+  simp at hc
 
 theorem single_use_zero_payout_clears :
     SingleUseClaims [0] := by
   intro c hc
-  cases hc with
-  | head => decide
-  | tail _ h => cases h
+  simp at hc
+  subst hc
+  exact Nat.zero_le 1
 
 /-! ### Named-assumption instantiations of the CLAIM-1 predicates -/
 
