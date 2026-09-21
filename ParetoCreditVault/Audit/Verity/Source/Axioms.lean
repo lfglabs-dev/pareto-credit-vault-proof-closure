@@ -83,7 +83,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.apr0_once_of_rate
 #print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.claim_basis_ne_burn_of_positive_interest
 #print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.positive_realized_interest
-#print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.residue_witness
+#print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.residue_three_users
 #print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.rounded_sum_two_users
 -- APR0-1: generated-model kernel witnesses
 #print axioms Apr0.settle_credits_principal_once
