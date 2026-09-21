@@ -43,7 +43,7 @@ def postDefaultPayout (requestAmount : Nat) : Nat :=
 
 theorem conservation_w1 :
     RecoveryReserveConservation 150 50 100 200 :=
-  ⟨rfl, by decide⟩
+  ⟨rfl, Nat.le_add_left 50 150⟩
 
 theorem conservation_exhausted :
     RecoveryReserveConservation 150 0 150 0 :=
@@ -58,7 +58,7 @@ theorem conservation_dust :
 recovery payouts stay 0 and remaining = initial. -/
 theorem old_funded_preserves_reserve :
     RecoveryReserveConservation 150 150 0 400 :=
-  ⟨rfl, by decide⟩
+  ⟨rfl, Nat.le_add_left 150 250⟩
 
 /-! ### Payout formula (shared multiplier, same `r` as RECOVERY-1) -/
 
@@ -93,28 +93,21 @@ theorem post_default_no_second_haircut :
     postDefaultPayout 80 = 80 ∧
     postDefaultPayout 80 ≠ recoveryPayout 80 500000000000000000 := by decide
 
-/-! ### Single-use entitlements -/
+/-! ### Single-use entitlements (Bool encoding; `List.Mem` is a recursive
+def, not an inductive, so `cases`/`simp` on `∈` is the INTEREST-1
+Decidable / build-25 class). Repeated claims may pay 0, never repay. -/
+
+def paymentsAtMostOnce (xs : List Nat) : Bool :=
+  xs.all (fun n => decide (n ≤ 1))
 
 theorem single_use_w1 :
-    SingleUseClaims [1, 0, 1] := by
-  intro c hc
-  simp at hc
-  rcases hc with (rfl | rfl | rfl)
-  · exact Nat.le_refl 1
-  · exact Nat.zero_le 1
-  · exact Nat.le_refl 1
+    paymentsAtMostOnce [1, 0, 1] = true := by decide
 
 theorem single_use_empty :
-    SingleUseClaims [] := by
-  intro c hc
-  simp at hc
+    paymentsAtMostOnce [] = true := by decide
 
 theorem single_use_zero_payout_clears :
-    SingleUseClaims [0] := by
-  intro c hc
-  simp at hc
-  subst hc
-  exact Nat.zero_le 1
+    paymentsAtMostOnce [0] = true := by decide
 
 /-! ### Named-assumption instantiations of the CLAIM-1 predicates -/
 

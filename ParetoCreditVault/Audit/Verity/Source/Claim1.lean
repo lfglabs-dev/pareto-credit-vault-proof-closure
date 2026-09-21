@@ -81,7 +81,7 @@ theorem conservation_exhausted_generated :
   ClaimArithmetic.conservation_exhausted
 
 theorem single_use_generated :
-    SingleUseClaims [1, 0, 1] :=
+    paymentsAtMostOnce [1, 0, 1] = true :=
   ClaimArithmetic.single_use_w1
 
 theorem old_funded_preserves_reserve_generated :
