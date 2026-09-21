@@ -78,10 +78,11 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Interest1.expected_w3
 #print axioms Interest1.start_formula_small_negative
 -- APR0-1 (brief `audit/briefs/guarantee-apr0-1.md`): independent-domain lemmas
-#print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.storedRate_of_positive_principal
+#print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.storedRate_w1
 #print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.storedRate_zero_principal
+#print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.perUserInterest_w1
 #print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.apr0_once_of_rate
-#print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.claim_basis_ne_burn_of_positive_interest
+#print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.claim_basis_ne_burn
 #print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.positive_realized_interest
 #print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.residue_three_users
 #print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.rounded_sum_two_users
