@@ -113,6 +113,6 @@ theorem single_use_zero_payout_clears :
 
 theorem conservation_generated_shape :
     RecoveryReserveConservation 270 0 270 270 :=
-  ⟨rfl, Nat.le_refl 270⟩
+  ⟨rfl, Nat.zero_le 270⟩
 
 end ParetoCreditVault.Audit.Spec.ClaimArithmetic
