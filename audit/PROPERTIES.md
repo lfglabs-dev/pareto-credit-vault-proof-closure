@@ -47,7 +47,7 @@ Start, permitted adjustments and stop use specified APR scaling/duration/signed 
 
 Request retains principal once, receives only request epoch's realized-interest share. Repeated settlement/later requests/later epochs cannot credit twice. Rounded individual interest sums <= bucket allocation; identify residue. Separate request epochs, open/settled principal, stored rate and per-user rounding. APR0 can have positive realized interest. Claim basis distinct from receipt burn when interest never minted as receipts.
 
-**Evidence: OPEN.**
+**Evidence: OPEN — start fragment machine-checked: independent-domain stored-rate / per-user rounding / residue / principal-once / claim-vs-burn lemmas (`Spec/Apr0Arithmetic.lean`) plus generated-model slot layout and named-assumption instantiations (`Source/Apr0.lean`); kernel `decide` of generated `_settleApr0` remains OPEN (G2 keccak); brief `audit/briefs/guarantee-apr0-1.md`; Spark build 21 at `2f95c0b` (job 6d054d6c, exit 0; receipt `audit/receipts/dgx-source-lib-build-2f95c0b.json`).**
 
 ### LOSS-1 — Explicit-loss allocation.
 

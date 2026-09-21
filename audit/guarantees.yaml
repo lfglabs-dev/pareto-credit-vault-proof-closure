@@ -80,9 +80,21 @@
       "title": "APR-zero principal/interest once.",
       "original_statement": "Request retains principal once, receives only request epoch's realized-interest share. Repeated settlement/later requests/later epochs cannot credit twice. Rounded individual interest sums <= bucket allocation; identify residue. Separate request epochs, open/settled principal, stored rate and per-user rounding. APR0 can have positive realized interest. Claim basis distinct from receipt burn when interest never minted as receipts.",
       "status": "OPEN",
-      "predicate": "ParetoCreditVault.Audit.Spec.Apr0PrincipalInterestOnce (declared, unproved)",
-      "theorems": [],
+      "predicate": "ParetoCreditVault.Audit.Spec.Apr0PrincipalInterestOnce (declared; independent-domain instantiations proved)",
+      "theorems": [
+        "ParetoCreditVault.Audit.Spec.Apr0Arithmetic.storedRate_w1",
+        "ParetoCreditVault.Audit.Spec.Apr0Arithmetic.storedRate_zero_principal",
+        "ParetoCreditVault.Audit.Spec.Apr0Arithmetic.perUserInterest_w1",
+        "ParetoCreditVault.Audit.Spec.Apr0Arithmetic.apr0_once_of_rate",
+        "ParetoCreditVault.Audit.Spec.Apr0Arithmetic.claim_basis_ne_burn",
+        "ParetoCreditVault.Audit.Spec.Apr0Arithmetic.positive_realized_interest",
+        "ParetoCreditVault.Audit.Spec.Apr0Arithmetic.residue_three_users",
+        "ParetoCreditVault.Audit.Spec.Apr0Arithmetic.rounded_sum_two_users",
+        "ParetoCreditVault.Audit.Verity.Source.Apr0.apr0_once_generated",
+        "ParetoCreditVault.Audit.Verity.Source.Apr0.claim_basis_distinct_from_burn"
+      ],
       "counterexamples": [],
+      "evidence_note": "Machine-checked on Spark: build 21 at 2f95c0b (job 6d054d6c, exit 0, clean tree), receipt audit/receipts/dgx-source-lib-build-2f95c0b.json; Apr0Arithmetic theorems axiom-free, Apr0.recovery_full_is_1e18 on propext only (Source/Axioms.lean); builds 18 (b28dbb9), 19 (8a54937) and 20 (7477e29) failed and are recorded in audit/briefs/guarantee-apr0-1.md; kernel decide of generated _settleApr0 remains OPEN (G2 keccak structSlot)",
       "independent_acceptance": null,
       "open_obligations": [
         "Independent formal specification and full clause mapping",

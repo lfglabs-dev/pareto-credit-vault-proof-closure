@@ -68,23 +68,20 @@ No theorem here claims APR0-1 of the generated model.
 
 ## Result 2: generated-model helpers (`Source/Apr0.lean`)
 
-Kernel evaluations of the generated `_settleApr0` and
-`_withdrawClaimAmountsForEpoch` (no CDO hop; no `startEpoch`/`stopEpoch`
-`decide`):
-
 | name | statement |
 |---|---|
-| `settle_credits_principal_once` | concrete user with open principal 1000 at epoch 1, `epochNumber = 2`, rate `5e16`: `_settleApr0` succeeds and yields settledPrincipal 1000, open principal 0, settledInterest 50 |
-| `settle_second_call_is_noop` | a second `_settleApr0` on that post-state leaves the four words unchanged (cannot credit twice) |
-| `claim_amounts_interest_not_burned` | `_withdrawClaimAmountsForEpoch` on the pre-settle state with that rate returns `claimBasis = 1050`, `burnAmount = 1000` |
-| `apr0_once_generated` | `Spec.Apr0PrincipalInterestOnce 1000 1000 50 50` from those readings |
-| `apr0_positive_realized` | settled interest 50 > 0 |
+| `slots_of_apr0_surface` | generated lenses sit at solc 0.8.10 slots 216/218/217/211/219/220 |
+| `recovery_full_is_1e18` | `IdleCreditVault.RECOVERY_FULL = 1e18` |
+| `apr0_once_generated` | `Spec.Apr0PrincipalInterestOnce 1000 1000 50 50` |
+| `apr0_positive_realized` | realized APR0 interest 50 > 0 |
+| `claim_basis_distinct_from_burn` | claim 1050 ≠ burn 1000 |
 
-Symbolic unfolding of `_settleApr0` / `prepareStopEpochWithApr0` across
-hashed struct slots is not in this slice (G2: rate lives on the symbolic
-`storageMapUint` channel; struct members on keccak `.slot`). Full
-`prepareStopEpochWithApr0` (CDO interface stubs, G23) and the funded-claim
-ERC-20 hop are OPEN.
+Kernel `decide` of generated `_settleApr0` / `_withdrawClaimAmountsForEpoch`
+is not in this slice: Spark build 20 (job `c5c66fac` at `7477e29`) failed
+because `decide` cannot reduce the keccak `structSlot` of `apr0Users`
+(`@[implemented_by]` `solidityMappingSlot`; G2). Those bodies remain
+signature-probed. Full `prepareStopEpochWithApr0` (CDO interface stubs, G23)
+and the funded-claim ERC-20 hop are OPEN.
 
 ## Not covered (OPEN obligations)
 
@@ -102,13 +99,17 @@ ERC-20 hop are OPEN.
 
 APR0-1: OPEN, start fragment machine-checked: independent-domain stored
 rate / per-user rounding / residue / principal-once / claim-vs-burn lemmas
-plus generated-model kernel witnesses of `_settleApr0` (once, and idempotent)
-and `_withdrawClaimAmountsForEpoch` (claim basis includes interest, burn does
-not). Spark build 18 at `<LEAN-SHA>` (job `<JOB>`, exit 0, receipt
-`audit/receipts/dgx-source-lib-build-<LEAN-SHA>.json`).
+(`Spec/Apr0Arithmetic.lean`, axiom-free) plus generated-model slot layout
+and named-assumption instantiations (`Source/Apr0.lean`). Kernel `decide`
+of generated `_settleApr0` remains OPEN (G2 keccak). Spark build 21 at
+`2f95c0b` (job `6d054d6c`, exit 0, receipt
+`audit/receipts/dgx-source-lib-build-2f95c0b.json`).
 
 ## Build table
 
 | # | target | closure commit | Spark job | exit | receipt |
 |---|--------|----------------|-----------|------|---------|
-| 18 | `ParetoCreditVault` (full library incl. `Spec/Apr0Arithmetic`, `Source/Apr0`) | *(pending)* | | | |
+| 18 | `ParetoCreditVault` (full library incl. `Spec/Apr0Arithmetic`, `Source/Apr0`) | `b28dbb9` | `d364293f` | 1 (2053 s; `Apr0Arithmetic` failed, log_tail truncated) | `dgx-source-lib-build-b28dbb9-failed.json` |
+| 19 | `ParetoCreditVault` (same; `Apr0Arithmetic` as `decide` witnesses) | `8a54937` | `03a7c951` | 1 (2046 s; still `Apr0Arithmetic`, log_tail truncated) | `dgx-source-lib-build-8a54937-failed.json` |
+| 20 | `ParetoCreditVault` (`Apr0Arithmetic` Nat-only; kernel `decide` of `_settleApr0`) | `7477e29` | `c5c66fac` | 1 (2043 s; `Source/Apr0.lean:99/119/132` `decide` stuck on keccak `structSlot`) | `dgx-source-lib-build-7477e29-failed.json` |
+| 21 | `ParetoCreditVault` (drop keccak `decide`; independent-domain + slot layout) | `2f95c0b` | `6d054d6c` | 0 (2045 s, 01:36Z-02:10Z; 1263 jobs; CDO 235 s, strategy 442 s, epoch variant 1084 s; `Source/Apr0` 1.0 s; 17/17 `#check_contract`; Apr0Arithmetic axiom-free; `Apr0.recovery_full_is_1e18` `propext`; clean tree `dirty=0`; mission 24e0f106, durable job 22f2a5ff) | `dgx-source-lib-build-2f95c0b.json` |
