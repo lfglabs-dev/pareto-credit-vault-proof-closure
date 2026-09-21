@@ -133,7 +133,7 @@ theorem claim_amounts_interest_not_burned : claimOk = true := by decide
 
 theorem apr0_once_generated :
     Apr0PrincipalInterestOnce 1000 1000 50 50 :=
-  apr0_once_of_rate 1000 50000000000000000
+  apr0_once_of_rate
 
 theorem apr0_positive_realized : 0 < (50 : Nat) := Nat.succ_pos _
 
