@@ -1,0 +1,142 @@
+# Mission brief: RECOVERY-1 on the generated model
+
+Goal: prove or falsify RECOVERY-1 on the `verity_contract`-generated model
+(`ParetoCreditVault/Audit/Verity/Source/`, Verity pin `6cbcbd51`), with one
+Spark build of the full `ParetoCreditVault` library (PID/log/exit receipt) and
+no `sorry`/`admit`/`native_decide`/project axiom. Predecessors: PRICE-1,
+APR-1, INTEREST-1, APR0-1, LOSS-1; the generated model is unchanged since
+`d8789c1`.
+
+## Owner statement (`audit/guarantees.yaml`, RECOVERY-1)
+
+> Requires default, cannot finalize twice. Counts each eligible
+> contribution/basis once, establishes reserve/common multiplier, updates
+> active NAV/prices. Include active gross backing, applicable interest,
+> current normal/APR0 receipts, applicable instant receipts, already reserved
+> eligible funds, partially funded instant claims. Exclude old funded claims
+> from recovery basis while preserving backing. r=floor(R0*10^18/T), T>0.
+> Actual AA/BB basis and rounding/remainder assignment, not independently
+> rounding both. Zero/subprecision/par/above-par recovery and waived fees.
+> Equal ratio means shared multiplier over defined bases, not identical
+> original-deposit percentages.
+
+Domain (client answers 3/4): primary AA-only vaults; BB path modeled and
+proved separately; prefunded and programmable-borrower variants excluded.
+
+Independent predicates (`Audit/Spec/Predicates.lean`):
+`Spec.OneTimeDefaultFinalization cdoDefaulted finalizedBefore finalizedAfter
+externalRecoveryR0 totalBasisT recordedMultiplier` :=
+`cdoDefaulted = true ∧ finalizedBefore = false ∧ finalizedAfter = true ∧
+ totalBasisT > 0 ∧ recordedMultiplier = externalRecoveryR0 * 1e18 / totalBasisT`;
+and `Spec.RecoveryMultiplier externalRecoveryR0 totalBasisT`, defined only for
+`totalBasisT > 0` and equal to `some (floor(R0 * 1e18 / T))` there.
+
+## Recovery surface in the pinned source (idle-tranches `54502d16`)
+
+| item | where | generated model |
+|---|---|---|
+| default gate | `finalizeDefaultRecovery` L666-672: revert `NotAllowed` if `defaultRecoveryFinalized ≠ 0`; else revert unless `cdo.defaulted()` | L981-991 (`finalized` read, then `_cdoDefaulted` only when not finalized) |
+| initialize | `_ensureDefaultRecoveryInitialized` L924-935: returns early once `defaultRecoveryInitialized ≠ 0` | L279-308 (early return, no CDO read when initialized) |
+| active gross backing | `balanceOf(idleCDO)` (`_balances[idleCDO]`) | `getMapping _balances cdo` (L997) |
+| applicable interest | `_defaultActiveInterestBasis` L728-736: `expectedInterest − pendingFees`, then performance fee `* fee / FULL_ALLOC` subtracted (waived when `fee == 0`) | `_defaultActiveInterestBasis` (unbound `IIdleCDOEpochVariant`, G23) |
+| BB basis | `_defaultBBBasis` L744-755: `savedBB==0 ∨ activeBasis==0 ⇒ 0`; `savedAA==0 ⇒ activeBasis`; else `activeBalance*savedBB/(savedAA+savedBB) + activeInterest*(FULL_ALLOC−split)/FULL_ALLOC` | `_defaultBBBasis` (G23) |
+| pending basis | `defaultPendingClaimBasis` L644-649: `pendingWithdraws + (pendingInstant≠0 ? instantWithdrawClaimsByEpoch[epoch] : 0)` | `defaultPendingClaimBasis` (storage only) |
+| prefunded instant | `_defaultPrefundedInstantReserve` L716-723: `pendingInstant==0 ⇒ 0`; else `max(instantClaims[epoch] − pendingInstant, 0)` | `_defaultPrefundedInstantReserve` (storage only) |
+| total basis `T` | `activeBasis + pendingBasis`; revert `NotAllowed` if `T == 0` | L999-1006 (`addPanic`, `== 0` guard) |
+| reserve `R0` | `_recoveredAmount + prefundedReserve + heldReserve` (`defaultRecoveryReserve`) | L1008-1011 (`addPanic` chain) |
+| multiplier `r` | `recoveryPrice = R0 * RECOVERY_FULL / T = floor(R0 * 1e18 / T)` | `mulPanic R0 RECOVERY_FULL`, `divPanic .. T` (L1012-1013) |
+| one-time writes | set `defaultRecoveryFinalized=1`, `defaultRecoveryReserve=R0`, `defaultRecoveryPrice=r`, `defaultRecoveryEpoch=epoch` | L1015-1019 |
+| active/BB NAV | `activeFinalNAV = floor(activeBasis * r / 1e18)`, `defaultBBNav = floor(BBbasis * r / 1e18)` — the SAME `r` | L1026-1029 |
+| reserve accrual lock | `reserveDefaultRecovery` L629-633: revert `NotAllowed` if finalized, else `defaultRecoveryReserve += _amount` | L965-974 |
+| exclude old funded | funded claims have already left `pendingWithdraws`/the instant buckets; `defaultPendingClaimBasis` reads only the current pending state (LOSS-1 `pendingWithdraws` haircut) | `pendingWithdraws` slot 211 / instant slots |
+
+Replaying the owner clauses on the pin: `r` is computed ONCE at the total-basis
+level (`R0 * 1e18 / T`) and then applied to the AA and BB bases (`* r / 1e18`),
+i.e. equal ratio via a shared multiplier, not two independently rounded
+percentages. `T == 0` reverts; the guard `defaultRecoveryFinalized ≠ 0` makes
+finalization one-time and is checked before any CDO read. Waived fees are the
+`fee == 0` branch of `_defaultActiveInterestBasis`. Already-funded claims are
+not in the pending/instant buckets read by `defaultPendingClaimBasis`.
+
+## Result 1: independent-domain arithmetic (`Spec/RecoveryArithmetic.lean`)
+
+| name | statement |
+|---|---|
+| `multiplier_defined_w1` | `RecoveryMultiplier 270 300 = some 9e17` |
+| `multiplier_undefined_zero` | `RecoveryMultiplier 5 0 = none` (the `T>0` restriction) |
+| `recovery_multiplier_w1` | `floor(270 * 1e18 / 300) = 9e17` |
+| `multiplier_zero_recovery` | `R0 = 0 ⇒ r = 0` |
+| `multiplier_subprecision` | `R0 < T ⇒ r < 1e18` (`270,300`) |
+| `multiplier_par` | `R0 = T ⇒ r = 1e18` (`300,300`) |
+| `multiplier_above_par` | `R0 > T ⇒ r > 1e18` (`600,300`) |
+| `total_basis_w1` | `500 + 300 = 800` |
+| `reserve_amount_w1` | `100 + 30 + 20 = 150` |
+| `shared_multiplier_par` | at `r=1e18` both AA(200) and BB(100) bases preserved |
+| `shared_multiplier_half` | `r = floor(300*1e18/600) = 5e17`; AA 200→100, BB 100→50 (one `r`) |
+| `one_time_finalization_w1` | `Spec.OneTimeDefaultFinalization true false true 270 300 9e17` |
+
+No theorem here claims RECOVERY-1 of the generated model.
+
+## Result 2: generated-model witnesses (`Source/Recovery1.lean`)
+
+| name | statement |
+|---|---|
+| `slots_of_recovery_surface` | reserve 222, price 223, epoch 224, finalized 225, initialized 231, pending 211, pendingInstant 212, idleCDO 205, epoch# 216 |
+| `recovery_full_is_1e18` | `IdleCreditVault.RECOVERY_FULL = 1e18` |
+| `one_time_finalization_generated` | `Spec.OneTimeDefaultFinalization true false true 270 300 9e17` |
+| `recovery_multiplier_generated` | `RecoveryMultiplier 270 300 = some 9e17` |
+| `recovery_multiplier_undefined_generated` | `RecoveryMultiplier 5 0 = none` |
+| `finalize_twice_reverts` | generated `finalizeDefaultRecovery` reverts once `defaultRecoveryFinalized=1`, before any CDO read (cannot finalize twice) |
+| `reserve_accumulates` | generated `reserveDefaultRecovery(50)` adds to `defaultRecoveryReserve` (100→150) while not finalized |
+| `reserve_locked_after_finalize` | generated `reserveDefaultRecovery` reverts once finalized (no post-finalization contribution) |
+| `pending_basis_no_instant` | generated `defaultPendingClaimBasis` returns `pendingWithdraws` when `pendingInstant=0` |
+| `prefunded_reserve_no_instant` | generated `_defaultPrefundedInstantReserve` returns 0 when `pendingInstant=0` |
+
+Kernel `decide` of the full success path of `finalizeDefaultRecovery`
+(`_defaultActiveInterestBasis`, `_defaultBBBasis`, `_cdoDefaulted`) is not in
+this slice: those read the CDO through the unbound `IIdleCDOEpochVariant`
+views (G23 stub), the LOSS-1 `_stopEpoch` / `_lossActiveBasis` pattern. The
+double-finalization guard reverts before any of them, so it is kernel-witnessed
+here; the multiplier arithmetic itself is captured on the independent domain.
+
+## Not covered (OPEN obligations)
+
+- Kernel/`simp` evaluation of generated `_defaultActiveInterestBasis`,
+  `_defaultBBBasis` and the full `finalizeDefaultRecovery` success path
+  (G23 unbound CDO views; `_safeTransferFrom` ERC-20 hop, G14)
+- Cash-mode vs minted-interest active backing on the generated compilation
+  model; the AA/BB split ratio (`trancheAPRSplitRatio`) inside `_defaultBBBasis`
+- Instant-claim basis (`instantWithdrawClaimsByEpoch`, keccak mapping slot; G2)
+  in `defaultPendingClaimBasis` / `_defaultPrefundedInstantReserve`
+- APR0 open principal inside the pending basis; interaction with the LOSS-1
+  loss-adjusted epoch haircut on the same buckets
+- Post-finalization claim conservation (CLAIM-1): `_claimDefaultedWithdrawRequest`
+  / `_claimDefaultedInstantWithdrawRequest` pay `basis * price / 1e18` once
+
+## Status
+
+RECOVERY-1: OPEN, start fragment machine-checked: independent-domain
+multiplier / zero-subprecision-par-above-par / basis-and-reserve-composition /
+shared-multiplier lemmas and the `OneTimeDefaultFinalization` instantiation
+(`Spec/RecoveryArithmetic.lean`), plus generated-model slot layout,
+named-assumption / `RecoveryMultiplier` instantiations and kernel witnesses of
+the double-finalization guard, the reserve accrual lock, and the two pure
+basis readers on their no-instant branch (`Source/Recovery1.lean`). The full
+generated `finalizeDefaultRecovery` success path (`_defaultActiveInterestBasis`
+/ `_defaultBBBasis`, G23; ERC-20 hop, G14) remains OPEN.
+
+Spark build 24 at `d1bd2ef` (job `0bd63358`, exit 0, receipt
+`audit/receipts/dgx-source-lib-build-d1bd2ef.json`). The independent-domain
+`RecoveryArithmetic` theorems are axiom-free; the generated-model slot layout
+and `OneTimeDefaultFinalization` / `RecoveryMultiplier` instantiations are
+axiom-free; `recovery_full_is_1e18` on `propext`; the reserve/basis kernel
+witnesses on `propext`; `finalize_twice_reverts` on `propext` /
+`Classical.choice` / `Quot.sound`. No `sorryAx`, no `native_decide`, no
+`Lean.ofReduceBool`, no project axiom.
+
+## Build table
+
+| # | target | closure commit | Spark job | exit | receipt |
+|---|--------|----------------|-----------|------|---------|
+| 23 | `ParetoCreditVault` (first attempt; `one_time_finalization_w1` decided the predicate def) | `65f3819` (RECOVERY-1) | `e2cf9946` | 1 (`RecoveryArithmetic` `Decidable` synthesis over the `OneTimeDefaultFinalization` def; INTEREST-1 build-16 class) | `dgx-source-lib-build-65f3819-failed.json` |
+| 24 | `ParetoCreditVault` (full library incl. `Spec/RecoveryArithmetic`, `Source/Recovery1`) | `d1bd2ef` | `0bd63358` | 0 (05:57:56Z-06:38:51Z; 1267 jobs; CDO 236 s, strategy 442 s, epoch variant 1090 s; `Source/Recovery1` 1.0 s; 17/17 `#check_contract`; RecoveryArithmetic axiom-free; kernel witnesses `propext`(/`Classical.choice`/`Quot.sound` for `finalize_twice_reverts`); mission b04d2e08, durable job aedeb7bb, runner pid 2725715) | `dgx-source-lib-build-d1bd2ef.json` |
