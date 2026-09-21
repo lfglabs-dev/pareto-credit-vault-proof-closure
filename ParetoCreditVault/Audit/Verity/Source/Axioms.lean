@@ -86,11 +86,11 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.positive_realized_interest
 #print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.residue_three_users
 #print axioms ParetoCreditVault.Audit.Spec.Apr0Arithmetic.rounded_sum_two_users
--- APR0-1: generated-model kernel witnesses
-#print axioms Apr0.settle_credits_principal_once
-#print axioms Apr0.settle_second_call_is_noop
-#print axioms Apr0.claim_amounts_interest_not_burned
+-- APR0-1: generated-model slot layout and named-assumption instantiations
+#print axioms Apr0.slots_of_apr0_surface
+#print axioms Apr0.recovery_full_is_1e18
 #print axioms Apr0.apr0_once_generated
 #print axioms Apr0.apr0_positive_realized
+#print axioms Apr0.claim_basis_distinct_from_burn
 
 end ParetoCreditVault.Audit.Verity.Source
