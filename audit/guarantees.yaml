@@ -182,17 +182,48 @@
       "title": "Complete single-use claims/reserve protection.",
       "original_statement": "From settlement/finalization every eligible included entitlement has successful claim path under INDEPENDENT token/execution conditions. Payment consumes correct receipt at most once and preserves others' entitlement/backing. Cover old funded,current normal/APR0,applicable instant,loss-adjusted,post-default,mixed old/current where permitted,zero-payout clearing. Post-default requests already haircut; no second haircut. Repeated claims may revert/return0, never repay same entitlement.\nFor arbitrary finite eligible recovery sequences:\n remainingReserve + cumulativeRecoveryPayouts = initialRecoveryReserve\n strategyUnderlyingBalance >= remainingReserve\nplus sufficient backing for other remaining eligible liabilities. Derive solvency from finalization/allocation, never assume all future claims funded. Old funded cannot spend recovery reserve; recovery cannot exhaust cash for other accounted funded liabilities. Dust need not be distributable; no inclusion/token-availability promise.\nArbitrary finite participant sets and ghost sums TIED to real mappings; consistency at initial checkpoint preserved through episode, never re-assumed per step. No silent one-address/mode/epoch restriction where overlapping source states possible: model, counterexample or disclosed restriction.",
       "status": "OPEN",
-      "predicate": "ParetoCreditVault.Audit.Spec.RecoveryReserveConservation (declared, unproved)",
-      "theorems": [],
+      "predicate": "ParetoCreditVault.Audit.Spec.RecoveryReserveConservation / SingleUseClaims (declared; independent-domain instantiations proved)",
+      "theorems": [
+        "ParetoCreditVault.Audit.Spec.ClaimArithmetic.conservation_w1",
+        "ParetoCreditVault.Audit.Spec.ClaimArithmetic.conservation_exhausted",
+        "ParetoCreditVault.Audit.Spec.ClaimArithmetic.conservation_dust",
+        "ParetoCreditVault.Audit.Spec.ClaimArithmetic.old_funded_preserves_reserve",
+        "ParetoCreditVault.Audit.Spec.ClaimArithmetic.payout_par",
+        "ParetoCreditVault.Audit.Spec.ClaimArithmetic.payout_half",
+        "ParetoCreditVault.Audit.Spec.ClaimArithmetic.payout_w1",
+        "ParetoCreditVault.Audit.Spec.ClaimArithmetic.payout_zero_price",
+        "ParetoCreditVault.Audit.Spec.ClaimArithmetic.payout_zero_basis",
+        "ParetoCreditVault.Audit.Spec.ClaimArithmetic.remaining_after_w1",
+        "ParetoCreditVault.Audit.Spec.ClaimArithmetic.two_user_sequence",
+        "ParetoCreditVault.Audit.Spec.ClaimArithmetic.post_default_no_second_haircut",
+        "ParetoCreditVault.Audit.Spec.ClaimArithmetic.single_use_w1",
+        "ParetoCreditVault.Audit.Spec.ClaimArithmetic.single_use_empty",
+        "ParetoCreditVault.Audit.Spec.ClaimArithmetic.single_use_zero_payout_clears",
+        "ParetoCreditVault.Audit.Spec.ClaimArithmetic.conservation_generated_shape",
+        "ParetoCreditVault.Audit.Verity.Source.Claim1.slots_of_claim_surface",
+        "ParetoCreditVault.Audit.Verity.Source.Claim1.conservation_generated",
+        "ParetoCreditVault.Audit.Verity.Source.Claim1.conservation_exhausted_generated",
+        "ParetoCreditVault.Audit.Verity.Source.Claim1.single_use_generated",
+        "ParetoCreditVault.Audit.Verity.Source.Claim1.old_funded_preserves_reserve_generated",
+        "ParetoCreditVault.Audit.Verity.Source.Claim1.post_default_no_second_haircut_generated",
+        "ParetoCreditVault.Audit.Verity.Source.Claim1.transfer_zero_is_noop",
+        "ParetoCreditVault.Audit.Verity.Source.Claim1.funded_zero_is_noop",
+        "ParetoCreditVault.Audit.Verity.Source.Claim1.recovery_overdraw_reverts"
+      ],
       "counterexamples": [],
       "independent_acceptance": null,
       "open_obligations": [
+        "Quantified arbitrary-finite-sequence reserve conservation with ghost sums tied to the real mappings",
+        "strategyUnderlyingBalance >= remainingReserve as an episode invariant (ERC-20 balance hop, G14)",
+        "Liveness: every eligible included entitlement has a successful claim path under independent token conditions",
+        "Kernel evaluation of the full generated claim bodies and both dispatchers (G2 keccak, G14 hop)",
         "Independent formal specification and full clause mapping",
         "Canonical execution and actual-source differential coverage",
         "Foundational-only transitive trust inspection",
         "Independent exact-commit source/spec/proof review"
       ],
-      "domain": "Primary: AA-only vaults (client answer 3). Secondary: BB path modeled and proved separately. Excluded: prefunded and programmable-borrower variants (client answer 4)."
+      "domain": "Primary: AA-only vaults (client answer 3). Secondary: BB path modeled and proved separately. Excluded: prefunded and programmable-borrower variants (client answer 4).",
+      "evidence_note": "Machine-checked on Spark: build 28 at ed1f30f (job 3655cd41, exit 0, clean tree, 1269 jobs, 17/17 #check_contract), receipt audit/receipts/dgx-source-lib-build-ed1f30f.json; ClaimArithmetic theorems axiom-free, Claim1 slot layout and RecoveryReserveConservation instantiations axiom-free, recovery_full_is_1e18 on propext, kernel witnesses transfer_zero_is_noop / funded_zero_is_noop / recovery_overdraw_reverts on propext, Classical.choice, Quot.sound (Source/Axioms.lean); the per-step reserve conservation remainingReserve + paid = reserveBefore and the subPanic overdraw revert are kernel-witnessed on the generated _transferDefaultRecovery, and the reserve-protection guard of _transferFundedClaim is mapped from the pinned source; the quantified arbitrary-finite-sequence statement with ghost sums tied to the real mappings, the strategyUnderlyingBalance >= remainingReserve episode invariant (needs the _erc20BalanceOf hop, G14), the full generated claim bodies (G2 keccak / G14 hop) and the liveness half (every eligible entitlement has a successful claim path) remain OPEN. Builds 25 (a865c3a), 26 (fa45311) and 27 (893bc87) failed and are recorded in the build table of audit/briefs/guarantee-claim-1.md"
     }
   ]
 }

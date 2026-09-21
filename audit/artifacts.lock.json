@@ -95,6 +95,10 @@
     "gaps": "audit/VERITY-GAPS.md",
     "verity_pin": "6cbcbd515e6500172f4b9832b7f0ff047e2015ff",
     "spark_receipts": [
+      "audit/receipts/dgx-source-lib-build-a865c3a-failed.json",
+      "audit/receipts/dgx-source-lib-build-fa45311-failed.json",
+      "audit/receipts/dgx-source-lib-build-893bc87-failed.json",
+      "audit/receipts/dgx-source-lib-build-ed1f30f.json",
       "audit/receipts/dgx-source-lib-build-ce987dd.json",
       "audit/receipts/dgx-source-lib-build-2f95c0b.json",
       "audit/receipts/dgx-source-lib-build-7477e29-failed.json",
@@ -127,6 +131,7 @@
     "apr1": "OPEN; counterexample CE-APR-1 (apr1_stability_refuted) and theorem under A7 (apr_used_stable_under_A7) in Source/Apr1.lean, machine-checked at 0555927 (Spark build 14, job 91f4ab9f, exit 0); audit/briefs/guarantee-apr-1.md",
     "interest1": "OPEN; start fragment: theorems calcInterestWithApr_faithful / calcInterest_faithful, kernel witnesses calc_witness / calc_witness_truncation, independent-domain Spec.CorrectEpochInterest instantiations start_formula_* in Source/Interest1.lean, machine-checked at d5ae666 (Spark build 17, job 7164a369, exit 0); full generated startEpoch kernel evaluation remains OPEN; audit/briefs/guarantee-interest-1.md",
     "apr01": "OPEN; start fragment: independent-domain stored-rate / per-user / residue / Apr0PrincipalInterestOnce / claim-vs-burn in Spec/Apr0Arithmetic.lean (axiom-free) plus generated-model slot layout and named-assumption instantiations in Source/Apr0.lean, machine-checked at 2f95c0b (Spark build 21, job 6d054d6c, exit 0); kernel decide of generated _settleApr0 remains OPEN (G2 keccak structSlot); audit/briefs/guarantee-apr0-1.md",
-    "loss1": "OPEN; start fragment: independent-domain split / remainder / BB-first / recovery-price in Spec/LossArithmetic.lean (axiom-free) plus generated-model slot layout, named-assumption ExplicitLossAllocation and kernel witnesses preview_zero_loss_keeps_pending / bb_first_waterfall / aa_only_absorbs_generated in Source/Loss1.lean, machine-checked at ce987dd (Spark build 22, job 2655037d, exit 0); full generated _stopEpoch / _lossActiveBasis remain OPEN (G23/G14); audit/briefs/guarantee-loss-1.md"
+    "loss1": "OPEN; start fragment: independent-domain split / remainder / BB-first / recovery-price in Spec/LossArithmetic.lean (axiom-free) plus generated-model slot layout, named-assumption ExplicitLossAllocation and kernel witnesses preview_zero_loss_keeps_pending / bb_first_waterfall / aa_only_absorbs_generated in Source/Loss1.lean, machine-checked at ce987dd (Spark build 22, job 2655037d, exit 0); full generated _stopEpoch / _lossActiveBasis remain OPEN (G23/G14); audit/briefs/guarantee-loss-1.md",
+    "claim1": "OPEN; start fragment: independent-domain reserve-conservation (incl. exhausted / dust / old-funded), recovery-payout formula, two-step sequence, post-default no-second-haircut and single-use lemmas in Spec/ClaimArithmetic.lean (axiom-free) plus generated-model slot layout, RecoveryReserveConservation instantiations and kernel witnesses transfer_zero_is_noop / funded_zero_is_noop / recovery_overdraw_reverts on the actual generated _transferDefaultRecovery / _transferFundedClaim bodies in Source/Claim1.lean, machine-checked at ed1f30f (Spark build 28, job 3655cd41, exit 0); the quantified arbitrary-finite-sequence statement with ghost sums tied to the real mappings, the strategyUnderlyingBalance >= remainingReserve episode invariant (G14 ERC-20 balance hop), the full generated claim bodies and both dispatchers (G2 keccak / G14 hop) and the liveness half remain OPEN; audit/briefs/guarantee-claim-1.md"
   }
 }
