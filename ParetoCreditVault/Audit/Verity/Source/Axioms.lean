@@ -9,10 +9,12 @@ import ParetoCreditVault.Audit.Verity.Source.Apr1
 import ParetoCreditVault.Audit.Verity.Source.Interest1
 import ParetoCreditVault.Audit.Spec.Apr0Arithmetic
 import ParetoCreditVault.Audit.Verity.Source.Apr0
+import ParetoCreditVault.Audit.Spec.LossArithmetic
+import ParetoCreditVault.Audit.Verity.Source.Loss1
 
 /-!
 Axiom audit of the Gate-1 parity lemmas re-proved on the generated model,
-of the mutation witness, and of the PRICE-1, APR-1, INTEREST-1 and APR0-1 lemmas, witnesses and counterexamples. The build log of this module is the axiom summary
+of the mutation witness, and of the PRICE-1, APR-1, INTEREST-1, APR0-1 and LOSS-1 lemmas, witnesses and counterexamples. The build log of this module is the axiom summary
 pasted in the closure PR: every entry must list only `propext`,
 `Classical.choice` and `Quot.sound` (no `sorryAx`, no `Lean.ofReduceBool`,
 no project axioms).
@@ -92,5 +94,25 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Apr0.apr0_once_generated
 #print axioms Apr0.apr0_positive_realized
 #print axioms Apr0.claim_basis_distinct_from_burn
+-- LOSS-1 (brief `audit/briefs/guarantee-loss-1.md`): independent-domain lemmas
+#print axioms ParetoCreditVault.Audit.Spec.LossArithmetic.pending_split_w1
+#print axioms ParetoCreditVault.Audit.Spec.LossArithmetic.remainder_w1
+#print axioms ParetoCreditVault.Audit.Spec.LossArithmetic.explicit_loss_w1
+#print axioms ParetoCreditVault.Audit.Spec.LossArithmetic.pending_zero_all_active
+#print axioms ParetoCreditVault.Audit.Spec.LossArithmetic.residue_floor
+#print axioms ParetoCreditVault.Audit.Spec.LossArithmetic.bb_first_absorbed
+#print axioms ParetoCreditVault.Audit.Spec.LossArithmetic.bb_first_overflow
+#print axioms ParetoCreditVault.Audit.Spec.LossArithmetic.bb_aa_sum
+#print axioms ParetoCreditVault.Audit.Spec.LossArithmetic.recovery_price_w1
+#print axioms ParetoCreditVault.Audit.Spec.LossArithmetic.recovery_price_zero
+#print axioms ParetoCreditVault.Audit.Spec.LossArithmetic.aa_only_absorbs_all
+-- LOSS-1: generated-model slot layout, named-assumption instantiations, kernel witnesses
+#print axioms Loss1.slots_of_loss_surface
+#print axioms Loss1.recovery_full_is_1e18
+#print axioms Loss1.explicit_loss_generated
+#print axioms Loss1.pending_zero_all_active_generated
+#print axioms Loss1.preview_zero_loss_keeps_pending
+#print axioms Loss1.bb_first_waterfall
+#print axioms Loss1.aa_only_absorbs_generated
 
 end ParetoCreditVault.Audit.Verity.Source
