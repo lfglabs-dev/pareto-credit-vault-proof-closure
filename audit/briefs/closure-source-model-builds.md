@@ -75,6 +75,7 @@ parity lemma 2 is restated on the generated model in `Source/Gate1ParityCdo.lean
 | 19 | `ParetoCreditVault` (same; `Apr0Arithmetic` as `decide` witnesses) | `8a54937` (APR0-1) | `03a7c951` | 1 (2046 s; still `Apr0Arithmetic`) | `dgx-source-lib-build-8a54937-failed.json` |
 | 20 | `ParetoCreditVault` (`Apr0Arithmetic` Nat-only; kernel `decide` of `_settleApr0`) | `7477e29` (APR0-1) | `c5c66fac` | 1 (2043 s; `Source/Apr0.lean` `decide` stuck on keccak `structSlot`) | `dgx-source-lib-build-7477e29-failed.json` |
 | 21 | `ParetoCreditVault` (drop keccak `decide`; independent-domain + slot layout) | `2f95c0b` (APR0-1) | `6d054d6c` | 0 (2045 s, 01:36Z-02:10Z; 1263 jobs; CDO 235 s, strategy 442 s, epoch variant 1084 s; `Source/Apr0` 1.0 s; 17/17 `#check_contract`; Apr0Arithmetic axiom-free; clean tree `dirty=0`; mission 24e0f106, durable job 22f2a5ff) | `dgx-source-lib-build-2f95c0b.json` |
+| 22 | `ParetoCreditVault` (full library incl. `Spec/LossArithmetic`, `Source/Loss1`) | `ce987dd` (LOSS-1) | `2655037d` | 0 (2050 s, 02:56Z-03:30Z; 1265 jobs; CDO 236 s, strategy 442 s, epoch variant 1091 s; `Source/Loss1` 1.3 s; 17/17 `#check_contract`; LossArithmetic axiom-free; kernel witnesses `propext`/`Classical.choice`/`Quot.sound`; clean tree `dirty=0`; mission 948aba97, durable job cc04754e) | `dgx-source-lib-build-ce987dd.json` |
 Probe output in the build 01 log (`Source/Probe.lean`, receipt `log_tail` and
 `output/builds/01-lib-bfe9fb34-pin/log` lines 915-944): the generated
 `Strategy.IdleCreditVault.structMember` / `structMember2` / `setStructMember2`

@@ -99,9 +99,11 @@ remainder / BB-first / recovery-price / zero-price lemmas
 preview and BB-first `_virtualPriceAux` (`Source/Loss1.lean`). Full generated
 `_stopEpoch` / `_lossActiveBasis` / `collectWithdrawFunds` remain OPEN
 (G23/G14; collect needs `reentrancy_trusted` call context and an ERC-20 hop).
+Spark build 22 at `ce987dd` (job `2655037d`, exit 0, receipt
+`audit/receipts/dgx-source-lib-build-ce987dd.json`).
 
 ## Build table
 
 | # | target | closure commit | Spark job | exit | receipt |
 |---|--------|----------------|-----------|------|---------|
-| 22 | `ParetoCreditVault` (full library incl. `Spec/LossArithmetic`, `Source/Loss1`) | (this slice) | | | |
+| 22 | `ParetoCreditVault` (full library incl. `Spec/LossArithmetic`, `Source/Loss1`) | `ce987dd` | `2655037d` | 0 (2050 s, 02:56Z-03:30Z; 1265 jobs; CDO 236 s, strategy 442 s, epoch variant 1091 s; `Source/Loss1` 1.3 s; 17/17 `#check_contract`; LossArithmetic axiom-free; `Loss1.recovery_full_is_1e18` `propext`; kernel witnesses `propext`/`Classical.choice`/`Quot.sound`; clean tree `dirty=0`; mission 948aba97, durable job cc04754e, runner pid 91752) | `dgx-source-lib-build-ce987dd.json` |

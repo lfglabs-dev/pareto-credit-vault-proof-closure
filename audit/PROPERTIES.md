@@ -53,7 +53,7 @@ Request retains principal once, receives only request epoch's realized-interest 
 
 Successful registered-loss stop: pending+active loss=L. Pending allocation floor(L*Q/(A+Q)) for actual eligible active A and pending Q; remainder active, BB first. Old funded receipts not charged again. Establish actual computed bases/updates, not free helper inputs. Preserve zero-basis, rejected-loss and zero-price cases.
 
-**Evidence: OPEN.**
+**Evidence: OPEN — start fragment machine-checked: independent-domain split / remainder / BB-first / recovery-price lemmas (`Spec/LossArithmetic.lean`) plus generated-model slot layout, named-assumption `ExplicitLossAllocation` instantiations and kernel witnesses of zero-loss preview / BB-first `_virtualPriceAux` (`Source/Loss1.lean`); full generated `_stopEpoch` / `_lossActiveBasis` remain OPEN (G23/G14); brief `audit/briefs/guarantee-loss-1.md`; Spark build 22 at `ce987dd` (job 2655037d, exit 0; receipt `audit/receipts/dgx-source-lib-build-ce987dd.json`).**
 
 ### RECOVERY-1 — One-time backed default finalization.
 
