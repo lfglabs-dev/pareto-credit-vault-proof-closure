@@ -11,10 +11,12 @@ import ParetoCreditVault.Audit.Spec.Apr0Arithmetic
 import ParetoCreditVault.Audit.Verity.Source.Apr0
 import ParetoCreditVault.Audit.Spec.LossArithmetic
 import ParetoCreditVault.Audit.Verity.Source.Loss1
+import ParetoCreditVault.Audit.Spec.RecoveryArithmetic
+import ParetoCreditVault.Audit.Verity.Source.Recovery1
 
 /-!
 Axiom audit of the Gate-1 parity lemmas re-proved on the generated model,
-of the mutation witness, and of the PRICE-1, APR-1, INTEREST-1, APR0-1 and LOSS-1 lemmas, witnesses and counterexamples. The build log of this module is the axiom summary
+of the mutation witness, and of the PRICE-1, APR-1, INTEREST-1, APR0-1, LOSS-1 and RECOVERY-1 lemmas, witnesses and counterexamples. The build log of this module is the axiom summary
 pasted in the closure PR: every entry must list only `propext`,
 `Classical.choice` and `Quot.sound` (no `sorryAx`, no `Lean.ofReduceBool`,
 no project axioms).
@@ -114,5 +116,29 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Loss1.preview_zero_loss_keeps_pending
 #print axioms Loss1.bb_first_waterfall
 #print axioms Loss1.aa_only_absorbs_generated
+-- RECOVERY-1 (brief `audit/briefs/guarantee-recovery-1.md`): independent-domain lemmas
+#print axioms ParetoCreditVault.Audit.Spec.RecoveryArithmetic.multiplier_defined_w1
+#print axioms ParetoCreditVault.Audit.Spec.RecoveryArithmetic.multiplier_undefined_zero
+#print axioms ParetoCreditVault.Audit.Spec.RecoveryArithmetic.recovery_multiplier_w1
+#print axioms ParetoCreditVault.Audit.Spec.RecoveryArithmetic.multiplier_zero_recovery
+#print axioms ParetoCreditVault.Audit.Spec.RecoveryArithmetic.multiplier_subprecision
+#print axioms ParetoCreditVault.Audit.Spec.RecoveryArithmetic.multiplier_par
+#print axioms ParetoCreditVault.Audit.Spec.RecoveryArithmetic.multiplier_above_par
+#print axioms ParetoCreditVault.Audit.Spec.RecoveryArithmetic.total_basis_w1
+#print axioms ParetoCreditVault.Audit.Spec.RecoveryArithmetic.reserve_amount_w1
+#print axioms ParetoCreditVault.Audit.Spec.RecoveryArithmetic.shared_multiplier_par
+#print axioms ParetoCreditVault.Audit.Spec.RecoveryArithmetic.shared_multiplier_half
+#print axioms ParetoCreditVault.Audit.Spec.RecoveryArithmetic.one_time_finalization_w1
+-- RECOVERY-1: generated-model slot layout, named-assumption instantiations, kernel witnesses
+#print axioms Recovery1.slots_of_recovery_surface
+#print axioms Recovery1.recovery_full_is_1e18
+#print axioms Recovery1.one_time_finalization_generated
+#print axioms Recovery1.recovery_multiplier_generated
+#print axioms Recovery1.recovery_multiplier_undefined_generated
+#print axioms Recovery1.finalize_twice_reverts
+#print axioms Recovery1.reserve_accumulates
+#print axioms Recovery1.reserve_locked_after_finalize
+#print axioms Recovery1.pending_basis_no_instant
+#print axioms Recovery1.prefunded_reserve_no_instant
 
 end ParetoCreditVault.Audit.Verity.Source
