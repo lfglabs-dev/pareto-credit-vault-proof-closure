@@ -101,9 +101,10 @@ def reserveState : ContractState :=
   ContractState.writeSlot Verity.defaultState defaultRecoveryReserveSlot 150
 
 def zeroRecoveryCheck : Bool :=
-  match (IdleCreditVault._transferDefaultRecovery (1 : Address) 0).run reserveState with
-  | .success _ s' => (s'.readSlot defaultRecoveryReserveSlot) == (150 : Uint256)
-  | .revert _ _ => false
+  match (IdleCreditVault._transferDefaultRecovery ExecutableCallContext.stub
+      (1 : Address) 0).run reserveState with
+  | ContractResult.success _ s' => (s'.readSlot defaultRecoveryReserveSlot) == (150 : Uint256)
+  | ContractResult.revert _ _ => false
 
 theorem transfer_zero_is_noop : zeroRecoveryCheck = true := by decide
 
@@ -114,9 +115,10 @@ guard and the ERC-20 hop (source L898). The recovery reserve is unchanged,
 so old-funded zero-payout clearing cannot spend it. -/
 
 def zeroFundedCheck : Bool :=
-  match (IdleCreditVault._transferFundedClaim (1 : Address) 0).run reserveState with
-  | .success _ s' => (s'.readSlot defaultRecoveryReserveSlot) == (150 : Uint256)
-  | .revert _ _ => false
+  match (IdleCreditVault._transferFundedClaim ExecutableCallContext.stub
+      (1 : Address) 0).run reserveState with
+  | ContractResult.success _ s' => (s'.readSlot defaultRecoveryReserveSlot) == (150 : Uint256)
+  | ContractResult.revert _ _ => false
 
 theorem funded_zero_is_noop : zeroFundedCheck = true := by decide
 
@@ -128,9 +130,10 @@ not reach `_safeTransfer`, so a claim cannot exhaust more than the
 remaining reserve. -/
 
 def overdrawCheck : Bool :=
-  match (IdleCreditVault._transferDefaultRecovery (1 : Address) 200).run reserveState with
-  | .success _ _ => false
-  | .revert _ _ => true
+  match (IdleCreditVault._transferDefaultRecovery ExecutableCallContext.stub
+      (1 : Address) 200).run reserveState with
+  | ContractResult.success _ _ => false
+  | ContractResult.revert _ _ => true
 
 theorem recovery_overdraw_reverts : overdrawCheck = true := by decide
 
