@@ -70,6 +70,18 @@ Replaying the owner clauses on the pin:
   `remainingReserve + cumulativeRecoveryPayouts = initialRecoveryReserve`.
   `subPanic` makes overdraw (`paid > remainingReserve`) revert the whole
   transaction, so the cumulative sum can never exceed the initial reserve.
+* **Writer inventory for `defaultRecoveryReserve`** (the protected quantity).
+  The generated strategy has exactly three writers, verified by grepping every
+  `setStorage defaultRecoveryReserve` in `Strategy/IdleCreditVault.lean`:
+  `reserveDefaultRecovery` (L974) only ever `addPanic`s **and** reverts when
+  `defaultRecoveryFinalized ≠ 0` (RECOVERY-1 `reserve_locked_after_finalize`);
+  `finalizeDefaultRecovery` (L1016) writes `R0` once *at* finalization and
+  cannot run twice (RECOVERY-1 `finalize_twice_reverts`); and
+  `_transferDefaultRecovery` (L380) via `subPanic`. So after finalization
+  `_transferDefaultRecovery` is the **only** writer that can decrease the
+  reserve, which is what makes the telescoping conservation argument sound
+  rather than an assumption about claim ordering.
+
 * **Cash protection / solvency.** `_transferFundedClaim` is the mechanism that
   *derives* `strategyUnderlyingBalance ≥ remainingReserve` rather than assuming
   it: every non-recovery (old funded, current, loss-adjusted, aggregate
@@ -202,7 +214,7 @@ the `RecoveryReserveConservation` instantiations are axiom-free;
 | 25 | `ParetoCreditVault` (first attempt; `Spec/ClaimArithmetic`, `Source/Claim1`) | `a865c3a` (CLAIM-1) | `bbee13da` | 1 (34 min; `Spec/ClaimArithmetic` failed: `SingleUseClaims` lemmas did `cases`/`simp` on `∈`, but `List.Mem` is a recursive def, not an inductive) | `dgx-source-lib-build-a865c3a-failed.json` |
 | 26 | `ParetoCreditVault` (same; `List.Mem` unfolded in the single-use lemmas) | `fa45311` (CLAIM-1) | `85f27ce7` | 1 (34 min; still `Spec/ClaimArithmetic`) | `dgx-source-lib-build-fa45311-failed.json` |
 | 27 | `ParetoCreditVault` (`ClaimArithmetic` as Nat-only constructors + `Bool` single-use encoding) | `893bc87` (CLAIM-1) | `b5f68eb3` | 1 (34 min; `ClaimArithmetic` green, failure moved to `Source/Claim1`: the `reentrancy_trusted` generated transfers take an `ExecutableCallContext` first argument, so `_transferDefaultRecovery 1` was an `Address`/`ExecutableCallContext` type mismatch and the dependent `decide`s were stuck) | `dgx-source-lib-build-893bc87-failed.json` |
-| 28 | `ParetoCreditVault` (full library; `ExecutableCallContext.stub` passed into the generated transfer witnesses) | `ed1f30f` (CLAIM-1) | `3655cd41` | 0 (2082 s, 14:53:14Z-15:27:56Z; 1269 jobs; CDO 236 s, epoch variant 1084 s; `Source/Axioms` 1.1 s; 17/17 `#check_contract`; `ClaimArithmetic` axiom-free; `Claim1` slot layout and `RecoveryReserveConservation` instantiations axiom-free, `recovery_full_is_1e18` on `propext`, the three kernel transfer witnesses on `propext`/`Classical.choice`/`Quot.sound`; no `sorryAx`/`native_decide`/`ofReduceBool`; clean tree `dirty=0`; mission 311f343b, durable job 5c7430b0, runner pid 3717623) | `dgx-source-lib-build-ed1f30f.json` |
+| 28 | `ParetoCreditVault` (full library; `ExecutableCallContext.stub` passed into the generated transfer witnesses) | `ed1f30f` (CLAIM-1) | `3655cd41` | 0 (2082 s, 14:53:14Z-15:27:56Z; 1269 jobs; CDO 236 s, epoch variant 1084 s; `Source/Axioms` 1.1 s; 17/17 `#check_contract`; `ClaimArithmetic` axiom-free; `Claim1` slot layout and `RecoveryReserveConservation` instantiations axiom-free, `recovery_full_is_1e18` on `propext`, the three kernel transfer witnesses on `propext`/`Classical.choice`/`Quot.sound`; no `sorryAx`/`native_decide`/`ofReduceBool`; clean tree `dirty=0`; mission 311f343b, durable job 5c7430b0, runner pid 3717626 (durable-job wrapper pid 3717623)) | `dgx-source-lib-build-ed1f30f.json` |
 
 Note on provenance: builds 25-27 were launched by mission `5c92d464`, whose
 `pid`/`log`/`exit`/`meta` directories are copied verbatim into this mission's
