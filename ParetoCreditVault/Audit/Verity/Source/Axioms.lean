@@ -13,6 +13,8 @@ import ParetoCreditVault.Audit.Spec.LossArithmetic
 import ParetoCreditVault.Audit.Verity.Source.Loss1
 import ParetoCreditVault.Audit.Spec.RecoveryArithmetic
 import ParetoCreditVault.Audit.Verity.Source.Recovery1
+import ParetoCreditVault.Audit.Spec.ClaimArithmetic
+import ParetoCreditVault.Audit.Verity.Source.Claim1
 
 /-!
 Axiom audit of the Gate-1 parity lemmas re-proved on the generated model,
@@ -140,5 +142,33 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Recovery1.reserve_locked_after_finalize
 #print axioms Recovery1.pending_basis_no_instant
 #print axioms Recovery1.prefunded_reserve_no_instant
+-- CLAIM-1 (brief `audit/briefs/guarantee-claim-1.md`): independent-domain lemmas
+#print axioms ParetoCreditVault.Audit.Spec.ClaimArithmetic.conservation_w1
+#print axioms ParetoCreditVault.Audit.Spec.ClaimArithmetic.conservation_exhausted
+#print axioms ParetoCreditVault.Audit.Spec.ClaimArithmetic.conservation_dust
+#print axioms ParetoCreditVault.Audit.Spec.ClaimArithmetic.old_funded_preserves_reserve
+#print axioms ParetoCreditVault.Audit.Spec.ClaimArithmetic.payout_par
+#print axioms ParetoCreditVault.Audit.Spec.ClaimArithmetic.payout_half
+#print axioms ParetoCreditVault.Audit.Spec.ClaimArithmetic.payout_w1
+#print axioms ParetoCreditVault.Audit.Spec.ClaimArithmetic.payout_zero_price
+#print axioms ParetoCreditVault.Audit.Spec.ClaimArithmetic.payout_zero_basis
+#print axioms ParetoCreditVault.Audit.Spec.ClaimArithmetic.remaining_after_w1
+#print axioms ParetoCreditVault.Audit.Spec.ClaimArithmetic.two_user_sequence
+#print axioms ParetoCreditVault.Audit.Spec.ClaimArithmetic.post_default_no_second_haircut
+#print axioms ParetoCreditVault.Audit.Spec.ClaimArithmetic.single_use_w1
+#print axioms ParetoCreditVault.Audit.Spec.ClaimArithmetic.single_use_empty
+#print axioms ParetoCreditVault.Audit.Spec.ClaimArithmetic.single_use_zero_payout_clears
+#print axioms ParetoCreditVault.Audit.Spec.ClaimArithmetic.conservation_generated_shape
+-- CLAIM-1: generated-model slot layout, named-assumption instantiations, kernel witnesses
+#print axioms Claim1.slots_of_claim_surface
+#print axioms Claim1.recovery_full_is_1e18
+#print axioms Claim1.conservation_generated
+#print axioms Claim1.conservation_exhausted_generated
+#print axioms Claim1.single_use_generated
+#print axioms Claim1.old_funded_preserves_reserve_generated
+#print axioms Claim1.post_default_no_second_haircut_generated
+#print axioms Claim1.transfer_zero_is_noop
+#print axioms Claim1.funded_zero_is_noop
+#print axioms Claim1.recovery_overdraw_reverts
 
 end ParetoCreditVault.Audit.Verity.Source
