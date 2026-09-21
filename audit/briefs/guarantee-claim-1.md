@@ -207,6 +207,11 @@ the `RecoveryReserveConservation` instantiations are axiom-free;
 `propext` / `Classical.choice` / `Quot.sound`. No `sorryAx`, no
 `native_decide`, no `Lean.ofReduceBool`, no project axiom.
 
+Gate-4 fresh-checkout check: build 29 re-ran the full library from a clean
+clone of the branch head `74d9bf9` (no overlay, `dirty=0`) and reproduced every
+axiom line, job count and `#check_contract` result of build 28, so the CLAIM-1
+evidence does not depend on the mission workspace that produced it.
+
 ## Build table
 
 | # | target | closure commit | Spark job | exit | receipt |
@@ -215,6 +220,7 @@ the `RecoveryReserveConservation` instantiations are axiom-free;
 | 26 | `ParetoCreditVault` (same; `List.Mem` unfolded in the single-use lemmas) | `fa45311` (CLAIM-1) | `85f27ce7` | 1 (34 min; still `Spec/ClaimArithmetic`) | `dgx-source-lib-build-fa45311-failed.json` |
 | 27 | `ParetoCreditVault` (`ClaimArithmetic` as Nat-only constructors + `Bool` single-use encoding) | `893bc87` (CLAIM-1) | `b5f68eb3` | 1 (34 min; `ClaimArithmetic` green, failure moved to `Source/Claim1`: the `reentrancy_trusted` generated transfers take an `ExecutableCallContext` first argument, so `_transferDefaultRecovery 1` was an `Address`/`ExecutableCallContext` type mismatch and the dependent `decide`s were stuck) | `dgx-source-lib-build-893bc87-failed.json` |
 | 28 | `ParetoCreditVault` (full library; `ExecutableCallContext.stub` passed into the generated transfer witnesses) | `ed1f30f` (CLAIM-1) | `3655cd41` | 0 (2082 s, 14:53:14Z-15:27:56Z; 1269 jobs; CDO 236 s, epoch variant 1084 s; `Source/Axioms` 1.1 s; 17/17 `#check_contract`; `ClaimArithmetic` axiom-free; `Claim1` slot layout and `RecoveryReserveConservation` instantiations axiom-free, `recovery_full_is_1e18` on `propext`, the three kernel transfer witnesses on `propext`/`Classical.choice`/`Quot.sound`; no `sorryAx`/`native_decide`/`ofReduceBool`; clean tree `dirty=0`; mission 311f343b, durable job 5c7430b0, runner pid 3717626 (durable-job wrapper pid 3717623)) | `dgx-source-lib-build-ed1f30f.json` |
+| 29 | `ParetoCreditVault` (Gate-4 fresh-checkout reproduction; clean clone of the branch head, no overlay) | `74d9bf9` (CLAIM-1) | `664d96dd` | 0 (2052 s, 15:36:03Z-16:10:16Z; 1269 jobs; 17/17 `#check_contract`; reproduces build 28 exactly — `ClaimArithmetic` 16 axiom-free lines, `Claim1` 6 axiom-free, `recovery_full_is_1e18` on `propext`, the three kernel transfer witnesses on `propext`/`Classical.choice`/`Quot.sound`; no `sorryAx`/`native_decide`/`ofReduceBool`; clean tree `dirty=0`; mission 311f343b, durable job 7ccd85c7, runner pid 3792523) | `dgx-source-lib-build-74d9bf9-freshcheckout.json` |
 
 Note on provenance: builds 25-27 were launched by mission `5c92d464`, whose
 `pid`/`log`/`exit`/`meta` directories are copied verbatim into this mission's
