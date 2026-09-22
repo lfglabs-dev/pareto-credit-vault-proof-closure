@@ -1,0 +1,24 @@
+Compiling 30 files with Solc 0.8.10
+Solc 0.8.10 finished in 1.95s
+Compiler run successful!
+
+Ran 6 tests for tests/solidity/Claim1Invariants.t.sol:Claim1InvariantsTest
+[PASS] test_CLAIM_1_fundedClaimsCannotSpendTheRecoveryReserve() (gas: 6791792)
+[PASS] test_CLAIM_1_postDefaultRequestsAreNotHaircutTwice() (gas: 6986683)
+[PASS] test_CLAIM_1_recoveryOverdrawReverts() (gas: 6747243)
+[PASS] test_CLAIM_1_recoveryReserveConservationAcrossSequence() (gas: 7440378)
+[PASS] test_CLAIM_1_repeatedClaimsNeverRepayTheSameEntitlement() (gas: 7627384)
+[PASS] test_CLAIM_1_zeroPayoutClearingSpendsNothing() (gas: 6740840)
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 7.95ms (27.96ms CPU time)
+
+Ran 6 tests for tests/solidity/Apr1Counterexample.t.sol:Apr1CounterexampleTest
+[PASS] test_CE_APR_1_cachedExpectedInterestDivergesFromLiveApr() (gas: 4267746)
+[PASS] test_CE_APR_1_managerMovesAprWhileEpochRunning() (gas: 4403688)
+[PASS] test_CE_APR_1_midEpochAprChangesDepositDuringEpochInterest() (gas: 9246110)
+[PASS] test_CE_APR_1_midEpochAprChangesWithdrawRequestInterest() (gas: 4486925)
+[PASS] test_CE_APR_1_onlyTheRunningEpochGuardIsMissing() (gas: 4323745)
+[PASS] test_CE_APR_1_setAprsAlsoMovesAprWhileEpochRunning() (gas: 4271682)
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 8.43ms (28.58ms CPU time)
+
+Ran 2 test suites in 9.87ms (16.38ms CPU time): 12 tests passed, 0 failed, 0 skipped (12 total tests)
+forge test exit code: 0
