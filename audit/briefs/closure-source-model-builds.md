@@ -49,7 +49,7 @@ a gap in `audit/VERITY-GAPS.md`; record commit, tree and the reason in
 G1 fix PR #2430 merged 2026-09-19T16:33Z as `6cbcbd51` and pinned; Gate-1
 parity lemma 2 is restated on the generated model in `Source/Gate1ParityCdo.lean`.
 
-## Status (2026-09-20)
+## Status (build track through 2026-09-21; builds 01-29)
 
 | # | target | closure commit | Spark job | exit | receipt |
 |---|--------|----------------|-----------|------|---------|

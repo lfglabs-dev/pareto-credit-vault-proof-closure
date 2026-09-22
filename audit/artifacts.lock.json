@@ -25,7 +25,7 @@
       "commit": "6cbcbd515e6500172f4b9832b7f0ff047e2015ff",
       "tree": "a86cbf58481de2006d01f176edc25a854fb53672",
       "resolved_at": "2026-09-19T16:33:12+00:00",
-      "note": "Verity main head on 2026-09-19T16:33Z: the G1 fix PR #2430 (bound linked_contracts calls execute the callee body via Contract.hopCall/hopCallView), merged as 6cbcbd51; one commit after the previous pin bfe9fb34, Verity's own lake-manifest.json untouched, so every transitive dependency pin is unchanged. Previous pin note: Verity main head on 2026-09-19T13:55Z (#2429 official solc allowlist); bumped from 8db07497 to take the G2 fix PR #2432 (executable hashed nested/struct mappings, merged 2026-09-19 as 5f1b9d71) and #2402 (frame couplings). Three commits between the pins; Verity's own lake-manifest.json is untouched, so every transitive dependency pin is unchanged. Contains the #2413 merge (c907fef0), the G3 fix #2425 (e53c0ef1) and the Int256 sign-bit lemmas without native_decide (43d0e9b9). G1 fix PR #2430 is open and NOT pinned.",
+      "note": "Verity main head on 2026-09-19T16:33Z: the G1 fix PR #2430 (bound linked_contracts calls execute the callee body via Contract.hopCall/hopCallView), merged as 6cbcbd51; one commit after the previous pin bfe9fb34, Verity's own lake-manifest.json untouched, so every transitive dependency pin is unchanged. Previous pin note: Verity main head on 2026-09-19T13:55Z (#2429 official solc allowlist); bumped from 8db07497 to take the G2 fix PR #2432 (executable hashed nested/struct mappings, merged 2026-09-19 as 5f1b9d71) and #2402 (frame couplings). Three commits between the pins; Verity's own lake-manifest.json is untouched, so every transitive dependency pin is unchanged. Contains the #2413 merge (c907fef0), the G3 fix #2425 (e53c0ef1) and the Int256 sign-bit lemmas without native_decide (43d0e9b9). At that previous pin bfe9fb34 the G1 fix PR #2430 was still open and NOT pinned; it is merged as 6cbcbd51 and pinned since d8789c1 (see the head of this note).",
       "previous_commit": "bfe9fb3497b5552c50cb1eac24315dc5ac96482e"
     },
     {
@@ -101,6 +101,8 @@
       "audit/receipts/dgx-source-lib-build-893bc87-failed.json",
       "audit/receipts/dgx-source-lib-build-ed1f30f.json",
       "audit/receipts/dgx-source-lib-build-ce987dd.json",
+      "audit/receipts/dgx-source-lib-build-d1bd2ef.json",
+      "audit/receipts/dgx-source-lib-build-65f3819-failed.json",
       "audit/receipts/dgx-source-lib-build-2f95c0b.json",
       "audit/receipts/dgx-source-lib-build-7477e29-failed.json",
       "audit/receipts/dgx-source-lib-build-8a54937-failed.json",
@@ -122,6 +124,9 @@
       "audit/receipts/dgx-source-lib-build-5d6ccfd.json",
       "audit/receipts/dgx-source-lib-build-bbce2e1.json",
       "audit/receipts/dgx-source-lib-build-a83eccc.json",
+      "audit/receipts/dgx-source-lib-build-0f89f4c-failed.json",
+      "audit/receipts/dgx-source-lib-build-0b88807-overlay1-failed.json",
+      "audit/receipts/dgx-source-lib-build-0b88807-failed.json",
       "audit/receipts/dgx-mutation-M1-setApr-branch-flip-failed-as-expected.json",
       "audit/receipts/dgx-mutation-M2-virtualPriceAux-rounding-failed-as-expected.json"
     ],
@@ -133,6 +138,7 @@
     "interest1": "OPEN; start fragment: theorems calcInterestWithApr_faithful / calcInterest_faithful, kernel witnesses calc_witness / calc_witness_truncation, independent-domain Spec.CorrectEpochInterest instantiations start_formula_* in Source/Interest1.lean, machine-checked at d5ae666 (Spark build 17, job 7164a369, exit 0); full generated startEpoch kernel evaluation remains OPEN; audit/briefs/guarantee-interest-1.md",
     "apr01": "OPEN; start fragment: independent-domain stored-rate / per-user / residue / Apr0PrincipalInterestOnce / claim-vs-burn in Spec/Apr0Arithmetic.lean (axiom-free) plus generated-model slot layout and named-assumption instantiations in Source/Apr0.lean, machine-checked at 2f95c0b (Spark build 21, job 6d054d6c, exit 0); kernel decide of generated _settleApr0 remains OPEN (G2 keccak structSlot); audit/briefs/guarantee-apr0-1.md",
     "loss1": "OPEN; start fragment: independent-domain split / remainder / BB-first / recovery-price in Spec/LossArithmetic.lean (axiom-free) plus generated-model slot layout, named-assumption ExplicitLossAllocation and kernel witnesses preview_zero_loss_keeps_pending / bb_first_waterfall / aa_only_absorbs_generated in Source/Loss1.lean, machine-checked at ce987dd (Spark build 22, job 2655037d, exit 0); full generated _stopEpoch / _lossActiveBasis remain OPEN (G23/G14); audit/briefs/guarantee-loss-1.md",
+    "recovery1": "OPEN; start fragment: independent-domain multiplier / zero-subprecision-par-above-par / basis-and-reserve-composition / shared-multiplier witnesses and the OneTimeDefaultFinalization instantiation in Spec/RecoveryArithmetic.lean (axiom-free) plus generated-model slot layout, RecoveryMultiplier instantiations and kernel witnesses finalize_twice_reverts / reserve_accumulates / reserve_locked_after_finalize / pending_basis_no_instant / prefunded_reserve_no_instant in Source/Recovery1.lean, machine-checked at d1bd2ef (Spark build 24, job 0bd63358, exit 0, 1267 jobs, 17/17 #check_contract); first attempt build 23 at 65f3819 (job e2cf9946, exit 1) failed on Decidable synthesis over the OneTimeDefaultFinalization def, receipt audit/receipts/dgx-source-lib-build-65f3819-failed.json; the full generated finalizeDefaultRecovery success path (_defaultActiveInterestBasis / _defaultBBBasis, G23; _safeTransferFrom ERC-20 hop, G14) remains OPEN; audit/briefs/guarantee-recovery-1.md",
     "claim1": "OPEN; start fragment: independent-domain reserve-conservation (incl. exhausted / dust / old-funded), recovery-payout formula, two-step sequence, post-default no-second-haircut and single-use lemmas in Spec/ClaimArithmetic.lean (axiom-free) plus generated-model slot layout, RecoveryReserveConservation instantiations and kernel witnesses transfer_zero_is_noop / funded_zero_is_noop / recovery_overdraw_reverts on the actual generated _transferDefaultRecovery / _transferFundedClaim bodies in Source/Claim1.lean, machine-checked at ed1f30f (Spark build 28, job 3655cd41, exit 0); the quantified arbitrary-finite-sequence statement with ghost sums tied to the real mappings, the strategyUnderlyingBalance >= remainingReserve episode invariant (G14 ERC-20 balance hop), the full generated claim bodies and both dispatchers (G2 keccak / G14 hop) and the liveness half remain OPEN; audit/briefs/guarantee-claim-1.md; Gate-4 fresh-checkout reproduction at 74d9bf9 from a clean clone (Spark build 29, job 664d96dd, exit 0, dirty=0) reproduces every axiom line, job count and #check_contract result of build 28, receipt audit/receipts/dgx-source-lib-build-74d9bf9-freshcheckout.json"
   },
   "solidity_test_replay": {

@@ -53,28 +53,47 @@ whenever `net > 0`. Claim basis includes interest; the receipt burn does not
 
 ## Result 1: independent-domain arithmetic (`Spec/Apr0Arithmetic.lean`)
 
-| name | statement |
-|---|---|
-| `storedRate_of_positive_principal` | `Apr0StoredRate I P = some (I * 1e18 / P)` for `P ≠ 0` |
-| `storedRate_zero_principal` | `Apr0StoredRate I 0 = none` (source reverts on `P = 0` at the rate write) |
-| `per_user_interest` | `floor(p * floor(I * 1e18 / P) / 1e18)` |
-| `rounded_sum_le_bucket` | for any finite list of principals summing to `P > 0`, the sum of per-user rounded interests is `≤ I`; residue `I - sum` is identified |
-| `apr0_once_of_rate` | `Apr0PrincipalInterestOnce p p (p * R / 1e18) (p * R / 1e18)` |
-| `claim_basis_ne_burn_of_positive_interest` | when realized interest `i > 0`, claim `p + i` differs from receipt burn `p` |
-| `positive_realized_interest` | witness `I = 100, P = 1000` gives per-user interest 10 on `p = 100` (`R = 1e17`) |
-| `residue_witness` | three equal principals of 1, `I = 100`: each gets 33, sum 99, residue 1 |
+The module defines `storedRate I P = I * 1e18 / P` and
+`perUserInterest p R = p * R / 1e18` and then discharges **concrete numeric
+witnesses** by kernel `decide` / `rfl` (the module docstring says so: "Kernel
+`decide` / `rfl` on Nat equalities only"). The declaration names and the exact
+statements as elaborated are:
 
-No theorem here claims APR0-1 of the generated model.
+| name | statement as elaborated |
+|---|---|
+| `storedRate_w1` | `storedRate 100 1000 = 100000000000000000` |
+| `storedRate_zero_principal` | `Apr0StoredRate 100 0 = none` (source reverts on `P = 0` at the rate write) |
+| `perUserInterest_w1` | `perUserInterest 100 100000000000000000 = 10` |
+| `apr0_once_of_rate` | `Apr0PrincipalInterestOnce 1000 1000 50 50` |
+| `claim_basis_ne_burn` | `1050 ≠ 1000` |
+| `positive_realized_interest` | `storedRate 100 1000 = 100000000000000000` (the proof term is `storedRate_w1`) |
+| `residue_three_users` | `33 + 33 + 33 = 99` |
+| `rounded_sum_two_users` | `39 + 60 = 99` |
+
+No theorem here claims APR0-1 of the generated model. None of these is
+quantified: the rounding-residue clause of the owner statement ("rounded
+individual interest sums `≤` bucket allocation; identify residue") is
+witnessed on two arithmetic instances (`residue_three_users`,
+`rounded_sum_two_users`) that do not themselves mention `storedRate` or
+`perUserInterest`, and the quantified statement over an arbitrary finite
+participant set remains OPEN. `claim_basis_ne_burn` is likewise the numeric
+instance `1050 ≠ 1000` of the claim-basis/burn distinction, not the general
+fact for positive interest.
 
 ## Result 2: generated-model helpers (`Source/Apr0.lean`)
 
 | name | statement |
 |---|---|
-| `slots_of_apr0_surface` | generated lenses sit at solc 0.8.10 slots 216/218/217/211/219/220 |
-| `recovery_full_is_1e18` | `IdleCreditVault.RECOVERY_FULL = 1e18` |
-| `apr0_once_generated` | `Spec.Apr0PrincipalInterestOnce 1000 1000 50 50` |
-| `apr0_positive_realized` | realized APR0 interest 50 > 0 |
-| `claim_basis_distinct_from_burn` | claim 1050 ≠ burn 1000 |
+| `slots_of_apr0_surface` | generated lenses sit at solc 0.8.10 slots 216/218/217/211/219/220 (`decide` on the generated slot numbers) |
+| `recovery_full_is_1e18` | `IdleCreditVault.RECOVERY_FULL = 1e18` (`decide` on the generated constant) |
+| `apr0_once_generated` | `Spec.Apr0PrincipalInterestOnce 1000 1000 50 50` — proof term `apr0_once_of_rate`, i.e. the independent-domain witness re-exported; it mentions no generated body |
+| `apr0_positive_realized` | `0 < (50 : Nat)` — a bare `Nat` fact; it mentions neither the generated model nor the APR0 definitions |
+| `claim_basis_distinct_from_burn` | `1050 ≠ 1000` — proof term `Apr0Arithmetic.claim_basis_ne_burn`; it mentions no generated body |
+
+Only the first two rows are statements about the generated model. The three
+`*_generated` / `*_realized` rows carry the suffix but are definitionally the
+independent-domain witnesses; APR0-1 therefore has **no** kernel evaluation of
+any generated APR0 body in this slice (build 20 failed on exactly that, below).
 
 Kernel `decide` of generated `_settleApr0` / `_withdrawClaimAmountsForEpoch`
 is not in this slice: Spark build 20 (job `c5c66fac` at `7477e29`) failed
