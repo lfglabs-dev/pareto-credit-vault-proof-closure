@@ -106,6 +106,31 @@ the full library with `Source/Apr1` and prints the axiom lines of
 `propext, Quot.sound` only (no `sorryAx`, no `Lean.ofReduceBool`, no project
 axiom).
 
+## Solidity replay (`tests/solidity/`, head `6fc5bd2`)
+
+CE-APR-1 is replayed on the **pinned Solidity** (`reference/solidity`,
+idle-tranches `54502d16`) behind the `TestProxy` deployment fixture, with the
+pinned build profile (forge 1.8.3, solc 0.8.10, evm `london`, optimizer
+runs 1):
+
+| test (`Apr1Counterexample.t.sol`) | clause replayed |
+|---|---|
+| `test_CE_APR_1_managerMovesAprWhileEpochRunning` | the manager's `setApr` moves `lastApr` while `isEpochRunning = 1` |
+| `test_CE_APR_1_setAprsAlsoMovesAprWhileEpochRunning` | same through `setAprs` |
+| `test_CE_APR_1_onlyTheRunningEpochGuardIsMissing` | the other setter guards hold; only the running-epoch guard is absent |
+| `test_CE_APR_1_midEpochAprChangesDepositDuringEpochInterest` | the moved APR changes `depositDuringEpoch` interest |
+| `test_CE_APR_1_midEpochAprChangesWithdrawRequestInterest` | the moved APR changes withdraw-request interest |
+| `test_CE_APR_1_cachedExpectedInterestDivergesFromLiveApr` | cached expected interest diverges from the live APR |
+
+Run at `6fc5bd2`: `forge test --root . --match-path 'tests/solidity/*.t.sol' -vvv`
+— 12/12 pass (6 here, 6 for CLAIM-1), 0 failed, exit 0; log
+`tests/solidity/forge-test-run.log`, receipt
+`audit/receipts/local-forge-replay-6fc5bd2.json`, recorded in
+`audit/artifacts.lock.json` (`solidity_test_replay`).
+
+The replay corroborates the counterexample on the real source; it does not
+extend `A7Step` and discharges no OPEN obligation.
+
 ## Build table
 
 | # | target | closure commit | Spark job | exit | receipt |

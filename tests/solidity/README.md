@@ -24,7 +24,7 @@ No config change is required: the pinned `foundry.toml` already points `test` at
 | `fixtures/ParetoVaultFixture.sol` | deployment fixture: `MockERC20`, `TestProxy`, AA-only vault wiring, dependency-free assertions |
 | `Apr1Counterexample.t.sol` | CE-APR-1 (`audit/briefs/guarantee-apr-1.md`, Result 1) |
 | `Claim1Invariants.t.sol` | CLAIM-1 reserve-conservation and payout-distribution invariants (`audit/briefs/guarantee-claim-1.md`) |
-| `forge-test-run.log` | captured `forge clean && forge test -vv` output with its exit code |
+| `forge-test-run.log` | captured `forge test --root . --match-path 'tests/solidity/*.t.sol' -vvv` output with its exit code (12/12 pass, exit 0 at `6fc5bd2`) |
 
 ### No forge-std
 

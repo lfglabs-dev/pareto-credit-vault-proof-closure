@@ -144,6 +144,10 @@
       "Apr1Counterexample.t.sol (6 tests)",
       "Claim1Invariants.t.sol (6 tests)"
     ],
-    "log": "tests/solidity/forge-test-run.log"
+    "log": "tests/solidity/forge-test-run.log",
+    "recorded_in_lock_at": "ecf55dbe2e8aa4587169038daa201fda04103640",
+    "receipt": "audit/receipts/local-forge-replay-6fc5bd2.json",
+    "toolchain": "forge 1.8.3, solc 0.8.10, evm london, optimizer runs 1 (foundry.toml)",
+    "scope": "Differential replay of CE-APR-1 and the CLAIM-1 reserve/payout invariants on the pinned Solidity (reference/solidity, idle-tranches 54502d16); does not discharge any OPEN Lean obligation."
   }
 }

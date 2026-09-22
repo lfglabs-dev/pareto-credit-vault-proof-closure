@@ -184,7 +184,9 @@ returns, and the `subPanic` overdraw revert that precedes the hop.
 - Mixed old/current claims in one call (the `claimWithdrawRequest` sum of
   post-default/defaulted + loss-adjusted + funded) and the
   `defaultInstantWithdrawsFinalized` gate on the instant dispatcher
-- Differential replay of the claim modes against the pinned Solidity harness
+- Differential replay of the remaining claim modes against the pinned Solidity
+  harness (the reserve/payout invariants are replayed; see "Solidity replay"
+  below — mixed old/current dispatch, loss-adjusted and instant modes are not)
 
 ## Status
 
@@ -211,6 +213,33 @@ Gate-4 fresh-checkout check: build 29 re-ran the full library from a clean
 clone of the branch head `74d9bf9` (no overlay, `dirty=0`) and reproduced every
 axiom line, job count and `#check_contract` result of build 28, so the CLAIM-1
 evidence does not depend on the mission workspace that produced it.
+
+## Solidity replay (`tests/solidity/`, head `6fc5bd2`)
+
+The reserve-conservation and payout-distribution results above are replayed on
+the **pinned Solidity** (`reference/solidity`, idle-tranches `54502d16`) behind
+the `TestProxy` deployment fixture, with the pinned build profile
+(forge 1.8.3, solc 0.8.10, evm `london`, optimizer runs 1):
+
+| test (`Claim1Invariants.t.sol`) | clause replayed |
+|---|---|
+| `test_CLAIM_1_recoveryReserveConservationAcrossSequence` | `remainingReserve + cumulativeRecoveryPayouts = initialRecoveryReserve` over a claim sequence |
+| `test_CLAIM_1_recoveryOverdrawReverts` | `subPanic` overdraw revert in `_transferDefaultRecovery` |
+| `test_CLAIM_1_repeatedClaimsNeverRepayTheSameEntitlement` | single use: a repeated claim never repays the same entitlement |
+| `test_CLAIM_1_zeroPayoutClearingSpendsNothing` | zero-payout clearing spends nothing |
+| `test_CLAIM_1_postDefaultRequestsAreNotHaircutTwice` | no second haircut on already-haircut post-default requests |
+| `test_CLAIM_1_fundedClaimsCannotSpendTheRecoveryReserve` | `_transferFundedClaim` reserve protection |
+
+Run at `6fc5bd2`: `forge test --root . --match-path 'tests/solidity/*.t.sol' -vvv`
+— 12/12 pass (6 here, 6 for CE-APR-1), 0 failed, exit 0; log
+`tests/solidity/forge-test-run.log`, receipt
+`audit/receipts/local-forge-replay-6fc5bd2.json`, recorded in
+`audit/artifacts.lock.json` (`solidity_test_replay`).
+
+This is a corroborating differential harness on the real source, not a proof:
+it discharges none of the OPEN obligations above (the quantified
+arbitrary-sequence statement, the `strategyUnderlyingBalance >=
+remainingReserve` episode invariant and the liveness half stay OPEN).
 
 ## Build table
 
