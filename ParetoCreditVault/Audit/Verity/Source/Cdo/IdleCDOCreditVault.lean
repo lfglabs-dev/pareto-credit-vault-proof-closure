@@ -28,7 +28,7 @@ Translation conventions (every deviation is a VERITY-GAP recorded in
   local to an interface. Tranche parameters are typed `IdleCDOTranche`.
 * Token balance reads (`_contractTokenBalance`, `_erc20BalanceOf`) go through
   the `deferred` `IERC20Upgradeable` binding of `GuardedLaunchUpgradable`
-  (Verity pin f7d678af, G15/G25), so `getContractValue`, `_managedContractValue`,
+  (Verity PR #2441, pin d16df159, G15/G25), so `getContractValue`, `_managedContractValue`,
   `_updateAccounting`, `virtualPrice`, ... take the executable call context;
   zero-argument calls to them are spelled `f()` (G20).
 * SafeERC20 `safeTransfer`/`safeTransferFrom` are the plain ERC-20 calls whose
@@ -82,7 +82,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     end
 
   -- Bound callee (G1 fix #2430, since pin 6cbcbd51; hop channels namespaced
-  -- per contract since pin f7d678af, G24): the strategy interface
+  -- per contract since the PR #2441 pin, G24): the strategy interface
   -- of the parent is bound to the generated strategy, so `_strategyGetApr` /
   -- `_strategyDeposit` hop into `IdleCreditVault.getApr` / `.deposit`
   -- (`Contract.hopCallView` / `hopCall`). Named `strategyBase` so that it

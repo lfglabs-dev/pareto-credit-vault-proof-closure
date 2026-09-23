@@ -17,20 +17,17 @@ Conventions are those of `IdleCDOCreditVault.lean`. Additional deviations:
   accepts `selfCall f` without arguments (and only for functions without
   external calls); the argument form is provided by the Verity fix PR recorded
   in `audit/source-map.yaml` (VERITY-GAP).
-* `previewLossAdjustedWithdrawFunds` (a `view` returning two values) is a
-  typed two-value call on the bound strategy (G14 fix #2436, on the pin since
-  f7d678af): it hops into the generated strategy body and a callee revert
-  bubbles, as in Solidity (L393). `prepareStopEpochWithApr0` also returns two
-  values but is state-changing, and the pinned Verity rejects mutable typed
-  tuple calls (`typed interface tuple call 'IIdleCreditVault.prepareStopEpochWithApr0'
-  must be view`), so it keeps the G14 workaround: `linked_externals`
-  (name-keyed, answered by the executable call context, not by the strategy
-  body) through `tryExternalCall` plus `require ok` (a bubbled revert becomes a
-  `require` revert).
+* `prepareStopEpochWithApr0` (state-changing) and
+  `previewLossAdjustedWithdrawFunds` (`view`) return two values; both are
+  typed two-value calls on the bound strategy (G14 fix #2436; mutable tuple
+  calls and call-context forwarding into context-taking callees, G26, Verity
+  PR #2441 at d16df159): each hops into the generated strategy body with the
+  caller's executable call context, and a callee revert bubbles, as in
+  Solidity (L360-364, L393).
 * The strategy's public getters (`manager`, `borrower`,
   `pendingInstantWithdraws`, `pendingWithdraws`, `totEpochDeposits`,
   `unscaledApr`, `maxApr`) are declared on the bound `IIdleCreditVault`
-  (G23 fix #2439, pin f7d678af): each lowers to a view hop reading the
+  (G23 fix #2439, Verity PR #2441): each lowers to a view hop reading the
   strategy's own storage field. The former unbound `IIdleCreditVaultState`
   oracle interface is gone.
 * Zero-argument calls to helpers that take the executable call context are
@@ -85,7 +82,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     event BorrowerDefault(funds : Uint256)
 
   interfaces
-    -- G23 (fix #2439, pin f7d678af): the seven auto-generated Solidity getters
+    -- G23 (fix #2439, Verity PR #2441): the seven auto-generated Solidity getters
     -- name public storage fields of the bound strategy (`manager` 208 and
     -- `borrower` 207 are `Address`, the others `Uint256` words at 212, 211,
     -- 213, 217, 221), so each typed call lowers to a view hop reading that
@@ -99,6 +96,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
       function unscaledApr() view returns (Uint256)
       function maxApr() view returns (Uint256)
       function previewLossAdjustedWithdrawFunds(Uint256) view returns (Uint256, Uint256)
+      function prepareStopEpochWithApr0(Uint256) returns (Uint256, Uint256)
       function sendInterestAndDeposits(Uint256)
       function collectInstantWithdrawFunds(Uint256)
       function collectWithdrawFunds(Uint256)
@@ -122,7 +120,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
 
   -- Bound callees (G1 fix #2430 since pin 6cbcbd51): a typed call on a
   -- parameter of a uniquely bound interface lowers to `Contract.hopCall` /
-  -- `hopCallView` of the generated callee body. Since pin f7d678af (G24 fix
+  -- `hopCallView` of the generated callee body. Since Verity PR #2441 (G24 fix
   -- #2440) every storage channel is namespaced per contract across the hop
   -- (scalar slots by `StorageKey.contractSlot`, address/mapping channels by
   -- `StorageKey.scoped`). The two tranche bindings share one interface, so
@@ -137,15 +135,6 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     AATranche : IdleCDOTranche := ParetoCreditVault.Audit.Verity.Source.Tokens.IdleCDOTranche
     BBTranche : IdleCDOTranche := ParetoCreditVault.Audit.Verity.Source.Tokens.IdleCDOTranche
     token : IERC20Detailed := ParetoCreditVault.Audit.Verity.Source.Tokens.ERC20
-
-  -- Two-value state-changing strategy call (VERITY-GAP G14 residual: the
-  -- pinned Verity accepts typed tuple calls only on `view` methods, so the
-  -- `tryExternalCall` form is kept, with the `_try` wrapper declared for
-  -- `#check_contract`, and a failed call is turned back into a revert by
-  -- `require`). `previewLossAdjustedWithdrawFunds` is a typed call now.
-  linked_externals
-    external prepareStopEpochWithApr0(Uint256) -> (Uint256, Uint256)
-    external prepareStopEpochWithApr0_try(Uint256) -> (Bool, Uint256, Uint256)
 
   -- ---------------------------------------------------------------------------
   -- VERITY-GAP wrappers: interface calls on storage-held addresses.
@@ -179,15 +168,18 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     let v ← _s.maxApr
     return v
 
-  -- L393 two-value view call (G14 typed tuple call on the bound strategy).
-  -- VERITY-GAP G26: this wrapper does not open a reentrancy window, so the
-  -- bound view hop passes the fixed stub context to the strategy's
-  -- context-taking `previewLossAdjustedWithdrawFunds`; its nested reads of the
-  -- CDO (deferred `IIdleCDOEpochVariant`, `_lossActiveBasis`) are then answered
-  -- by the stub, not by the faithful responder.
+  -- L393 two-value view call (G14 typed tuple call on the bound strategy). The
+  -- callee takes the executable call context (its `_lossActiveBasis` reads the
+  -- CDO through the deferred link), so this wrapper forwards it (G26).
   function internal _strategyPreviewLossAdjustedWithdrawFunds (_s : IIdleCreditVault, _lossAmount : Uint256) : Tuple [Uint256, Uint256] := do
     let (pendingToFund, activeLoss) ← _s.previewLossAdjustedWithdrawFunds _lossAmount
     return (pendingToFund, activeLoss)
+
+  -- L360-364 two-value state-changing call (G14 mutable typed tuple call on the
+  -- bound strategy; the context is forwarded, G26).
+  function internal reentrancy_trusted _strategyPrepareStopEpochWithApr0 (_s : IIdleCreditVault, _interest : Uint256) : Tuple [Uint256, Uint256] := do
+    let (prepared, adjustedFees) ← _s.prepareStopEpochWithApr0 _interest
+    return (prepared, adjustedFees)
 
   function internal reentrancy_trusted _strategySendInterestAndDeposits (_s : IIdleCreditVault, _amount : Uint256) : Unit := do
     _s.sendInterestAndDeposits _amount
@@ -819,9 +811,8 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     _skimDonatedAssets()
     let resolved ← _resolveStopEpochInterest _interest0
     let _interest := resolved
-    -- L360-364 (VERITY-GAP G14 residual: mutable two-value call through linked_externals)
-    let (okPrepare, prepared, adjustedFees) ← tryExternalCall "prepareStopEpochWithApr0" [_interest]
-    require okPrepare "external call failed"
+    -- L360-364 (typed two-value call on the bound strategy; a callee revert bubbles)
+    let (prepared, adjustedFees) ← _strategyPrepareStopEpochWithApr0 _strategy _interest
     let mut _expectedInterest := prepared
     _pendingWithdrawFees := adjustedFees
     let _pendingWithdraws0 ← _strategyPendingWithdraws _strategy
