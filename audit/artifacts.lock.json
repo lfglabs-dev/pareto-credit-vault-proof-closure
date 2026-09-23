@@ -29,7 +29,8 @@
       "previous_commit": "220fefeae799a0de7c41bedb3d89a0b539ba21e0",
       "pin_kind": "MAIN_MERGE",
       "pr_base_main": "87aa890400f03cbb1b8122659887e0e3f43363ea",
-      "merged_pull_request": "https://github.com/lfglabs-dev/verity/pull/2441"
+      "merged_pull_request": "https://github.com/lfglabs-dev/verity/pull/2441",
+      "merge_review": "Verity PR #2441 MERGED 2026-09-23T23:01:37Z (squash by Th0rgal) as main commit 3e08b8dc; the merged PR head is 220fefea (tree fa2fefa1, identical to 3e08b8dc), reported CLEAN by the controller's review of that exact head (relayed 2026-09-24). The GitHub OpenCodeReview bot review on 220fefea is scout triage only (no findings; 'not a full review', Lean packet budget exceeded)."
     },
     {
       "repository": "lfglabs-dev/lido-srv3-proof-closure",
@@ -131,7 +132,8 @@
       "audit/receipts/dgx-source-lib-build-0b88807-overlay1-failed.json",
       "audit/receipts/dgx-source-lib-build-0b88807-failed.json",
       "audit/receipts/dgx-mutation-M1-setApr-branch-flip-failed-as-expected.json",
-      "audit/receipts/dgx-mutation-M2-virtualPriceAux-rounding-failed-as-expected.json"
+      "audit/receipts/dgx-mutation-M2-virtualPriceAux-rounding-failed-as-expected.json",
+      "audit/receipts/spark-main-3e08b8dc-build.json"
     ],
     "axioms": "16 parity lemmas (incl. lemma 2) and the mutation witness: propext, Quot.sound, Classical.choice only (Source/Axioms.lean, Spark build 07 job 654cb38e at d8789c1)",
     "gate1_parity_brief": "audit/briefs/closure-gate1-parity.md",
@@ -143,7 +145,8 @@
     "loss1": "OPEN; start fragment: independent-domain split / remainder / BB-first / recovery-price in Spec/LossArithmetic.lean (axiom-free) plus generated-model slot layout, named-assumption ExplicitLossAllocation and kernel witnesses preview_zero_loss_keeps_pending / bb_first_waterfall / aa_only_absorbs_generated in Source/Loss1.lean, machine-checked at ce987dd (Spark build 22, job 2655037d, exit 0); full generated _stopEpoch / _lossActiveBasis remain OPEN (G23/G14); audit/briefs/guarantee-loss-1.md",
     "recovery1": "OPEN; start fragment: independent-domain multiplier / zero-subprecision-par-above-par / basis-and-reserve-composition / shared-multiplier witnesses and the OneTimeDefaultFinalization instantiation in Spec/RecoveryArithmetic.lean (axiom-free) plus generated-model slot layout, RecoveryMultiplier instantiations and kernel witnesses finalize_twice_reverts / reserve_accumulates / reserve_locked_after_finalize / pending_basis_no_instant / prefunded_reserve_no_instant in Source/Recovery1.lean, machine-checked at d1bd2ef (Spark build 24, job 0bd63358, exit 0, 1267 jobs, 17/17 #check_contract); first attempt build 23 at 65f3819 (job e2cf9946, exit 1) failed on Decidable synthesis over the OneTimeDefaultFinalization def, receipt audit/receipts/dgx-source-lib-build-65f3819-failed.json; the full generated finalizeDefaultRecovery success path (_defaultActiveInterestBasis / _defaultBBBasis, G23; _safeTransferFrom ERC-20 hop, G14) remains OPEN; audit/briefs/guarantee-recovery-1.md",
     "claim1": "OPEN; start fragment: independent-domain reserve-conservation (incl. exhausted / dust / old-funded), recovery-payout formula, two-step sequence, post-default no-second-haircut and single-use lemmas in Spec/ClaimArithmetic.lean (axiom-free) plus generated-model slot layout, RecoveryReserveConservation instantiations and kernel witnesses transfer_zero_is_noop / funded_zero_is_noop / recovery_overdraw_reverts on the actual generated _transferDefaultRecovery / _transferFundedClaim bodies in Source/Claim1.lean, machine-checked at ed1f30f (Spark build 28, job 3655cd41, exit 0); the quantified arbitrary-finite-sequence statement with ghost sums tied to the real mappings, the strategyUnderlyingBalance >= remainingReserve episode invariant (G14 ERC-20 balance hop), the full generated claim bodies and both dispatchers (G2 keccak / G14 hop) and the liveness half remain OPEN; audit/briefs/guarantee-claim-1.md; Gate-4 fresh-checkout reproduction at 74d9bf9 from a clean clone (Spark build 29, job 664d96dd, exit 0, dirty=0) reproduces every axiom line, job count and #check_contract result of build 28, receipt audit/receipts/dgx-source-lib-build-74d9bf9-freshcheckout.json",
-    "verity_pin_kind": "PR head of lfglabs-dev/verity#2441 (not main); owner authorisation 2026-09-23"
+    "verity_pin_kind": "PR head of lfglabs-dev/verity#2441 (not main); owner authorisation 2026-09-23",
+    "verity_pr2441": "Verity PR #2441 MERGED 2026-09-23T23:01:37Z (squash by Th0rgal) as main commit 3e08b8dc; the merged PR head is 220fefea (tree fa2fefa1, identical to 3e08b8dc), reported CLEAN by the controller's review of that exact head (relayed 2026-09-24). The GitHub OpenCodeReview bot review on 220fefea is scout triage only (no findings; 'not a full review', Lean packet budget exceeded)."
   },
   "solidity_test_replay": {
     "commit": "6fc5bd2e3fdbb397f76f1e746ed8dcd43c13f656",
