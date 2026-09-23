@@ -1,7 +1,7 @@
-# Verity PR #2441 pin (`b51e5b72`) — closure migration
+# Verity PR #2441 pin (`220fefea`) — closure migration
 
 Pin: Verity PR [#2441](https://github.com/lfglabs-dev/verity/pull/2441) head
-`b51e5b721f801227e834341f195c03f3a5aa5600` (branch `fix/pareto-hop-fidelity`,
+`220fefeae799a0de7c41bedb3d89a0b539ba21e0` (Lean tree identical to `b51e5b72`; the later commit only regenerates a Solidity property-test artifact) (branch `fix/pareto-hop-fidelity`,
 base `main` 87aa8904). Pin-policy exception authorised by the owner on
 2026-09-23 (`audit/artifacts.lock.json`). If the PR merges with another SHA the
 closure must be re-pinned to the merge commit and rebuilt.
