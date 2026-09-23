@@ -63,6 +63,26 @@ def PricePreservation {State : Type}
     tranchePrice after < tranchePrice before →
     managerRegisteredLoss before after ∨ hardDefaultFinalization before after
 
+/-- PRICE-1, revised statement (client proposal, 2026-09-23): "prices only go
+down after a registered loss, a default, or management-fee accrual". Same
+shape as `PricePreservation` with a third permitted reduction. The original
+predicate is kept: its refutation (CE-1, a management-fee accrual) stays on
+record, and this predicate is the one the revised PRICE-1 must establish.
+`managementFeeAccrual` is an observation the instantiating model must
+justify (a positive management fee accrued by the step), not a free escape
+clause. -/
+def PricePreservationWithFees {State : Type}
+    (step : State → State → Prop)
+    (initializedNonempty : State → Prop)
+    (tranchePrice : State → Nat)
+    (managerRegisteredLoss defaultEvent managementFeeAccrual : State → State → Prop) : Prop :=
+  ∀ before after : State,
+    step before after →
+    initializedNonempty before →
+    tranchePrice after < tranchePrice before →
+    managerRegisteredLoss before after ∨ defaultEvent before after ∨
+      managementFeeAccrual before after
+
 /-- APR-1 — Current-epoch APR stability.
 While an epoch is running, the APR input actually USED for interest
 calculations is identical before and after any included step; next-epoch

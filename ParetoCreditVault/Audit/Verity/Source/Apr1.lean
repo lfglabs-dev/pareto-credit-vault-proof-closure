@@ -34,7 +34,8 @@ goes through `_getStrategyApr`.
    `setApr`/`setAprs`/`setAprsWithBuffer` and the owner does not call
    `setMaxApr` during a running epoch: the three setters attempted by any
    other caller (they revert and `Contract.run` restores the state, Gate-1
-   lemmas 4 and 7), the live reader `getApr`, and the remaining admin
+   lemmas 4 and 7 and `setAprsWithBuffer_rejected_caller_rolls_back`, added
+   at the PR #2441 pin), the live reader `getApr`, and the remaining admin
    surface that touches the APR-adjacent slots (`setMaxApr` by the owner,
    which writes slot 221 only; `setManager` by the owner; `setCanTransfer`
    by the manager). `apr_used_stable_under_A7` proves
@@ -44,6 +45,12 @@ goes through `_getStrategyApr`.
    `_setScaledApr` (which calls `setAprsWithBuffer` as `idleCDO`) runs only in
    `_stopEpoch`, `stopEpochWithDuration` and `finalizeDefault`, i.e. outside
    a running epoch, and is not part of `A7Step`.
+
+3. WRITER SURFACE (T4, build-time `#guard` over the generated spec): only
+   `setApr` writes `lastApr`, only `setAprs` / `setAprsWithBuffer` reach it,
+   and no body writes a computed slot or raw Yul. Together with 2 this is the
+   statement "the APR stays fixed during a running epoch, assuming no APR
+   setter is called during it" (A7), with the counterexample 1 kept primary.
 
 No `sorry`, no `native_decide`, no project axiom (see `Source/Axioms.lean`).
 -/
@@ -202,6 +209,51 @@ theorem aprUsed_writeAddrSlot (s : ContractState) (n : Nat) (a : Address) :
   show ((s.writeAddrSlot n a).readSlot lastAprSlot).val = (s.readSlot lastAprSlot).val
   simp [ContractState.readSlot]
 
+/-- `setAprsWithBuffer` attempted by a caller that is neither the CDO nor the
+manager reverts on every path (zero duration: the inner `setApr` rejects the
+caller; nonzero duration: either a checked-arithmetic panic or the inner
+`setApr` rejection), so `Contract.run` restores the pre-state, including the
+`unscaledApr` write that precedes the inner call. -/
+theorem setAprsWithBuffer_rejected_caller_rolls_back (s : ContractState)
+    (newUnscaled duration buffer : Uint256)
+    (hcdo : s.readAddrSlot idleCDOSlot ≠ zeroAddress)
+    (hsender : s.sender ≠ s.readAddrSlot idleCDOSlot)
+    (hmanager : s.sender ≠ s.readAddrSlot managerSlot) :
+    ∃ msg, (IdleCreditVault.setAprsWithBuffer newUnscaled duration buffer).run s =
+      ContractResult.revert msg s := by
+  have h1 : (s.writeSlot IdleCreditVault.unscaledApr.slot newUnscaled).readAddrSlot idleCDOSlot ≠ zeroAddress := by
+    simpa [ContractState.readAddrSlot] using hcdo
+  have h2 : (s.writeSlot IdleCreditVault.unscaledApr.slot newUnscaled).sender ≠
+      (s.writeSlot IdleCreditVault.unscaledApr.slot newUnscaled).readAddrSlot idleCDOSlot := by
+    simpa [ContractState.readAddrSlot] using hsender
+  have h3 : (s.writeSlot IdleCreditVault.unscaledApr.slot newUnscaled).sender ≠
+      (s.writeSlot IdleCreditVault.unscaledApr.slot newUnscaled).readAddrSlot managerSlot := by
+    simpa [ContractState.readAddrSlot] using hmanager
+  have hrej := fun apr => setApr_rejected_caller _ apr h1 h2 h3
+  have hinner : ∃ m t, (if (duration == 0) = true then IdleCreditVault.setApr newUnscaled
+      else
+        _root_.Verity.bind (Stdlib.Math.addPanic duration buffer) fun period =>
+          _root_.Verity.bind (Stdlib.Math.mulPanic newUnscaled period) fun prod =>
+            _root_.Verity.bind (Stdlib.Math.divPanic prod duration) fun scaled => IdleCreditVault.setApr scaled)
+      (s.writeSlot IdleCreditVault.unscaledApr.slot newUnscaled) = ContractResult.revert m t := by
+    by_cases hd : (duration == 0) = true
+    · simp only [hd, if_true, hrej]; exact ⟨_, _, rfl⟩
+    · simp only [hd, if_false, Bool.false_eq_true]
+      cases ha : Stdlib.Math.safeAdd duration buffer with
+      | none => simp [Stdlib.Math.addPanic, Stdlib.Math.AddPanic.addPanic, ha, _root_.Verity.bind, Stdlib.Math.requireSomeUint, _root_.Verity.require, _root_.Verity.pure, Bind.bind, Pure.pure]
+      | some period =>
+        cases hm : Stdlib.Math.safeMul newUnscaled period with
+        | none => simp [Stdlib.Math.addPanic, Stdlib.Math.mulPanic, Stdlib.Math.AddPanic.addPanic, Stdlib.Math.MulPanic.mulPanic, ha, hm, _root_.Verity.bind, Stdlib.Math.requireSomeUint, _root_.Verity.require, _root_.Verity.pure, Bind.bind, Pure.pure]
+        | some prod =>
+          cases hv : Stdlib.Math.safeDiv prod duration with
+          | none => simp [Stdlib.Math.addPanic, Stdlib.Math.mulPanic, Stdlib.Math.divPanic, Stdlib.Math.AddPanic.addPanic, Stdlib.Math.MulPanic.mulPanic, Stdlib.Math.DivPanic.divPanic, ha, hm, hv, _root_.Verity.bind, Stdlib.Math.requireSomeUint, _root_.Verity.require, _root_.Verity.pure, Bind.bind, Pure.pure]
+          | some scaled => simp [Stdlib.Math.addPanic, Stdlib.Math.mulPanic, Stdlib.Math.divPanic, Stdlib.Math.AddPanic.addPanic, Stdlib.Math.MulPanic.mulPanic, Stdlib.Math.DivPanic.divPanic, ha, hm, hv, _root_.Verity.bind, Stdlib.Math.requireSomeUint, _root_.Verity.require, _root_.Verity.pure, Bind.bind, Pure.pure, hrej]
+  obtain ⟨m, t, h⟩ := hinner
+  unfold IdleCreditVault.setAprsWithBuffer
+  simp only [Contract.run, _root_.Verity.bind, Bind.bind, setStorage]
+  rw [h]
+  exact ⟨m, rfl⟩
+
 /-- The strategy transitions on the APR surface that A7 leaves possible while
 an epoch runs (assumption A7: the manager does not call `setApr`, `setAprs`,
 `setAprsWithBuffer` and the owner does not call `setMaxApr`; the last clause
@@ -221,6 +273,13 @@ inductive A7Step (s : ContractState) : ContractState → Prop
       (hsender : s.sender ≠ s.readAddrSlot idleCDOSlot)
       (hmanager : s.sender ≠ s.readAddrSlot managerSlot) :
       A7Step s (after (IdleCreditVault.setAprs newUnscaled newApr) s)
+  /-- `setAprsWithBuffer` attempted by a caller that is neither the CDO nor the
+  manager (the CDO's own `_setScaledApr` call runs outside a running epoch). -/
+  | setAprsWithBufferByOther (newUnscaled duration buffer : Uint256)
+      (hcdo : s.readAddrSlot idleCDOSlot ≠ zeroAddress)
+      (hsender : s.sender ≠ s.readAddrSlot idleCDOSlot)
+      (hmanager : s.sender ≠ s.readAddrSlot managerSlot) :
+      A7Step s (after (IdleCreditVault.setAprsWithBuffer newUnscaled duration buffer) s)
   /-- The live reader. -/
   | getAprView : A7Step s (after IdleCreditVault.getApr s)
   /-- `setMaxApr` by the owner (writes the cap only). -/
@@ -247,6 +306,10 @@ theorem apr_used_stable_under_A7 :
   | setAprsByOther newUnscaled newApr hcdo hsender hmanager =>
     exact aprUsed_after_of_run
       (setAprs_auth_failure_rolls_back_unscaled s newUnscaled newApr hcdo hsender hmanager)
+  | setAprsWithBufferByOther newUnscaled duration buffer hcdo hsender hmanager =>
+    obtain ⟨msg, h⟩ :=
+      setAprsWithBuffer_rejected_caller_rolls_back s newUnscaled duration buffer hcdo hsender hmanager
+    exact aprUsed_after_of_run h
   | getAprView =>
     have h : Contract.run IdleCreditVault.getApr s =
         ContractResult.success (s.readSlot lastAprSlot) s := by
@@ -263,5 +326,54 @@ theorem apr_used_stable_under_A7 :
     have hne : lastAprSlot ≠ canTransferSlot := by decide
     exact (aprUsed_after_of_run (manager_setCanTransfer_run s hsender)).trans
       (aprUsed_writeSlot_other s hne 0)
+
+/-! ### 3. Writer surface of `lastApr` (structural, build-time evaluated)
+
+`A7Step` lists transitions explicitly; the checks below bound the rest of the
+strategy surface. They are evaluated at build time over the generated
+`IdleCreditVault.spec` (the `CompilationModel` the `verity_contract` macro
+elaborates from the same source as the executable bodies): tier T4, a
+structural fact about the generated model, not a kernel theorem over its
+execution. `#guard` fails the build if any check is false.
+
+* the only functions whose bodies write the `lastApr` field are `setApr` and
+  its internal twin `internal_setApr` (`Validation.stmtListWrittenFields`,
+  which also collects nested bodies and `unsafeYul` write sets);
+* the only bodies that name `setApr` (external or internal call) are
+  `setAprs`, `setAprsWithBuffer` and their internal twins;
+* no body writes a computed storage word (`setStorageWord`) or contains raw
+  Yul, so no write reaches slot 206 by address arithmetic.
+
+Hence every strategy entry point other than the three setters leaves
+`lastApr` unchanged, which is the content of assumption A7 ("no APR setter is
+called during a running epoch"): with A7, the APR used for calculations is
+fixed for the epoch. Calls from the CDO go through the same entry points; the
+CDO's `_setScaledApr` (`setAprsWithBuffer` as `idleCDO`) runs only in
+`_stopEpoch`, `stopEpochWithDuration` and `finalizeDefault`, outside a running
+epoch. -/
+
+section WriterSurface
+open Compiler.CompilationModel
+
+/-- Names of strategy functions whose body satisfies `p`. -/
+def functionsWith (p : FunctionSpec → Bool) : List String :=
+  (IdleCreditVault.spec.functions.filter p).map (·.name)
+
+/-- The body's printed AST mentions `needle` (used for call-site names). -/
+def bodyMentions (needle : String) (f : FunctionSpec) : Bool :=
+  decide (((toString (repr f.body)).splitOn needle).length > 1)
+
+/-- Node classifier: computed-slot writes and raw Yul. -/
+def dynamicWriteNode : Stmt → Bool
+  | Stmt.setStorageWord _ _ _ | Stmt.unsafeYul _ => true
+  | _ => false
+
+#guard functionsWith (fun f => (stmtListWrittenFields f.body).contains "lastApr") ==
+  ["setApr", "internal_setApr"]
+#guard functionsWith (bodyMentions "setApr") ==
+  ["setAprs", "setAprsWithBuffer", "internal_setAprs", "internal_setAprsWithBuffer"]
+#guard functionsWith (fun f => Stmt.anyDeepList dynamicWriteNode f.body) == []
+
+end WriterSurface
 
 end ParetoCreditVault.Audit.Verity.Source.Apr1

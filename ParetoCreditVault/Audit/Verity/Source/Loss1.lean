@@ -1,5 +1,6 @@
 import ParetoCreditVault.Audit.Verity.Source.Strategy.IdleCreditVault
 import ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant
+import ParetoCreditVault.Audit.Verity.Source.Links
 import ParetoCreditVault.Audit.Spec.LossArithmetic
 import ParetoCreditVault.Audit.Spec.Predicates
 
@@ -75,7 +76,7 @@ def previewZeroState : ContractState :=
   ContractState.writeSlot Verity.defaultState pendingWithdrawsSlot 300
 
 def previewZeroCheck : Bool :=
-  match IdleCreditVault.previewLossAdjustedWithdrawFunds 0 previewZeroState with
+  match IdleCreditVault.previewLossAdjustedWithdrawFunds (Links.paretoCtxAtStrategy previewZeroState) 0 previewZeroState with
   | .success (p, a) _ => p == (300 : Uint256) && a == (0 : Uint256)
   | .revert _ _ => false
 

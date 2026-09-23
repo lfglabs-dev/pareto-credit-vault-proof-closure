@@ -21,7 +21,7 @@ Conventions are those of `IdleCDOCreditVault.lean`. Additional deviations:
   `previewLossAdjustedWithdrawFunds` (`view`) return two values; both are
   typed two-value calls on the bound strategy (G14 fix #2436; mutable tuple
   calls and call-context forwarding into context-taking callees, G26, Verity
-  PR #2441 at d16df159): each hops into the generated strategy body with the
+  PR #2441 at b51e5b72): each hops into the generated strategy body with the
   caller's executable call context, and a callee revert bubbles, as in
   Solidity (L360-364, L393).
 * The strategy's public getters (`manager`, `borrower`,

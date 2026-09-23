@@ -15,10 +15,11 @@ import ParetoCreditVault.Audit.Spec.RecoveryArithmetic
 import ParetoCreditVault.Audit.Verity.Source.Recovery1
 import ParetoCreditVault.Audit.Spec.ClaimArithmetic
 import ParetoCreditVault.Audit.Verity.Source.Claim1
+import ParetoCreditVault.Audit.Verity.Source.HopWitness
 
 /-!
 Axiom audit of the Gate-1 parity lemmas re-proved on the generated model,
-of the mutation witness, and of the PRICE-1, APR-1, INTEREST-1, APR0-1, LOSS-1 and RECOVERY-1 lemmas, witnesses and counterexamples. The build log of this module is the axiom summary
+of the mutation witness, and of the PRICE-1, APR-1, INTEREST-1, APR0-1, LOSS-1 and RECOVERY-1 lemmas, witnesses and counterexamples, and of the cross-contract hop witnesses (`HopWitness`). The build log of this module is the axiom summary
 pasted in the closure PR: every entry must list only `propext`,
 `Classical.choice` and `Quot.sound` (no `sorryAx`, no `Lean.ofReduceBool`,
 no project axioms).
@@ -57,6 +58,9 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Price1.no_management_fee_keeps_priceAA
 #print axioms Price1.positive_gain_keeps_or_raises_priceAA
 #print axioms Price1.zero_delta_keeps_saved_price
+#print axioms Price1.ce1_is_management_fee_accrual
+#print axioms Price1.ce1_within_revised_exceptions
+#print axioms Price1.no_management_fee_no_accrual
 -- APR-1 (brief `audit/briefs/guarantee-apr-1.md`): counterexample and theorem under A7
 #print axioms Apr1.manager_setApr_writes_lastApr
 #print axioms Apr1.manager_can_move_apr_while_epoch_runs
@@ -67,6 +71,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Apr1.owner_setMaxApr_run
 #print axioms Apr1.owner_setManager_run
 #print axioms Apr1.manager_setCanTransfer_run
+#print axioms Apr1.setAprsWithBuffer_rejected_caller_rolls_back
 #print axioms Apr1.apr_used_stable_under_A7
 -- INTEREST-1 (brief `audit/briefs/guarantee-interest-1.md`): theorems and witnesses
 #print axioms Interest1.divPanic_run_of_ne
@@ -170,5 +175,8 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Claim1.transfer_zero_is_noop
 #print axioms Claim1.funded_zero_is_noop
 #print axioms Claim1.recovery_overdraw_reverts
+
+#print axioms HopWitness.defaultBBBasis_reads_cdo_generated
+#print axioms HopWitness.lossActiveBasis_reads_cdo_generated
 
 end ParetoCreditVault.Audit.Verity.Source

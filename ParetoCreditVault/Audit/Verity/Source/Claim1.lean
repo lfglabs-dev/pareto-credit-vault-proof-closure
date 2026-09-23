@@ -1,4 +1,5 @@
 import ParetoCreditVault.Audit.Verity.Source.Strategy.IdleCreditVault
+import ParetoCreditVault.Audit.Verity.Source.Links
 import ParetoCreditVault.Audit.Spec.ClaimArithmetic
 import ParetoCreditVault.Audit.Spec.Predicates
 
@@ -101,7 +102,7 @@ def reserveState : ContractState :=
   ContractState.writeSlot Verity.defaultState defaultRecoveryReserveSlot 150
 
 def zeroRecoveryCheck : Bool :=
-  match (IdleCreditVault._transferDefaultRecovery ExecutableCallContext.stub
+  match (IdleCreditVault._transferDefaultRecovery (Links.paretoCtxAtStrategy reserveState)
       (1 : Address) 0).run reserveState with
   | ContractResult.success _ s' => (s'.readSlot defaultRecoveryReserveSlot) == (150 : Uint256)
   | ContractResult.revert _ _ => false
@@ -115,7 +116,7 @@ guard and the ERC-20 hop (source L898). The recovery reserve is unchanged,
 so old-funded zero-payout clearing cannot spend it. -/
 
 def zeroFundedCheck : Bool :=
-  match (IdleCreditVault._transferFundedClaim ExecutableCallContext.stub
+  match (IdleCreditVault._transferFundedClaim (Links.paretoCtxAtStrategy reserveState)
       (1 : Address) 0).run reserveState with
   | ContractResult.success _ s' => (s'.readSlot defaultRecoveryReserveSlot) == (150 : Uint256)
   | ContractResult.revert _ _ => false
@@ -130,7 +131,7 @@ not reach `_safeTransfer`, so a claim cannot exhaust more than the
 remaining reserve. -/
 
 def overdrawCheck : Bool :=
-  match (IdleCreditVault._transferDefaultRecovery ExecutableCallContext.stub
+  match (IdleCreditVault._transferDefaultRecovery (Links.paretoCtxAtStrategy reserveState)
       (1 : Address) 200).run reserveState with
   | ContractResult.success _ _ => false
   | ContractResult.revert _ _ => true

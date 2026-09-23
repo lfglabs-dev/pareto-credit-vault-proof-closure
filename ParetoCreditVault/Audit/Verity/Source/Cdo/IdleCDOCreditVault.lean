@@ -28,7 +28,7 @@ Translation conventions (every deviation is a VERITY-GAP recorded in
   local to an interface. Tranche parameters are typed `IdleCDOTranche`.
 * Token balance reads (`_contractTokenBalance`, `_erc20BalanceOf`) go through
   the `deferred` `IERC20Upgradeable` binding of `GuardedLaunchUpgradable`
-  (Verity PR #2441, pin d16df159, G15/G25), so `getContractValue`, `_managedContractValue`,
+  (Verity PR #2441, pin b51e5b72, G15/G25), so `getContractValue`, `_managedContractValue`,
   `_updateAccounting`, `virtualPrice`, ... take the executable call context;
   zero-argument calls to them are spelled `f()` (G20).
 * SafeERC20 `safeTransfer`/`safeTransferFrom` are the plain ERC-20 calls whose
