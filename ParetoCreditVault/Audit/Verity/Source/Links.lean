@@ -3,7 +3,7 @@ import ParetoCreditVault.Audit.Verity.Source.LinksToken
 
 /-!
 Faithful link responder for the Pareto deployment (Verity PR #2441, pin
-b51e5b72, G15 `deferred` bindings).
+3e08b8dc, G15 `deferred` bindings).
 
 Two bindings of the source model are `deferred`, i.e. answered by the
 `ExecutableCallContext` threaded through the generated bodies instead of a

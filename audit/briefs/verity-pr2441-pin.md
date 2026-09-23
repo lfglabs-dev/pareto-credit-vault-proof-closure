@@ -1,10 +1,12 @@
-# Verity PR #2441 pin (`220fefea`) — closure migration
+# Verity PR #2441 pin (`3e08b8dc`, main merge) — closure migration
 
-Pin: Verity PR [#2441](https://github.com/lfglabs-dev/verity/pull/2441) head
-`220fefeae799a0de7c41bedb3d89a0b539ba21e0` (Lean tree identical to `b51e5b72`; the later commit only regenerates a Solidity property-test artifact) (branch `fix/pareto-hop-fidelity`,
-base `main` 87aa8904). Pin-policy exception authorised by the owner on
-2026-09-23 (`audit/artifacts.lock.json`). If the PR merges with another SHA the
-closure must be re-pinned to the merge commit and rebuilt.
+Pin: Verity `main` merge commit of PR
+[#2441](https://github.com/lfglabs-dev/verity/pull/2441),
+`3e08b8dc4a65c2c422922e1d69f8b0d8b0b36d76` (squash, merged
+2026-09-23T23:01:37Z). Its tree `fa2fefa1` is identical to the last PR head
+`220fefea` (Lean tree of `b51e5b72`) that the closure pinned on 2026-09-23
+under the owner-authorised PR-head exception; with the merge the pin policy is
+main-only again (`audit/artifacts.lock.json`, `pin_kind: MAIN_MERGE`).
 
 Fixed gaps used by the closure (see `audit/VERITY-GAPS.md`): G24 (hops
 namespace every storage channel), G23 (public getters as hop targets), G15
@@ -30,4 +32,4 @@ Residuals:
   (TRUST_ASSUMPTIONS §6b of Verity); the responder answers view sites only,
   mutable sites fall back to the stub.
 
-Build: Spark, exit 0, receipt `audit/receipts/spark-pr2441-b51e5b72-build.json`.
+Builds: Spark at the PR head, exit 0, receipt `audit/receipts/spark-pr2441-b51e5b72-build.json`; Spark clean-clone build at the merge pin, receipt `audit/receipts/spark-main-3e08b8dc-build.json`.

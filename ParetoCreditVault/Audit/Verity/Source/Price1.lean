@@ -17,7 +17,7 @@ subtracts `unclaimedFees`. On an AA-only vault the whole signed gain
 
 The witnesses are kernel evaluations (`decide`) of the generated bodies on a
 concrete pre-state, the pattern of `Source/MutationWitness.lean`. Since the
-Verity PR #2441 pin (b51e5b72) the token balance reads of `getContractValue`
+Verity PR #2441 merge 3e08b8dc the token balance reads of `getContractValue`
 / `_managedContractValue` are `deferred` `IERC20Upgradeable.balanceOf` sites
 (G15/G25): they are answered by the faithful responder (`Links.paretoTokenCtx`),
 which runs the real `Tokens.ERC20.balanceOf` at the underlying address and

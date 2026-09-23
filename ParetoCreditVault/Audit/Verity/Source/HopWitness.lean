@@ -2,7 +2,7 @@ import ParetoCreditVault.Audit.Verity.Source.Links
 
 /-!
 Cross-contract witnesses made reachable by the Verity PR #2441 pin
-(b51e5b72): G23 (public getters are call targets), G24 (a hop namespaces
+(3e08b8dc, merge of PR #2441): G23 (public getters are call targets), G24 (a hop namespaces
 every storage channel, not only `.slot`), G15 (`deferred` link of the cyclic
 strategy -> CDO binding).
 

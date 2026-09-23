@@ -26,7 +26,7 @@ Conventions are those of `IdleCDOCreditVault.lean`. Additional deviations
 * `struct Apr0UserData` is a `MappingStruct` with the four words in source
   order; `delete apr0Users[u]` zeroes the four members.
 * The CDO is read through `IIdleCDOEpochVariant` interface wrappers bound as
-  `deferred` (Verity PR #2441, pin b51e5b72, G15): the CDO is declared after the
+  `deferred` (Verity PR #2441, pin 3e08b8dc, G15): the CDO is declared after the
   strategy (it imports and binds the strategy, and its `getContractValue`
   reads the strategy's ERC-20 balance), so a named binding would be cyclic.
   Deferred typed calls are answered by the threaded `ExecutableCallContext`;

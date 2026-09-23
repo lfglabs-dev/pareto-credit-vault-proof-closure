@@ -17,7 +17,7 @@ Deviations (all VERITY-GAP, see `audit/source-map.yaml`):
   `safeTransfer` is `transfer` whose `bool` result must be true.
 * `_checkOnlyOwner` is `view` in Solidity; the marker is dropped because the
   automatic view-frame proof fails on `require`/`revert` paths.
-* `IERC20Upgradeable` is a `deferred` binding (Verity PR #2441, pin b51e5b72, G15): the
+* `IERC20Upgradeable` is a `deferred` binding (Verity PR #2441, pin 3e08b8dc, G15): the
   one interface is called on several different contracts (`token`, the
   underlying ERC-20, and `strategyToken`, the strategy's own ERC-20), so no
   single named callee is faithful; a deferred typed call is answered by the

@@ -22,14 +22,14 @@
       "repository": "lfglabs-dev/verity",
       "private": false,
       "default_branch": "main",
-      "commit": "220fefeae799a0de7c41bedb3d89a0b539ba21e0",
+      "commit": "3e08b8dc4a65c2c422922e1d69f8b0d8b0b36d76",
       "tree": "fa2fefa1aa9d2636a39ddb196e47c0426cfe4e40",
-      "resolved_at": "2026-09-23T19:00:00+00:00",
-      "note": "PIN POLICY EXCEPTION: this is the HEAD of Verity PR #2441 (branch fix/pareto-hop-fidelity, head 220fefea; the first PR head f7d678af was superseded the same day by d16df159, then by b51e5b72, which threads the call context through destructuring binds `let (a, b) <- helper args` of context-taking internal helpers (G26 follow-up, found by the epoch-variant build), then by 220fefea, which only regenerates the Solidity macro property-test artifact artifacts/macro_property_tests/PropertyG26B.t.sol (no Lean file differs from b51e5b72); d16df159 which adds G26 call-context forwarding into bound context-taking callees and G14 mutable typed tuple calls: G24 #2440 hop namespacing of addr/transient/mapping channels via StorageKey.scoped; G23 #2439 public-getter hops; G15 #2415 deferred linked_contracts + AdversaryModel.withViewLinks), NOT a commit on Verity main. The pre-fix report pin policy was main-only; the owner explicitly authorised pinning this PR head on 2026-09-23. The PR sits on top of main 87aa8904 (which already contains #2436: G8/G10/G11/G14). If the PR is merged with a different SHA, the closure must be re-pinned to the merge commit and rebuilt. Verity lake-manifest transitive pins (evmyul f7e4ee0d, mathlib fabf563a v4.31.0, ...) are unchanged vs. the previous pin. Previous pin 6cbcbd51 note: Verity main head on 2026-09-19T16:33Z: the G1 fix PR #2430 (bound linked_contracts calls execute the callee body via Contract.hopCall/hopCallView), merged as 6cbcbd51; one commit after the previous pin bfe9fb34, Verity's own lake-manifest.json untouched, so every transitive dependency pin is unchanged. Previous pin note: Verity main head on 2026-09-19T13:55Z (#2429 official solc allowlist); bumped from 8db07497 to take the G2 fix PR #2432 (executable hashed nested/struct mappings, merged 2026-09-19 as 5f1b9d71) and #2402 (frame couplings). Three commits between the pins; Verity's own lake-manifest.json is untouched, so every transitive dependency pin is unchanged. Contains the #2413 merge (c907fef0), the G3 fix #2425 (e53c0ef1) and the Int256 sign-bit lemmas without native_decide (43d0e9b9). At that previous pin bfe9fb34 the G1 fix PR #2430 was still open and NOT pinned; it is merged as 6cbcbd51 and pinned since d8789c1 (see the head of this note).",
-      "previous_commit": "6cbcbd515e6500172f4b9832b7f0ff047e2015ff",
-      "pin_kind": "PR_HEAD",
-      "pull_request": "https://github.com/lfglabs-dev/verity/pull/2441",
-      "pr_base_main": "87aa890400f03cbb1b8122659887e0e3f43363ea"
+      "resolved_at": "2026-09-24T00:00:00+00:00",
+      "note": "Verity main merge commit of PR #2441 (squash, merged 2026-09-23T23:01:37Z): G24 #2440 hop namespacing of addr/transient/mapping channels (StorageKey.scoped), G23 #2439 public-getter hops, G15 #2415 deferred linked_contracts + AdversaryModel.withViewLinks, G26 call-context forwarding incl. destructuring binds, G14 mutable typed tuple calls, G25 documented. Tree fa2fefa1aa9d2636a39ddb196e47c0426cfe4e40 is identical to the last PR head 220fefea (previously pinned under the owner-authorised PR-head exception of 2026-09-23), so the pin policy is main-only again. Verity lake-manifest transitive pins unchanged (evmyul f7e4ee0d, mathlib fabf563a v4.31.0).",
+      "previous_commit": "220fefeae799a0de7c41bedb3d89a0b539ba21e0",
+      "pin_kind": "MAIN_MERGE",
+      "pr_base_main": "87aa890400f03cbb1b8122659887e0e3f43363ea",
+      "merged_pull_request": "https://github.com/lfglabs-dev/verity/pull/2441"
     },
     {
       "repository": "lfglabs-dev/lido-srv3-proof-closure",
@@ -96,7 +96,7 @@
     "sources": "ParetoCreditVault/Audit/Verity/Source/",
     "status": "TRANSLATED; built on dgx-spark at a18c942 (hand-written world deleted, job dccf6931, exit 0), b59551a and d8789c1 (same generated model) with Verity pin 6cbcbd51 (G1 fix #2430: bound linked_contracts calls execute the callee body via hopCall/hopCallView; jobs f2277b12 and 654cb38e, exit 0, full library, 17/17 #check_contract, axioms clean); Gate-1 parity lemmas 1-16 all re-proved on the generated model (lemma 2 in Source/Gate1ParityCdo.lean) and the hand-written Verity world (World/Tokens/Strategy/CreditVault/EpochVariant/Gate1) deleted at a18c942 on 2026-09-20, Spark build 09 green (audit/briefs/closure-gate1-parity.md); G23 (public getters cannot be hop targets) worked around by the unbound IIdleCreditVaultState interface, G24 (global .addr/mapping channels across hops) recorded, both to be filed; previous pin bfe9fb34 validated at c9bf107 (jobs 2a91c96e and 2fc2935d, exit 0) and 5d6ccfd (job 821e9fcf); mutation checks M1/M2 detected at pin 8db07497; all seven properties OPEN",
     "gaps": "audit/VERITY-GAPS.md",
-    "verity_pin": "220fefeae799a0de7c41bedb3d89a0b539ba21e0",
+    "verity_pin": "3e08b8dc4a65c2c422922e1d69f8b0d8b0b36d76",
     "spark_receipts": [
       "audit/receipts/dgx-source-lib-build-74d9bf9-freshcheckout.json",
       "audit/receipts/dgx-source-lib-build-a865c3a-failed.json",
