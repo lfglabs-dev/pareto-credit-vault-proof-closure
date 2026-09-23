@@ -1,0 +1,39 @@
+{
+  "kind": "spark-manual-build",
+  "host": "dgx-spark (th0rgal@100.77.4.93)",
+  "dir": "~/work/pareto-pr2441-b51e5b72 (rsync of the closure working tree, no .lake/.git)",
+  "verity_pin": "b51e5b721f801227e834341f195c03f3a5aa5600",
+  "verity_pr": "https://github.com/lfglabs-dev/verity/pull/2441",
+  "command": [
+    "lake",
+    "build",
+    "ParetoCreditVault"
+  ],
+  "full_build": {
+    "exit_code": 0,
+    "duration_s": 2086,
+    "finished_at": "2026-09-23T20:55:46Z",
+    "jobs": 1267,
+    "module_times_s": {
+      "Strategy.IdleCreditVault": 446,
+      "Cdo.IdleCDOCreditVault": 238,
+      "Cdo.IdleCDOEpochVariant": 1268
+    },
+    "check_contract_ok": 17,
+    "sorry_warnings": 0,
+    "errors": 0
+  },
+  "incremental_after_axioms_edit": {
+    "exit_code": 0,
+    "duration_s": 5,
+    "finished_at": "2026-09-23T20:56:29Z",
+    "axiom_lines": 67,
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "log_tail_full": "erity/Source/Axioms.lean:169:0: 'ParetoCreditVault.Audit.Verity.Source.Claim1.conservation_generated' does not depend on any axioms\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:170:0: 'ParetoCreditVault.Audit.Verity.Source.Claim1.conservation_exhausted_generated' does not depend on any axioms\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:171:0: 'ParetoCreditVault.Audit.Verity.Source.Claim1.single_use_generated' does not depend on any axioms\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:172:0: 'ParetoCreditVault.Audit.Verity.Source.Claim1.old_funded_preserves_reserve_generated' does not depend on any axioms\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:173:0: 'ParetoCreditVault.Audit.Verity.Source.Claim1.post_default_no_second_haircut_generated' does not depend on any axioms\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:174:0: 'ParetoCreditVault.Audit.Verity.Source.Claim1.transfer_zero_is_noop' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:175:0: 'ParetoCreditVault.Audit.Verity.Source.Claim1.funded_zero_is_noop' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:176:0: 'ParetoCreditVault.Audit.Verity.Source.Claim1.recovery_overdraw_reverts' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\nBuild completed successfully (1267 jobs).\nEXIT 0 in 2086s at Wed Sep 23 08:55:46 PM UTC 2026\n",
+  "note": "Source tree identical to the commit that records this receipt except audit/ docs; Axioms.lean gained the two HopWitness lines between the full and the incremental build."
+}

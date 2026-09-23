@@ -88,6 +88,37 @@ epoch (`requestWithdraw`, `requestInstantWithdraw`, `claimWithdrawRequest`,
 frame lemmas need the hop and mapping-write machinery, and a write-set
 theorem on the generated compilation model (`IdleCreditVault.spec`).
 
+## Result 3 (Verity PR #2441 pin `d16df159`, 2026-09-23): A7 theorem extended
+
+Client direction (2026-09-23): "initially prove the APR stays fixed assuming
+no APR setter is called during a running epoch". Two of the next-slice items
+above are delivered in `Source/Apr1.lean`:
+
+- `setAprsWithBuffer_rejected_caller_rolls_back` (T1, all states): a
+  `setAprsWithBuffer` by a caller that is neither the CDO nor the manager
+  reverts on every path (zero duration: inner `setApr` rejects; nonzero
+  duration: a checked-arithmetic panic or the inner rejection), so
+  `Contract.run` restores the pre-state, including the preceding
+  `unscaledApr` write. `A7Step` gains the constructor
+  `setAprsWithBufferByOther` and `apr_used_stable_under_A7` covers it.
+- Writer surface of `lastApr` (T4, build-time `#guard` over the generated
+  `IdleCreditVault.spec`, the compilation model the macro elaborates from
+  the same source as the executable bodies): the only bodies that write the
+  `lastApr` field are `setApr` / `internal_setApr`
+  (`stmtListWrittenFields`, nested bodies and `unsafeYul` write sets
+  included); the only bodies that name `setApr` are `setAprs`,
+  `setAprsWithBuffer` and their internal twins; no body writes a computed
+  storage word (`setStorageWord`) or contains raw Yul. So every strategy
+  entry point other than the three setters, including the CDO-initiated
+  calls of a running epoch, leaves the APR used for calculations unchanged.
+
+Reading: under A7 (no APR setter called during a running epoch) the APR used
+for calculations is fixed for the epoch: T1 for the listed `A7Step`
+transitions, T4 (structural, not a kernel theorem over execution) for the
+rest of the strategy surface. The counterexample CE-APR-1 stays primary.
+Still open: a kernel theorem over the execution of every entry point (the
+T4 write-set fact lifted through the compilation-model bridge).
+
 ## Status
 
 APR-1: OPEN, delivered as planned: machine-checked primary COUNTEREXAMPLE on
@@ -138,3 +169,4 @@ extend `A7Step` and discharges no OPEN obligation.
 | 12 | `ParetoCreditVault` (full library incl. `Source/Apr1`) | `b1f469a` | `223fbba9` | 1 (34 min; `Source/Apr1.lean:221-244`: the six `cases` alternatives of `apr_used_stable_under_A7` named one binder too many, the pre-state `s` being an index of `A7Step` that `cases` unifies away; the counterexample section and the three frame lemmas elaborated; every other module green) | `dgx-source-lib-build-b1f469a-failed.json` |
 | 13 | `ParetoCreditVault` (same; `s` made a parameter of `A7Step`, case bodies rewritten through `aprUsed_after_of_run`) | `2de8d5f` | `a036ac5a` | 1 (34 min; `Source/Apr1.lean:191`/`:199`: a binder named `slot`, a token of the contract DSL, does not parse, leaving `aprUsed_writeSlot_other`/`aprUsed_writeAddrSlot` undefined at lines 257/260/264; every other module and 17/17 `#check_contract` green) | `dgx-source-lib-build-2de8d5f-failed.json` |
 | 14 | `ParetoCreditVault` (same; binder renamed `n`) | `0555927` | `91f4ab9f` | 0 (34 min, 08:13Z-08:47Z; 1260 jobs; CDO 236 s, strategy 441 s, epoch variant 1090 s; `Source/Apr1` 1.2 s; 17/17 `#check_contract`; 38 axiom lines, `propext`/`Quot.sound`/`Classical.choice` only, the ten `Apr1` declarations on `propext` or `propext, Quot.sound`; no error, only unused-simp-arg linter warnings; clean tree `dirty=0`; launched by mission 501c5af0, durable job bb9e8117, runner pid 77058; `pid`/`meta`/`log`/`exit` under `output/builds/14-lib-apr1-0555927` of missions 501c5af0 and e0c519ad) | `dgx-source-lib-build-0555927.json` |
+| 30 | `ParetoCreditVault` (full library at Verity PR #2441 head `b51e5b72`; revised PRICE-1 / extended APR-1, `HopWitness`) | branch `verity-pin/pr2441-hop-fidelity` | manual Spark run `~/work/pareto-pr2441-b51e5b72` | 0 (2086 s, 1267 jobs, 17/17 `#check_contract`, 0 `sorry`; incremental rebuild after the `HopWitness` axiom lines exit 0; 67 axiom lines, `propext`/`Quot.sound`/`Classical.choice` only) | `spark-pr2441-b51e5b72-build.json` |
