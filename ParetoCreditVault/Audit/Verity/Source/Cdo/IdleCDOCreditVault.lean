@@ -26,6 +26,11 @@ Translation conventions (every deviation is a VERITY-GAP recorded in
   wrappers with interface-typed parameters (`_strategyDeposit`, `_erc20BalanceOf`,
   ...): Verity has no interface-typed storage fields and no cast from an address
   local to an interface. Tranche parameters are typed `IdleCDOTranche`.
+* Token balance reads (`_contractTokenBalance`, `_erc20BalanceOf`) go through
+  the `deferred` `IERC20Upgradeable` binding of `GuardedLaunchUpgradable`
+  (Verity pin f7d678af, G15/G25), so `getContractValue`, `_managedContractValue`,
+  `_updateAccounting`, `virtualPrice`, ... take the executable call context;
+  zero-argument calls to them are spelled `f()` (G20).
 * SafeERC20 `safeTransfer`/`safeTransferFrom` are the plain ERC-20 calls whose
   `bool` result must be true (assumption A2).
 * `initialize`, `_additionalInit`, `_deployTranche`, `_concat` and
@@ -76,7 +81,8 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
       function burn(Address, Uint256)
     end
 
-  -- Bound callee (Verity pin 6cbcbd51, G1 fix #2430): the strategy interface
+  -- Bound callee (G1 fix #2430, since pin 6cbcbd51; hop channels namespaced
+  -- per contract since pin f7d678af, G24): the strategy interface
   -- of the parent is bound to the generated strategy, so `_strategyGetApr` /
   -- `_strategyDeposit` hop into `IdleCreditVault.getApr` / `.deposit`
   -- (`Contract.hopCallView` / `hopCall`). Named `strategyBase` so that it
@@ -133,7 +139,15 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
       pure ()
 
   -- L546-548: `_contractTokenBalance(address _token) internal view`
-  function internal _contractTokenBalance (_token : IERC20Detailed) : Uint256 := do
+  -- Solidity: `IERC20Detailed(_token).balanceOf(address(this))`. The parameter is
+  -- typed with the parent's `IERC20Upgradeable` (same `balanceOf(address)` ABI)
+  -- because that interface is a `deferred` binding answered per target
+  -- (VERITY-GAP G25): the child binds `IERC20Detailed` to the ERC-20 model, and
+  -- a named binding dispatches by interface, not by target, so
+  -- `_contractTokenBalance(strategyToken)` would otherwise run the ERC-20
+  -- model's `balanceOf` (slot 0) inside the strategy, whose balances live at
+  -- slot 101 (ERC20Upgradeable layout).
+  function internal _contractTokenBalance (_token : IERC20Upgradeable) : Uint256 := do
     let self ← contractAddress
     let bal ← _token.balanceOf self
     return bal
@@ -264,7 +278,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
 
   -- L552-555: `_accrueManagementFee() internal`
   function allow_post_interaction_writes internal _accrueManagementFee () : Unit := do
-    let nav ← _managedContractValue
+    let nav ← _managedContractValue()
     let now ← blockTimestamp
     let _latestHarvestBlock ← getStorage latestHarvestBlock
     let elapsed ← subPanic now _latestHarvestBlock
@@ -349,7 +363,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
 
   -- L172-180: `virtualPrice(address _tranche) public virtual view`
   function allow_post_interaction_writes virtual virtualPrice (_tranche : IdleCDOTranche) : Uint256 := do
-    let nav ← _managedContractValue
+    let nav ← _managedContractValue()
     let _lastNAVAA ← getStorage lastNAVAA
     let _lastNAVBB ← getStorage lastNAVBB
     let lastNAV ← addPanic _lastNAVAA _lastNAVBB
@@ -510,11 +524,11 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
 
   -- L222-249: `_updateAccounting() internal virtual returns (bool shutdown)`
   function internal reentrancy_trusted allow_post_interaction_writes virtual _updateAccounting () : Bool := do
-    _accrueManagementFee
+    _accrueManagementFee()
     let _lastNAVAA ← getStorage lastNAVAA
     let _lastNAVBB ← getStorage lastNAVBB
     let _lastNAV ← addPanic _lastNAVAA _lastNAVBB
-    let nav ← getContractValue
+    let nav ← getContractValue()
     let _aprSplitRatio ← getStorage trancheAPRSplitRatio
     -- L230-232
     if nav > _lastNAV then
@@ -573,7 +587,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
   function internal reentrancy_trusted allow_post_interaction_writes _forceUpdateAccounting () : Unit := do
     let wasSkippingDefaultCheck ← getStorage skipDefaultCheck
     setStorage skipDefaultCheck 1
-    let shutdown ← _updateAccounting
+    let shutdown ← _updateAccounting()
     if shutdown then
       pure ()
     else
@@ -590,7 +604,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     else
       pure ()
     _guarded _amount
-    let _accountingOk ← _updateAccounting
+    let _accountingOk ← _updateAccounting()
     let _token ← getStorageAddr token
     let _preBal ← _contractTokenBalance _token
     let sender ← msgSender
@@ -646,7 +660,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     _checkAmountTooHigh (_fee > MAX_FEE || _feeSplit > FULL_ALLOC || _managementFee > maxManagementFee)
     setStorageAddr feeReceiver _feeReceiver
     _checkIs0 (_feeReceiver == zeroAddress)
-    _accrueManagementFee
+    _accrueManagementFee()
     setStorage fee _fee
     setStorage feeSplit _feeSplit
     setStorage managementFee _managementFee
@@ -666,7 +680,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
   -- L488-491: `updateAccounting() external virtual`
   function reentrancy_trusted allow_post_interaction_writes virtual updateAccounting () : Unit := do
     _checkOnlyOwnerOrGuardian
-    _forceUpdateAccounting
+    _forceUpdateAccounting()
 
   -- L505-508: `emergencyShutdown() external`
   function allow_post_interaction_writes emergencyShutdown () : Unit := do

@@ -17,6 +17,16 @@ Deviations (all VERITY-GAP, see `audit/source-map.yaml`):
   `safeTransfer` is `transfer` whose `bool` result must be true.
 * `_checkOnlyOwner` is `view` in Solidity; the marker is dropped because the
   automatic view-frame proof fails on `require`/`revert` paths.
+* `IERC20Upgradeable` is a `deferred` binding (Verity pin f7d678af, G15): the
+  one interface is called on several different contracts (`token`, the
+  underlying ERC-20, and `strategyToken`, the strategy's own ERC-20), so no
+  single named callee is faithful; a deferred typed call is answered by the
+  threaded `ExecutableCallContext`, and proofs instantiate it with the faithful
+  per-target responder of `Source/Links.lean` (or `ExecutableCallContext.stub`
+  where no deferred site is reached). Every function that reaches
+  `_erc20BalanceOf`/`transferToken` therefore takes the context binder.
+* Zero-argument calls to context-taking helpers are spelled `f()` (VERITY-GAP
+  G20: the bare spelling is not threaded).
 -/
 set_option linter.unusedVariables false
 
@@ -46,6 +56,13 @@ verity_contract GuardedLaunchUpgradable is Initializable, OwnableUpgradeable, Re
       function approve(Address, Uint256) returns (Bool)
       function transferFrom(Address, Address, Uint256) returns (Bool)
     end
+
+  -- Deferred binding (G15): see the header. `_erc20BalanceOf` is called on the
+  -- underlying `token` and on `strategyToken` (the strategy), and the rescue
+  -- `transferToken` on an arbitrary token (A4), so the callee is chosen per
+  -- target by the proof's responder, never fixed here.
+  linked_contracts
+    erc20Deferred : IERC20Upgradeable := deferred
 
   -- L78-80: `_checkIs0(bool _revertCondition) internal pure`
   function internal pure _checkIs0 (_revertCondition : Bool) : Unit := do
@@ -77,7 +94,7 @@ verity_contract GuardedLaunchUpgradable is Initializable, OwnableUpgradeable, Re
   function internal _guarded (_amount : Uint256) : Unit := do
     let _limit ← getStorage limit
     if _limit > 0 then
-      let value ← getContractValue
+      let value ← getContractValue()  -- G20 spelling
       let total ← addPanic value _amount
       if total > _limit then
         revert ContractLimitReached()
