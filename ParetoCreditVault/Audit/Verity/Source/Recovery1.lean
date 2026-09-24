@@ -1,4 +1,5 @@
 import ParetoCreditVault.Audit.Verity.Source.Strategy.IdleCreditVault
+import ParetoCreditVault.Audit.Verity.Source.Links
 import ParetoCreditVault.Audit.Spec.RecoveryArithmetic
 import ParetoCreditVault.Audit.Spec.Predicates
 
@@ -98,7 +99,7 @@ def finalizeTwiceState : ContractState :=
   { s3 with sender := cdoAddr }
 
 def finalizeTwiceCheck : Bool :=
-  match IdleCreditVault.finalizeDefaultRecovery ExecutableCallContext.stub 0 (0 : Address)
+  match IdleCreditVault.finalizeDefaultRecovery (Links.paretoCtxAtStrategy finalizeTwiceState) 0 (0 : Address)
       finalizeTwiceState with
   | .success _ _ => false
   | .revert _ _ => true

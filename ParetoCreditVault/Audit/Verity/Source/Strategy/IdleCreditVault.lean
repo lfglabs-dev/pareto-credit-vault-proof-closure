@@ -2,6 +2,7 @@ import ParetoCreditVault.Audit.Verity.Source.Strategy.Initializable
 import ParetoCreditVault.Audit.Verity.Source.Strategy.OwnableUpgradeable
 import ParetoCreditVault.Audit.Verity.Source.Strategy.ERC20Upgradeable
 import ParetoCreditVault.Audit.Verity.Source.Strategy.ReentrancyGuardUpgradeable
+import ParetoCreditVault.Audit.Verity.Source.Tokens.ERC20
 
 /-!
 Source: `contracts/strategies/idle/IdleCreditVault.sol` (idle-tranches 54502d1), lines 29-1012.
@@ -24,9 +25,22 @@ Conventions are those of `IdleCDOCreditVault.lean`. Additional deviations
   the same in both spellings.
 * `struct Apr0UserData` is a `MappingStruct` with the four words in source
   order; `delete apr0Users[u]` zeroes the four members.
-* The CDO is read through `IIdleCDOEpochVariant` interface wrappers (no
-  `linked_contracts` binding: the CDO is declared after the strategy and
-  Verity bindings cannot be cyclic).
+* The CDO is read through `IIdleCDOEpochVariant` interface wrappers bound as
+  `deferred` (Verity PR #2441, pin 3e08b8dc, G15): the CDO is declared after the
+  strategy (it imports and binds the strategy, and its `getContractValue`
+  reads the strategy's ERC-20 balance), so a named binding would be cyclic.
+  Deferred typed calls are answered by the threaded `ExecutableCallContext`;
+  the faithful responder (`Source/Links.lean`) runs the CDO's generated
+  getters/`getContractValue` in a view hop at the CDO address. Every function
+  that reaches a `_cdo*` wrapper takes the context binder; zero-argument calls
+  to such helpers are spelled `f()` (VERITY-GAP G20).
+* `IERC20Detailed` (underlying token: `balanceOf`/`transfer`/`transferFrom`)
+  is bound to the ERC-20 model `Tokens.ERC20` (declared before the strategy):
+  every call hops into the ERC-20 body at the underlying address, so
+  transfers move that token's own (namespaced, G24) balances and an
+  insufficient balance/allowance reverts inside the callee and bubbles. The
+  only other target is the owner rescue `transferToken` on an arbitrary
+  token, which A4 excludes from the analysed episode.
 * `_transfer` overrides the ERC-20 hook and inlines `super._transfer` (no
   `super`); `decimals()` needs a `uint8` narrowing cast that the DSL lacks and
   is not translated; `_concat`, `initialize` (strings, A1) and the array-returning
@@ -108,6 +122,12 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
       function transfer(Address, Uint256) returns (Bool)
       function transferFrom(Address, Address, Uint256) returns (Bool)
     end
+
+  -- See the header: the CDO binding is `deferred` (cyclic pair, G15); the
+  -- underlying token is the ERC-20 model (A2, standard ERC-20).
+  linked_contracts
+    idleCDODeferred : IIdleCDOEpochVariant := deferred
+    underlyingERC20 : IERC20Detailed := ParetoCreditVault.Audit.Verity.Source.Tokens.ERC20
 
   -- ---------------------------------------------------------------------------
   -- VERITY-GAP wrappers: interface calls on storage-held addresses.
@@ -659,7 +679,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
   -- (early `return;` statements are nested as `if`/`else`: the DSL has no `return ()`)
   function reentrancy_trusted allow_post_interaction_writes requestWithdraw (_amount : Uint256, _user : Address, _principal : Uint256) : Unit := do
     _onlyIdleCDO
-    _ensureDefaultRecoveryInitialized
+    _ensureDefaultRecoveryInitialized()
     if _amount == 0 then
       pure ()
     else
@@ -743,7 +763,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
   -- L356-375: `requestInstantWithdraw(uint256 _amount, address _user) external`
   function reentrancy_trusted allow_post_interaction_writes requestInstantWithdraw (_amount : Uint256, _user : Address) : Unit := do
     _onlyIdleCDO
-    _ensureDefaultRecoveryInitialized
+    _ensureDefaultRecoveryInitialized()
     let sender ← msgSender
     _burn sender _amount
     _mint _user _amount
@@ -976,7 +996,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
   -- L661-710: `finalizeDefaultRecovery(uint256 _recoveredAmount, address _recoverySource) external returns (uint256 defaultBBNav)`
   function reentrancy_trusted allow_post_interaction_writes finalizeDefaultRecovery (_recoveredAmount : Uint256, _recoverySource : Address) : Uint256 := do
     _onlyIdleCDO
-    _ensureDefaultRecoveryInitialized
+    _ensureDefaultRecoveryInitialized()
     let cdo ← getStorageAddr idleCDO
     let finalized ← getStorage defaultRecoveryFinalized
     -- short-circuit order preserved: `cdo.defaulted()` is only read when

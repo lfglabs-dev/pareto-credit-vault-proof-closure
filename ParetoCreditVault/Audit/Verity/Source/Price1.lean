@@ -1,4 +1,5 @@
 import ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault
+import ParetoCreditVault.Audit.Verity.Source.LinksToken
 import ParetoCreditVault.Audit.Spec.Predicates
 
 /-!
@@ -15,10 +16,18 @@ subtracts `unclaimedFees`. On an AA-only vault the whole signed gain
 `priceAA` although no loss was registered and no default was finalized.
 
 The witnesses are kernel evaluations (`decide`) of the generated bodies on a
-concrete pre-state, the pattern of `Source/MutationWitness.lean`. External
-reads (tranche supply, token balances) come from the executable adversary
-stub, which is deterministic; the pre-state is built from the model's own
-readings so the counterexample does not depend on the stub values.
+concrete pre-state, the pattern of `Source/MutationWitness.lean`. Since the
+Verity PR #2441 merge 3e08b8dc the token balance reads of `getContractValue`
+/ `_managedContractValue` are `deferred` `IERC20Upgradeable.balanceOf` sites
+(G15/G25): they are answered by the faithful responder (`Links.paretoTokenCtx`),
+which runs the real `Tokens.ERC20.balanceOf` at the underlying address and
+`IdleCreditVault.balanceOf` at the strategy-token address in a view hop, so
+the balances are ordinary state of those two contracts, stored in their
+namespaced mapping channels (`.scoped token (.map 0 cdo)`,
+`.scoped strategyToken (.map 101 cdo)`, G24). The tranche supply is still the
+deterministic adversary stub word (`_trancheSupply` is lowered with the fixed
+`AdversaryModel.stub`, not the threaded context). The pre-state is built from
+the model's own readings so the counterexample does not depend on those values.
 `ce1_exists_reduction` lifts the Bool witness to an existential and
 `price1_exception_restriction_refuted` instantiates the independent predicate
 `Spec.PricePreservation` with the generated step and refutes it.
@@ -41,13 +50,25 @@ abbrev lastNAVAASlot : Nat := IdleCDOCreditVault.lastNAVAA.slot
 
 example : priceAASlot = 220 ∧ lastNAVAASlot = 222 := by decide
 
+/-- Deployment addresses of the CE-1 state. -/
+abbrev cdoAddr : Address := (1000000000000 : Address)
+abbrev strategyTokenAddr : Address := (3 : Address)
+abbrev tokenAddr : Address := (4 : Address)
+
 /-- AA-only vault parameters. `oneToken = 1e6` (6-decimal underlying),
 performance `fee = 10%`, `managementFee = 2000` (2% per year, the maximum
 `MAX_FEE / 10` accepted by `setFeeParams`), default check on
 (`skipDefaultCheck = 0`), AA share of interest `trancheAPRSplitRatio =
 FULL_ALLOC`, `lastNAVBB = 0`, last harvest at time 0, current time one year
-later. Addresses: AA tranche 1, BB tranche 2, strategy token 3, underlying 4;
-`thisAddress = 10^12` makes the stub balances about `10^12` units. -/
+later. Addresses: AA tranche 1, BB tranche 2, strategy token 3, underlying 4,
+CDO `10^12`. Balances of the CDO: `10^12 + 27` underlying units in the
+ERC-20 model at address 4 (its `_balances` mapping, slot 0) and `10^12 + 27`
+strategy tokens in the strategy at address 3 (`ERC20Upgradeable._balances`,
+slot 101), both in the owning contract's namespaced world. These are the
+numbers the pre-#2441 stub answered for `getContractValue`'s two reads
+(`"IERC20Upgradeable.balanceOf".length + 10^12`), so NAV, fee and prices are
+those of the original CE-1 run (only `_managedContractValue` changes, from
+the stub's `10^12 + 24` to the real balance `10^12 + 27`). -/
 def base : ContractState :=
   let s1 := ContractState.writeSlot Verity.defaultState IdleCDOCreditVault.oneToken.slot 1000000
   let s2 := ContractState.writeSlot s1 IdleCDOCreditVault.fee.slot 10000
@@ -61,12 +82,21 @@ def base : ContractState :=
   let s10 := ContractState.writeAddrSlot s9 IdleCDOCreditVault.BBTranche.slot (2 : Address)
   let s11 := ContractState.writeAddrSlot s10 IdleCDOCreditVault.strategyToken.slot (3 : Address)
   let s12 := ContractState.writeAddrSlot s11 IdleCDOCreditVault.token.slot (4 : Address)
-  { s12 with blockTimestamp := 31536000, thisAddress := (1000000000000 : Address) }
+  let s13 := { s12 with blockTimestamp := 31536000, thisAddress := cdoAddr }
+  let s14 := Links.writeKey s13 (.scoped tokenAddr.toNat (.map 0 cdoAddr)) 1000000000027
+  Links.writeKey s14 (.scoped strategyTokenAddr.toNat (.map 101 cdoAddr)) 1000000000027
+
+/-- The faithful call context of this deployment. The CDO's only `deferred`
+sites are the two `IERC20Upgradeable.balanceOf` reads, on which the full
+responder `Links.paretoCtx` coincides with its ERC-20 half
+(`Links.paretoLinks_erc20`, by `rfl`), so the ERC-20 responder is used. -/
+abbrev ctx : Contracts.ExecutableCallContext :=
+  Links.paretoTokenCtx strategyTokenAddr tokenAddr
 
 /-- The model's own reading of the total NAV on `base` (`getContractValue`,
 L125-128: strategy-token balance + underlying balance - `unclaimedFees`). -/
 def navBase : Uint256 :=
-  match (IdleCDOCreditVault.getContractValue).run base with
+  match (IdleCDOCreditVault.getContractValue ctx).run base with
   | .success v _ => v
   | .revert _ _ => 0
 
@@ -88,7 +118,7 @@ abbrev priceAAOf (s : ContractState) : Nat := (s.readSlot priceAASlot).val
 /-- The generated accounting step (`_updateAccounting`, L222-249) as a
 transition relation. -/
 abbrev stepUpdateAccounting (s s' : ContractState) : Prop :=
-  ∃ b : Bool, (IdleCDOCreditVault._updateAccounting).run s = ContractResult.success b s'
+  ∃ b : Bool, (IdleCDOCreditVault._updateAccounting ctx).run s = ContractResult.success b s'
 
 /-- "Initialized nonempty" AA tranche: a nonzero saved price (the supply read
 by the model is the nonzero stub word). -/
@@ -104,7 +134,7 @@ abbrev noDefaultInStep (_ _ : ContractState) : Prop := False
 
 /-- The CE-1 run. -/
 def accountingRun : ContractResult Bool :=
-  (IdleCDOCreditVault._updateAccounting).run preState
+  (IdleCDOCreditVault._updateAccounting ctx).run preState
 
 /-- The step succeeds and reports `shutdown = false` (no `Default()` revert). -/
 def stepCheck : Bool :=
@@ -160,7 +190,7 @@ def preStateNoFee : ContractState :=
   ContractState.writeSlot preState IdleCDOCreditVault.managementFee.slot 0
 
 def keptCheck : Bool :=
-  match (IdleCDOCreditVault._updateAccounting).run preStateNoFee with
+  match (IdleCDOCreditVault._updateAccounting ctx).run preStateNoFee with
   | .success shutdown s' => !shutdown && decide (priceAAOf s' = priceAAOf preState)
   | .revert _ _ => false
 
@@ -183,5 +213,62 @@ def zeroDeltaCheck : Bool :=
   | .revert _ _ => false
 
 theorem zero_delta_keeps_saved_price : zeroDeltaCheck = true := by decide
+
+/-! ### Revised statement (client proposal 2026-09-23)
+
+"Prices only go down after a registered loss, a default, or management-fee
+accrual" (`Spec.PricePreservationWithFees`). The management-fee exception is
+observed on the generated model itself: `_updateAccounting` starts with
+`_accrueManagementFee()` (L223) on the step's pre-state, so the amount the
+step accrues is the `unclaimedFees` increment of that call run alone on the
+pre-state (`managementFeeAccruedOf`). The exception is "that amount is
+positive"; the performance fee on a positive gain (L230-232, also added to
+`unclaimedFees`) is NOT counted, so it cannot excuse a reduction.
+
+CE-1 falls inside the new exception (`ce1_is_management_fee_accrual`), so it
+is no counterexample to the revised statement
+(`ce1_within_revised_exceptions`); with the fee at zero no fee accrues and the
+same step keeps the price (`no_management_fee_no_accrual` with
+`no_management_fee_keeps_priceAA`). The revised statement itself is NOT
+proved here: a general theorem over `_updateAccounting` for all states
+remains OPEN (see `audit/briefs/guarantee-price-1.md`). -/
+
+/-- `unclaimedFees` word of a state. -/
+abbrev unclaimedFeesOf (s : ContractState) : Nat :=
+  (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val
+
+/-- The management fee the accounting step accrues on pre-state `s`: the
+`unclaimedFees` increment of the generated `_accrueManagementFee` (L552-555)
+run on `s` (0 if it reverts, in which case the step reverts too). -/
+def managementFeeAccruedOf (s : ContractState) : Nat :=
+  match (IdleCDOCreditVault._accrueManagementFee ctx).run s with
+  | .success _ s1 => unclaimedFeesOf s1 - unclaimedFeesOf s
+  | .revert _ _ => 0
+
+/-- The third permitted reduction of the revised statement. -/
+abbrev managementFeeAccrualInStep (s _ : ContractState) : Prop :=
+  0 < managementFeeAccruedOf s
+
+/-- The revised PRICE-1 statement instantiated on the generated accounting
+step (OPEN: stated, not proved). -/
+abbrev price1RevisedStatement : Prop :=
+  ParetoCreditVault.Audit.Spec.PricePreservationWithFees stepUpdateAccounting
+    initializedNonemptyAA priceAAOf noLossInStep noDefaultInStep managementFeeAccrualInStep
+
+/-- CE-1 accrues a positive management fee. -/
+theorem ce1_is_management_fee_accrual : 0 < managementFeeAccruedOf preState := by decide
+
+/-- CE-1 is covered by the revised exception list: the reducing step it
+exhibits is a management-fee accrual. -/
+theorem ce1_within_revised_exceptions :
+    ∃ s', stepUpdateAccounting preState s' ∧ priceAAOf s' < priceAAOf preState ∧
+      (noLossInStep preState s' ∨ noDefaultInStep preState s' ∨
+        managementFeeAccrualInStep preState s') := by
+  obtain ⟨s', hstep, hlt⟩ := ce1_exists_reduction
+  exact ⟨s', hstep, hlt, Or.inr (Or.inr ce1_is_management_fee_accrual)⟩
+
+/-- Without a management fee the step accrues nothing (and, by
+`no_management_fee_keeps_priceAA`, keeps the saved AA price). -/
+theorem no_management_fee_no_accrual : managementFeeAccruedOf preStateNoFee = 0 := by decide
 
 end ParetoCreditVault.Audit.Verity.Source.Price1

@@ -17,11 +17,21 @@ Conventions are those of `IdleCDOCreditVault.lean`. Additional deviations:
   accepts `selfCall f` without arguments (and only for functions without
   external calls); the argument form is provided by the Verity fix PR recorded
   in `audit/source-map.yaml` (VERITY-GAP).
-* `prepareStopEpochWithApr0` and `previewLossAdjustedWithdrawFunds` return two
-  values; typed interface calls accept one return value and `callExternal`
-  cannot bind several results in the executable plane, so these two calls use
-  `linked_externals` (name-keyed, the strategy is the only callee) through
-  `tryExternalCall` plus `require ok` (VERITY-GAP G14).
+* `prepareStopEpochWithApr0` (state-changing) and
+  `previewLossAdjustedWithdrawFunds` (`view`) return two values; both are
+  typed two-value calls on the bound strategy (G14 fix #2436; mutable tuple
+  calls and call-context forwarding into context-taking callees, G26, Verity
+  PR #2441 at 3e08b8dc): each hops into the generated strategy body with the
+  caller's executable call context, and a callee revert bubbles, as in
+  Solidity (L360-364, L393).
+* The strategy's public getters (`manager`, `borrower`,
+  `pendingInstantWithdraws`, `pendingWithdraws`, `totEpochDeposits`,
+  `unscaledApr`, `maxApr`) are declared on the bound `IIdleCreditVault`
+  (G23 fix #2439, Verity PR #2441): each lowers to a view hop reading the
+  strategy's own storage field. The former unbound `IIdleCreditVaultState`
+  oracle interface is gone.
+* Zero-argument calls to helpers that take the executable call context are
+  spelled `f()` (VERITY-GAP G20).
 * `override` bodies cannot reference helpers of this contract (they are
   elaborated at the parent's position), so `_deposit` and `updateAccounting`
   inline `isWalletAllowed`/`_skimDonatedAssets`; `super._deposit` (no `super`
@@ -72,13 +82,12 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     event BorrowerDefault(funds : Uint256)
 
   interfaces
-    -- VERITY-GAP G23 (public state-variable getters vs `linked_contracts`):
-    -- the bound interface below hops into the generated strategy body, whose
-    -- Lean names for `manager`, `borrower`, ... are the storage fields
-    -- (`StorageSlot`), not getter functions; the auto-generated Solidity
-    -- getters therefore stay on the unbound `IIdleCreditVaultState`
-    -- interface (oracle stub, as before the pin bump).
-    interface IIdleCreditVaultState where
+    -- G23 (fix #2439, Verity PR #2441): the seven auto-generated Solidity getters
+    -- name public storage fields of the bound strategy (`manager` 208 and
+    -- `borrower` 207 are `Address`, the others `Uint256` words at 212, 211,
+    -- 213, 217, 221), so each typed call lowers to a view hop reading that
+    -- field in the strategy's own (namespaced) storage.
+    interface IIdleCreditVault where
       function manager() view returns (Address)
       function borrower() view returns (Address)
       function pendingInstantWithdraws() view returns (Uint256)
@@ -86,8 +95,8 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
       function totEpochDeposits() view returns (Uint256)
       function unscaledApr() view returns (Uint256)
       function maxApr() view returns (Uint256)
-    end
-    interface IIdleCreditVault where
+      function previewLossAdjustedWithdrawFunds(Uint256) view returns (Uint256, Uint256)
+      function prepareStopEpochWithApr0(Uint256) returns (Uint256, Uint256)
       function sendInterestAndDeposits(Uint256)
       function collectInstantWithdrawFunds(Uint256)
       function collectWithdrawFunds(Uint256)
@@ -109,59 +118,68 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
       function totalInterestDueNow() view returns (Uint256)
     end
 
-  -- Bound callees (Verity pin 6cbcbd51, G1 fix #2430): a typed call on a
+  -- Bound callees (G1 fix #2430 since pin 6cbcbd51): a typed call on a
   -- parameter of a uniquely bound interface lowers to `Contract.hopCall` /
-  -- `hopCallView` of the generated callee body (scalar slots namespaced by
-  -- `StorageKey.contractSlot`; address/mapping channels stay global, G24).
-  -- The two tranche bindings share one interface, so tranche calls through
-  -- `_tranche` parameters keep the oracle stub (binding matched by name only).
+  -- `hopCallView` of the generated callee body. Since Verity PR #2441 (G24 fix
+  -- #2440) every storage channel is namespaced per contract across the hop
+  -- (scalar slots by `StorageKey.contractSlot`, address/mapping channels by
+  -- `StorageKey.scoped`). The two tranche bindings share one interface, so
+  -- tranche calls through `_tranche` parameters keep the oracle stub (binding
+  -- matched by name only). `token : IERC20Detailed` is faithful for the
+  -- transfers (always on the underlying `token`) and for `_userTrancheBal`
+  -- (tranches use the same ERC-20 layout); contract-balance reads go through
+  -- the parent's deferred `IERC20Upgradeable` instead (VERITY-GAP G25, see
+  -- `_contractTokenBalance`).
   linked_contracts
     strategy : IIdleCreditVault := ParetoCreditVault.Audit.Verity.Source.Strategy.IdleCreditVault
     AATranche : IdleCDOTranche := ParetoCreditVault.Audit.Verity.Source.Tokens.IdleCDOTranche
     BBTranche : IdleCDOTranche := ParetoCreditVault.Audit.Verity.Source.Tokens.IdleCDOTranche
     token : IERC20Detailed := ParetoCreditVault.Audit.Verity.Source.Tokens.ERC20
 
-  -- Two-value strategy calls (VERITY-GAP G14, verity#2424: typed interface
-  -- calls return one value, and `callExternal` cannot bind several results in
-  -- the executable plane; only the `tryExternalCall` form binds them, so the
-  -- `_try` wrappers are declared and a failed call is turned back into a
-  -- revert by `require`).
-  linked_externals
-    external prepareStopEpochWithApr0(Uint256) -> (Uint256, Uint256)
-    external prepareStopEpochWithApr0_try(Uint256) -> (Bool, Uint256, Uint256)
-    external previewLossAdjustedWithdrawFunds(Uint256) -> (Uint256, Uint256)
-    external previewLossAdjustedWithdrawFunds_try(Uint256) -> (Bool, Uint256, Uint256)
-
   -- ---------------------------------------------------------------------------
   -- VERITY-GAP wrappers: interface calls on storage-held addresses.
   -- ---------------------------------------------------------------------------
-  function internal _strategyManager (_s : IIdleCreditVaultState) : Address := do
+  -- Public getters of the strategy (G23: view hops reading its storage).
+  function internal _strategyManager (_s : IIdleCreditVault) : Address := do
     let a ← _s.manager
     return a
 
-  function internal _strategyBorrower (_s : IIdleCreditVaultState) : Address := do
+  function internal _strategyBorrower (_s : IIdleCreditVault) : Address := do
     let a ← _s.borrower
     return a
 
-  function internal _strategyPendingInstantWithdraws (_s : IIdleCreditVaultState) : Uint256 := do
+  function internal _strategyPendingInstantWithdraws (_s : IIdleCreditVault) : Uint256 := do
     let v ← _s.pendingInstantWithdraws
     return v
 
-  function internal _strategyPendingWithdraws (_s : IIdleCreditVaultState) : Uint256 := do
+  function internal _strategyPendingWithdraws (_s : IIdleCreditVault) : Uint256 := do
     let v ← _s.pendingWithdraws
     return v
 
-  function internal _strategyTotEpochDeposits (_s : IIdleCreditVaultState) : Uint256 := do
+  function internal _strategyTotEpochDeposits (_s : IIdleCreditVault) : Uint256 := do
     let v ← _s.totEpochDeposits
     return v
 
-  function internal _strategyUnscaledApr (_s : IIdleCreditVaultState) : Uint256 := do
+  function internal _strategyUnscaledApr (_s : IIdleCreditVault) : Uint256 := do
     let v ← _s.unscaledApr
     return v
 
-  function internal _strategyMaxApr (_s : IIdleCreditVaultState) : Uint256 := do
+  function internal _strategyMaxApr (_s : IIdleCreditVault) : Uint256 := do
     let v ← _s.maxApr
     return v
+
+  -- L393 two-value view call (G14 typed tuple call on the bound strategy). The
+  -- callee takes the executable call context (its `_lossActiveBasis` reads the
+  -- CDO through the deferred link), so this wrapper forwards it (G26).
+  function internal _strategyPreviewLossAdjustedWithdrawFunds (_s : IIdleCreditVault, _lossAmount : Uint256) : Tuple [Uint256, Uint256] := do
+    let (pendingToFund, activeLoss) ← _s.previewLossAdjustedWithdrawFunds _lossAmount
+    return (pendingToFund, activeLoss)
+
+  -- L360-364 two-value state-changing call (G14 mutable typed tuple call on the
+  -- bound strategy; the context is forwarded, G26).
+  function internal reentrancy_trusted _strategyPrepareStopEpochWithApr0 (_s : IIdleCreditVault, _interest : Uint256) : Tuple [Uint256, Uint256] := do
+    let (prepared, adjustedFees) ← _s.prepareStopEpochWithApr0 _interest
+    return (prepared, adjustedFees)
 
   function internal reentrancy_trusted _strategySendInterestAndDeposits (_s : IIdleCreditVault, _amount : Uint256) : Unit := do
     _s.sendInterestAndDeposits _amount
@@ -386,7 +404,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
       pure ()
     let _buffer ← getStorage bufferPeriod
     -- L865
-    let managed ← _managedContractValue
+    let managed ← _managedContractValue()
     let vaultInterest ← _calcInterest managed
     let scaledVault ← mulPanic vaultInterest _duration
     let period ← addPanic _duration _buffer
@@ -511,7 +529,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     let _token ← getStorageAddr token
     let bal ← _contractTokenBalance _token
     _transferUnderlyings _feeReceiver bal
-    _forceUpdateAccounting
+    _forceUpdateAccounting()
 
   -- L644-650: `_deposit(uint256 _amount, address _tranche) internal override whenNotPaused`
   function internal reentrancy_trusted allow_post_interaction_writes override _deposit (_amount : Uint256, _tranche : IdleCDOTranche) with whenNotPaused : Uint256 := do
@@ -538,7 +556,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     else
       pure ()
     _guarded _amount
-    let _accountingOk ← _updateAccounting
+    let _accountingOk ← _updateAccounting()
     let _preBal ← _contractTokenBalance _token
     let self ← contractAddress
     _transferUnderlyingsFrom sender self _amount
@@ -653,7 +671,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     let navAA ← subPanic strategyTokenBalance defaultBBNav
     setStorage lastNAVAA navAA
     -- L213
-    _forceUpdateAccounting
+    _forceUpdateAccounting()
     -- L215-224
     setStorage expectedEpochInterest 0
     setStorage pendingWithdrawFees 0
@@ -691,7 +709,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     setStorage allowBBWithdrawRequest 0
     let _strategy ← getStorageAddr strategy
     -- L260-263
-    let contractValue ← getContractValue
+    let contractValue ← getContractValue()
     let activeInterest ← _calcInterest contractValue
     let adjustment ← getStorage interestForOverUnderPerformance
     let adjusted ← addPanic (toInt256 activeInterest) adjustment
@@ -793,9 +811,8 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     _skimDonatedAssets()
     let resolved ← _resolveStopEpochInterest _interest0
     let _interest := resolved
-    -- L360-364 (VERITY-GAP: two-value call through linked_externals)
-    let (okPrepare, prepared, adjustedFees) ← tryExternalCall "prepareStopEpochWithApr0" [_interest]
-    require okPrepare "external call failed"
+    -- L360-364 (typed two-value call on the bound strategy; a callee revert bubbles)
+    let (prepared, adjustedFees) ← _strategyPrepareStopEpochWithApr0 _strategy _interest
     let mut _expectedInterest := prepared
     _pendingWithdrawFees := adjustedFees
     let _pendingWithdraws0 ← _strategyPendingWithdraws _strategy
@@ -828,7 +845,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     if _mintInterest && _interest > 1 then
       let _maxApr ← _strategyMaxApr _strategy
       if _maxApr != 0 then
-        let contractValue ← getContractValue
+        let contractValue ← getContractValue()
         let cap ← _calcInterestWithApr contractValue _maxApr
         let capWithFees ← addPanic cap _pendingWithdrawFees
         _checkNotAllowed (_grossInterest > capWithFees)
@@ -837,13 +854,12 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     else
       pure ()
     -- L384
-    _accrueManagementFee
+    _accrueManagementFee()
     -- L388-389
     setStorage expectedEpochInterest _grossInterest
     setStorage pendingWithdrawFees _pendingWithdrawFees
-    -- L393 (VERITY-GAP: two-value call through linked_externals)
-    let (okPreview, pendingToFund, activeLoss) ← tryExternalCall "previewLossAdjustedWithdrawFunds" [_lossAmount0]
-    require okPreview "external call failed"
+    -- L393 (typed two-value view call on the bound strategy; a callee revert bubbles)
+    let (pendingToFund, activeLoss) ← _strategyPreviewLossAdjustedWithdrawFunds _strategy _lossAmount0
     _pendingWithdraws := pendingToFund
     let _lossAmount := activeLoss
     -- L395-404
@@ -899,7 +915,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
          else
            pure ()
          -- L436
-         let _accountingOk2 ← _updateAccounting
+         let _accountingOk2 ← _updateAccounting()
          -- L439-457
          let _fees0 ← getStorage unclaimedFees
          let mut _fees := _fees0
@@ -987,7 +1003,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
          -- L496-500
          if _lossAmount != 0 then
            _strategyBurnStrategyTokens _strategy _lossAmount
-           _forceUpdateAccounting
+           _forceUpdateAccounting()
          else
            pure ())
      catch
@@ -1066,7 +1082,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     -- L679-682
     _skimDonatedAssets()
     _guarded _amount
-    let _accountingOk3 ← _updateAccounting
+    let _accountingOk3 ← _updateAccounting()
     -- L685
     let self ← contractAddress
     _transferUnderlyingsFrom sender self _amount
@@ -1137,7 +1153,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
       revert NotAllowed()
     -- L747-750
     _skimDonatedAssets()
-    let _accountingOk4 ← _updateAccounting
+    let _accountingOk4 ← _updateAccounting()
     -- L752-756
     let creditVault ← getStorageAddr strategy
     let mut _amount := _amount0

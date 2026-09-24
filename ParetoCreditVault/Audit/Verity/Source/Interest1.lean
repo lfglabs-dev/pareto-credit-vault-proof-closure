@@ -1,5 +1,6 @@
 import ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant
 import ParetoCreditVault.Audit.Verity.Source.Gate1ParityCdo
+import ParetoCreditVault.Audit.Verity.Source.Links
 import ParetoCreditVault.Audit.Spec.Predicates
 
 /-!
@@ -86,9 +87,12 @@ example : epochDurationSlot = 287 ∧ expectedEpochInterestSlot = 289 ∧
 def adjustmentOf (s : ContractState) : Int :=
   (Verity.Core.Int256.ofUint256 (s.readSlot adjustmentSlot)).toInt
 
-/-- The model's own NAV reading (`getContractValue`, L125-128) on a state. -/
+/-- The model's own NAV reading (`getContractValue`, L125-128) on a state. The
+two token balance reads are `deferred` sites (Verity PR #2441), answered by
+the faithful responder `Links.paretoCtxAtCdo s` (ERC-20 model at `token`,
+strategy `balanceOf` at `strategyToken`). -/
 def navOf (s : ContractState) : Nat :=
-  match IdleCDOEpochVariant.getContractValue s with
+  match IdleCDOEpochVariant.getContractValue (Links.paretoCtxAtCdo s) s with
   | .success v _ => v.val
   | .revert _ _ => 0
 

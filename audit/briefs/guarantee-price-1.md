@@ -135,6 +135,44 @@ These are concrete evaluations of the generated bodies, not general
 theorems; the general non-loss theorem on the generated `_virtualPriceAux`
 (symbolic, under a named no-fee-accrual assumption) is the next slice.
 
+## Revised statement (client proposal, 2026-09-23)
+
+Client direction: change PRICE-1 to "prices only go down after a registered
+loss, a default, or management-fee accrual". Declared as
+`Spec.PricePreservationWithFees` (`Audit/Spec/Predicates.lean`): the
+`PricePreservation` shape with a third permitted reduction. The original
+predicate and its refutation stay on record.
+
+On the generated model (`Source/Price1.lean`, PR #2441 pin `d16df159`; the
+two token balance reads of `getContractValue` / `_managedContractValue` are
+now answered by the real ERC-20 model and the strategy's own `balanceOf`,
+`Links.paretoTokenCtx`):
+
+- the management-fee exception is an observation of the generated body, not
+  a free clause: `managementFeeAccruedOf s` is the `unclaimedFees` increment
+  of the generated `_accrueManagementFee` run on the step's pre-state (the
+  first statement of `_updateAccounting`, L223). The performance fee on a
+  positive gain (L230-232) is not counted, so it cannot excuse a reduction;
+- `price1RevisedStatement` instantiates the revised predicate with the
+  generated `_updateAccounting` step (stated, not proved);
+- `ce1_is_management_fee_accrual` (T3): CE-1 accrues a positive management
+  fee; `ce1_within_revised_exceptions` (T3): the CE-1 reduction is covered by
+  the revised exception list, so CE-1 is no counterexample to the revised
+  statement;
+- `no_management_fee_no_accrual` (T3) with `no_management_fee_keeps_priceAA`:
+  with the fee at zero nothing accrues and the same step keeps `priceAA`.
+
+The revised PRICE-1 is OPEN: no general theorem over `_updateAccounting` for
+all states yet. Remaining obligations: the symbolic non-loss theorem on the
+generated `_virtualPriceAux` (the positive-gain and AA/BB split branches,
+Int256 arithmetic), checkpoint coherence (`SavedPriceCoherent`) as an
+invariant through mint/burn/accounting on the generated bodies, the BB path,
+forced accounting (`updateAccounting()` by owner/guardian with
+`skipDefaultCheck = 1`) and the wiped-tranche branch. The tranche supply read
+(`_trancheSupply`) is still the fixed adversary stub word (lowered without the
+threaded context), which a general theorem must replace by the tranche
+model.
+
 ## Status
 
 PRICE-1: OPEN with a machine-checked primary COUNTEREXAMPLE on the generated
@@ -152,3 +190,5 @@ Not covered yet: BB path (secondary domain), forced accounting after a loss
 |---|--------|----------------|-----------|------|---------|
 | 10 | `ParetoCreditVault` (full library incl. `Spec/PriceArithmetic`, `Source/Price1`) | `cfa573e` | `2761f67d` | 1 (34 min; parse error `Source/Price1.lean:136`: a `cases` alternative named `revert`, a tactic keyword; every other module green) | `dgx-source-lib-build-cfa573e-failed.json` |
 | 11 | `ParetoCreditVault` (same, alternative rewritten as a term-level `match`) | `b9344ff` | `9ce49f65` | 0 (34 min; 1259 jobs; 17/17 `#check_contract`; CE-1 witnesses, `price1_exception_restriction_refuted` and the four `PriceArithmetic` lemmas listed in `Source/Axioms.lean` with `propext`/`Quot.sound`/`Classical.choice` only) | `dgx-source-lib-build-b9344ff.json` |
+| 30 | `ParetoCreditVault` (full library at Verity PR #2441 head `220fefea` (Lean tree of `b51e5b72`); revised PRICE-1 / extended APR-1, `HopWitness`) | branch `verity-pin/pr2441-hop-fidelity` | manual Spark run `~/work/pareto-pr2441-b51e5b72` | 0 (2086 s, 1267 jobs, 17/17 `#check_contract`, 0 `sorry`; incremental rebuild after the `HopWitness` axiom lines exit 0; 67 axiom lines, `propext`/`Quot.sound`/`Classical.choice` only) | `spark-pr2441-b51e5b72-build.json` |
+| 31 | `ParetoCreditVault` (clean clone, Verity main merge `3e08b8dc`) | `decf48a` | manual Spark run `~/work/pareto-main-3e08b8dc-decf48a`, runner pid 2672147, lake pid 2672781 | 0 (2088 s, 1267 jobs, 17/17 `#check_contract`, 0 `sorry`, 67 axiom lines `propext`/`Quot.sound`/`Classical.choice` only) | `spark-main-3e08b8dc-build.json` |
