@@ -43,7 +43,7 @@
           "ParetoCreditVault.Audit.Verity.Source.Price1.ce1_is_management_fee_accrual / ce1_within_revised_exceptions / no_management_fee_no_accrual (T3)"
         ],
         "open": "A-P2 and A-P1 as episode invariants of the generated entry points (multi-step); BB-tranche instantiation of the step theorem (the per-tranche lemma covers BB); replacing the stub tranche supply (26) by the tranche model",
-        "build": "Spark clean-clone build of decf48a at Verity main pin 3e08b8dc (runner pid 2672147, lake pid 2672781, 2026-09-23T23:05:10Z-23:39:58Z, exit 0, 2088 s, 1267 jobs, 17/17 #check_contract, 0 sorry, 0 errors, 67 axiom lines on propext/Quot.sound/Classical.choice only; receipt audit/receipts/spark-main-3e08b8dc-build.json)",
+        "build": "Spark clean-clone build of 66a829c (PRICE-1 proof commit) at Verity main pin 3e08b8dc (runner pid 2796506, lake pid 2797165, 2026-09-24T19:34:24Z-20:12:02Z, exit 0, 2258 s, 1269 jobs, 17/17 #check_contract, 0 sorry, 0 errors, 72 axiom lines on propext/Quot.sound/Classical.choice only; Price1Proof theorems on propext/Classical.choice/Quot.sound; build.log sha256 f55f65e75a9e0ed8984d11cf09e4b2e5f9f20cc6bdc2844a66d494255634f5eb; receipt audit/receipts/spark-price1-66a829c-build.json). Previous build (statement only, before the proof): decf48a, receipt audit/receipts/spark-main-3e08b8dc-build.json",
         "assumptions": [
           "A-P1",
           "A-P2",

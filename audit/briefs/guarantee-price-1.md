@@ -200,6 +200,14 @@ exception.
 Open: A-P1/A-P2 as invariants over episodes of the generated entry points
 (multi-step), BB instantiation of the step theorem, the stub tranche supply.
 
+Build: Spark clean-clone `lake build ParetoCreditVault` of 66a829c at Verity
+pin 3e08b8dc (runner pid 2796506, lake pid 2797165,
+2026-09-24T19:34:24Z-20:12:02Z): exit 0, 2258 s, 1269 jobs, 17/17
+`#check_contract`, 0 sorry, 0 errors; the five `Price1Proof` declarations
+depend only on propext/Classical.choice/Quot.sound. `build.log` sha256
+f55f65e75a9e0ed8984d11cf09e4b2e5f9f20cc6bdc2844a66d494255634f5eb; receipt
+`audit/receipts/spark-price1-66a829c-build.json`.
+
 ## Status
 
 PRICE-1: OPEN with a machine-checked primary COUNTEREXAMPLE on the generated
@@ -211,6 +219,12 @@ Not covered yet: BB path (secondary domain), forced accounting after a loss
 (`_forceUpdateAccounting` with `skipDefaultCheck = 1`), the wiped-tranche
 `priceAA = 0` branch (L244), and the symbolic non-loss theorem.
 
+Update 2026-09-24: the revised statement (management-fee accrual added to the
+exceptions) is PROVED on the generated `_updateAccounting` step under the named
+assumptions A-P1/A-P2/A-P3 (`price1_revised_under_assumptions`, build 32). The
+original statement stays REFUTED by CE-1. Still open: A-P1/A-P2 as episode
+invariants, BB instantiation, the stub tranche supply.
+
 ## Build table
 
 | # | target | closure commit | Spark job | exit | receipt |
@@ -219,3 +233,4 @@ Not covered yet: BB path (secondary domain), forced accounting after a loss
 | 11 | `ParetoCreditVault` (same, alternative rewritten as a term-level `match`) | `b9344ff` | `9ce49f65` | 0 (34 min; 1259 jobs; 17/17 `#check_contract`; CE-1 witnesses, `price1_exception_restriction_refuted` and the four `PriceArithmetic` lemmas listed in `Source/Axioms.lean` with `propext`/`Quot.sound`/`Classical.choice` only) | `dgx-source-lib-build-b9344ff.json` |
 | 30 | `ParetoCreditVault` (full library at Verity PR #2441 head `220fefea` (Lean tree of `b51e5b72`); revised PRICE-1 / extended APR-1, `HopWitness`) | branch `verity-pin/pr2441-hop-fidelity` | manual Spark run `~/work/pareto-pr2441-b51e5b72` | 0 (2086 s, 1267 jobs, 17/17 `#check_contract`, 0 `sorry`; incremental rebuild after the `HopWitness` axiom lines exit 0; 67 axiom lines, `propext`/`Quot.sound`/`Classical.choice` only) | `spark-pr2441-b51e5b72-build.json` |
 | 31 | `ParetoCreditVault` (clean clone, Verity main merge `3e08b8dc`) | `decf48a` | manual Spark run `~/work/pareto-main-3e08b8dc-decf48a`, runner pid 2672147, lake pid 2672781 | 0 (2088 s, 1267 jobs, 17/17 `#check_contract`, 0 `sorry`, 67 axiom lines `propext`/`Quot.sound`/`Classical.choice` only) | `spark-main-3e08b8dc-build.json` |
+| 32 | `ParetoCreditVault` (clean clone, Verity main merge `3e08b8dc`; `Source/Price1Proof`, revised PRICE-1 under A-P1/A-P2/A-P3) | `66a829c` | manual Spark run `~/work/pareto-price1-66a829c`, runner pid 2796506, lake pid 2797165 | 0 (2258 s, 1269 jobs, 17/17 `#check_contract`, 0 `sorry`, 0 errors, 72 axiom lines `propext`/`Quot.sound`/`Classical.choice` only) | `spark-price1-66a829c-build.json` |
