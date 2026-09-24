@@ -229,9 +229,9 @@ CE-1 falls inside the new exception (`ce1_is_management_fee_accrual`), so it
 is no counterexample to the revised statement
 (`ce1_within_revised_exceptions`); with the fee at zero no fee accrues and the
 same step keeps the price (`no_management_fee_no_accrual` with
-`no_management_fee_keeps_priceAA`). The revised statement itself is NOT
-proved here: a general theorem over `_updateAccounting` for all states
-remains OPEN (see `audit/briefs/guarantee-price-1.md`). -/
+`no_management_fee_keeps_priceAA`). The revised statement is proved for every
+state under the named assumptions A-P1/A-P2/A-P3 in `Source/Price1Proof.lean`
+(`price1_revised_under_assumptions`). -/
 
 /-- `unclaimedFees` word of a state. -/
 abbrev unclaimedFeesOf (s : ContractState) : Nat :=

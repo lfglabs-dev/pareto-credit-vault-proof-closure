@@ -69,6 +69,27 @@
       "statement": "block.timestamp never decreases between the transactions of the analysed episode.",
       "classification": "environment",
       "producer": "EVM"
+    },
+    {
+      "id": "A-P1",
+      "title": "PRICE-1 checkpoint coherence (named assumption of the revised PRICE-1 theorem)",
+      "statement": "At the pre-state of the accounting step, the saved AA price and the saved AA NAV are coherent: priceAA * S <= lastNAVAA * ONE_TRANCHE_TOKEN, where S is the tranche supply read by the generated model. In the pinned Verity model _trancheSupply is lowered with the fixed adversary stub and returns the constant stubWord(\"IdleCDOTranche.totalSupply\", []) = 26 (model limitation, not a property of the deployed tranche). Checkpoint preservation under mint/burn at the saved price is proved on the independent domain (Spec.PriceArithmetic.savedPriceCoherent_mint/_burn); preservation by the generated bodies across an episode is NOT proved.",
+      "classification": "named assumption (PRICE-1 revised)",
+      "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)"
+    },
+    {
+      "id": "A-P2",
+      "title": "PRICE-1 no unregistered NAV drop (named assumption of the revised PRICE-1 theorem)",
+      "statement": "The contract value the accounting step observes (getContractValue after _accrueManagementFee), plus the management fee accrued by this step, is at least lastNAVAA + lastNAVBB, and is below 2^255. A registered loss (strategy tokens burned in _stopEpoch) or a default write-down is exactly what violates it. That the pinned source lowers the NAV below the checkpoint only through a registered loss or a default (e.g. every other accounting entry point skims donations first, _skimDonatedAssets at L159/197/242/355/647/679/747/941) is a multi-step obligation NOT proved.",
+      "classification": "named assumption (PRICE-1 revised)",
+      "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)"
+    },
+    {
+      "id": "A-P3",
+      "title": "PRICE-1 parameter and word bounds (named assumption of the revised PRICE-1 theorem)",
+      "statement": "The performance fee word is at most FULL_ALLOC = 100000 (setFeeParams caps it at MAX_FEE) and lastNAVBB is below 2^255 (int256 range of the signed gain arithmetic).",
+      "classification": "named assumption (PRICE-1 revised)",
+      "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)"
     }
   ],
   "compiler_facts": {

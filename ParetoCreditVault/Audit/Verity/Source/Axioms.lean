@@ -16,6 +16,7 @@ import ParetoCreditVault.Audit.Verity.Source.Recovery1
 import ParetoCreditVault.Audit.Spec.ClaimArithmetic
 import ParetoCreditVault.Audit.Verity.Source.Claim1
 import ParetoCreditVault.Audit.Verity.Source.HopWitness
+import ParetoCreditVault.Audit.Verity.Source.Price1Proof
 
 /-!
 Axiom audit of the Gate-1 parity lemmas re-proved on the generated model,
@@ -61,6 +62,11 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Price1.ce1_is_management_fee_accrual
 #print axioms Price1.ce1_within_revised_exceptions
 #print axioms Price1.no_management_fee_no_accrual
+#print axioms Price1Proof.virtualPriceAux_ge_saved
+#print axioms Price1Proof.updateAccounting_priceAA_ge
+#print axioms Price1Proof.price1_revised_under_assumptions
+#print axioms Price1Proof.ce1_satisfies_assumptions
+#print axioms Price1Proof.noFee_satisfies_assumptions
 -- APR-1 (brief `audit/briefs/guarantee-apr-1.md`): counterexample and theorem under A7
 #print axioms Apr1.manager_setApr_writes_lastApr
 #print axioms Apr1.manager_can_move_apr_while_epoch_runs

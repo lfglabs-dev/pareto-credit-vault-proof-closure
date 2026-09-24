@@ -12,7 +12,10 @@
         "ParetoCreditVault.Audit.Spec.PriceArithmetic.virtualPrice_ge_saved_of_nonneg_gain (independent domain)",
         "ParetoCreditVault.Audit.Spec.PriceArithmetic.virtualPrice_lt_saved_of_loss",
         "ParetoCreditVault.Audit.Spec.PriceArithmetic.savedPriceCoherent_mint",
-        "ParetoCreditVault.Audit.Spec.PriceArithmetic.savedPriceCoherent_burn"
+        "ParetoCreditVault.Audit.Spec.PriceArithmetic.savedPriceCoherent_burn",
+        "ParetoCreditVault.Audit.Verity.Source.Price1Proof.virtualPriceAux_ge_saved",
+        "ParetoCreditVault.Audit.Verity.Source.Price1Proof.updateAccounting_priceAA_ge",
+        "ParetoCreditVault.Audit.Verity.Source.Price1Proof.price1_revised_under_assumptions (revised statement, named assumptions A-P1/A-P2/A-P3)"
       ],
       "counterexamples": [
         "CE-1: ParetoCreditVault.Audit.Verity.Source.Price1.price1_exception_restriction_refuted (management-fee accrual lowers priceAA in an ordinary _updateAccounting step; witnesses management_fee_reduces_priceAA, ce1_exists_reduction); Spark build 11 job 9ce49f65 at b9344ff, receipt audit/receipts/dgx-source-lib-build-b9344ff.json; brief audit/briefs/guarantee-price-1.md"
@@ -31,14 +34,21 @@
         "source": "client proposal, 2026-09-23",
         "predicate": "ParetoCreditVault.Audit.Spec.PricePreservationWithFees (declared, unproved)",
         "instantiation": "ParetoCreditVault.Audit.Verity.Source.Price1.price1RevisedStatement (generated _updateAccounting step; management-fee exception = positive unclaimedFees increment of the generated _accrueManagementFee on the pre-state; the performance fee is not counted)",
-        "status": "OPEN",
+        "status": "PROVED under named assumptions A-P1, A-P2, A-P3 (AA tranche, accounting step _updateAccounting, every state and every call context); original statement remains REFUTED by CE-1",
         "evidence": [
-          "ParetoCreditVault.Audit.Verity.Source.Price1.ce1_is_management_fee_accrual (T3)",
-          "ParetoCreditVault.Audit.Verity.Source.Price1.ce1_within_revised_exceptions (T3: CE-1 is covered by the revised exception list, so it is no counterexample to the revised statement)",
-          "ParetoCreditVault.Audit.Verity.Source.Price1.no_management_fee_no_accrual (T3, with no_management_fee_keeps_priceAA)"
+          "ParetoCreditVault.Audit.Verity.Source.Price1Proof.price1_revised_under_assumptions (T1: Spec.PricePreservationWithFees over the generated step for the initialized AA states satisfying PriceAssumptions)",
+          "ParetoCreditVault.Audit.Verity.Source.Price1Proof.updateAccounting_priceAA_ge (T1: every state, every ExecutableCallContext; frames of static external calls proved, not assumed)",
+          "ParetoCreditVault.Audit.Verity.Source.Price1Proof.virtualPriceAux_ge_saved (T1: generated _virtualPriceAux, every state, every tranche, all branches)",
+          "ParetoCreditVault.Audit.Verity.Source.Price1Proof.ce1_satisfies_assumptions / noFee_satisfies_assumptions (T3 non-vacuity: CE-1 is exactly the fee exception)",
+          "ParetoCreditVault.Audit.Verity.Source.Price1.ce1_is_management_fee_accrual / ce1_within_revised_exceptions / no_management_fee_no_accrual (T3)"
         ],
-        "open": "general theorem over _updateAccounting for all states (symbolic non-loss theorem on the generated _virtualPriceAux, checkpoint coherence as an invariant, BB path, forced accounting, wiped tranche); _trancheSupply is still the fixed adversary stub word",
-        "build": "Spark clean-clone build of decf48a at Verity main pin 3e08b8dc (runner pid 2672147, lake pid 2672781, 2026-09-23T23:05:10Z-23:39:58Z, exit 0, 2088 s, 1267 jobs, 17/17 #check_contract, 0 sorry, 0 errors, 67 axiom lines on propext/Quot.sound/Classical.choice only; receipt audit/receipts/spark-main-3e08b8dc-build.json)"
+        "open": "A-P2 and A-P1 as episode invariants of the generated entry points (multi-step); BB-tranche instantiation of the step theorem (the per-tranche lemma covers BB); replacing the stub tranche supply (26) by the tranche model",
+        "build": "Spark clean-clone build of decf48a at Verity main pin 3e08b8dc (runner pid 2672147, lake pid 2672781, 2026-09-23T23:05:10Z-23:39:58Z, exit 0, 2088 s, 1267 jobs, 17/17 #check_contract, 0 sorry, 0 errors, 67 axiom lines on propext/Quot.sound/Classical.choice only; receipt audit/receipts/spark-main-3e08b8dc-build.json)",
+        "assumptions": [
+          "A-P1",
+          "A-P2",
+          "A-P3"
+        ]
       }
     },
     {

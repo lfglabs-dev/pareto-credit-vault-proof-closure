@@ -173,6 +173,33 @@ forced accounting (`updateAccounting()` by owner/guardian with
 threaded context), which a general theorem must replace by the tranche
 model.
 
+## Revised statement PROVED under named assumptions (2026-09-24, `Source/Price1Proof.lean`)
+
+Saved prices are written only by `_updateAccounting` (`_forceUpdateAccounting`
+calls it with `skipDefaultCheck = 1`), so the accounting step is the transition
+the property constrains.
+
+| declaration | tier | content |
+|---|---|---|
+| `virtualPriceAux_ge_saved` | T1 (every state, every tranche) | the generated `_virtualPriceAux` returns a price ≥ the saved price when `lastNAV ≤ nav`, NAVs < 2^255, fee ≤ FULL_ALLOC, coherent checkpoint; all branches (zero delta, fee cut, `lastTrancheNAV = 0`, single-tranche gain, AA/BB split, BB-first loss branch with zero gain, `lastNAV = nav = 0`) |
+| `updateAccounting_priceAA_ge` | T1 (every state, every call context) | a successful generated `_updateAccounting` keeps or raises `priceAA`, or accrues a positive management fee, under A-P1/A-P2/A-P3; static-call frames proved from `denoteCallJournaled_staticcall_world` (any adversary) |
+| `price1_revised_under_assumptions` | T1 | `Spec.PricePreservationWithFees stepUpdateAccounting (initializedNonemptyAA ∧ PriceAssumptions) priceAAOf noLossInStep noDefaultInStep managementFeeAccrualInStep` |
+| `ce1_satisfies_assumptions`, `noFee_satisfies_assumptions` | T3 | non-vacuity: the CE-1 pre-state and its no-fee variant satisfy every named assumption |
+
+Named assumptions (`audit/assumptions.yaml`): **A-P1** checkpoint coherence
+`priceAA * 26 ≤ lastNAVAA * 1e18` (26 = the stub tranche-supply word of the
+model); **A-P2** no unregistered NAV drop: the value the step observes plus the
+fee it accrues is ≥ `lastNAVAA + lastNAVBB` and < 2^255; **A-P3** fee ≤
+FULL_ALLOC, `lastNAVBB < 2^255`. A registered loss or a default is exactly what
+violates A-P2. Counterexample search on the source before the proof: donations
+cannot inflate then deflate the price (`_skimDonatedAssets` precedes every
+accounting entry point); the post-default `requestWithdraw` path burns the net
+amount but subtracts the principal from `lastNAV`, which is inside the default
+exception.
+
+Open: A-P1/A-P2 as invariants over episodes of the generated entry points
+(multi-step), BB instantiation of the step theorem, the stub tranche supply.
+
 ## Status
 
 PRICE-1: OPEN with a machine-checked primary COUNTEREXAMPLE on the generated
