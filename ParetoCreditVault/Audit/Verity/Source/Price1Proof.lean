@@ -1093,7 +1093,10 @@ theorem price1_source_entrypoints_under_assumptions :
       registeredLossInSourceStep defaultFinalizationInSourceStep managementFeeAccrualInStep := by
   intro s s' hstep hdom hlt
   rcases hstep with haccounting | hl | hd
-  · exact price1_revised_under_assumptions s s' haccounting hdom hlt
+  · rcases price1_revised_under_assumptions s s' haccounting hdom hlt with hnoLoss | hnoDefault | hfee
+    · exact False.elim hnoLoss
+    · exact False.elim hnoDefault
+    · exact Or.inr (Or.inr hfee)
   · exact Or.inl hl
   · exact Or.inr (Or.inl hd)
 
