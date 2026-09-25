@@ -38,14 +38,44 @@ the accounting step is the transition the property constrains.
    named assumption (`ce1_satisfies_assumptions`,
 `noFee_satisfies_assumptions`), so CE-1's price drop is exactly the
 management-fee exception and the no-fee step is covered by the theorem.
-5. `price1_source_entrypoints_under_assumptions` (T1): the property is also
-   instantiated over the actual generated source entry points.  In particular,
-   `stopEpochWithDuration` with a nonzero loss is labelled as the registered
-   loss transition, and `finalizeDefault` is labelled as the hard-default
-   finalization transition.  The accounting arm remains subject to A-P1--A-P3
-   (including A-P2); the two exceptional entry-point arms do not use A-P2.
+5. `epochUpdateAccounting_priceAA_ge` (T1): the same statement for the
+   accounting step of the DEPLOYED contract.  `IdleCDOEpochVariant` overrides
+   `_emergencyShutdown`, which the shutdown branch of `_updateAccounting`
+   calls, so the child's accounting step is a different program from the
+   parent's and (4) does not transport to it.
+6. `publicUpdateAccounting_factors` / `publicUpdateAccounting_priceAA_ge`
+   (T1): the deployed PUBLIC accounting entry point
+   `IdleCDOEpochVariant.updateAccounting` (source L157-161) is a composite -
+   owner/guardian guard, inlined `_skimDonatedAssets`, then
+   `_forceUpdateAccounting`.  A successful run is factored through its inner
+   accounting step; the guard, the skim and the `skipDefaultCheck` restore are
+   proved not to change any scalar slot of the CDO.  The skim is a real
+   interaction (`Contract.hopCall token (Tokens.ERC20.transfer ..)`, a bound
+   link, not a stub), so it does move underlying tokens; what is proved is
+   that the ERC-20 body writes only its `_balances` mapping channel and the
+   hop parks the caller's scalar slots (`erc20_transfer_nonMap`,
+   `hopCall_erc20_transfer_slotAgree`).
+7. `price1_source_entrypoints_under_assumptions` (T1): the property is
+   instantiated over the actual generated source entry points - the internal
+   accounting step, the public accounting composite, `stopEpochWithDuration`
+   with a nonzero loss as the registered-loss transition, and
+   `finalizeDefault` as the hard-default finalization transition.
 
-Named assumptions (`PriceAssumptions`):
+A-P2 scoping.  The domain of (7) carries A-P1/A-P3 only (`PriceBounds`).
+A-P2 (`NoUnregisteredNavDrop`) is a side condition of the two ACCOUNTING arms,
+not of the domain.  A-P2 constrains what an accounting step observes at the
+state it starts from; the loss and default arms are classified by the
+successful public call itself and their proofs never use it.  Carrying it in
+the domain therefore only restricted those arms to pre-states satisfying an
+assumption they do not need - and, whenever the write-down is already visible
+at the entry point's own pre-state, excluded exactly the transitions the
+exception exists for.  After the split the loss and default arms hold on the
+whole A-P1/A-P3 domain.  On the composite arm the assumption is on the states
+the inner step can start from (`compositeNoUnregisteredNavDrop`), because the
+skim runs before that step and changes the NAV it observes.
+
+Named assumptions (`PriceAssumptions` = `PriceBounds` and
+`NoUnregisteredNavDrop`):
 * A-P1 checkpoint coherence: `priceAA * 26 ≤ lastNAVAA * 10^18`, 26 being the
   model's tranche-supply word (`_trancheSupply` is lowered with the fixed
   adversary stub, `stubWord "IdleCDOTranche.totalSupply" [] = 26`; model
@@ -1024,23 +1054,207 @@ theorem updateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext) (s s
       | exact hAAge
       | (rw [hzero (by assumption)]; simp)
 
+set_option maxHeartbeats 2000000 in
+/-- The same statement for the accounting step of the DEPLOYED contract.
+`IdleCDOEpochVariant` does not override `_updateAccounting`, but it does
+override `_emergencyShutdown` (source L1063-1071: pause, clear the withdraw
+flags, set `skipDefaultCheck`), which the shutdown branch of the accounting
+step calls, so the child's `_updateAccounting` is a genuinely different
+program from the parent's and the parent's theorem does not transport to it.
+Every other constant the two bodies mention is shared (`_accrueManagementFee`,
+`getContractValue`, `_virtualPriceAux`, and the storage slots), which is what
+the leaf rewrites below establish; the proof script is then the parent's, with
+the extra shutdown-path writes peeled by the same generic loop.  None of them
+touches `priceAA`. -/
+theorem epochUpdateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext) (s s' : ContractState)
+    (b : Bool)
+    (h : IdleCDOEpochVariant._updateAccounting ctx s = ContractResult.success b s')
+    (hck : (s.readSlot IdleCDOCreditVault.priceAA.slot).val * 26 ≤
+      (s.readSlot IdleCDOCreditVault.lastNAVAA.slot).val * 10 ^ 18)
+    (hfee0 : (s.readSlot IdleCDOCreditVault.fee.slot).val ≤ 100000)
+    (hbbw : (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val < 2 ^ 255)
+    (hN : ∀ s1 s2 nav, IdleCDOCreditVault._accrueManagementFee ctx s = ContractResult.success () s1 →
+      IdleCDOCreditVault.getContractValue ctx s1 = ContractResult.success nav s2 →
+      nav.val < 2 ^ 255 ∧
+      (s.readSlot IdleCDOCreditVault.lastNAVAA.slot).val + (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val ≤
+        nav.val + ((s1.readSlot IdleCDOCreditVault.unclaimedFees.slot).val -
+          (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val)) :
+    (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ (s'.readSlot IdleCDOCreditVault.priceAA.slot).val ∨
+    ∃ s1, IdleCDOCreditVault._accrueManagementFee ctx s = ContractResult.success () s1 ∧
+      (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val <
+        (s1.readSlot IdleCDOCreditVault.unclaimedFees.slot).val := by
+  unfold IdleCDOEpochVariant._updateAccounting at h
+  have eAcc : ∀ c, IdleCDOEpochVariant._accrueManagementFee c =
+      IdleCDOCreditVault._accrueManagementFee c := fun _ => rfl
+  have eGcv : ∀ c, IdleCDOEpochVariant.getContractValue c =
+      IdleCDOCreditVault.getContractValue c := fun _ => rfl
+  have eVpa : ∀ a b d e f, IdleCDOEpochVariant._virtualPriceAux a b d e f =
+      IdleCDOCreditVault._virtualPriceAux a b d e f := fun _ _ _ _ _ => rfl
+  have eAA : IdleCDOEpochVariant.AATranche = IdleCDOCreditVault.AATranche := rfl
+  have eBB : IdleCDOEpochVariant.BBTranche = IdleCDOCreditVault.BBTranche := rfl
+  have eFA : IdleCDOEpochVariant.FULL_ALLOC = IdleCDOCreditVault.FULL_ALLOC := rfl
+  have eFee : IdleCDOEpochVariant.fee = IdleCDOCreditVault.fee := rfl
+  have eNA : IdleCDOEpochVariant.lastNAVAA = IdleCDOCreditVault.lastNAVAA := rfl
+  have eNB : IdleCDOEpochVariant.lastNAVBB = IdleCDOCreditVault.lastNAVBB := rfl
+  have ePA : IdleCDOEpochVariant.priceAA = IdleCDOCreditVault.priceAA := rfl
+  have ePB : IdleCDOEpochVariant.priceBB = IdleCDOCreditVault.priceBB := rfl
+  have eSk : IdleCDOEpochVariant.skipDefaultCheck = IdleCDOCreditVault.skipDefaultCheck := rfl
+  have eSp : IdleCDOEpochVariant.trancheAPRSplitRatio =
+      IdleCDOCreditVault.trancheAPRSplitRatio := rfl
+  have eUf : IdleCDOEpochVariant.unclaimedFees = IdleCDOCreditVault.unclaimedFees := rfl
+  simp (config := { zeta := false, zetaDelta := false, maxSteps := 4000000 }) only
+    [eAcc, eGcv, eVpa, eAA, eBB, eFA, eFee, eNA, eNB, ePA, ePB, eSk, eSp, eUf] at h
+  peel u s1 hu
+  by_cases hacc : (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val <
+      (s1.readSlot IdleCDOCreditVault.unclaimedFees.slot).val
+  · exact Or.inr ⟨s1, hu, hacc⟩
+  have hNs := hN s1
+  obtain ⟨f, x, y, hf, rfl⟩ := accrue_shape ctx s s1 hu
+  peel lA sA hlA
+  obtain ⟨hlAe, rfl⟩ := getStorage_inv hlA
+  peel lB sB hlB
+  obtain ⟨hlBe, rfl⟩ := getStorage_inv hlB
+  peel L sL hL
+  rw [addU_success] at hL
+  obtain ⟨hL1, rfl⟩ := hL
+  have hLv := safeAddU_some hL1
+  peel nav s2 hnav
+  have hf2 := getContractValue_frame ctx _ _ _ hnav
+  obtain ⟨hnavb, hNle⟩ := hNs _ _ hu hnav
+  have hlA' : lA = s.readSlot IdleCDOCreditVault.lastNAVAA.slot := by
+    rw [hlAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, readAddrSlot_writeSlot', frame_readAddrSlot hf]
+  have hlB' : lB = s.readSlot IdleCDOCreditVault.lastNAVBB.slot := by
+    rw [hlBe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, readAddrSlot_writeSlot', frame_readAddrSlot hf]
+  have hLle : L.val ≤ nav.val := by
+    rw [hLv, hlA', hlB']
+    omega
+  have hzero : nav = 0 → (s.readSlot IdleCDOCreditVault.priceAA.slot).val = 0 := by
+    intro hn
+    have : nav.val = 0 := by rw [hn]; rfl
+    have : (s.readSlot IdleCDOCreditVault.lastNAVAA.slot).val = 0 := by omega
+    rw [this] at hck
+    omega
+  peel sp ssp hsp
+  obtain ⟨hspe, rfl⟩ := getStorage_inv hsp
+  split at h
+  · peel gain sg hg
+    rw [subU_success] at hg
+    obtain ⟨-, rfl⟩ := hg
+    peel fe sfe hfe
+    obtain ⟨hfee, rfl⟩ := getStorage_inv hfe
+    peel fp sfp hfp
+    rw [mulU_success] at hfp
+    obtain ⟨-, rfl⟩ := hfp
+    peel fa sfa hfa
+    rw [divU_success] at hfa
+    obtain ⟨-, rfl⟩ := hfa
+    peel uf suf huf
+    obtain ⟨hufe, rfl⟩ := getStorage_inv huf
+    peel nx snx hnx
+    rw [addU_success] at hnx
+    obtain ⟨-, rfl⟩ := hnx
+    peel u4 s3 hu4
+    have e3 := setStorage_inv hu4
+    subst e3
+    dsimp only at h
+    peel AA sAA hAA
+    obtain ⟨hAAe, rfl⟩ := getStorageAddr_inv hAA
+    peel BB sBB hBB
+    obtain ⟨hBBe, rfl⟩ := getStorageAddr_inv hBB
+    peel dA sdA hdA
+    obtain ⟨pAA0, gAA⟩ := dA
+    have hAAge : (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ pAA0.val := by
+      have hA := virtualPriceAux_ge_saved _ AA nav L lA sp pAA0 gAA sdA hdA hnavb hLle
+        (by rw [hLv]; omega) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hfee0) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hbbw)
+        (by unfold savedPrice; rw [if_pos hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; rw [hlA']; exact hck)
+      unfold savedPrice at hA
+      rw [if_pos hAAe] at hA
+      simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2] at hA
+      exact hA
+    dsimp only at h
+    peel dB sdB hdB
+    obtain ⟨pBB, gBB⟩ := dB
+    dsimp only at h
+    peel nA snA hnA
+    peel u2 su2 hu2
+    peel nB snB hnB
+    peel u3 su3 hu3
+    repeat' (first
+      | (have hfin := last_write h; clear h)
+      | (exfalso; exact revert_bind h)
+      | split at h
+      | (rw [bindM_success] at h; obtain ⟨_, _, _, h⟩ := h))
+    all_goals (left; rw [hfin]; try simp only [beq_iff_eq] at *)
+    all_goals first
+      | exact hAAge
+      | (rw [hzero (by assumption)]; simp)
+  · peelu
+    dsimp only at h
+    peel AA sAA hAA
+    obtain ⟨hAAe, rfl⟩ := getStorageAddr_inv hAA
+    peel BB sBB hBB
+    obtain ⟨hBBe, rfl⟩ := getStorageAddr_inv hBB
+    peel dA sdA hdA
+    obtain ⟨pAA0, gAA⟩ := dA
+    have hAAge : (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ pAA0.val := by
+      have hA := virtualPriceAux_ge_saved _ AA nav L lA sp pAA0 gAA sdA hdA hnavb hLle
+        (by rw [hLv]; omega) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hfee0) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hbbw)
+        (by unfold savedPrice; rw [if_pos hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; rw [hlA']; exact hck)
+      unfold savedPrice at hA
+      rw [if_pos hAAe] at hA
+      simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2] at hA
+      exact hA
+    dsimp only at h
+    peel dB sdB hdB
+    obtain ⟨pBB, gBB⟩ := dB
+    dsimp only at h
+    peel nA snA hnA
+    peel u2 su2 hu2
+    peel nB snB hnB
+    peel u3 su3 hu3
+    repeat' (first
+      | (have hfin := last_write h; clear h)
+      | (exfalso; exact revert_bind h)
+      | split at h
+      | (rw [bindM_success] at h; obtain ⟨_, _, _, h⟩ := h))
+    all_goals (left; rw [hfin]; try simp only [beq_iff_eq] at *)
+    all_goals first
+      | exact hAAge
+      | (rw [hzero (by assumption)]; simp)
+
 /-! ### Instantiation of the revised PRICE-1 predicate -/
 
 open ParetoCreditVault.Audit.Verity.Source.Price1 in
-/-- The named assumptions A-P1 (coherence), A-P3 (bounds) and A-P2 (no
-unregistered NAV drop observed by the step), for the faithful deployment
-context `Price1.ctx`. -/
-def PriceAssumptions (s : ContractState) : Prop :=
+/-- A-P1 (checkpoint coherence) and A-P3 (parameter and word bounds): the
+state-shape half of the named assumptions, for the faithful deployment context
+`Price1.ctx`.  Split out from A-P2 so that the entry-point closure below can
+require it on every arm while A-P2 is required only on the arms whose proof
+actually uses it. -/
+def PriceBounds (s : ContractState) : Prop :=
   (s.readSlot IdleCDOCreditVault.priceAA.slot).val * 26 ≤
       (s.readSlot IdleCDOCreditVault.lastNAVAA.slot).val * 10 ^ 18 ∧
   (s.readSlot IdleCDOCreditVault.fee.slot).val ≤ 100000 ∧
-  (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val < 2 ^ 255 ∧
-  (∀ s1 s2 nav, IdleCDOCreditVault._accrueManagementFee ctx s = ContractResult.success () s1 →
+  (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val < 2 ^ 255
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+/-- A-P2 alone: no unregistered NAV drop observed by an accounting step
+started from `s`.  A registered loss or a default write-down is exactly what
+violates it, which is why the exceptional arms of the entry-point closure must
+not carry it. -/
+def NoUnregisteredNavDrop (s : ContractState) : Prop :=
+  ∀ s1 s2 nav, IdleCDOCreditVault._accrueManagementFee ctx s = ContractResult.success () s1 →
     IdleCDOCreditVault.getContractValue ctx s1 = ContractResult.success nav s2 →
     nav.val < 2 ^ 255 ∧
     (s.readSlot IdleCDOCreditVault.lastNAVAA.slot).val + (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val ≤
       nav.val + ((s1.readSlot IdleCDOCreditVault.unclaimedFees.slot).val -
-        (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val))
+        (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val)
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+/-- The named assumptions A-P1 (coherence), A-P3 (bounds) and A-P2 (no
+unregistered NAV drop observed by the step), for the faithful deployment
+context `Price1.ctx`.  Unchanged in content; only the grouping is new. -/
+def PriceAssumptions (s : ContractState) : Prop :=
+  PriceBounds s ∧ NoUnregisteredNavDrop s
 
 theorem run_success {α : Type} {c : Contract α} {s s' : ContractState} {a : α}
     (h : c.run s = ContractResult.success a s') : c s = ContractResult.success a s' := by
@@ -1057,7 +1271,7 @@ theorem price1_revised_under_assumptions :
       noLossInStep noDefaultInStep managementFeeAccrualInStep := by
   intro s s' hstep hdom hlt
   obtain ⟨b, hrun⟩ := hstep
-  obtain ⟨-, h1, h2, h3, h4⟩ := hdom
+  obtain ⟨-, ⟨h1, h2, h3⟩, h4⟩ := hdom
   rcases updateAccounting_priceAA_ge ctx s s' b (run_success hrun) h1 h2 h3 h4 with hge | ⟨s1, hacc, hlt'⟩
   · exact absurd hge (Nat.not_le.mpr hlt)
   · right; right
@@ -1067,25 +1281,390 @@ theorem price1_revised_under_assumptions :
     dsimp only [unclaimedFeesOf]
     omega
 
+/-! ### The public accounting entry point (composite)
+
+The arm above is the INTERNAL `_updateAccounting`.  The deployed contract
+exposes accounting through `IdleCDOEpochVariant.updateAccounting` (source
+L157-161), which is a composite: the owner/guardian guard, the inlined
+`_skimDonatedAssets` (L794-796), then `_forceUpdateAccounting` -
+`skipDefaultCheck := 1`, the accounting step, and a conditional restore of
+that word.  The lemmas below factor a successful composite run through its
+inner accounting step and show that neither the prefix nor the suffix changes
+any scalar storage word of the CDO.
+
+The skim is a real interaction, not a stub: `IERC20Detailed.transfer` is a
+bound link, so it lowers to `Contract.hopCall token (Tokens.ERC20.transfer ..)`
+and does move underlying tokens in the token contract's own world.  What it
+cannot do is change the CDO's scalar slots, because the hop parks them under
+`StorageKey.contractSlot` and the ERC-20 body writes only its `_balances`
+mapping channel (`erc20_transfer_nonMap`).  It does change the NAV the inner
+accounting step observes, which is exactly why A-P2 is imposed on the state
+that step starts from (`compositeEntry`) and not on the caller's pre-state.
+-/
+
+/-- Agreement on every scalar storage word of the executing contract.  Weaker
+than `Frame`: the skim changes the token contract's mapping channel. -/
+abbrev SlotAgree (s t : ContractState) : Prop := ∀ n, t.readSlot n = s.readSlot n
+
+theorem slotAgree_refl (s : ContractState) : SlotAgree s s := fun _ => rfl
+
+theorem slotAgree_trans {a b c : ContractState} (h1 : SlotAgree a b) (h2 : SlotAgree b c) :
+    SlotAgree a c := fun n => (h2 n).trans (h1 n)
+
+theorem frame_slotAgree {a b : ContractState} (h : Frame a b) : SlotAgree a b :=
+  fun n => frame_readSlot h n
+
+theorem require_inv {b : Bool} {msg : String} {s st : ContractState} {u : Unit}
+    (h : Verity.require b msg s = ContractResult.success u st) : st = s := by
+  unfold Verity.require at h
+  split at h
+  · simp only [ContractResult.success.injEq] at h
+    exact h.2.symm
+  · exact absurd h (by simp)
+
+theorem setMapping_nonMap {f : StorageSlot (Address → Verity.Core.Uint256)} {k : Address}
+    {v : Verity.Core.Uint256} {s st : ContractState} {u : Unit}
+    (h : Verity.setMapping f k v s = ContractResult.success u st) (key : StorageKey)
+    (hk : ∀ n a, key ≠ .map n a) : st.storageWords key = s.storageWords key := by
+  simp only [Verity.setMapping, ContractResult.success.injEq] at h
+  obtain ⟨-, rfl⟩ := h
+  simp only [ContractState.writeMap]
+  rw [if_neg]
+  simp only [beq_iff_eq]
+  exact hk _ _
+
+theorem getMapping_inv {f : StorageSlot (Address → Verity.Core.Uint256)} {k : Address}
+    {s st : ContractState} {x : Verity.Core.Uint256}
+    (h : Verity.getMapping f k s = ContractResult.success x st) : st = s := by
+  simp only [Verity.getMapping, ContractResult.success.injEq] at h
+  exact h.2.symm
+
+/-- The generated `Tokens.ERC20.transfer` writes only its `_balances` mapping
+channel: every other storage key - in particular every `.slot` and every
+`.contractSlot` word - is unchanged. -/
+theorem erc20_transfer_nonMap (dst : Address) (amt : Verity.Core.Uint256)
+    (s s' : ContractState) (v : Bool)
+    (h : Tokens.ERC20.transfer dst amt s = ContractResult.success v s')
+    (key : StorageKey) (hk : ∀ n a, key ≠ .map n a) :
+    s'.storageWords key = s.storageWords key := by
+  unfold Tokens.ERC20.transfer at h
+  rw [bindM_success] at h
+  obtain ⟨o, s1, h1, h⟩ := h
+  simp only [Verity.msgSender, ContractResult.success.injEq] at h1
+  rw [← h1.2] at h
+  rw [bindM_success] at h
+  obtain ⟨un, s2, h2, h⟩ := h
+  rw [pure_success] at h
+  rw [← h.2]
+  unfold Tokens.ERC20._transfer Tokens.ERC20._beforeTokenTransfer
+    Tokens.ERC20._afterTokenTransfer at h2
+  rw [bindM_success] at h2
+  obtain ⟨u1, t1, r1, h2⟩ := h2
+  rw [require_inv r1] at h2
+  rw [bindM_success] at h2
+  obtain ⟨u2, t2, r2, h2⟩ := h2
+  rw [require_inv r2] at h2
+  rw [bindM_success] at h2
+  obtain ⟨u3, t3, r3, h2⟩ := h2
+  rw [pure_success] at r3
+  rw [← r3.2] at h2
+  rw [bindM_success] at h2
+  obtain ⟨fb, t4, r4, h2⟩ := h2
+  rw [getMapping_inv r4] at h2
+  rw [bindM_success] at h2
+  obtain ⟨u5, t5, r5, h2⟩ := h2
+  rw [require_inv r5] at h2
+  rw [bindM_success] at h2
+  obtain ⟨u6, t6, r6, h2⟩ := h2
+  have e6 := setMapping_nonMap r6 key hk
+  rw [bindM_success] at h2
+  obtain ⟨tb, t7, r7, h2⟩ := h2
+  rw [getMapping_inv r7] at h2
+  rw [bindM_success] at h2
+  obtain ⟨u8, t8, r8, h2⟩ := h2
+  have e8 := setMapping_nonMap r8 key hk
+  rw [bindM_success] at h2
+  obtain ⟨u9, t9, r9, h2⟩ := h2
+  have e9 : t9.storageWords key = t8.storageWords key := by
+    simp only [Contracts.emit, Verity.bind, Bind.bind, Pure.pure, Verity.pure,
+      Contracts.EventArg.toWord, List.mapM, List.mapM.loop, Verity.emitEvent,
+      ContractResult.success.injEq] at r9
+    rw [← r9.2]
+  rw [pure_success] at h2
+  rw [← h2.2, e9, e8, e6]
+
+/-- A CALL-shaped hop into the generated ERC-20 leaves every scalar slot of
+the caller unchanged: the hop parks them under `.contractSlot`, and the
+callee's only writes are in its `_balances` mapping channel. -/
+theorem hopCall_erc20_transfer_slotAgree (callee dst : Address) (amt : Verity.Core.Uint256)
+    (s s' : ContractState) (v : Bool)
+    (h : Contract.hopCall callee (Tokens.ERC20.transfer dst amt) s =
+      ContractResult.success v s') : SlotAgree s s' := by
+  intro n
+  unfold Contract.hopCall at h
+  split at h
+  · unfold Contract.selfCall at h
+    dsimp only at h
+    split at h
+    · rename_i r hr
+      simp only [ContractResult.success.injEq] at h
+      rw [← h.2]
+      show r.storageWords (.slot n) = _
+      rw [erc20_transfer_nonMap _ _ _ _ _ hr _ (by intro m a; exact StorageKey.noConfusion)]
+      rfl
+    · exact absurd h (by simp)
+  · split at h
+    · rename_i r hr
+      simp only [ContractResult.success.injEq] at h
+      rw [← h.2]
+      have e1 : (ContractState.exitHop s r s.thisAddress callee).readSlot n =
+          r.storageWords (.contractSlot s.thisAddress.toNat n) := rfl
+      have e2 : (ContractState.enterHop s s.thisAddress callee).storageWords
+            (.contractSlot s.thisAddress.toNat n) = s.storageWords (.slot n) :=
+        ContractState.switchSlotWorld_contractSlot_park s s.thisAddress.toNat callee.toNat n
+      rw [e1, erc20_transfer_nonMap _ _ _ _ _ hr _ (by intro m a; exact StorageKey.noConfusion), e2]
+      rfl
+    · exact absurd h (by simp)
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+/-- The owner/guardian guard is a pure read: on the success path it preserves
+the state. -/
+theorem checkOnlyOwnerOrGuardian_inv {s st : ContractState} {u : Unit}
+    (h : IdleCDOCreditVault._checkOnlyOwnerOrGuardian s = ContractResult.success u st) :
+    st = s := by
+  unfold IdleCDOCreditVault._checkOnlyOwnerOrGuardian at h
+  rw [bindM_success] at h
+  obtain ⟨sender, s1, h1, h⟩ := h
+  simp only [Verity.msgSender, ContractResult.success.injEq] at h1
+  obtain ⟨-, rfl⟩ := h1
+  rw [bindM_success] at h
+  obtain ⟨g, s2, h2, h⟩ := h
+  obtain ⟨-, rfl⟩ := getStorageAddr_inv h2
+  rw [bindM_success] at h
+  obtain ⟨o, s3, h3, h⟩ := h
+  unfold IdleCDOCreditVault.owner at h3
+  rw [bindM_success] at h3
+  obtain ⟨o', s4, h4, h3⟩ := h3
+  obtain ⟨-, rfl⟩ := getStorageAddr_inv h4
+  rw [pure_success] at h3
+  obtain ⟨-, rfl⟩ := h3
+  unfold IdleCDOCreditVault._checkNotAuthorized at h
+  split at h
+  · exact absurd h (by simp [Contracts.revertCustomError, Verity.bind, Bind.bind,
+      Verity.require, Pure.pure, Verity.pure])
+  · rw [pure_success] at h
+    obtain ⟨-, rfl⟩ := h
+    rfl
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+/-- The deployed public accounting entry point (source L157-161). -/
+abbrev publicUpdateAccountingStep (s s' : ContractState) : Prop :=
+  (IdleCDOEpochVariant.updateAccounting ctx).run s = ContractResult.success () s'
+
+theorem epoch_checkOnlyOwnerOrGuardian_inv {s st : ContractState} {u : Unit}
+    (h : IdleCDOEpochVariant._checkOnlyOwnerOrGuardian s = ContractResult.success u st) :
+    st = s :=
+  checkOnlyOwnerOrGuardian_inv h
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+/-- The balance read of the skim is a static external call: it changes only
+the call journal and the returndata. -/
+theorem contractTokenBalance_slotAgree {tk : Address} {s st : ContractState}
+    {bal : Verity.Core.Uint256}
+    (h : IdleCDOEpochVariant._contractTokenBalance ctx tk s = ContractResult.success bal st) :
+    SlotAgree s st := by
+  unfold IdleCDOEpochVariant._contractTokenBalance at h
+  rw [bindM_success] at h
+  obtain ⟨self, s1, h1, h⟩ := h
+  rw [contractAddress_inv h1] at h
+  rw [bindM_success] at h
+  obtain ⟨w, s2, h2, h⟩ := h
+  have hf := frame_slotAgree (staticCall_frame _ _ _ _ _ _ _ _ _ h2)
+  rw [pure_success] at h
+  rw [← h.2]
+  exact hf
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+/-- The donation skim itself: either a no-op (zero amount) or a CALL-shaped
+hop into the generated ERC-20.  It moves underlying tokens in the token
+contract's own world, but changes no scalar slot of the CDO. -/
+theorem transferUnderlyings_slotAgree {fr : Address} {bal : Verity.Core.Uint256}
+    {s st : ContractState} {u : Unit}
+    (h : IdleCDOEpochVariant._transferUnderlyings ctx fr bal s = ContractResult.success u st) :
+    SlotAgree s st := by
+  unfold IdleCDOEpochVariant._transferUnderlyings at h
+  split at h
+  · rw [pure_success] at h
+    rw [← h.2]
+    exact slotAgree_refl _
+  · rw [bindM_success] at h
+    obtain ⟨tok, s1, h1, h⟩ := h
+    rw [(getStorageAddr_inv h1).2] at h
+    unfold IdleCDOEpochVariant._safeTransfer at h
+    rw [bindM_success] at h
+    obtain ⟨ok, s2, h2, h⟩ := h
+    have hf := hopCall_erc20_transfer_slotAgree _ _ _ _ _ _ h2
+    rw [require_inv h]
+    exact hf
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+/-- The state the composite's inner accounting step starts from: the literal
+chain of generated calls the public entry point runs before it - the
+owner/guardian guard, the inlined `_skimDonatedAssets`, and the
+`skipDefaultCheck := 1` of `_forceUpdateAccounting`.
+
+Spelled out as the actual chain, not as "any state agreeing with `s` on the
+scalar slots": the skim leaves the token balances free, and A-P2 bounds the
+observed NAV by `2^255`, so an over-approximating class of entry states would
+make the A-P2 side condition below unsatisfiable and the composite arm
+vacuous. -/
+abbrev compositeEntry (s t : ContractState) : Prop :=
+  ∃ g sg fr sfr tk stk bal sbal u str was swas,
+    IdleCDOEpochVariant._checkOnlyOwnerOrGuardian s = ContractResult.success g sg ∧
+    getStorageAddr IdleCDOEpochVariant.feeReceiver sg = ContractResult.success fr sfr ∧
+    getStorageAddr IdleCDOEpochVariant.token sfr = ContractResult.success tk stk ∧
+    IdleCDOEpochVariant._contractTokenBalance ctx tk stk = ContractResult.success bal sbal ∧
+    IdleCDOEpochVariant._transferUnderlyings ctx fr bal sbal = ContractResult.success u str ∧
+    getStorage IdleCDOEpochVariant.skipDefaultCheck str = ContractResult.success was swas ∧
+    t = swas.writeSlot IdleCDOCreditVault.skipDefaultCheck.slot 1
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+/-- A `compositeEntry` state is the caller's pre-state on every scalar slot,
+with `skipDefaultCheck` forced to 1. -/
+theorem compositeEntry_slotAgree {s t : ContractState} (he : compositeEntry s t) :
+    ∃ p, SlotAgree s p ∧ t = p.writeSlot IdleCDOCreditVault.skipDefaultCheck.slot 1 := by
+  obtain ⟨g, sg, fr, sfr, tk, stk, bal, sbal, u, str, was, swas,
+    hg, hfr, htk, hbal, htr, hwas, rfl⟩ := he
+  refine ⟨swas, ?_, rfl⟩
+  have e1 : sg = s := epoch_checkOnlyOwnerOrGuardian_inv hg
+  have e2 : sfr = sg := (getStorageAddr_inv hfr).2
+  have e3 : stk = sfr := (getStorageAddr_inv htk).2
+  have e6 : swas = str := (getStorage_inv hwas).2
+  have a : SlotAgree stk str :=
+    slotAgree_trans (contractTokenBalance_slotAgree hbal) (transferUnderlyings_slotAgree htr)
+  rw [e3, e2, e1] at a
+  rw [e6]
+  exact a
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+/-- A successful public `updateAccounting` run factors through an inner
+accounting step started from the `compositeEntry` state, and the composite's
+final `priceAA` is the one that step wrote. -/
+theorem publicUpdateAccounting_factors (s s' : ContractState)
+    (h : publicUpdateAccountingStep s s') :
+    ∃ t b s2, compositeEntry s t ∧
+      IdleCDOEpochVariant._updateAccounting ctx t = ContractResult.success b s2 ∧
+      s'.readSlot IdleCDOCreditVault.priceAA.slot =
+        s2.readSlot IdleCDOCreditVault.priceAA.slot := by
+  replace h := run_success h
+  unfold IdleCDOEpochVariant.updateAccounting at h
+  peel g sg hg
+  peel fr sfr hfr
+  peel tk stk htk
+  peel bal sbal hbal
+  peel tr str htr
+  unfold IdleCDOEpochVariant._forceUpdateAccounting at h
+  peel was swas hwas
+  peel un sun hun
+  peel sd ssd hsd
+  refine ⟨sun, sd, ssd,
+    ⟨g, sg, fr, sfr, tk, stk, bal, sbal, tr, str, was, swas,
+      hg, hfr, htk, hbal, htr, hwas, setStorage_inv hun⟩, hsd, ?_⟩
+  split at h
+  · rw [pure_success] at h
+    rw [← h.2]
+  · rw [setStorage_inv h]
+    rw [ContractState.readSlot_writeSlot_other _ (by decide)]
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+/-- A-P2 for the composite: imposed on every state its inner accounting step
+can start from, NOT on the caller's pre-state.  The skim is a real transfer,
+so it changes the NAV the step observes; the caller's pre-state says nothing
+about that. -/
+abbrev compositeNoUnregisteredNavDrop (s : ContractState) : Prop :=
+  ∀ t, compositeEntry s t → NoUnregisteredNavDrop t
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+/-- The management-fee exception of the composite: the fee accrued by the
+accounting step the composite runs. -/
+abbrev compositeManagementFeeAccrual (s _ : ContractState) : Prop :=
+  ∃ t, compositeEntry s t ∧ 0 < managementFeeAccruedOf t
+
+/-- A `compositeEntry` state agrees with the caller's pre-state on every
+scalar slot except `skipDefaultCheck`. -/
+theorem compositeEntry_readSlot {s t : ContractState} (he : compositeEntry s t) (n : Nat)
+    (hn : n ≠ IdleCDOCreditVault.skipDefaultCheck.slot) : t.readSlot n = s.readSlot n := by
+  obtain ⟨p, hp, rfl⟩ := compositeEntry_slotAgree he
+  rw [ContractState.readSlot_writeSlot_other _ hn]
+  exact hp n
+
+theorem priceBounds_of_compositeEntry {s t : ContractState} (he : compositeEntry s t)
+    (hb : PriceBounds s) : PriceBounds t := by
+  obtain ⟨h1, h2, h3⟩ := hb
+  refine ⟨?_, ?_, ?_⟩
+  · rw [compositeEntry_readSlot he _ (by decide), compositeEntry_readSlot he _ (by decide)]
+    exact h1
+  · rw [compositeEntry_readSlot he _ (by decide)]; exact h2
+  · rw [compositeEntry_readSlot he _ (by decide)]; exact h3
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+/-- PRICE-1 (revised) on the DEPLOYED public accounting entry point: under
+A-P1/A-P3 on the caller's pre-state and A-P2 on the states its inner
+accounting step can start from, a successful public `updateAccounting` either
+keeps or raises the saved AA price, or accrues a positive management fee. -/
+theorem publicUpdateAccounting_priceAA_ge (s s' : ContractState)
+    (h : publicUpdateAccountingStep s s')
+    (hb : PriceBounds s) (ha2 : compositeNoUnregisteredNavDrop s) :
+    priceAAOf s ≤ priceAAOf s' ∨ compositeManagementFeeAccrual s s' := by
+  obtain ⟨t, b, s2, he, hstep, hprice⟩ := publicUpdateAccounting_factors s s' h
+  obtain ⟨hb1, hb2, hb3⟩ := priceBounds_of_compositeEntry he hb
+  rcases epochUpdateAccounting_priceAA_ge ctx t s2 b hstep hb1 hb2 hb3 (ha2 t he) with
+    hge | ⟨s1, hacc, hlt⟩
+  · left
+    show (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤
+      (s'.readSlot IdleCDOCreditVault.priceAA.slot).val
+    rw [hprice, ← compositeEntry_readSlot he IdleCDOCreditVault.priceAA.slot (by decide)]
+    exact hge
+  · right
+    refine ⟨t, he, ?_⟩
+    show 0 < managementFeeAccruedOf t
+    unfold managementFeeAccruedOf
+    simp only [Contract.run, hacc]
+    dsimp only [unclaimedFeesOf]
+    omega
+
 /-! ### Source-entry-point closure
 
-The two exceptional paths are represented by their generated public entry
-points, rather than by a bare `_updateAccounting` call.  This deliberately
-does not claim an episode invariant: the lowering models strategy calls as
-external interactions, so proving that *all* ways the strategy balance can
-fall are preceded by one of these calls remains an inter-transaction
-reachability obligation.  A-P2 is therefore retained only on the ordinary
-accounting arm below, where it precisely excludes an observed NAV decrease
-not accounted for by the management-fee increment.
+The exceptional paths are represented by their generated public entry points,
+rather than by a bare `_updateAccounting` call, and the ordinary accounting
+path is represented BOTH by the internal step and by the deployed public
+composite `IdleCDOEpochVariant.updateAccounting`.  This deliberately does not
+claim an episode invariant: the lowering models strategy calls as external
+interactions, so proving that *all* ways the strategy balance can fall are
+preceded by one of these calls remains an inter-transaction reachability
+obligation.
+
+A-P2 is carried by the two accounting arms only, as a side condition of those
+arms rather than a restriction of the domain.  A-P2 constrains what an
+accounting step observes at the state it starts from; the loss and default
+arms are classified by the successful public call itself and never use it, so
+carrying it in the domain only restricted them to pre-states satisfying an
+assumption their conclusion does not need - and, whenever the write-down is
+already visible at the entry point's own pre-state, excluded exactly the
+transitions the exception exists for.  On the composite arm the assumption is
+on the states its inner step can start from (`compositeNoUnregisteredNavDrop`),
+because the skim runs before that step and moves underlying tokens.
 -/
 
 open ParetoCreditVault.Audit.Verity.Source.Price1 in
-/-- The ordinary accounting entry point together with the two source-faithful
-exceptional entry points which can crystallize a price reduction.  The
-registered-loss arm is the public `stopEpochWithDuration` call with its
-nonzero `_lossAmount`; the default arm is public `finalizeDefault`. -/
+/-- The two accounting entry points (internal step, deployed public composite)
+together with the two source-faithful exceptional entry points which can
+crystallize a price reduction.  The registered-loss arm is the public
+`stopEpochWithDuration` call with its nonzero `_lossAmount`; the default arm is
+public `finalizeDefault`. -/
 abbrev sourcePriceStep (s s' : ContractState) : Prop :=
-  stepUpdateAccounting s s' ∨
+  (stepUpdateAccounting s s' ∧ NoUnregisteredNavDrop s) ∨
+  (publicUpdateAccountingStep s s' ∧ compositeNoUnregisteredNavDrop s) ∨
   (∃ newApr interest duration loss,
     loss != 0 ∧
     (IdleCDOEpochVariant.stopEpochWithDuration ctx newApr interest duration loss).run s =
@@ -1112,21 +1691,34 @@ abbrev defaultFinalizationInSourceStep (s s' : ContractState) : Prop :=
       ContractResult.success () s'
 
 open ParetoCreditVault.Audit.Verity.Source.Price1 in
-/-- PRICE-1 over the actual source entry-point surface covered here.  A price
-reduction on the ordinary accounting arm is discharged by
-`price1_revised_under_assumptions`; reductions on the other arms are
-classified by the successful generated public call itself.  Thus A-P2 is not
-silently assumed for registered-loss/default transitions. -/
+/-- The management-fee exception over the whole surface: the fee accrued by
+the bare step, or the fee accrued by the composite's inner step. -/
+abbrev managementFeeAccrualInSourceStep (s s' : ContractState) : Prop :=
+  managementFeeAccrualInStep s s' ∨ compositeManagementFeeAccrual s s'
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+/-- PRICE-1 over the actual source entry-point surface covered here.  The
+domain carries A-P1/A-P3 only; A-P2 travels with the accounting arms.  A price
+reduction on an accounting arm is discharged by the corresponding step
+theorem; reductions on the other arms are classified by the successful
+generated public call itself, with no A-P2 hypothesis anywhere on those
+arms. -/
 theorem price1_source_entrypoints_under_assumptions :
     ParetoCreditVault.Audit.Spec.PricePreservationWithFees sourcePriceStep
-      (fun s => initializedNonemptyAA s ∧ PriceAssumptions s) priceAAOf
-      registeredLossInSourceStep defaultFinalizationInSourceStep managementFeeAccrualInStep := by
+      (fun s => initializedNonemptyAA s ∧ PriceBounds s) priceAAOf
+      registeredLossInSourceStep defaultFinalizationInSourceStep
+      managementFeeAccrualInSourceStep := by
   intro s s' hstep hdom hlt
-  rcases hstep with haccounting | hl | hd
-  · rcases price1_revised_under_assumptions s s' haccounting hdom hlt with hnoLoss | hnoDefault | hfee
+  obtain ⟨hinit, hb⟩ := hdom
+  rcases hstep with ⟨hacc, ha2⟩ | ⟨hpub, ha2⟩ | hl | hd
+  · rcases price1_revised_under_assumptions s s' hacc ⟨hinit, hb, ha2⟩ hlt with
+      hnoLoss | hnoDefault | hfee
     · exact False.elim hnoLoss
     · exact False.elim hnoDefault
-    · exact Or.inr (Or.inr hfee)
+    · exact Or.inr (Or.inr (Or.inl hfee))
+  · rcases publicUpdateAccounting_priceAA_ge s s' hpub hb ha2 with hge | hfee
+    · exact absurd hge (Nat.not_le.mpr hlt)
+    · exact Or.inr (Or.inr (Or.inr hfee))
   · exact Or.inl hl
   · exact Or.inr (Or.inl hd)
 
@@ -1171,12 +1763,12 @@ open ParetoCreditVault.Audit.Verity.Source.Price1 in
 /-- The CE-1 pre-state satisfies every named assumption: the price drop CE-1
 exhibits is therefore exactly the management-fee exception of the theorem. -/
 theorem ce1_satisfies_assumptions : PriceAssumptions preState :=
-  ⟨by decide, by decide, by decide, ap2_of_check _ ce1_ap2⟩
+  ⟨⟨by decide, by decide, by decide⟩, ap2_of_check _ ce1_ap2⟩
 
 open ParetoCreditVault.Audit.Verity.Source.Price1 in
 /-- The no-fee variant satisfies them too (so the theorem, not only the
 concrete witness `no_management_fee_keeps_priceAA`, covers its step). -/
 theorem noFee_satisfies_assumptions : PriceAssumptions preStateNoFee :=
-  ⟨by decide, by decide, by decide, ap2_of_check _ noFee_ap2⟩
+  ⟨⟨by decide, by decide, by decide⟩, ap2_of_check _ noFee_ap2⟩
 
 end ParetoCreditVault.Audit.Verity.Source.Price1Proof

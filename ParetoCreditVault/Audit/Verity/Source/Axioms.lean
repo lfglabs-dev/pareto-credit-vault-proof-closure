@@ -66,6 +66,11 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Price1Proof.virtualPriceAux_priceBB_ge_saved
 #print axioms Price1Proof.updateAccounting_priceAA_ge
 #print axioms Price1Proof.price1_revised_under_assumptions
+#print axioms Price1Proof.erc20_transfer_nonMap
+#print axioms Price1Proof.hopCall_erc20_transfer_slotAgree
+#print axioms Price1Proof.epochUpdateAccounting_priceAA_ge
+#print axioms Price1Proof.publicUpdateAccounting_factors
+#print axioms Price1Proof.publicUpdateAccounting_priceAA_ge
 #print axioms Price1Proof.price1_source_entrypoints_under_assumptions
 #print axioms Price1Proof.ce1_satisfies_assumptions
 #print axioms Price1Proof.noFee_satisfies_assumptions

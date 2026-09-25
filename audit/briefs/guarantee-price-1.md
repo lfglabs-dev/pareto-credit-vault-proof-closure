@@ -184,7 +184,13 @@ the property constrains.
 | `virtualPriceAux_ge_saved` | T1 (every state, every tranche) | the generated `_virtualPriceAux` returns a price ≥ the saved price when `lastNAV ≤ nav`, NAVs < 2^255, fee ≤ FULL_ALLOC, coherent checkpoint; all branches (zero delta, fee cut, `lastTrancheNAV = 0`, single-tranche gain, AA/BB split, BB-first loss branch with zero gain, `lastNAV = nav = 0`) |
 | `updateAccounting_priceAA_ge` | T1 (every state, every call context) | a successful generated `_updateAccounting` keeps or raises `priceAA`, or accrues a positive management fee, under A-P1/A-P2/A-P3; static-call frames proved from `denoteCallJournaled_staticcall_world` (any adversary) |
 | `price1_revised_under_assumptions` | T1 | `Spec.PricePreservationWithFees stepUpdateAccounting (initializedNonemptyAA ∧ PriceAssumptions) priceAAOf noLossInStep noDefaultInStep managementFeeAccrualInStep` |
-| `price1_source_entrypoints_under_assumptions` | T1 statement, build pending | extends the generated transition relation with successful public `stopEpochWithDuration` calls carrying nonzero loss and successful public `finalizeDefault` calls; those entry points are the registered-loss/default exceptions, while A-P2 remains only on ordinary accounting |
+| `epochUpdateAccounting_priceAA_ge` | T1 (every state, every call context) | the same statement for the DEPLOYED accounting step `IdleCDOEpochVariant._updateAccounting`. Note the scope correction this carries: `updateAccounting_priceAA_ge` and `price1_revised_under_assumptions` above are about `IdleCDOCreditVault._updateAccounting`, the PARENT's constant, which is not the program the deployed contract runs. The child overrides `_emergencyShutdown` (pause, clear the withdraw flags, set `skipDefaultCheck`), which the shutdown branch calls, so it is a different program from the parent's and the row above does not transport to it |
+| `erc20_transfer_nonMap` | T1 | the generated `Tokens.ERC20.transfer` writes only its `_balances` mapping channel: every `.slot` and `.contractSlot` word is unchanged |
+| `hopCall_erc20_transfer_slotAgree` | T1 | a CALL-shaped hop into the generated ERC-20 leaves every scalar slot of the caller unchanged (the hop parks them under `.contractSlot`); both the distinct-address and the same-address (`selfCall`) branch |
+| `contractTokenBalance_slotAgree`, `transferUnderlyings_slotAgree`, `compositeEntry_slotAgree` | T1 | the guard, the balance read and the skim change no scalar slot of the CDO, so a `compositeEntry` state is the caller's pre-state on every scalar slot with `skipDefaultCheck := 1` |
+| `publicUpdateAccounting_factors` | T1 | a successful public `IdleCDOEpochVariant.updateAccounting` (source L157-161) factors through its inner accounting step started from the `compositeEntry` state, and the composite's final `priceAA` is the one that step wrote |
+| `publicUpdateAccounting_priceAA_ge` | T1 | the revised PRICE-1 step conclusion for the public composite, under A-P1/A-P3 on the caller's pre-state and A-P2 on the states its inner step can start from |
+| `price1_source_entrypoints_under_assumptions` | T1 | four arms: the internal accounting step, the public accounting composite, successful public `stopEpochWithDuration` with nonzero loss, successful public `finalizeDefault`. The domain carries A-P1/A-P3 only; A-P2 is a side condition of the two accounting arms |
 | `ce1_satisfies_assumptions`, `noFee_satisfies_assumptions` | T3 | non-vacuity: the CE-1 pre-state and its no-fee variant satisfy every named assumption |
 
 Named assumptions (`audit/assumptions.yaml`): **A-P1** checkpoint coherence
@@ -192,16 +198,57 @@ Named assumptions (`audit/assumptions.yaml`): **A-P1** checkpoint coherence
 model); **A-P2** no unregistered NAV drop: the value the step observes plus the
 fee it accrues is ≥ `lastNAVAA + lastNAVBB` and < 2^255; **A-P3** fee ≤
 FULL_ALLOC, `lastNAVBB < 2^255`. A registered loss or a default is exactly what
-violates A-P2. Counterexample search on the source before the proof: donations
+violates A-P2.
+
+**A-P2 scoping (2026-09-25).** In Lean the assumptions are split:
+`PriceBounds` is A-P1 and A-P3, `NoUnregisteredNavDrop` is A-P2, and
+`PriceAssumptions` is their conjunction (so
+`price1_revised_under_assumptions` is unchanged in content). The domain of
+`price1_source_entrypoints_under_assumptions` now carries `PriceBounds` only;
+A-P2 rides on the two accounting arms as a side condition. A-P2 constrains
+what an accounting step observes at the state it starts from; the loss and
+default arms are classified by the successful public call itself and their
+proofs never use it. The previous version put A-P2 in the domain of every arm,
+which restricted those arms to pre-states satisfying an assumption their
+conclusion does not need -- and, whenever the write-down is already visible at
+the entry point's own pre-state, excluded exactly the transitions the
+exception exists for. After the split the loss and default arms hold on the
+whole A-P1/A-P3 domain, so the new statement is strictly stronger. Counterexample search on the source before the proof: donations
 cannot inflate then deflate the price (`_skimDonatedAssets` precedes every
 accounting entry point); the post-default `requestWithdraw` path burns the net
 amount but subtracts the principal from `lastNAV`, which is inside the default
 exception.
 
+**Public accounting composite (2026-09-25).** The deployed public entry point
+`IdleCDOEpochVariant.updateAccounting` (source L157-161) is now a second
+accounting arm. It is a composite: `_checkOnlyOwnerOrGuardian`, the inlined
+`_skimDonatedAssets` (L794-796), then `_forceUpdateAccounting`
+(`skipDefaultCheck := 1`, the accounting step, and a conditional restore of
+that word). The skim is a real interaction, not a stub: `IERC20Detailed` is a
+bound link, so `_safeTransfer` lowers to
+`Contract.hopCall token (Tokens.ERC20.transfer ..)` and does move underlying
+tokens in the token contract's own world. What is proved is that it cannot
+touch the CDO's scalar slots (`erc20_transfer_nonMap`,
+`hopCall_erc20_transfer_slotAgree`). Because it does change the NAV the inner
+step observes, A-P2 on this arm is imposed on the state that step starts from
+(`compositeEntry` / `compositeNoUnregisteredNavDrop`), not on the caller's
+pre-state. `compositeEntry` spells out the literal chain of generated calls
+the entry point runs before the accounting step, rather than "any state
+agreeing with the caller's pre-state on the scalar slots": the skim leaves the
+token balances free and A-P2 bounds the observed NAV by `2^255`, so an
+over-approximating class of entry states would make the side condition
+unsatisfiable and the arm vacuous. `compositeEntry_slotAgree` then recovers
+what the price argument needs (scalar-slot agreement plus
+`skipDefaultCheck := 1`). The side condition itself is not discharged on a
+concrete state here, unlike `ce1_satisfies_assumptions` for the bare step.
+
 Open: A-P1/A-P2 as invariants over episodes of the generated entry points
 (multi-step), a BB saved-price step theorem (the virtual-price lemma is
 per-tranche), replacement of the fixed model supply stub (26) by state supply,
-and build/axiom revalidation of the new source-entry-point theorem.
+a concrete non-vacuity witness for `compositeNoUnregisteredNavDrop`, and the
+remaining accounting entry points (`_deposit`, `depositDuringEpoch`,
+`requestWithdraw`, `startEpoch`, the `_stopEpoch` success path), which reach
+`_updateAccounting` through prefixes that are not yet factored.
 
 Build: Spark clean-clone `lake build ParetoCreditVault` of 66a829c at Verity
 pin 3e08b8dc (runner pid 2796506, lake pid 2797165,

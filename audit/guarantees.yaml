@@ -16,7 +16,9 @@
         "ParetoCreditVault.Audit.Verity.Source.Price1Proof.virtualPriceAux_ge_saved",
         "ParetoCreditVault.Audit.Verity.Source.Price1Proof.updateAccounting_priceAA_ge",
         "ParetoCreditVault.Audit.Verity.Source.Price1Proof.price1_revised_under_assumptions (revised statement, named assumptions A-P1/A-P2/A-P3)",
-        "ParetoCreditVault.Audit.Verity.Source.Price1Proof.price1_source_entrypoints_under_assumptions (generated stopEpochWithDuration nonzero-loss and finalizeDefault entry points; build pending)"
+        "ParetoCreditVault.Audit.Verity.Source.Price1Proof.epochUpdateAccounting_priceAA_ge (deployed accounting step of IdleCDOEpochVariant, which overrides _emergencyShutdown; updateAccounting_priceAA_ge and price1_revised_under_assumptions are about the parent constant IdleCDOCreditVault._updateAccounting, which is not the program the deployed contract runs)",
+        "ParetoCreditVault.Audit.Verity.Source.Price1Proof.publicUpdateAccounting_priceAA_ge (deployed public accounting composite IdleCDOEpochVariant.updateAccounting)",
+        "ParetoCreditVault.Audit.Verity.Source.Price1Proof.price1_source_entrypoints_under_assumptions (internal accounting step, public updateAccounting composite, stopEpochWithDuration with nonzero loss, finalizeDefault; domain carries A-P1/A-P3 only, A-P2 rides on the accounting arms)"
       ],
       "counterexamples": [
         "CE-1: ParetoCreditVault.Audit.Verity.Source.Price1.price1_exception_restriction_refuted (management-fee accrual lowers priceAA in an ordinary _updateAccounting step; witnesses management_fee_reduces_priceAA, ce1_exists_reduction); Spark build 11 job 9ce49f65 at b9344ff, receipt audit/receipts/dgx-source-lib-build-b9344ff.json; brief audit/briefs/guarantee-price-1.md"
@@ -41,9 +43,11 @@
           "ParetoCreditVault.Audit.Verity.Source.Price1Proof.updateAccounting_priceAA_ge (T1: every state, every ExecutableCallContext; frames of static external calls proved, not assumed)",
           "ParetoCreditVault.Audit.Verity.Source.Price1Proof.virtualPriceAux_ge_saved (T1: generated _virtualPriceAux, every state, every tranche, all branches)",
           "ParetoCreditVault.Audit.Verity.Source.Price1Proof.ce1_satisfies_assumptions / noFee_satisfies_assumptions (T3 non-vacuity: CE-1 is exactly the fee exception)",
+          "ParetoCreditVault.Audit.Verity.Source.Price1Proof.publicUpdateAccounting_factors (T1: the public updateAccounting composite factors through its inner accounting step; guard, inlined _skimDonatedAssets and the skipDefaultCheck restore change no scalar slot of the CDO)",
+          "ParetoCreditVault.Audit.Verity.Source.Price1Proof.erc20_transfer_nonMap / hopCall_erc20_transfer_slotAgree (T1: the skim is a bound hop into the generated ERC-20, which writes only its _balances mapping channel; the hop parks the caller scalar slots under .contractSlot)",
           "ParetoCreditVault.Audit.Verity.Source.Price1.ce1_is_management_fee_accrual / ce1_within_revised_exceptions / no_management_fee_no_accrual (T3)"
         ],
-        "open": "A-P2 and A-P1 as episode invariants of the generated entry points (multi-step); BB-tranche saved-price step theorem (the per-tranche virtual-price lemma covers BB); replacing the fixed stub tranche supply (26) by state supply; build/axiom revalidation of price1_source_entrypoints_under_assumptions",
+        "open": "A-P2 and A-P1 as episode invariants of the generated entry points (multi-step); BB-tranche saved-price step theorem (the per-tranche virtual-price lemma covers BB); replacing the fixed stub tranche supply (26) by state supply; a concrete non-vacuity witness for compositeNoUnregisteredNavDrop (A-P2 at the composite entry state, which is assumed; compositeEntry is the literal reachable chain rather than an over-approximating class of states, so the condition is satisfiable, but it is not discharged here); the remaining accounting entry points (_deposit, depositDuringEpoch, requestWithdraw, startEpoch, the _stopEpoch success path), whose prefixes are not yet factored",
         "build": "Spark clean-clone build of 66a829c (PRICE-1 proof commit) at Verity main pin 3e08b8dc (runner pid 2796506, lake pid 2797165, 2026-09-24T19:34:24Z-20:12:02Z, exit 0, 2258 s, 1269 jobs, 17/17 #check_contract, 0 sorry, 0 errors, 72 axiom lines on propext/Quot.sound/Classical.choice only; Price1Proof theorems on propext/Classical.choice/Quot.sound; build.log sha256 f55f65e75a9e0ed8984d11cf09e4b2e5f9f20cc6bdc2844a66d494255634f5eb; receipt audit/receipts/spark-price1-66a829c-build.json). Previous build (statement only, before the proof): decf48a, receipt audit/receipts/spark-main-3e08b8dc-build.json",
         "assumptions": [
           "A-P1",
