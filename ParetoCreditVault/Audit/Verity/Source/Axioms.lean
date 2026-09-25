@@ -65,6 +65,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Price1Proof.virtualPriceAux_ge_saved
 #print axioms Price1Proof.updateAccounting_priceAA_ge
 #print axioms Price1Proof.price1_revised_under_assumptions
+#print axioms Price1Proof.price1_source_entrypoints_under_assumptions
 #print axioms Price1Proof.ce1_satisfies_assumptions
 #print axioms Price1Proof.noFee_satisfies_assumptions
 -- APR-1 (brief `audit/briefs/guarantee-apr-1.md`): counterexample and theorem under A7

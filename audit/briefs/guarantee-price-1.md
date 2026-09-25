@@ -184,6 +184,7 @@ the property constrains.
 | `virtualPriceAux_ge_saved` | T1 (every state, every tranche) | the generated `_virtualPriceAux` returns a price ≥ the saved price when `lastNAV ≤ nav`, NAVs < 2^255, fee ≤ FULL_ALLOC, coherent checkpoint; all branches (zero delta, fee cut, `lastTrancheNAV = 0`, single-tranche gain, AA/BB split, BB-first loss branch with zero gain, `lastNAV = nav = 0`) |
 | `updateAccounting_priceAA_ge` | T1 (every state, every call context) | a successful generated `_updateAccounting` keeps or raises `priceAA`, or accrues a positive management fee, under A-P1/A-P2/A-P3; static-call frames proved from `denoteCallJournaled_staticcall_world` (any adversary) |
 | `price1_revised_under_assumptions` | T1 | `Spec.PricePreservationWithFees stepUpdateAccounting (initializedNonemptyAA ∧ PriceAssumptions) priceAAOf noLossInStep noDefaultInStep managementFeeAccrualInStep` |
+| `price1_source_entrypoints_under_assumptions` | T1 statement, build pending | extends the generated transition relation with successful public `stopEpochWithDuration` calls carrying nonzero loss and successful public `finalizeDefault` calls; those entry points are the registered-loss/default exceptions, while A-P2 remains only on ordinary accounting |
 | `ce1_satisfies_assumptions`, `noFee_satisfies_assumptions` | T3 | non-vacuity: the CE-1 pre-state and its no-fee variant satisfy every named assumption |
 
 Named assumptions (`audit/assumptions.yaml`): **A-P1** checkpoint coherence
@@ -198,7 +199,9 @@ amount but subtracts the principal from `lastNAV`, which is inside the default
 exception.
 
 Open: A-P1/A-P2 as invariants over episodes of the generated entry points
-(multi-step), BB instantiation of the step theorem, the stub tranche supply.
+(multi-step), a BB saved-price step theorem (the virtual-price lemma is
+per-tranche), replacement of the fixed model supply stub (26) by state supply,
+and build/axiom revalidation of the new source-entry-point theorem.
 
 Build: Spark clean-clone `lake build ParetoCreditVault` of 66a829c at Verity
 pin 3e08b8dc (runner pid 2796506, lake pid 2797165,
@@ -224,6 +227,14 @@ exceptions) is PROVED on the generated `_updateAccounting` step under the named
 assumptions A-P1/A-P2/A-P3 (`price1_revised_under_assumptions`, build 32). The
 original statement stays REFUTED by CE-1. Still open: A-P1/A-P2 as episode
 invariants, BB instantiation, the stub tranche supply.
+
+Update 2026-09-25: the theorem statement now includes the actual generated
+registered-loss/default entry points (`stopEpochWithDuration` with nonzero
+loss and `finalizeDefault`) and names the fixed-26 supply lowering explicitly.
+It does not establish an episode reachability invariant or a BB saved-price
+step theorem. Its fresh full-library build is pending because this workspace's
+remote-build transport cannot send the 426 MB immutable source pack through
+its 32 MiB archive limit.
 
 ## Build table
 

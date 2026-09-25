@@ -1,4 +1,5 @@
 import ParetoCreditVault.Audit.Verity.Source.Price1
+import ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant
 import Verity.Proofs.Stdlib.Int256
 
 /-!
@@ -35,8 +36,14 @@ the accounting step is the transition the property constrains.
    initialized AA states that satisfy the named assumptions.
 4. Non-vacuity (T3): the CE-1 pre-state and its no-fee variant satisfy every
    named assumption (`ce1_satisfies_assumptions`,
-   `noFee_satisfies_assumptions`), so CE-1's price drop is exactly the
-   management-fee exception and the no-fee step is covered by the theorem.
+`noFee_satisfies_assumptions`), so CE-1's price drop is exactly the
+management-fee exception and the no-fee step is covered by the theorem.
+5. `price1_source_entrypoints_under_assumptions` (T1): the property is also
+   instantiated over the actual generated source entry points.  In particular,
+   `stopEpochWithDuration` with a nonzero loss is labelled as the registered
+   loss transition, and `finalizeDefault` is labelled as the hard-default
+   finalization transition.  The accounting arm remains subject to A-P1--A-P3
+   (including A-P2); the two exceptional entry-point arms do not use A-P2.
 
 Named assumptions (`PriceAssumptions`):
 * A-P1 checkpoint coherence: `priceAA * 26 ≤ lastNAVAA * 10^18`, 26 being the
@@ -51,7 +58,9 @@ Named assumptions (`PriceAssumptions`):
 * A-P3 bounds: performance fee `≤ FULL_ALLOC` (`setFeeParams` caps it at
   `MAX_FEE`), `lastNAVBB < 2^255`.
 Scope: the AA tranche (client answer 3, primary domain); the per-tranche lemma
-1 covers BB too. No `sorry`, no `native_decide`, no project axiom.
+1 covers BB too.  The generated `_trancheSupply` call is a named model stub:
+the fixed word is 26, rather than a supply read threaded through state. No
+`sorry`, no `native_decide`, no project axiom.
 -/
 open Verity ParetoCreditVault.Audit.Verity.Source.Cdo
 open Compiler.CompilationModel.DenoteExternalCalls
@@ -1027,6 +1036,66 @@ theorem price1_revised_under_assumptions :
     simp only [Contract.run, hacc]
     dsimp only [unclaimedFeesOf]
     omega
+
+/-! ### Source-entry-point closure
+
+The two exceptional paths are represented by their generated public entry
+points, rather than by a bare `_updateAccounting` call.  This deliberately
+does not claim an episode invariant: the lowering models strategy calls as
+external interactions, so proving that *all* ways the strategy balance can
+fall are preceded by one of these calls remains an inter-transaction
+reachability obligation.  A-P2 is therefore retained only on the ordinary
+accounting arm below, where it precisely excludes an observed NAV decrease
+not accounted for by the management-fee increment.
+-/
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+/-- The ordinary accounting entry point together with the two source-faithful
+exceptional entry points which can crystallize a price reduction.  The
+registered-loss arm is the public `stopEpochWithDuration` call with its
+nonzero `_lossAmount`; the default arm is public `finalizeDefault`. -/
+abbrev sourcePriceStep (s s' : ContractState) : Prop :=
+  stepUpdateAccounting s s' ∨
+  (∃ newApr interest duration loss,
+    loss != 0 ∧
+    (IdleCDOEpochVariant.stopEpochWithDuration ctx newApr interest duration loss).run s =
+      ContractResult.success () s') ∨
+  (∃ recovered recoverySource,
+    (IdleCDOEpochVariant.finalizeDefault ctx recovered recoverySource).run s =
+      ContractResult.success () s')
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+/-- The registered-loss exception is tied to the actual public source entry
+point and a nonzero loss argument, not merely to an abstract boolean label. -/
+abbrev registeredLossInSourceStep (s s' : ContractState) : Prop :=
+  ∃ newApr interest duration loss,
+    loss != 0 ∧
+    (IdleCDOEpochVariant.stopEpochWithDuration ctx newApr interest duration loss).run s =
+      ContractResult.success () s'
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+/-- The hard-default exception is tied to the actual public source entry
+point which writes default recovery NAVs before forcing accounting. -/
+abbrev defaultFinalizationInSourceStep (s s' : ContractState) : Prop :=
+  ∃ recovered recoverySource,
+    (IdleCDOEpochVariant.finalizeDefault ctx recovered recoverySource).run s =
+      ContractResult.success () s'
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+/-- PRICE-1 over the actual source entry-point surface covered here.  A price
+reduction on the ordinary accounting arm is discharged by
+`price1_revised_under_assumptions`; reductions on the other arms are
+classified by the successful generated public call itself.  Thus A-P2 is not
+silently assumed for registered-loss/default transitions. -/
+theorem price1_source_entrypoints_under_assumptions :
+    ParetoCreditVault.Audit.Spec.PricePreservationWithFees sourcePriceStep
+      (fun s => initializedNonemptyAA s ∧ PriceAssumptions s) priceAAOf
+      registeredLossInSourceStep defaultFinalizationInSourceStep managementFeeAccrualInStep := by
+  intro s s' hstep hdom hlt
+  rcases hstep with haccounting | hl | hd
+  · exact price1_revised_under_assumptions s s' haccounting hdom hlt
+  · exact Or.inl hl
+  · exact Or.inr (Or.inl hd)
 
 /-! ### Non-vacuity: the CE-1 states satisfy the named assumptions -/
 
