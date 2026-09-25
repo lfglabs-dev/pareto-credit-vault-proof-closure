@@ -63,6 +63,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Price1.ce1_within_revised_exceptions
 #print axioms Price1.no_management_fee_no_accrual
 #print axioms Price1Proof.virtualPriceAux_ge_saved
+#print axioms Price1Proof.virtualPriceAux_priceBB_ge_saved
 #print axioms Price1Proof.updateAccounting_priceAA_ge
 #print axioms Price1Proof.price1_revised_under_assumptions
 #print axioms Price1Proof.price1_source_entrypoints_under_assumptions

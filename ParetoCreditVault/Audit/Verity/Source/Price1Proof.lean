@@ -623,6 +623,33 @@ theorem virtualPriceAux_ge_saved (s : ContractState) (t : Address)
                   exact tail_ge hltnb (by omega) h
 
 
+/-- Explicit BB instantiation of `virtualPriceAux_ge_saved`.  The generated
+model does not constrain the two stored tranche addresses to differ, so
+`hBBneAA` is named rather than silently treating the BB address as the
+otherwise branch of `savedPrice`.  This proves the same non-loss virtual-price
+bound for BB under its own saved-NAV checkpoint. -/
+theorem virtualPriceAux_priceBB_ge_saved (s : ContractState)
+    (nav lastNAV ltn split : Verity.Core.Uint256) (p : Verity.Core.Uint256) (g : Verity.Core.Int256)
+    (s' : ContractState)
+    (h : IdleCDOCreditVault._virtualPriceAux (s.readAddrSlot IdleCDOCreditVault.BBTranche.slot)
+      nav lastNAV ltn split s = ContractResult.success (p, g) s')
+    (hnav : nav.val < 2 ^ 255) (hle : lastNAV.val ≤ nav.val) (hltn : ltn.val ≤ lastNAV.val)
+    (hfee : (s.readSlot IdleCDOCreditVault.fee.slot).val ≤ 100000)
+    (hbbw : (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val < 2 ^ 255)
+    (hBBneAA : s.readAddrSlot IdleCDOCreditVault.BBTranche.slot !=
+      s.readAddrSlot IdleCDOCreditVault.AATranche.slot)
+    (hck : (s.readSlot IdleCDOCreditVault.priceBB.slot).val * 26 ≤ ltn.val * 10 ^ 18) :
+    (s.readSlot IdleCDOCreditVault.priceBB.slot).val ≤ p.val := by
+  have hmain := virtualPriceAux_ge_saved s
+    (s.readAddrSlot IdleCDOCreditVault.BBTranche.slot) nav lastNAV ltn split p g s'
+    h hnav hle hltn hfee hbbw (by
+      unfold savedPrice
+      rw [if_neg hBBneAA]
+      exact hck)
+  unfold savedPrice at hmain
+  rw [if_neg hBBneAA] at hmain
+  exact hmain
+
 theorem staticCall_frame {α : Type} [Contracts.ExternalResult α] (name : String) (target : Address)
     (args : List Verity.Core.Uint256) (adv : AdversaryModel) (arity sid : Nat)
     (s s1 : ContractState) (v : α)
