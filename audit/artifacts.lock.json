@@ -133,7 +133,8 @@
       "audit/receipts/dgx-source-lib-build-0b88807-failed.json",
       "audit/receipts/dgx-mutation-M1-setApr-branch-flip-failed-as-expected.json",
       "audit/receipts/dgx-mutation-M2-virtualPriceAux-rounding-failed-as-expected.json",
-      "audit/receipts/spark-main-3e08b8dc-build.json"
+      "audit/receipts/spark-main-3e08b8dc-build.json",
+      "audit/receipts/spark-ap2-scope-8d5f327-build.json"
     ],
     "axioms": "16 parity lemmas (incl. lemma 2) and the mutation witness: propext, Quot.sound, Classical.choice only (Source/Axioms.lean, Spark build 07 job 654cb38e at d8789c1)",
     "gate1_parity_brief": "audit/briefs/closure-gate1-parity.md",
