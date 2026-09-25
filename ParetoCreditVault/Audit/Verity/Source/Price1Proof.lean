@@ -640,14 +640,17 @@ theorem virtualPriceAux_priceBB_ge_saved (s : ContractState)
       s.readAddrSlot IdleCDOCreditVault.AATranche.slot)
     (hck : (s.readSlot IdleCDOCreditVault.priceBB.slot).val * 26 ≤ ltn.val * 10 ^ 18) :
     (s.readSlot IdleCDOCreditVault.priceBB.slot).val ≤ p.val := by
+  have hBBneAA' : s.readAddrSlot IdleCDOCreditVault.BBTranche.slot ≠
+      s.readAddrSlot IdleCDOCreditVault.AATranche.slot := by
+    simpa using hBBneAA
   have hmain := virtualPriceAux_ge_saved s
     (s.readAddrSlot IdleCDOCreditVault.BBTranche.slot) nav lastNAV ltn split p g s'
     h hnav hle hltn hfee hbbw (by
       unfold savedPrice
-      rw [if_neg hBBneAA]
+      rw [if_neg hBBneAA']
       exact hck)
   unfold savedPrice at hmain
-  rw [if_neg hBBneAA] at hmain
+  rw [if_neg hBBneAA'] at hmain
   exact hmain
 
 theorem staticCall_frame {α : Type} [Contracts.ExternalResult α] (name : String) (target : Address)
