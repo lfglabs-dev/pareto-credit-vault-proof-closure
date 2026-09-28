@@ -17,8 +17,10 @@ the accounting step is the transition the property constrains.
    `_virtualPriceAux` (L287-337) never returns a price below the saved price
    when the NAV did not fall (`lastNAV ≤ nav`), the NAVs are in int256 range,
    the performance fee is at most `FULL_ALLOC` and the checkpoint is coherent
-   (`saved * supply ≤ lastTrancheNAV * ONE_TRANCHE_TOKEN`). All branches:
-   zero-supply is unreachable (model supply 26), `lastNAV = nav = 0`,
+   (`saved * supply ≤ lastTrancheNAV * ONE_TRANCHE_TOKEN`, `supply` the
+   tranche token's own `_totalSupply`, `supplyOf`) on a nonempty tranche
+   (`0 < supply`). All branches: zero supply (excluded by nonemptiness),
+   `lastNAV = nav = 0`,
    zero delta under ordinary accounting (saved price), performance-fee cut,
    `lastTrancheNAV = 0`, single-tranche gain, AA/BB split of a positive gain
    (`FULL_ALLOC - split` checked by the generated `subPanic`), and the BB-first
@@ -26,9 +28,11 @@ the accounting step is the transition the property constrains.
 2. `updateAccounting_priceAA_ge` (T1, every state, every call context): a
    successful generated `_updateAccounting` either keeps or raises the saved
    AA price, or accrues a positive management fee, under A-P1/A-P2/A-P3 below.
-   Frame facts are proved, not assumed: static external calls (tranche supply
-   stub, deferred ERC-20 balance reads through ANY adversary) change only the
-   call journal and the returndata (`denoteCallJournaled_staticcall_world`).
+   Frame facts are proved, not assumed: the tranche-supply read is a view hop
+   into the real `Tokens.IdleCDOTranche.totalSupply` (Verity PR #2458,
+   `trancheSupply_eq`), and deferred ERC-20 balance reads through ANY
+   adversary change only the call journal and the returndata
+   (`denoteCallJournaled_staticcall_world`).
 3. `price1_revised_under_assumptions`: `Spec.PricePreservationWithFees`
    instantiated with the generated step (`Price1.stepUpdateAccounting`), the
    saved AA price, the two bare-step exceptions (`False`) and the
@@ -76,10 +80,14 @@ skim runs before that step and changes the NAV it observes.
 
 Named assumptions (`PriceAssumptions` = `PriceBounds` and
 `NoUnregisteredNavDrop`):
-* A-P1 checkpoint coherence: `priceAA * 26 ≤ lastNAVAA * 10^18`, 26 being the
-  model's tranche-supply word (`_trancheSupply` is lowered with the fixed
-  adversary stub, `stubWord "IdleCDOTranche.totalSupply" [] = 26`; model
-  limitation recorded in the registry);
+* A-P1 checkpoint coherence on a nonempty AA token: `0 < supplyAA` and
+  `priceAA * supplyAA ≤ lastNAVAA * 10^18`, where `supplyAA = supplyOf s AA`
+  is the `_totalSupply` of the tranche token at the stored `AATranche`
+  address, read from that token's own namespaced world (the value
+  `_trancheSupply` returns since Verity PR #2458; before it the model read
+  the fixed adversary word 26, which made nonemptiness implicit).
+  Nonemptiness is needed: on an empty tranche `_virtualPriceAux` resets the
+  price to `oneToken` (source L296-298), which can be below a saved price;
 * A-P2 no unregistered NAV drop: the contract value the step observes, plus the
   management fee this step accrues, is at least `lastNAVAA + lastNAVBB`, and
   fits int256. A registered loss (strategy tokens burned in `_stopEpoch`) or a
@@ -88,8 +96,8 @@ Named assumptions (`PriceAssumptions` = `PriceBounds` and
 * A-P3 bounds: performance fee `≤ FULL_ALLOC` (`setFeeParams` caps it at
   `MAX_FEE`), `lastNAVBB < 2^255`.
 Scope: the AA tranche (client answer 3, primary domain); the per-tranche lemma
-1 covers BB too.  The generated `_trancheSupply` call is a named model stub:
-the fixed word is 26, rather than a supply read threaded through state. No
+1 covers BB too.  The generated `_trancheSupply` call is the real tranche
+body (no stub). No
 `sorry`, no `native_decide`, no project axiom.
 -/
 open Verity ParetoCreditVault.Audit.Verity.Source.Cdo
@@ -178,14 +186,44 @@ theorem divI_success {a b v : Verity.Core.Int256} {s s' : ContractState} :
 def Frame (s t : ContractState) : Prop :=
   ∃ c r, t = { s with calls := c, returndata := r }
 
+/-- The total supply of the tranche token at `t`, as the executing contract
+observes it through `_trancheSupply t` (Verity PR #2458: a view hop running
+`Tokens.IdleCDOTranche.totalSupply` at the runtime target `t`): the ERC-20
+`_totalSupply` word (slot 2) of the tranche's own namespaced world
+`.contractSlot t 2`, or the executing contract's own slot 2 in the degenerate
+self-target case (`Contract.hopCallView` at `thisAddress` runs in place). -/
+def supplyOf (s : ContractState) (t : Address) : Verity.Core.Uint256 :=
+  if s.thisAddress = t then s.readSlot Tokens.IdleCDOTranche._totalSupply.slot
+  else s.storageWords (.contractSlot t.toNat Tokens.IdleCDOTranche._totalSupply.slot)
+
+theorem totalSupply_slot : Tokens.IdleCDOTranche._totalSupply.slot = 2 := rfl
+
+/-- `_trancheSupply t` returns the tranche token's own `_totalSupply` and
+changes only the journal/returndata. -/
 theorem trancheSupply_eq (t : Address) (s : ContractState) :
-    ∃ s1, IdleCDOCreditVault._trancheSupply t s = ContractResult.success 26 s1 ∧ Frame s s1 := by
-  unfold IdleCDOCreditVault._trancheSupply
-  simp [Contracts.externalStaticCallContractWordsTo, Contracts.commonExternalCall_apply,
-    Verity.bind, Bind.bind, Pure.pure, Verity.pure, Contract.run, Frame,
-    denoteCallJournaled_staticcall_world, Contracts.linkedCallSite, AdversaryModel.stub]
+    ∃ s1, IdleCDOCreditVault._trancheSupply t s = ContractResult.success (supplyOf s t) s1 ∧
+      Frame s s1 := by
+  unfold IdleCDOCreditVault._trancheSupply Contract.hopCallView supplyOf
+  by_cases h : s.thisAddress = t
+  · simp [h, Tokens.IdleCDOTranche.totalSupply, Verity.bind, Bind.bind, Pure.pure, Verity.pure,
+      getStorage, Frame, ContractState.readSlot]
+    rfl
+  · simp [h, Tokens.IdleCDOTranche.totalSupply, Verity.bind, Bind.bind, Pure.pure, Verity.pure,
+      getStorage, Frame, ContractState.readSlot, ContractState.enterHop]
+    exact ⟨rfl, rfl⟩
+
+theorem supplyOf_frame {a b : ContractState} (h : Frame a b) (t : Address) :
+    supplyOf b t = supplyOf a t := by
+  obtain ⟨c, r, rfl⟩ := h
   rfl
 
+theorem supplyOf_writeSlot (s : ContractState) {n : Nat} (v : Verity.Core.Uint256) (t : Address)
+    (hn : n ≠ Tokens.IdleCDOTranche._totalSupply.slot) :
+    supplyOf (s.writeSlot n v) t = supplyOf s t := by
+  unfold supplyOf
+  split
+  · rw [ContractState.readSlot_writeSlot_other _ (Ne.symm hn)]
+  · simp [ContractState.writeSlot]
 
 theorem toInt_toInt256_of_lt (x : Verity.Core.Uint256) (hx : x.val < 2 ^ 255) :
     ((Verity.toInt256 x : Verity.Core.Int256) : Int) = (x.val : Int) := by
@@ -272,17 +310,17 @@ theorem one_tranche_val : (IdleCDOCreditVault.ONE_TRANCHE_TOKEN : Verity.Core.Ui
 /-- The common tail of every `_virtualPriceAux` leaf: with a nonnegative
 tranche gain the recomputed price is at least the floor NAV per share of the
 saved tranche NAV. -/
-theorem tail_ge {ltn : Verity.Core.Uint256} {G G2 g' : Verity.Core.Int256} {s s' : ContractState}
+theorem tail_ge {ltn N : Verity.Core.Uint256} {G G2 g' : Verity.Core.Int256} {s s' : ContractState}
     {p : Verity.Core.Uint256}
     (hltn : ltn.val < 2 ^ 255) (hG : 0 ≤ (G : Int))
     (h : (do
       let newTrancheNAV ← Verity.Stdlib.Math.addPanic (Verity.toInt256 ltn) G
       let scaled ← Verity.Stdlib.Math.mulPanic (Verity.toUint256 newTrancheNAV)
         IdleCDOCreditVault.ONE_TRANCHE_TOKEN
-      let vp ← Verity.Stdlib.Math.divPanic scaled 26
+      let vp ← Verity.Stdlib.Math.divPanic scaled N
       Pure.pure (vp, G2) : Contract (Verity.Core.Uint256 × Verity.Core.Int256)) s =
         ContractResult.success (p, g') s') :
-    ltn.val * 10 ^ 18 / 26 ≤ p.val := by
+    ltn.val * 10 ^ 18 / N.val ≤ p.val := by
   rw [bindM_success] at h
   obtain ⟨n, s1, h1, h⟩ := h
   rw [bindM_success] at h
@@ -301,10 +339,9 @@ theorem tail_ge {ltn : Verity.Core.Uint256} {G G2 g' : Verity.Core.Int256} {s s'
   have hw := word_val_of_toInt_nonneg n hn0
   have hsc := safeMulU_some h2.1
   have hvp := safeDivU_some h3.1
-  have h26 : (26 : Verity.Core.Uint256).val = 26 := by decide
   rw [one_tranche_val] at hsc
   have hsc' : sc.val = n.word.val * 10 ^ 18 := hsc
-  rw [hvp, h26, hsc']
+  rw [hvp, hsc']
   have : ltn.val ≤ n.word.val := by omega
   exact Nat.div_le_div_right (Nat.mul_le_mul_right _ this)
 
@@ -352,7 +389,7 @@ theorem tdiv_of_nonneg_bound (T pr D : Verity.Core.Int256) (bb : Nat) (hT : 0 �
       Int.mul_le_mul_of_nonneg_left (by exact_mod_cast hbb) hT
     linarith
 
-theorem tranchePrice_eq (t : Address) (s : ContractState) :
+theorem tranchePrice_eq (t : Address) (s : ContractState) (hN : supplyOf s t ≠ 0) :
     ∃ s1, IdleCDOCreditVault._tranchePrice t s = ContractResult.success
       (if t = s.readAddrSlot IdleCDOCreditVault.AATranche.slot then s.readSlot IdleCDOCreditVault.priceAA.slot
         else s.readSlot IdleCDOCreditVault.priceBB.slot) s1 := by
@@ -362,10 +399,10 @@ theorem tranchePrice_eq (t : Address) (s : ContractState) :
   simp only [Bind.bind, Verity.bind, hs1]
   simp [Verity.bind, getStorageAddr, getStorage, Pure.pure, Verity.pure, ContractState.readAddrSlot,
     ContractState.storageAddr, ContractState.storage,
-    ContractState.readSlot, show ¬ ((26 : Verity.Core.Uint256) = 0) by decide]
+    ContractState.readSlot, hN]
   split <;> rfl
 
-/-- The saved price `_tranchePrice` returns for tranche `t` (model supply 26 ≠ 0). -/
+/-- The saved price `_tranchePrice` returns for tranche `t` (nonzero supply). -/
 def savedPrice (s : ContractState) (t : Address) : Nat :=
   if t = s.readAddrSlot IdleCDOCreditVault.AATranche.slot then (s.readSlot IdleCDOCreditVault.priceAA.slot).val
   else (s.readSlot IdleCDOCreditVault.priceBB.slot).val
@@ -381,8 +418,9 @@ macro "peelu" : tactic =>
 state and every tranche: when the NAV did not fall (`lastNAV ≤ nav`), the
 performance fee is at most `FULL_ALLOC`, the NAVs are below `2^255` (int256
 range) and the saved checkpoint is coherent (`saved * supply ≤ ltn *
-ONE_TRANCHE_TOKEN`, model supply 26), a successful run returns a price at
-least the saved price. -/
+ONE_TRANCHE_TOKEN`, where `supply` is the tranche token's own `_totalSupply`,
+`supplyOf s t`) on a nonempty tranche (`0 < supply`), a successful run returns
+a price at least the saved price. -/
 theorem virtualPriceAux_ge_saved (s : ContractState) (t : Address)
     (nav lastNAV ltn split : Verity.Core.Uint256) (p : Verity.Core.Uint256) (g : Verity.Core.Int256)
     (s' : ContractState)
@@ -390,21 +428,26 @@ theorem virtualPriceAux_ge_saved (s : ContractState) (t : Address)
     (hnav : nav.val < 2 ^ 255) (hle : lastNAV.val ≤ nav.val) (hltn : ltn.val ≤ lastNAV.val)
     (hfee : (s.readSlot IdleCDOCreditVault.fee.slot).val ≤ 100000)
     (hbbw : (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val < 2 ^ 255)
-    (hck : savedPrice s t * 26 ≤ ltn.val * 10 ^ 18) :
+    (hsup : 0 < (supplyOf s t).val)
+    (hck : savedPrice s t * (supplyOf s t).val ≤ ltn.val * 10 ^ 18) :
     savedPrice s t ≤ p.val := by
   have hltnb : ltn.val < 2 ^ 255 := by omega
   have hlastb : lastNAV.val < 2 ^ 255 := by omega
-  suffices hsuf : savedPrice s t ≤ p.val ∨ ltn.val * 10 ^ 18 / 26 ≤ p.val by
+  have hNne : supplyOf s t ≠ 0 := by
+    intro h0; rw [h0] at hsup; exact absurd hsup (by decide)
+  suffices hsuf : savedPrice s t ≤ p.val ∨ ltn.val * 10 ^ 18 / (supplyOf s t).val ≤ p.val by
     rcases hsuf with h1 | h1
     · exact h1
-    · have : savedPrice s t ≤ ltn.val * 10 ^ 18 / 26 := (Nat.le_div_iff_mul_le (by decide)).mpr hck
+    · have : savedPrice s t ≤ ltn.val * 10 ^ 18 / (supplyOf s t).val :=
+        (Nat.le_div_iff_mul_le hsup).mpr hck
       omega
   unfold IdleCDOCreditVault._virtualPriceAux at h
-  peel sup s1 hsup
+  peel sup s1 hsup'
   obtain ⟨s1', hs1, c, r, rfl⟩ := trancheSupply_eq t s
-  rw [hs1] at hsup
-  cases hsup
-  simp only [show ((26 : Verity.Core.Uint256) == 0) = false by decide, Bool.false_eq_true, if_false] at h
+  rw [hs1] at hsup'
+  cases hsup'
+  have hN0 : (supplyOf s t == 0) = false := by simpa using hNne
+  simp only [hN0, Bool.false_eq_true, if_false] at h
   peelu
   by_cases hz : (lastNAV == 0 && nav == 0) = true
   · rw [if_pos hz] at h
@@ -416,7 +459,11 @@ theorem virtualPriceAux_ge_saved (s : ContractState) (t : Address)
     have hl0 : lastNAV.val = 0 := by rw [hz.1]; rfl
     have : ltn.val = 0 := by omega
     rw [this] at hck
-    have : savedPrice s t = 0 := by omega
+    have hm : savedPrice s t * (supplyOf s t).val = 0 := by omega
+    have : savedPrice s t = 0 := by
+      rcases Nat.mul_eq_zero.mp hm with h0 | h0
+      · exact h0
+      · omega
     simp [this]
   · rw [if_neg hz] at h
     peelu
@@ -432,7 +479,7 @@ theorem virtualPriceAux_ge_saved (s : ContractState) (t : Address)
         IdleCDOCreditVault.skipDefaultCheck.slot == 0) = true
     · rw [if_pos hz2] at h
       peel sv ssv hsv
-      obtain ⟨s2, hs2⟩ := tranchePrice_eq t { s with calls := c, returndata := r }
+      obtain ⟨s2, hs2⟩ := tranchePrice_eq t { s with calls := c, returndata := r } hNne
       rw [hs2] at hsv
       cases hsv
       rw [pure_success] at h
@@ -668,14 +715,16 @@ theorem virtualPriceAux_priceBB_ge_saved (s : ContractState)
     (hbbw : (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val < 2 ^ 255)
     (hBBneAA : s.readAddrSlot IdleCDOCreditVault.BBTranche.slot !=
       s.readAddrSlot IdleCDOCreditVault.AATranche.slot)
-    (hck : (s.readSlot IdleCDOCreditVault.priceBB.slot).val * 26 ≤ ltn.val * 10 ^ 18) :
+    (hsup : 0 < (supplyOf s (s.readAddrSlot IdleCDOCreditVault.BBTranche.slot)).val)
+    (hck : (s.readSlot IdleCDOCreditVault.priceBB.slot).val *
+      (supplyOf s (s.readAddrSlot IdleCDOCreditVault.BBTranche.slot)).val ≤ ltn.val * 10 ^ 18) :
     (s.readSlot IdleCDOCreditVault.priceBB.slot).val ≤ p.val := by
   have hBBneAA' : s.readAddrSlot IdleCDOCreditVault.BBTranche.slot ≠
       s.readAddrSlot IdleCDOCreditVault.AATranche.slot := by
     simpa using hBBneAA
   have hmain := virtualPriceAux_ge_saved s
     (s.readAddrSlot IdleCDOCreditVault.BBTranche.slot) nav lastNAV ltn split p g s'
-    h hnav hle hltn hfee hbbw (by
+    h hnav hle hltn hfee hbbw hsup (by
       unfold savedPrice
       rw [if_neg hBBneAA']
       exact hck)
@@ -921,7 +970,9 @@ accrues a positive management fee. -/
 theorem updateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext) (s s' : ContractState)
     (b : Bool)
     (h : IdleCDOCreditVault._updateAccounting ctx s = ContractResult.success b s')
-    (hck : (s.readSlot IdleCDOCreditVault.priceAA.slot).val * 26 ≤
+    (hsup : 0 < (supplyOf s (s.readAddrSlot IdleCDOCreditVault.AATranche.slot)).val)
+    (hck : (s.readSlot IdleCDOCreditVault.priceAA.slot).val *
+        (supplyOf s (s.readAddrSlot IdleCDOCreditVault.AATranche.slot)).val ≤
       (s.readSlot IdleCDOCreditVault.lastNAVAA.slot).val * 10 ^ 18)
     (hfee0 : (s.readSlot IdleCDOCreditVault.fee.slot).val ≤ 100000)
     (hbbw : (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val < 2 ^ 255)
@@ -965,7 +1016,11 @@ theorem updateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext) (s s
     have : nav.val = 0 := by rw [hn]; rfl
     have : (s.readSlot IdleCDOCreditVault.lastNAVAA.slot).val = 0 := by omega
     rw [this] at hck
-    omega
+    have hm : (s.readSlot IdleCDOCreditVault.priceAA.slot).val *
+        (supplyOf s (s.readAddrSlot IdleCDOCreditVault.AATranche.slot)).val = 0 := by omega
+    rcases Nat.mul_eq_zero.mp hm with h0 | h0
+    · exact h0
+    · omega
   peel sp ssp hsp
   obtain ⟨hspe, rfl⟩ := getStorage_inv hsp
   split at h
@@ -998,7 +1053,8 @@ theorem updateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext) (s s
     have hAAge : (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ pAA0.val := by
       have hA := virtualPriceAux_ge_saved _ AA nav L lA sp pAA0 gAA sdA hdA hnavb hLle
         (by rw [hLv]; omega) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hfee0) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hbbw)
-        (by unfold savedPrice; rw [if_pos hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; rw [hlA']; exact hck)
+        (by rw [hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; exact hsup)
+        (by unfold savedPrice; rw [if_pos hAAe, hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; rw [hlA']; exact hck)
       unfold savedPrice at hA
       rw [if_pos hAAe] at hA
       simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2] at hA
@@ -1031,7 +1087,8 @@ theorem updateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext) (s s
     have hAAge : (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ pAA0.val := by
       have hA := virtualPriceAux_ge_saved _ AA nav L lA sp pAA0 gAA sdA hdA hnavb hLle
         (by rw [hLv]; omega) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hfee0) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hbbw)
-        (by unfold savedPrice; rw [if_pos hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; rw [hlA']; exact hck)
+        (by rw [hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; exact hsup)
+        (by unfold savedPrice; rw [if_pos hAAe, hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; rw [hlA']; exact hck)
       unfold savedPrice at hA
       rw [if_pos hAAe] at hA
       simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2] at hA
@@ -1069,7 +1126,9 @@ touches `priceAA`. -/
 theorem epochUpdateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext) (s s' : ContractState)
     (b : Bool)
     (h : IdleCDOEpochVariant._updateAccounting ctx s = ContractResult.success b s')
-    (hck : (s.readSlot IdleCDOCreditVault.priceAA.slot).val * 26 ≤
+    (hsup : 0 < (supplyOf s (s.readAddrSlot IdleCDOCreditVault.AATranche.slot)).val)
+    (hck : (s.readSlot IdleCDOCreditVault.priceAA.slot).val *
+        (supplyOf s (s.readAddrSlot IdleCDOCreditVault.AATranche.slot)).val ≤
       (s.readSlot IdleCDOCreditVault.lastNAVAA.slot).val * 10 ^ 18)
     (hfee0 : (s.readSlot IdleCDOCreditVault.fee.slot).val ≤ 100000)
     (hbbw : (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val < 2 ^ 255)
@@ -1133,7 +1192,11 @@ theorem epochUpdateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext)
     have : nav.val = 0 := by rw [hn]; rfl
     have : (s.readSlot IdleCDOCreditVault.lastNAVAA.slot).val = 0 := by omega
     rw [this] at hck
-    omega
+    have hm : (s.readSlot IdleCDOCreditVault.priceAA.slot).val *
+        (supplyOf s (s.readAddrSlot IdleCDOCreditVault.AATranche.slot)).val = 0 := by omega
+    rcases Nat.mul_eq_zero.mp hm with h0 | h0
+    · exact h0
+    · omega
   peel sp ssp hsp
   obtain ⟨hspe, rfl⟩ := getStorage_inv hsp
   split at h
@@ -1166,7 +1229,8 @@ theorem epochUpdateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext)
     have hAAge : (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ pAA0.val := by
       have hA := virtualPriceAux_ge_saved _ AA nav L lA sp pAA0 gAA sdA hdA hnavb hLle
         (by rw [hLv]; omega) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hfee0) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hbbw)
-        (by unfold savedPrice; rw [if_pos hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; rw [hlA']; exact hck)
+        (by rw [hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; exact hsup)
+        (by unfold savedPrice; rw [if_pos hAAe, hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; rw [hlA']; exact hck)
       unfold savedPrice at hA
       rw [if_pos hAAe] at hA
       simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2] at hA
@@ -1199,7 +1263,8 @@ theorem epochUpdateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext)
     have hAAge : (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ pAA0.val := by
       have hA := virtualPriceAux_ge_saved _ AA nav L lA sp pAA0 gAA sdA hdA hnavb hLle
         (by rw [hLv]; omega) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hfee0) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hbbw)
-        (by unfold savedPrice; rw [if_pos hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; rw [hlA']; exact hck)
+        (by rw [hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; exact hsup)
+        (by unfold savedPrice; rw [if_pos hAAe, hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; rw [hlA']; exact hck)
       unfold savedPrice at hA
       rw [if_pos hAAe] at hA
       simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2] at hA
@@ -1231,8 +1296,10 @@ state-shape half of the named assumptions, for the faithful deployment context
 require it on every arm while A-P2 is required only on the arms whose proof
 actually uses it. -/
 def PriceBounds (s : ContractState) : Prop :=
-  (s.readSlot IdleCDOCreditVault.priceAA.slot).val * 26 ≤
-      (s.readSlot IdleCDOCreditVault.lastNAVAA.slot).val * 10 ^ 18 ∧
+  0 < (supplyOf s (s.readAddrSlot IdleCDOCreditVault.AATranche.slot)).val ∧
+  (s.readSlot IdleCDOCreditVault.priceAA.slot).val *
+      (supplyOf s (s.readAddrSlot IdleCDOCreditVault.AATranche.slot)).val ≤
+    (s.readSlot IdleCDOCreditVault.lastNAVAA.slot).val * 10 ^ 18 ∧
   (s.readSlot IdleCDOCreditVault.fee.slot).val ≤ 100000 ∧
   (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val < 2 ^ 255
 
@@ -1271,8 +1338,8 @@ theorem price1_revised_under_assumptions :
       noLossInStep noDefaultInStep managementFeeAccrualInStep := by
   intro s s' hstep hdom hlt
   obtain ⟨b, hrun⟩ := hstep
-  obtain ⟨-, ⟨h1, h2, h3⟩, h4⟩ := hdom
-  rcases updateAccounting_priceAA_ge ctx s s' b (run_success hrun) h1 h2 h3 h4 with hge | ⟨s1, hacc, hlt'⟩
+  obtain ⟨-, ⟨h0, h1, h2, h3⟩, h4⟩ := hdom
+  rcases updateAccounting_priceAA_ge ctx s s' b (run_success hrun) h0 h1 h2 h3 h4 with hge | ⟨s1, hacc, hlt'⟩
   · exact absurd hge (Nat.not_le.mpr hlt)
   · right; right
     show 0 < managementFeeAccruedOf s
@@ -1426,6 +1493,86 @@ theorem hopCall_erc20_transfer_slotAgree (callee dst : Address) (amt : Verity.Co
       rfl
     · exact absurd h (by simp)
 
+/-- Agreement on every word `PriceBounds` reads: the executing address, every
+scalar slot, every address slot, and every tranche token's total supply
+(`supplyOf`).  Stronger than `SlotAgree`: it also covers the tranche tokens'
+namespaced worlds, which the real tranche dispatch (Verity PR #2458) reads. -/
+def PriceView (s t : ContractState) : Prop :=
+  t.thisAddress = s.thisAddress ∧ SlotAgree s t ∧
+  (∀ n, t.readAddrSlot n = s.readAddrSlot n) ∧ (∀ a, supplyOf t a = supplyOf s a)
+
+theorem priceView_refl (s : ContractState) : PriceView s s :=
+  ⟨rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
+
+theorem priceView_trans {a b c : ContractState} (h1 : PriceView a b) (h2 : PriceView b c) :
+    PriceView a c :=
+  ⟨h2.1.trans h1.1, fun n => (h2.2.1 n).trans (h1.2.1 n),
+    fun n => (h2.2.2.1 n).trans (h1.2.2.1 n), fun x => (h2.2.2.2 x).trans (h1.2.2.2 x)⟩
+
+theorem frame_priceView {a b : ContractState} (h : Frame a b) : PriceView a b := by
+  obtain ⟨c, r, rfl⟩ := h
+  exact ⟨rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
+
+/-- A CALL-shaped hop into the generated ERC-20 `transfer` preserves the
+caller's view: its scalar and address slots, and the total supply of every
+tranche token (the ERC-20 body writes only its `_balances` mapping channel, so
+no `.slot`/`.contractSlot`/`.addr` word moves, whichever contract the hop
+targets). -/
+theorem hopCall_erc20_transfer_priceView (callee dst : Address) (amt : Verity.Core.Uint256)
+    (s s' : ContractState) (v : Bool)
+    (h : Contract.hopCall callee (Tokens.ERC20.transfer dst amt) s =
+      ContractResult.success v s') : PriceView s s' := by
+  have hsa := hopCall_erc20_transfer_slotAgree callee dst amt s s' v h
+  unfold Contract.hopCall at h
+  split at h
+  · unfold Contract.selfCall at h
+    dsimp only at h
+    split at h
+    · rename_i r hr
+      simp only [ContractResult.success.injEq] at h
+      obtain ⟨-, rfl⟩ := h
+      have E := fun key hk => erc20_transfer_nonMap _ _ _ _ _ hr key hk
+      refine ⟨rfl, hsa, ?_, ?_⟩
+      · intro n
+        show wordToAddress (r.storageWords (.addr n)) = wordToAddress (s.storageWords (.addr n))
+        rw [E _ (by intro m a; exact StorageKey.noConfusion)]
+      · intro a
+        unfold supplyOf
+        split
+        · exact hsa _
+        · show r.storageWords _ = s.storageWords _
+          rw [E _ (by intro m a; exact StorageKey.noConfusion)]
+    · exact absurd h (by simp)
+  · split at h
+    · rename_i r hr
+      simp only [ContractResult.success.injEq] at h
+      obtain ⟨-, rfl⟩ := h
+      have E := fun key hk => erc20_transfer_nonMap _ _ _ _ _ hr key hk
+      refine ⟨rfl, hsa, ?_, ?_⟩
+      · intro n
+        show wordToAddress ((s.exitHop r s.thisAddress callee).storageWords (.addr n)) =
+          wordToAddress (s.storageWords (.addr n))
+        rw [ContractState.exitHop_storageWords_plainNonSlot _ _ _ _ _ rfl,
+          E _ (by intro m a; exact StorageKey.noConfusion),
+          ContractState.enterHop_scoped_caller _ _ _ _ rfl]
+      · intro a
+        unfold supplyOf
+        split
+        · exact hsa _
+        · rename_i hta
+          by_cases hac : a = callee
+          · subst hac
+            rw [ContractState.exitHop_contractSlot_callee, E _ (by intro m a; exact StorageKey.noConfusion)]
+            rfl
+          · have h1 : a.toNat ≠ callee.toNat := fun he => hac (Verity.Core.Address.ext he)
+            have h2 : a.toNat ≠ s.thisAddress.toNat := fun he => hta (Verity.Core.Address.ext he).symm
+            rw [show (s.exitHop r s.thisAddress callee).storageWords =
+              (r.switchSlotWorld callee.toNat s.thisAddress.toNat).storageWords from rfl]
+            rw [ContractState.switchSlotWorld_contractSlot_other _ _ _ _ _ h1,
+              E _ (by intro m a; exact StorageKey.noConfusion)]
+            exact ContractState.switchSlotWorld_contractSlot_other s s.thisAddress.toNat callee.toNat _ _ h2
+    · exact absurd h (by simp)
+
 open ParetoCreditVault.Audit.Verity.Source.Price1 in
 /-- The owner/guardian guard is a pure read: on the success path it preserves
 the state. -/
@@ -1508,6 +1655,42 @@ theorem transferUnderlyings_slotAgree {fr : Address} {bal : Verity.Core.Uint256}
     exact hf
 
 open ParetoCreditVault.Audit.Verity.Source.Price1 in
+theorem contractTokenBalance_priceView {tk : Address} {s st : ContractState}
+    {bal : Verity.Core.Uint256}
+    (h : IdleCDOEpochVariant._contractTokenBalance ctx tk s = ContractResult.success bal st) :
+    PriceView s st := by
+  unfold IdleCDOEpochVariant._contractTokenBalance at h
+  rw [bindM_success] at h
+  obtain ⟨self, s1, h1, h⟩ := h
+  rw [contractAddress_inv h1] at h
+  rw [bindM_success] at h
+  obtain ⟨w, s2, h2, h⟩ := h
+  have hf := frame_priceView (staticCall_frame _ _ _ _ _ _ _ _ _ h2)
+  rw [pure_success] at h
+  rw [← h.2]
+  exact hf
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+theorem transferUnderlyings_priceView {fr : Address} {bal : Verity.Core.Uint256}
+    {s st : ContractState} {u : Unit}
+    (h : IdleCDOEpochVariant._transferUnderlyings ctx fr bal s = ContractResult.success u st) :
+    PriceView s st := by
+  unfold IdleCDOEpochVariant._transferUnderlyings at h
+  split at h
+  · rw [pure_success] at h
+    rw [← h.2]
+    exact priceView_refl _
+  · rw [bindM_success] at h
+    obtain ⟨tok, s1, h1, h⟩ := h
+    rw [(getStorageAddr_inv h1).2] at h
+    unfold IdleCDOEpochVariant._safeTransfer at h
+    rw [bindM_success] at h
+    obtain ⟨ok, s2, h2, h⟩ := h
+    have hf := hopCall_erc20_transfer_priceView _ _ _ _ _ _ h2
+    rw [require_inv h]
+    exact hf
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
 /-- The state the composite's inner accounting step starts from: the literal
 chain of generated calls the public entry point runs before it - the
 owner/guardian guard, the inlined `_skimDonatedAssets`, and the
@@ -1542,6 +1725,25 @@ theorem compositeEntry_slotAgree {s t : ContractState} (he : compositeEntry s t)
   have e6 : swas = str := (getStorage_inv hwas).2
   have a : SlotAgree stk str :=
     slotAgree_trans (contractTokenBalance_slotAgree hbal) (transferUnderlyings_slotAgree htr)
+  rw [e3, e2, e1] at a
+  rw [e6]
+  exact a
+
+open ParetoCreditVault.Audit.Verity.Source.Price1 in
+/-- A `compositeEntry` state is the caller's pre-state on everything
+`PriceBounds` reads (scalar and address slots, tranche supplies), with
+`skipDefaultCheck` forced to 1. -/
+theorem compositeEntry_priceView {s t : ContractState} (he : compositeEntry s t) :
+    ∃ p, PriceView s p ∧ t = p.writeSlot IdleCDOCreditVault.skipDefaultCheck.slot 1 := by
+  obtain ⟨g, sg, fr, sfr, tk, stk, bal, sbal, u, str, was, swas,
+    hg, hfr, htk, hbal, htr, hwas, rfl⟩ := he
+  refine ⟨swas, ?_, rfl⟩
+  have e1 : sg = s := epoch_checkOnlyOwnerOrGuardian_inv hg
+  have e2 : sfr = sg := (getStorageAddr_inv hfr).2
+  have e3 : stk = sfr := (getStorageAddr_inv htk).2
+  have e6 : swas = str := (getStorage_inv hwas).2
+  have a : PriceView stk str :=
+    priceView_trans (contractTokenBalance_priceView hbal) (transferUnderlyings_priceView htr)
   rw [e3, e2, e1] at a
   rw [e6]
   exact a
@@ -1600,12 +1802,22 @@ theorem compositeEntry_readSlot {s t : ContractState} (he : compositeEntry s t) 
 
 theorem priceBounds_of_compositeEntry {s t : ContractState} (he : compositeEntry s t)
     (hb : PriceBounds s) : PriceBounds t := by
-  obtain ⟨h1, h2, h3⟩ := hb
-  refine ⟨?_, ?_, ?_⟩
-  · rw [compositeEntry_readSlot he _ (by decide), compositeEntry_readSlot he _ (by decide)]
-    exact h1
-  · rw [compositeEntry_readSlot he _ (by decide)]; exact h2
-  · rw [compositeEntry_readSlot he _ (by decide)]; exact h3
+  obtain ⟨p, ⟨-, hsl, hadr, hsup⟩, rfl⟩ := compositeEntry_priceView he
+  obtain ⟨h0, h1, h2, h3⟩ := hb
+  have eA : (p.writeSlot IdleCDOCreditVault.skipDefaultCheck.slot 1).readAddrSlot
+      IdleCDOCreditVault.AATranche.slot = s.readAddrSlot IdleCDOCreditVault.AATranche.slot := by
+    rw [readAddrSlot_writeSlot', hadr]
+  have eS : ∀ a, supplyOf (p.writeSlot IdleCDOCreditVault.skipDefaultCheck.slot 1) a =
+      supplyOf s a := fun a => by
+    rw [supplyOf_writeSlot _ _ _ (by decide), hsup]
+  have eR : ∀ n, n ≠ IdleCDOCreditVault.skipDefaultCheck.slot →
+      (p.writeSlot IdleCDOCreditVault.skipDefaultCheck.slot 1).readSlot n = s.readSlot n :=
+    fun n hn => by rw [ContractState.readSlot_writeSlot_other _ hn, hsl]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [eA, eS]; exact h0
+  · rw [eA, eS, eR _ (by decide), eR _ (by decide)]; exact h1
+  · rw [eR _ (by decide)]; exact h2
+  · rw [eR _ (by decide)]; exact h3
 
 open ParetoCreditVault.Audit.Verity.Source.Price1 in
 /-- PRICE-1 (revised) on the DEPLOYED public accounting entry point: under
@@ -1617,8 +1829,8 @@ theorem publicUpdateAccounting_priceAA_ge (s s' : ContractState)
     (hb : PriceBounds s) (ha2 : compositeNoUnregisteredNavDrop s) :
     priceAAOf s ≤ priceAAOf s' ∨ compositeManagementFeeAccrual s s' := by
   obtain ⟨t, b, s2, he, hstep, hprice⟩ := publicUpdateAccounting_factors s s' h
-  obtain ⟨hb1, hb2, hb3⟩ := priceBounds_of_compositeEntry he hb
-  rcases epochUpdateAccounting_priceAA_ge ctx t s2 b hstep hb1 hb2 hb3 (ha2 t he) with
+  obtain ⟨hb0, hb1, hb2, hb3⟩ := priceBounds_of_compositeEntry he hb
+  rcases epochUpdateAccounting_priceAA_ge ctx t s2 b hstep hb0 hb1 hb2 hb3 (ha2 t he) with
     hge | ⟨s1, hacc, hlt⟩
   · left
     show (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤
@@ -1763,12 +1975,12 @@ open ParetoCreditVault.Audit.Verity.Source.Price1 in
 /-- The CE-1 pre-state satisfies every named assumption: the price drop CE-1
 exhibits is therefore exactly the management-fee exception of the theorem. -/
 theorem ce1_satisfies_assumptions : PriceAssumptions preState :=
-  ⟨⟨by decide, by decide, by decide⟩, ap2_of_check _ ce1_ap2⟩
+  ⟨⟨by decide, by decide, by decide, by decide⟩, ap2_of_check _ ce1_ap2⟩
 
 open ParetoCreditVault.Audit.Verity.Source.Price1 in
 /-- The no-fee variant satisfies them too (so the theorem, not only the
 concrete witness `no_management_fee_keeps_priceAA`, covers its step). -/
 theorem noFee_satisfies_assumptions : PriceAssumptions preStateNoFee :=
-  ⟨⟨by decide, by decide, by decide⟩, ap2_of_check _ noFee_ap2⟩
+  ⟨⟨by decide, by decide, by decide, by decide⟩, ap2_of_check _ noFee_ap2⟩
 
 end ParetoCreditVault.Audit.Verity.Source.Price1Proof

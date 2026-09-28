@@ -14,12 +14,11 @@ prescribed mutations.
   witness pins the floored quotient `1090e18 / 26`, so dividing before
   multiplying (or rounding up) changes the word.
 
-The tranche supply comes from the executable adversary stub: a view-only
-generated body hard-codes `AdversaryModel.stub`, whose response word for a
-zero-argument call is the length of the linked name
-(`"IdleCDOTranche.totalSupply"` = 26). That is gap G1/G2 territory
-(verity#2415): the stub is deterministic, so the probe is a fixed-point check
-of the arithmetic, not a statement about a real tranche.
+The tranche supply is real (Verity PR #2458, runtime-target dispatch):
+`_trancheSupply 1` runs `Tokens.IdleCDOTranche.totalSupply` in a view hop at
+address 1 and reads that token's own `_totalSupply`, seeded to 26 below (the
+word the pre-#2458 adversary stub answered, so the pinned quotient is
+unchanged).
 -/
 set_option linter.unusedVariables false
 
@@ -29,15 +28,17 @@ open _root_.Verity
 open ParetoCreditVault.Audit.Verity.Source.Cdo
 
 /-- `oneToken = 1e6`, performance `fee = 10%`, default check on, AA tranche at
-address 1. -/
+address 1 with total supply 26. -/
 def probeState : ContractState :=
   let s1 := ContractState.writeSlot Verity.defaultState IdleCDOCreditVault.oneToken.slot 1000000
   let s2 := ContractState.writeSlot s1 IdleCDOCreditVault.fee.slot 10000
   let s3 := ContractState.writeSlot s2 IdleCDOCreditVault.skipDefaultCheck.slot 0
-  ContractState.writeAddrSlot s3 IdleCDOCreditVault.AATranche.slot (1 : Address)
+  let s4 := ContractState.writeAddrSlot s3 IdleCDOCreditVault.AATranche.slot (1 : Address)
+  -- the AA tranche token's own `_totalSupply` (ERC-20 slot 2, namespaced world)
+  ContractState.writeContractSlot s4 (1 : Address).toNat 2 26
 
 /-- NAV 1000 -> 1100 on a single-class vault (`_lastNAV == _lastTrancheNAV`):
-gain 100, net of the 10% fee 90, new tranche NAV 1090, supply 26 (stub word),
+gain 100, net of the 10% fee 90, new tranche NAV 1090, AA supply 26,
 price `floor(1090e18 / 26) = 41923076923076923076`. -/
 def virtualPriceAuxProbe : Bool :=
   match IdleCDOCreditVault._virtualPriceAux (1 : Address) 1100 1000 1000 50000 probeState with
