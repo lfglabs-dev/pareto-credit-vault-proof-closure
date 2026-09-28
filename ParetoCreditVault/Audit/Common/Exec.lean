@@ -35,6 +35,9 @@ Sections
 6. Tactics `peel` / `peelu`.
 -/
 
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
 namespace ParetoCreditVault.Audit.Common.Exec
 
 open Verity
@@ -79,9 +82,7 @@ theorem tryWith_success {α : Type} {att : Contract α} {ok : α → Contract Un
       (∃ v t, att s = ContractResult.success v t ∧ ok v t = ContractResult.success u s') ∨
       (∃ msg t, att s = ContractResult.revert msg t ∧ fail msg s = ContractResult.success u s') := by
   unfold Contract.tryWith Contract.run
-  cases h : att s with
-  | success v t => simp
-  | revert msg t => simp
+  cases h : att s <;> simp
 
 /-- A same-address CALL (`this.f(..)`): the body runs in the same storage
 world with `sender := this`; success restores the caller's context fields. -/
@@ -92,13 +93,16 @@ theorem selfCall_success {α : Type} {body : Contract α} {s s' : ContractState}
         s' = { t with sender := s.sender, thisAddress := s.thisAddress, msgValue := s.msgValue } := by
   unfold Contract.selfCall
   dsimp only
-  cases h : body { s with sender := s.thisAddress, msgValue := 0, returndata := [] } with
-  | success a t =>
-    simp only [ContractResult.success.injEq]
-    constructor
-    · rintro ⟨rfl, rfl⟩; exact ⟨t, rfl, rfl⟩
-    · rintro ⟨t', ht, rfl⟩; cases ht; exact ⟨rfl, rfl⟩
-  | revert m t => simp
+  constructor
+  · intro h
+    split at h
+    · rename_i v' t ht
+      simp only [ContractResult.success.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact ⟨t, ht, rfl⟩
+    · cases h
+  · rintro ⟨t, ht, rfl⟩
+    rw [ht]
 
 theorem hopCall_success {α : Type} {callee : Address} {body : Contract α}
     {s s' : ContractState} {v : α} (hne : s.thisAddress ≠ callee) :
@@ -106,13 +110,16 @@ theorem hopCall_success {α : Type} {callee : Address} {body : Contract α}
       ∃ t, body (s.enterHop s.thisAddress callee) = ContractResult.success v t ∧
         s' = s.exitHop t s.thisAddress callee := by
   rw [Contract.hopCall_of_ne callee body s hne]
-  cases h : body (s.enterHop s.thisAddress callee) with
-  | success a t =>
-    simp only [ContractResult.success.injEq]
-    constructor
-    · rintro ⟨rfl, rfl⟩; exact ⟨t, rfl, rfl⟩
-    · rintro ⟨t', ht, rfl⟩; cases ht; exact ⟨rfl, rfl⟩
-  | revert m t => simp
+  constructor
+  · intro h
+    split at h
+    · rename_i v' t ht
+      simp only [ContractResult.success.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact ⟨t, ht, rfl⟩
+    · cases h
+  · rintro ⟨t, ht, rfl⟩
+    rw [ht]
 
 theorem hopCallView_success {α : Type} {callee : Address} {body : Contract α}
     {s s' : ContractState} {v : α} (hne : s.thisAddress ≠ callee) :
@@ -120,13 +127,16 @@ theorem hopCallView_success {α : Type} {callee : Address} {body : Contract α}
       ∃ t, body (s.enterHop s.thisAddress callee) = ContractResult.success v t ∧
         s' = { s with returndata := t.returndata, calls := t.calls, events := t.events } := by
   rw [Contract.hopCallView_of_ne callee body s hne]
-  cases h : body (s.enterHop s.thisAddress callee) with
-  | success a t =>
-    simp only [ContractResult.success.injEq]
-    constructor
-    · rintro ⟨rfl, rfl⟩; exact ⟨t, rfl, rfl⟩
-    · rintro ⟨t', ht, rfl⟩; cases ht; exact ⟨rfl, rfl⟩
-  | revert m t => simp
+  constructor
+  · intro h
+    split at h
+    · rename_i v' t ht
+      simp only [ContractResult.success.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact ⟨t, ht, rfl⟩
+    · cases h
+  · rintro ⟨t, ht, rfl⟩
+    rw [ht]
 
 /-- A view hop never changes the caller's storage (any target, including the
 same address). -/
@@ -230,38 +240,6 @@ theorem emitEvent_inv {name : String} {args ia : List Uint256} {s st : ContractS
     st = { s with events := s.events ++ [{ name := name, args := args, indexedArgs := ia }] } := by
   simp only [emitEvent, ContractResult.success.injEq] at h
   exact h.2.symm
-
-/-- An `emit` only appends to the event log (every event argument of the
-generated model is a pure word). -/
-theorem emit_storage {name : String} {args : List Contracts.EventArg} {s st : ContractState}
-    {u : Unit} (h : Contracts.emit name args s = ContractResult.success u st)
-    (hw : ∀ a ∈ args, ∀ s0 s1 (w : Uint256),
-      Contracts.EventArg.toWord a s0 = ContractResult.success w s1 → s1 = s0) :
-    st.storageWords = s.storageWords ∧ st.thisAddress = s.thisAddress ∧ st.sender = s.sender := by
-  unfold Contracts.emit at h
-  rw [bindM_success] at h
-  obtain ⟨ws, s1, h1, h2⟩ := h
-  have e1 : s1 = s := by
-    clear h2
-    induction args generalizing s s1 ws with
-    | nil =>
-      simp [List.mapM, List.mapM.loop, Pure.pure, Verity.pure] at h1
-      exact h1.2.symm
-    | cons a as ih =>
-      rw [List.mapM_cons] at h1
-      rw [bindM_success] at h1
-      obtain ⟨w, sa, ha, h1⟩ := h1
-      rw [bindM_success] at h1
-      obtain ⟨ws', sb, hb, h1⟩ := h1
-      rw [pure_success] at h1
-      have e := hw a (List.mem_cons_self) _ _ _ ha
-      subst e
-      have := ih (fun a' ha' => hw a' (List.mem_cons_of_mem _ ha')) hb
-      rw [← h1.2, this]
-  subst e1
-  have := emitEvent_inv h2
-  subst this
-  exact ⟨rfl, rfl, rfl⟩
 
 /-! ## 3. Checked arithmetic -/
 
@@ -570,34 +548,24 @@ parked keys of other contracts are untouched. -/
 theorem enterHop_fixed (A : Nat → Prop) (s : ContractState) (this callee : Address)
     (hthis : A this.toNat) : KeyAgree A s (s.enterHop this callee) := by
   intro k hk
-  cases k with
-  | contractSlot c n =>
-    simp only [Fixed] at hk
-    have : (c == this.toNat) = false := by
-      simp only [beq_eq_false_iff_ne]; intro e; exact hk (e ▸ hthis)
-    simp [ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords, this]
-  | scoped c k' =>
-    simp only [Fixed] at hk
-    have : (c == this.toNat) = false := by
-      simp only [beq_eq_false_iff_ne]; intro e; exact hk (e ▸ hthis)
-    simp [ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords, this]
-  | _ => simp only [Fixed] at hk
+  rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨c, k'⟩ <;> simp only [Fixed] at hk
+  · have hc : c ≠ this.toNat := by intro e; exact hk (e ▸ hthis)
+    simp [ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords]
+    intro e; exact absurd e hc
+  · have hc : c ≠ this.toNat := by intro e; exact hk (e ▸ hthis)
+    simp [ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords]
+    intro e; exact absurd e hc
 
 theorem exitHop_fixed (A : Nat → Prop) (snap t : ContractState) (this callee : Address)
     (hcallee : A callee.toNat) : KeyAgree A t (snap.exitHop t this callee) := by
   intro k hk
-  cases k with
-  | contractSlot c n =>
-    simp only [Fixed] at hk
-    have : (c == callee.toNat) = false := by
-      simp only [beq_eq_false_iff_ne]; intro e; exact hk (e ▸ hcallee)
-    simp [ContractState.exitHop, ContractState.switchSlotWorld, ContractState.withStorageWords, this]
-  | scoped c k' =>
-    simp only [Fixed] at hk
-    have : (c == callee.toNat) = false := by
-      simp only [beq_eq_false_iff_ne]; intro e; exact hk (e ▸ hcallee)
-    simp [ContractState.exitHop, ContractState.switchSlotWorld, ContractState.withStorageWords, this]
-  | _ => simp only [Fixed] at hk
+  rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨c, k'⟩ <;> simp only [Fixed] at hk
+  · have hc : c ≠ callee.toNat := by intro e; exact hk (e ▸ hcallee)
+    simp [ContractState.exitHop, ContractState.switchSlotWorld, ContractState.withStorageWords]
+    intro e; exact absurd e hc
+  · have hc : c ≠ callee.toNat := by intro e; exact hk (e ▸ hcallee)
+    simp [ContractState.exitHop, ContractState.switchSlotWorld, ContractState.withStorageWords]
+    intro e; exact absurd e hc
 
 /-- A mutable hop inside a body whose parked-world budget `A` contains both the
 running contract and the callee preserves `KeyAgree A`. -/
@@ -621,47 +589,38 @@ def Plain : StorageKey → Prop
 /-- A successful mutable hop from `this` whose callee body leaves the parked
 world of `this` alone (`KeyAgree A` with `this ∉ A`) restores every plain key
 of the caller exactly: scalar slots, address slots and mappings. -/
-theorem hopCall_plain {α : Type} {A : Nat → Prop} {callee : Address} {body : Contract α}
-    {s t : ContractState} {v : α}
+theorem hopCall_plain {A : Nat → Prop} {callee : Address}
+    {s t : ContractState}
     (hnA : ¬ A s.thisAddress.toNat)
     (hbody : KeyAgree A (s.enterHop s.thisAddress callee) t) :
     ∀ k, Plain k → (s.exitHop t s.thisAddress callee).storageWords k = s.storageWords k := by
   intro k hk
-  cases k with
-  | slot n =>
-    have h1 := hbody (.contractSlot s.thisAddress.toNat n) hnA
+  rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨c, k'⟩ <;> simp only [Plain] at hk
+  · have h1 := hbody (.contractSlot s.thisAddress.toNat n) hnA
     show t.storageWords (.contractSlot s.thisAddress.toNat n) = _
     rw [h1]
     simp [ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords]
-  | contractSlot _ _ => simp only [Plain] at hk
-  | scoped _ _ => simp only [Plain] at hk
-  | transient n =>
-    have h1 := hbody (.scoped s.thisAddress.toNat (.transient n)) hnA
-    show (if _ then _ else _) = _
+  · have h1 := hbody (.scoped s.thisAddress.toNat (.transient n)) hnA
     simp only [ContractState.exitHop, ContractState.switchSlotWorld, ContractState.withStorageWords]
     rw [h1]
     simp [ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords,
       StorageKey.isPlainNonSlot]
-  | addr n =>
-    have h1 := hbody (.scoped s.thisAddress.toNat (.addr n)) hnA
+  · have h1 := hbody (.scoped s.thisAddress.toNat (.addr n)) hnA
     simp only [ContractState.exitHop, ContractState.switchSlotWorld, ContractState.withStorageWords]
     rw [h1]
     simp [ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords,
       StorageKey.isPlainNonSlot]
-  | map n a =>
-    have h1 := hbody (.scoped s.thisAddress.toNat (.map n a)) hnA
+  · have h1 := hbody (.scoped s.thisAddress.toNat (.map n a)) hnA
     simp only [ContractState.exitHop, ContractState.switchSlotWorld, ContractState.withStorageWords]
     rw [h1]
     simp [ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords,
       StorageKey.isPlainNonSlot]
-  | mapUint n a =>
-    have h1 := hbody (.scoped s.thisAddress.toNat (.mapUint n a)) hnA
+  · have h1 := hbody (.scoped s.thisAddress.toNat (.mapUint n a)) hnA
     simp only [ContractState.exitHop, ContractState.switchSlotWorld, ContractState.withStorageWords]
     rw [h1]
     simp [ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords,
       StorageKey.isPlainNonSlot]
-  | map2 n a b =>
-    have h1 := hbody (.scoped s.thisAddress.toNat (.map2 n a b)) hnA
+  · have h1 := hbody (.scoped s.thisAddress.toNat (.map2 n a b)) hnA
     simp only [ContractState.exitHop, ContractState.switchSlotWorld, ContractState.withStorageWords]
     rw [h1]
     simp [ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords,
@@ -674,14 +633,14 @@ theorem exitHop_sender (snap t : ContractState) (this callee : Address) :
     (snap.exitHop t this callee).sender = snap.sender := rfl
 
 /-- `hopCall_plain` read at a scalar slot. -/
-theorem hopCall_readSlot {α : Type} {A : Nat → Prop} {callee : Address} {body : Contract α}
-    {s t : ContractState} {v : α} (hnA : ¬ A s.thisAddress.toNat)
+theorem hopCall_readSlot {A : Nat → Prop} {callee : Address}
+    {s t : ContractState} (hnA : ¬ A s.thisAddress.toNat)
     (hbody : KeyAgree A (s.enterHop s.thisAddress callee) t) (n : Nat) :
     (s.exitHop t s.thisAddress callee).readSlot n = s.readSlot n :=
   hopCall_plain hnA hbody (.slot n) trivial
 
-theorem hopCall_readAddrSlot {α : Type} {A : Nat → Prop} {callee : Address} {body : Contract α}
-    {s t : ContractState} {v : α} (hnA : ¬ A s.thisAddress.toNat)
+theorem hopCall_readAddrSlot {A : Nat → Prop} {callee : Address}
+    {s t : ContractState} (hnA : ¬ A s.thisAddress.toNat)
     (hbody : KeyAgree A (s.enterHop s.thisAddress callee) t) (n : Nat) :
     (s.exitHop t s.thisAddress callee).readAddrSlot n = s.readAddrSlot n := by
   show wordToAddress _ = wordToAddress _
@@ -700,8 +659,6 @@ macro "peel " a:ident st:ident ha:ident : tactic =>
 
 set_option hygiene false in
 macro "peelu" : tactic =>
-  `(tactic| (rw [ParetoCreditVault.Audit.Common.Exec.bindM_success] at h;
-    obtain ⟨_, _, hu, h⟩ := h; rw [ParetoCreditVault.Audit.Common.Exec.pure_success] at hu;
-    obtain ⟨-, rfl⟩ := hu))
+  `(tactic| (rw [ParetoCreditVault.Audit.Common.Exec.bindM_success] at h; obtain ⟨_, _, hu, h⟩ := h; rw [ParetoCreditVault.Audit.Common.Exec.pure_success] at hu; obtain ⟨-, rfl⟩ := hu))
 
 end ParetoCreditVault.Audit.Common.Exec
