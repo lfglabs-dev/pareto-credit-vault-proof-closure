@@ -15,16 +15,21 @@ Conventions are those of `IdleCDOCreditVault.lean`. Additional deviations
 (VERITY-GAP, recorded in `audit/source-map.yaml`):
 * `mapping(address => mapping(uint256 => uint256))` is declared as the
   nested mapping `Address → Uint256 → Uint256` and accessed with
-  `getMappingN` / `setMappingN` and the key list `[user, epoch]`. Executable
-  reads and writes hit the Solidity slot
-  `keccak256(epoch ‖ keccak256(user ‖ p))` (`Contracts.mappingChainSlot`)
-  since the Verity pin `bfe9fb34` (G2 fix PR #2432). Before that pin the two
+  `getMappingN` / `setMappingN` and the key list `[user, epoch]`. Since the
+  Verity pin `6171e73a` (PR #2459, G2 residual) executable reads and writes
+  use the symbolic channel `StorageKey.mapChain p [user, epoch] 0`, whose
+  Solidity interpretation is the slot `keccak256(epoch ‖ keccak256(user ‖ p))`
+  (`Compiler.Proofs.mappingChainSlotLocation`); distinct keys, struct members
+  and scalar slots are separated by constructor injectivity (no keccak
+  axiom). From `bfe9fb34` (PR #2432) to that pin they were stored in `.slot`
+  at the keccak slot. Before that pin the two
   fields were spelled `MappingStruct2(Address, Uint256, [amount @word 0])`
   because `getMappingN` needed homogeneous keys, and the executable plane
   modelled the struct accessors as `0` / no-op stubs; the physical slot is
   the same in both spellings.
 * `struct Apr0UserData` is a `MappingStruct` with the four words in source
-  order; `delete apr0Users[u]` zeroes the four members.
+  order (`mapChain 219 [user] w`, w = 0..3); `delete apr0Users[u]` zeroes the
+  four members.
 * The CDO is read through `IIdleCDOEpochVariant` interface wrappers bound as
   `deferred` (Verity PR #2441, pin 3e08b8dc, G15): the CDO is declared after the
   strategy (it imports and binds the strategy, and its `getContractValue`
