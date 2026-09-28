@@ -24,9 +24,10 @@ which runs the real `Tokens.ERC20.balanceOf` at the underlying address and
 `IdleCreditVault.balanceOf` at the strategy-token address in a view hop, so
 the balances are ordinary state of those two contracts, stored in their
 namespaced mapping channels (`.scoped token (.map 0 cdo)`,
-`.scoped strategyToken (.map 101 cdo)`, G24). The tranche supply is still the
-deterministic adversary stub word (`_trancheSupply` is lowered with the fixed
-`AdversaryModel.stub`, not the threaded context). The pre-state is built from
+`.scoped strategyToken (.map 101 cdo)`, G24). Since Verity PR #2458
+(runtime-target dispatch) the tranche supply is real too: `_trancheSupply t`
+runs `Tokens.IdleCDOTranche.totalSupply` in a view hop at `t`, reading the
+tranche's own `_totalSupply`. The pre-state is built from
 the model's own readings so the counterexample does not depend on those values.
 `ce1_exists_reduction` lifts the Bool witness to an existential and
 `price1_exception_restriction_refuted` instantiates the independent predicate
@@ -64,11 +65,15 @@ later. Addresses: AA tranche 1, BB tranche 2, strategy token 3, underlying 4,
 CDO `10^12`. Balances of the CDO: `10^12 + 27` underlying units in the
 ERC-20 model at address 4 (its `_balances` mapping, slot 0) and `10^12 + 27`
 strategy tokens in the strategy at address 3 (`ERC20Upgradeable._balances`,
-slot 101), both in the owning contract's namespaced world. These are the
+slot 101), both in the owning contract's namespaced world; each tranche token
+(addresses 1 and 2, `Tokens.IdleCDOTranche`) holds a total supply of 26 in its
+own world (`.contractSlot t 2`, the ERC-20 `_totalSupply`). These are the
 numbers the pre-#2441 stub answered for `getContractValue`'s two reads
 (`"IERC20Upgradeable.balanceOf".length + 10^12`), so NAV, fee and prices are
 those of the original CE-1 run (only `_managedContractValue` changes, from
-the stub's `10^12 + 24` to the real balance `10^12 + 27`). -/
+the stub's `10^12 + 24` to the real balance `10^12 + 27`), and the tranche
+supply is the value the pre-#2458 stub answered (`"IdleCDOTranche.totalSupply"`
+has length 26), now read from the tranche contract itself. -/
 def base : ContractState :=
   let s1 := ContractState.writeSlot Verity.defaultState IdleCDOCreditVault.oneToken.slot 1000000
   let s2 := ContractState.writeSlot s1 IdleCDOCreditVault.fee.slot 10000
@@ -84,7 +89,11 @@ def base : ContractState :=
   let s12 := ContractState.writeAddrSlot s11 IdleCDOCreditVault.token.slot (4 : Address)
   let s13 := { s12 with blockTimestamp := 31536000, thisAddress := cdoAddr }
   let s14 := Links.writeKey s13 (.scoped tokenAddr.toNat (.map 0 cdoAddr)) 1000000000027
-  Links.writeKey s14 (.scoped strategyTokenAddr.toNat (.map 101 cdoAddr)) 1000000000027
+  let s15 := Links.writeKey s14 (.scoped strategyTokenAddr.toNat (.map 101 cdoAddr)) 1000000000027
+  -- the two tranche tokens' `_totalSupply` (ERC-20 slot 2) in their own
+  -- namespaced worlds: 26 each (the supply word of the pre-#2458 runs)
+  let s16 := ContractState.writeContractSlot s15 (1 : Address).toNat 2 26
+  ContractState.writeContractSlot s16 (2 : Address).toNat 2 26
 
 /-- The faithful call context of this deployment. The CDO's only `deferred`
 sites are the two `IERC20Upgradeable.balanceOf` reads, on which the full
@@ -120,8 +129,8 @@ transition relation. -/
 abbrev stepUpdateAccounting (s s' : ContractState) : Prop :=
   ∃ b : Bool, (IdleCDOCreditVault._updateAccounting ctx).run s = ContractResult.success b s'
 
-/-- "Initialized nonempty" AA tranche: a nonzero saved price (the supply read
-by the model is the nonzero stub word). -/
+/-- "Initialized nonempty" AA tranche: a nonzero saved price. (Nonemptiness of
+the AA token itself, `0 < totalSupply`, is part of A-P1 in `Price1Proof`.) -/
 abbrev initializedNonemptyAA (s : ContractState) : Prop := 0 < priceAAOf s
 
 /-- A bare `_updateAccounting` step never registers a loss (strategy tokens
