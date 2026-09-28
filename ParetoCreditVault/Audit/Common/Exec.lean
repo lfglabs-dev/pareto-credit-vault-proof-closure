@@ -1057,16 +1057,15 @@ fields changed; the frame must be insensitive to those fields. -/
 theorem selfCall' {α : Type} {body : Contract α} (hb : Hoare F body)
     (hent : ∀ s, F.I s → F.I { s with sender := s.thisAddress, msgValue := 0, returndata := [] } ∧
       F.R s { s with sender := s.thisAddress, msgValue := 0, returndata := [] })
-    (hex : ∀ s t u : ContractState, F.I s → F.R s t → F.I t →
-      F.R s { t with sender := u.sender, thisAddress := u.thisAddress, msgValue := u.msgValue } ∧
-      F.I { t with sender := u.sender, thisAddress := u.thisAddress, msgValue := u.msgValue }) :
+    (hex : ∀ s t : ContractState, F.I s → F.R s t → F.I t →
+      F.R s { t with sender := s.sender, thisAddress := s.thisAddress, msgValue := s.msgValue } ∧
+      F.I { t with sender := s.sender, thisAddress := s.thisAddress, msgValue := s.msgValue }) :
     Hoare F (Contract.selfCall body) := by
   intro s v r hI hc
   obtain ⟨t, ht, rfl⟩ := selfCall_success.mp hc
   obtain ⟨i1, r1⟩ := hent s hI
   obtain ⟨r2, i2⟩ := hb _ _ _ i1 ht
-  have := hex _ t s i1 r2 i2
-  exact ⟨F.trans r1 this.1, this.2⟩
+  exact hex s t hI (F.trans r1 r2) i2
 
 end Hoare
 

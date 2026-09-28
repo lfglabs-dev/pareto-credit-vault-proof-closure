@@ -165,4 +165,30 @@ theorem cdo_hop_token {strat tok a : Address} {keep : Nat → Prop} {α : Type} 
   · unfold stratTok; rw [hk _ (by simp [Fixed])]
   · unfold stratTok; rw [hk _ (by simp [Fixed])]
 
+/-- Reading `isProgrammableBorrower` under the scope invariant yields `0`. -/
+theorem bind_pb0 {strat tok : Address} {keep : Nat → Prop} {β : Type} {k : Uint256 → Contract β}
+    (hk : Hoare (cdoFrm strat tok keep) (k 0)) :
+    Hoare (cdoFrm strat tok keep) (getStorage IdleCDOEpochVariant.isProgrammableBorrower >>= k) := by
+  intro s v t hI h
+  obtain ⟨a, s1, h1, h2⟩ := bindM_success.mp h
+  obtain ⟨rfl, e⟩ := getStorage_inv h1
+  subst s1
+  have : s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0 := hI.pb0
+  rw [this] at h2
+  exact hk _ _ _ hI h2
+
+theorem cdo_selfCall {strat tok : Address} {keep : Nat → Prop} {α : Type} {body : Contract α}
+    (hb : Hoare (cdoFrm strat tok keep) body) :
+    Hoare (cdoFrm strat tok keep) (Contract.selfCall body) := by
+  refine Hoare.selfCall' hb ?_ ?_
+  · intro s hI
+    have hR : CdoRel strat keep s { s with sender := s.thisAddress, msgValue := 0, returndata := [] } :=
+      ⟨fun _ _ => rfl, fun _ => rfl, rfl, rfl, rfl⟩
+    exact ⟨inv_of_rel hI hR, hR⟩
+  · intro s t hI hR hIt
+    have hR2 : CdoRel strat keep t
+        { t with sender := s.sender, thisAddress := s.thisAddress, msgValue := s.msgValue } :=
+      ⟨fun _ _ => rfl, fun _ => rfl, hR.this_eq.symm, rfl, rfl⟩
+    exact ⟨(cdoFrm strat tok keep).trans hR hR2, inv_of_rel hIt hR2⟩
+
 end ParetoCreditVault.Audit.Verity.Source.StepsCdo
