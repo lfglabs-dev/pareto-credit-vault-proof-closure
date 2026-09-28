@@ -812,6 +812,9 @@ namespace Hoare
 
 variable {F : Frm}
 
+theorem apply' {α : Type} {c : Contract α} {s t : ContractState} {v : α} (hH : Hoare F c)
+    (hI : F.I s) (h : c s = ContractResult.success v t) : F.R s t ∧ F.I t := hH s v t hI h
+
 theorem pure' {α : Type} (a : α) : Hoare F (Pure.pure a : Contract α) := by
   intro s v t hI h
   obtain ⟨-, rfl⟩ := pure_success.mp h
@@ -1108,6 +1111,7 @@ macro "hoare_step" : tactic => `(tactic| first
   | exact ParetoCreditVault.Audit.Common.Exec.Hoare.structMemberAt' _ _ _ _
   | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.setMappingN' _ _ _ ?_
   | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.setStructMemberAt' _ _ _ _ _ ?_
+  | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.hopCallView' _ _ ?_
   | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.static' _ _ _ _ _ _ ?_)
 
 /-! ## 6. Tactics
