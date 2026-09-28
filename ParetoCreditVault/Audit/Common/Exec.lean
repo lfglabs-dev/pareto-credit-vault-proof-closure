@@ -241,6 +241,45 @@ theorem emitEvent_inv {name : String} {args ia : List Uint256} {s st : ContractS
   simp only [emitEvent, ContractResult.success.injEq] at h
   exact h.2.symm
 
+
+/-- `bind` is associative in `Contract` (definitionally); used to flatten
+inlined helper bodies before peeling. -/
+theorem bind_assoc_c {α β γ : Type} (m : Contract α) (f : α → Contract β) (g : β → Contract γ) :
+    (m >>= f) >>= g = m >>= fun a => f a >>= g := by
+  funext s
+  show Verity.bind (Verity.bind m f) g s = Verity.bind m (fun a => Verity.bind (f a) g) s
+  unfold Verity.bind
+  cases m s <;> rfl
+
+theorem ite_bind_c {α β : Type} (c : Prop) [Decidable c] (a b : Contract α) (f : α → Contract β) :
+    ((if c then a else b) >>= f) = if c then a >>= f else b >>= f := by
+  split <;> rfl
+
+theorem pure_bind_c {α β : Type} (a : α) (f : α → Contract β) :
+    (Pure.pure a >>= f : Contract β) = f a := rfl
+
+theorem getMapping2_inv {f : StorageSlot (Address → Address → Uint256)} {k1 k2 : Address}
+    {s st : ContractState} {x : Uint256}
+    (h : getMapping2 f k1 k2 s = ContractResult.success x st) :
+    x = s.readMap2 f.slot k1 k2 ∧ st = s := by
+  simp only [getMapping2, ContractResult.success.injEq] at h
+  exact ⟨h.1.symm, h.2.symm⟩
+
+theorem setMapping2_inv {f : StorageSlot (Address → Address → Uint256)} {k1 k2 : Address}
+    {v : Uint256} {s st : ContractState} {u : Unit}
+    (h : setMapping2 f k1 k2 v s = ContractResult.success u st) :
+    st = s.writeMap2 f.slot k1 k2 v := by
+  simp only [setMapping2, ContractResult.success.injEq] at h
+  exact h.2.symm
+
+theorem setMapping_inv {f : StorageSlot (Address → Uint256)} {k : Address}
+    {v : Uint256} {s st : ContractState} {u : Unit}
+    (h : setMapping f k v s = ContractResult.success u st) :
+    st = { s.writeMap f.slot k v with knownAddresses := fun n =>
+      if n == f.slot then (s.knownAddresses n).insert k else s.knownAddresses n } := by
+  simp only [setMapping, ContractResult.success.injEq] at h
+  exact h.2.symm
+
 /-! ## 3. Checked arithmetic -/
 
 theorem requireSomeUint_success {o : Option Uint256} {msg : String}
@@ -646,6 +685,41 @@ theorem hopCall_readAddrSlot {A : Nat → Prop} {callee : Address}
   show wordToAddress _ = wordToAddress _
   rw [hopCall_plain hnA hbody (.addr n) rfl]
 
+
+/-- `KeyAgree` from agreement on parked keys (the usual closing step once
+all plain writes are unfolded: `apply keyAgree_of_parked <;> intros <;> simp`). -/
+theorem keyAgree_of_parked {A : Nat → Prop} {s t : ContractState}
+    (h : ∀ c n, t.storageWords (.contractSlot c n) = s.storageWords (.contractSlot c n))
+    (h2 : ∀ c k, t.storageWords (.scoped c k) = s.storageWords (.scoped c k)) : KeyAgree A s t := by
+  intro k hk
+  rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨c, k'⟩ <;> simp only [Fixed] at hk
+  · exact h c n
+  · exact h2 c k'
+
+/-- General mutable-hop rule (both the distinct-address hop and the
+same-address `selfCall` case): if the running contract and the callee are in
+the budget `A` and the callee body preserves `KeyAgree A` from every entry
+state, so does the hop. -/
+theorem hopCall_keyAgree_gen {α : Type} {A : Nat → Prop} {callee : Address} {body : Contract α}
+    {s r : ContractState} {v : α}
+    (hthis : A s.thisAddress.toNat) (hcallee : A callee.toNat)
+    (hbody : ∀ e t (w : α), body e = ContractResult.success w t → KeyAgree A e t)
+    (h : Contract.hopCall callee body s = ContractResult.success v r) : KeyAgree A s r := by
+  by_cases he : s.thisAddress = callee
+  · unfold Contract.hopCall at h
+    rw [if_pos he] at h
+    obtain ⟨t, ht, rfl⟩ := selfCall_success.mp h
+    have := hbody _ _ _ ht
+    intro k hk
+    exact this k hk
+  · obtain ⟨t, ht, rfl⟩ := (hopCall_success he).mp h
+    exact hopCall_keyAgree he hthis hcallee ht (hbody _ _ _ ht) rfl
+
+theorem hopCallView_keyAgree {α : Type} {A : Nat → Prop} {callee : Address} {body : Contract α}
+    {s r : ContractState} {v : α}
+    (h : Contract.hopCallView callee body s = ContractResult.success v r) : KeyAgree A s r :=
+  keyAgree_of_storageWords (hopCallView_storage h).1
+
 /-! ## 6. Tactics
 
 `peel a st ha` splits the leading `bind` of the success hypothesis `h`,
@@ -654,11 +728,83 @@ naming the intermediate value `a`, state `st` and step hypothesis `ha`;
 named `h` (hygiene disabled on purpose). -/
 
 set_option hygiene false in
+/-- `vprim hs`: invert one primitive step `hs : prim s = .success x st`,
+substituting the read value and the successor state. Leaves `hs` alone when
+no primitive matches (a call to a helper or a hop, to be handled by hand). -/
+macro "vprim! " hs:ident : tactic => `(tactic| first
+  | (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.getStorage_inv $hs; try clear $hs)
+  | (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.getStorageAddr_inv $hs; try clear $hs)
+  | (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.getMapping_inv $hs; try clear $hs)
+  | (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.getMapping2_inv $hs; try clear $hs)
+  | (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.getMappingUint_inv $hs; try clear $hs)
+  | (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.msgSender_inv $hs; try clear $hs)
+  | (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.contractAddress_inv $hs; try clear $hs)
+  | (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.blockTimestamp_inv $hs; try clear $hs)
+  | (obtain rfl := ParetoCreditVault.Audit.Common.Exec.setStorage_inv $hs; try clear $hs)
+  | (obtain rfl := ParetoCreditVault.Audit.Common.Exec.setStorageAddr_inv $hs; try clear $hs)
+  | (obtain rfl := ParetoCreditVault.Audit.Common.Exec.setMapping_inv $hs; try clear $hs)
+  | (obtain rfl := ParetoCreditVault.Audit.Common.Exec.setMapping2_inv $hs; try clear $hs)
+  | (obtain rfl := ParetoCreditVault.Audit.Common.Exec.setMappingUint_inv $hs; try clear $hs)
+  | (obtain rfl := ParetoCreditVault.Audit.Common.Exec.emitEvent_inv $hs; try clear $hs)
+  | (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.require_inv $hs; try clear $hs)
+  | (exact absurd $hs ParetoCreditVault.Audit.Common.Exec.revertCustomError_not_success)
+  | (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.addU_success.mp $hs; try clear $hs)
+  | (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.subU_success.mp $hs; try clear $hs)
+  | (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.mulU_success.mp $hs; try clear $hs)
+  | (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.divU_success.mp $hs; try clear $hs)
+  | (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.addI_success.mp $hs; try clear $hs)
+  | (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.subI_success.mp $hs; try clear $hs)
+  | (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.negI_success.mp $hs; try clear $hs)
+  | (have hp := ParetoCreditVault.Audit.Common.Exec.pure_success.mp $hs; clear $hs; obtain ⟨hpv, hps⟩ := hp; (try subst hpv); (try subst hps))
+  | (obtain ⟨_, _, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.staticCall_frame _ _ _ _ _ _ _ _ _ $hs; try clear $hs)
+  )
+
+set_option hygiene false in
+/-- `vprim hs`: `vprim!` or nothing. -/
+macro "vprim " hs:ident : tactic => `(tactic| first | vprim! $hs | skip)
+
+set_option hygiene false in
 macro "peel " a:ident st:ident ha:ident : tactic =>
   `(tactic| (rw [ParetoCreditVault.Audit.Common.Exec.bindM_success] at h; obtain ⟨$a, $st, $ha, h⟩ := h))
 
 set_option hygiene false in
 macro "peelu" : tactic =>
   `(tactic| (rw [ParetoCreditVault.Audit.Common.Exec.bindM_success] at h; obtain ⟨_, _, hu, h⟩ := h; rw [ParetoCreditVault.Audit.Common.Exec.pure_success] at hu; obtain ⟨-, rfl⟩ := hu))
+
+set_option hygiene false in
+/-- `vstep`: split the leading `bind` of `h` and invert the step with
+`vprim`; the unresolved step hypothesis (if any) is left as `hs`. -/
+macro "vstep" : tactic =>
+  `(tactic| (rw [ParetoCreditVault.Audit.Common.Exec.bindM_success] at h; obtain ⟨_, _, hs, h⟩ := h; vprim hs))
+
+set_option hygiene false in
+/-- `vfinish`: close a trailing `pure` step. -/
+macro "vfinish" : tactic =>
+  `(tactic| (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.pure_success.mp h))
+
+set_option hygiene false in
+/-- `vrun`: symbolically execute the success hypothesis `h` as far as the
+primitives go: split binds (`vstep`), case-split `if`s, discard reverting
+branches. Helper calls and hops are left as hypotheses `hs`. -/
+macro "vrun" : tactic =>
+  `(tactic| repeat' (first
+    | (exact absurd h ParetoCreditVault.Audit.Common.Exec.revertCustomError_not_success)
+    | (exact absurd hs ParetoCreditVault.Audit.Common.Exec.revertCustomError_not_success)
+    | (exfalso; contradiction)
+    | (split at hs; vprim hs)
+    | (have hp := ParetoCreditVault.Audit.Common.Exec.pure_success.mp h; clear h; obtain ⟨hpv, hps⟩ := hp; (try subst hpv); (try subst hps))
+    | vstep
+    | (vprim! h)
+    | (split at h)))
+
+set_option hygiene false in
+/-- `ka_close`: close a goal `KeyAgree A s t` once `t` is an explicit chain of
+plain writes over `s`, possibly through hop facts `KeyAgree A a b` in the
+context. -/
+macro "ka_close" : tactic =>
+  `(tactic| first | exact ParetoCreditVault.Audit.Common.Exec.keyAgree_refl _ _ | (intro k hk; (try simp only [ParetoCreditVault.Audit.Common.Exec.KeyAgree] at *); rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨c, k'⟩ <;>
+    simp only [ParetoCreditVault.Audit.Common.Exec.Fixed] at hk <;>
+    simp [ContractState.writeSlot, ContractState.writeMap, ContractState.writeMap2,
+      ContractState.writeMapUint, ContractState.writeAddrSlot, ParetoCreditVault.Audit.Common.Exec.Fixed, *]))
 
 end ParetoCreditVault.Audit.Common.Exec
