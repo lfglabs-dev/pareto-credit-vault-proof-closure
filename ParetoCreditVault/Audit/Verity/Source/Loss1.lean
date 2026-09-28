@@ -84,7 +84,8 @@ theorem preview_zero_loss_keeps_pending : previewZeroCheck = true := by decide
 
 /-! Kernel witness: BB-first waterfall of generated `_virtualPriceAux`
 (source L330-332). `lastNAVBB = 40`, total loss 70: BB absorbs 40, AA the
-remainder 30. Tranche supply is the deterministic adversary stub word. -/
+remainder 30. Each tranche token has total supply 26 (its own `_totalSupply`,
+read through the real `IdleCDOTranche.totalSupply` hop). -/
 
 def bbState : ContractState :=
   let s1 := ContractState.writeSlot Verity.defaultState IdleCDOCreditVault.oneToken.slot 1000000
@@ -93,7 +94,11 @@ def bbState : ContractState :=
   let s4 := ContractState.writeSlot s3 lastNAVAASlot 100
   let s5 := ContractState.writeSlot s4 lastNAVBBSlot 40
   let s6 := ContractState.writeAddrSlot s5 IdleCDOCreditVault.AATranche.slot (1 : Address)
-  ContractState.writeAddrSlot s6 IdleCDOCreditVault.BBTranche.slot (2 : Address)
+  let s7 := ContractState.writeAddrSlot s6 IdleCDOCreditVault.BBTranche.slot (2 : Address)
+  -- both tranche tokens hold 26 units (`_totalSupply`, ERC-20 slot 2 of their
+  -- own namespaced worlds; read by the real tranche body since Verity PR #2458)
+  let s8 := ContractState.writeContractSlot s7 (1 : Address).toNat 2 26
+  ContractState.writeContractSlot s8 (2 : Address).toNat 2 26
 
 def bbFirstCheck : Bool :=
   match IdleCDOCreditVault._virtualPriceAux (2 : Address) 70 140 40 50000 bbState with
