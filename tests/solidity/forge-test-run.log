@@ -1,28 +1,102 @@
-Forge 1.8.3 (cae51ad458f6abb64852b7709eb784352429825d)
-Command: forge test --root . --match-path 'tests/solidity/*.t.sol' -vvv
-Pinned compiler: Solc 0.8.10; EVM: london
+No files changed, compilation skipped
 
-Compiling 30 files with Solc 0.8.10
-Solc 0.8.10 finished in 1.82s
-Compiler run successful!
+Ran 2 tests for tests/solidity/Price1FeeAccrual.t.sol:Price1FeeAccrualTest
+[PASS] test_CE_1_managementFeeAccrualLowersPriceAA() (gas: 11972383)
+[PASS] test_CE_1_noManagementFeeKeepsPriceAA() (gas: 11923112)
+Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 7.78ms (2.83ms CPU time)
 
-Ran 6 tests for tests/solidity/Apr1Counterexample.t.sol:Apr1CounterexampleTest
-[PASS] test_CE_APR_1_cachedExpectedInterestDivergesFromLiveApr() (gas: 4267746)
-[PASS] test_CE_APR_1_managerMovesAprWhileEpochRunning() (gas: 4403688)
-[PASS] test_CE_APR_1_midEpochAprChangesDepositDuringEpochInterest() (gas: 9246110)
-[PASS] test_CE_APR_1_midEpochAprChangesWithdrawRequestInterest() (gas: 4486925)
-[PASS] test_CE_APR_1_onlyTheRunningEpochGuardIsMissing() (gas: 4323745)
-[PASS] test_CE_APR_1_setAprsAlsoMovesAprWhileEpochRunning() (gas: 4271682)
-Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 12.42ms (22.44ms CPU time)
+Ran 2 tests for tests/solidity/Interest2Override.t.sol:Interest2OverrideTest
+[PASS] test_CE_INTEREST_2_overrideBelowCommittedInterest() (gas: 24091245)
+[PASS] test_CE_INTEREST_2_overrideNeedsNextAprZero() (gas: 11998144)
+Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 8.26ms (8.55ms CPU time)
 
 Ran 6 tests for tests/solidity/Claim1Invariants.t.sol:Claim1InvariantsTest
-[PASS] test_CLAIM_1_fundedClaimsCannotSpendTheRecoveryReserve() (gas: 6791792)
-[PASS] test_CLAIM_1_postDefaultRequestsAreNotHaircutTwice() (gas: 6986683)
-[PASS] test_CLAIM_1_recoveryOverdrawReverts() (gas: 6747243)
-[PASS] test_CLAIM_1_recoveryReserveConservationAcrossSequence() (gas: 7440378)
-[PASS] test_CLAIM_1_repeatedClaimsNeverRepayTheSameEntitlement() (gas: 7627384)
-[PASS] test_CLAIM_1_zeroPayoutClearingSpendsNothing() (gas: 6740840)
-Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 10.67ms (41.25ms CPU time)
+[PASS] test_CLAIM_1_fundedClaimsCannotSpendTheRecoveryReserve() (gas: 12722925)
+[PASS] test_CLAIM_1_postDefaultRequestsAreNotHaircutTwice() (gas: 12796056)
+[PASS] test_CLAIM_1_recoveryOverdrawReverts() (gas: 12726976)
+[PASS] test_CLAIM_1_recoveryReserveConservationAcrossSequence() (gas: 12790710)
+[PASS] test_CLAIM_1_repeatedClaimsNeverRepayTheSameEntitlement() (gas: 12825637)
+[PASS] test_CLAIM_1_zeroPayoutClearingSpendsNothing() (gas: 12744873)
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 15.11ms (30.67ms CPU time)
 
-Ran 2 test suites in 14.66ms (23.09ms CPU time): 12 tests passed, 0 failed, 0 skipped (12 total tests)
-forge test exit code: 0
+Ran 6 tests for tests/solidity/Apr1Counterexample.t.sol:Apr1CounterexampleTest
+[PASS] test_CE_APR_1_cachedExpectedInterestDivergesFromLiveApr() (gas: 11971547)
+[PASS] test_CE_APR_1_managerMovesAprWhileEpochRunning() (gas: 12003989)
+[PASS] test_CE_APR_1_midEpochAprChangesDepositDuringEpochInterest() (gas: 24011125)
+[PASS] test_CE_APR_1_midEpochAprChangesWithdrawRequestInterest() (gas: 12018562)
+[PASS] test_CE_APR_1_onlyTheRunningEpochGuardIsMissing() (gas: 11974482)
+[PASS] test_CE_APR_1_setAprsAlsoMovesAprWhileEpochRunning() (gas: 11970371)
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 90.53s (10.26ms CPU time)
+
+Ran 4 tests for tests/solidity/PriceInvariants.t.sol:PriceInvariantsTest
+[PASS] invariant_AP1_checkpointCoherence() (runs: 1000, calls: 500000, reverts: 0)
+
+╭--------------+-------------------+-------+---------+----------╮
+| Contract     | Selector          | Calls | Reverts | Discards |
++===============================================================+
+| PriceHandler | claim             | 62248 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | depositAA         | 62760 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | depositBB         | 62563 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | requestWithdraw   | 62606 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | startEpoch        | 62102 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | stopEpoch         | 62646 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | stopEpochWithLoss | 62587 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | updateAccounting  | 62488 | 0       | 0        |
+╰--------------+-------------------+-------+---------+----------╯
+
+[PASS] invariant_AP2_noUnregisteredNavDrop() (runs: 1000, calls: 500000, reverts: 0)
+
+╭--------------+-------------------+-------+---------+----------╮
+| Contract     | Selector          | Calls | Reverts | Discards |
++===============================================================+
+| PriceHandler | claim             | 62541 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | depositAA         | 62641 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | depositBB         | 62413 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | requestWithdraw   | 62651 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | startEpoch        | 62554 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | stopEpoch         | 62306 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | stopEpochWithLoss | 62461 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | updateAccounting  | 62433 | 0       | 0        |
+╰--------------+-------------------+-------+---------+----------╯
+
+[PASS] invariant_AP3_feeBound() (runs: 1000, calls: 500000, reverts: 0)
+
+╭--------------+-------------------+-------+---------+----------╮
+| Contract     | Selector          | Calls | Reverts | Discards |
++===============================================================+
+| PriceHandler | claim             | 62503 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | depositAA         | 62221 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | depositBB         | 62612 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | requestWithdraw   | 62351 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | startEpoch        | 62427 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | stopEpoch         | 62554 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | stopEpochWithLoss | 62795 | 0       | 0        |
+|--------------+-------------------+-------+---------+----------|
+| PriceHandler | updateAccounting  | 62537 | 0       | 0        |
+╰--------------+-------------------+-------+---------+----------╯
+
+[PASS] test_handlerNonVacuous() (gas: 2109702)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 118.67s (325.70s CPU time)
+
+Ran 5 test suites in 118.67s (209.23s CPU time): 20 tests passed, 0 failed, 0 skipped (20 total tests)
+EXIT 0
