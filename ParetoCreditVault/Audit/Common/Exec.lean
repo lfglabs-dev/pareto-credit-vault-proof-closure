@@ -153,6 +153,64 @@ theorem hopCallView_storage {α : Type} {callee : Address} {body : Contract α}
     · simp only [ContractResult.success.injEq] at h; rw [← h.2]; exact ⟨rfl, rfl, rfl⟩
     · cases h
 
+/-! ### Small-state wrappers
+
+Record updates `{ s with f := .. }` copy `s` into every field; nesting them
+along a long execution makes proof terms blow up. The inversion lemmas below
+therefore name each non-storage update with a definition. -/
+
+/-- Journal / returndata update. -/
+def withCallsRd (s : ContractState) (c : List ExternalCall) (r : List Nat) : ContractState :=
+  { s with calls := c, returndata := r }
+
+/-- Event-log append. -/
+def withEvent (s : ContractState) (e : Event) : ContractState :=
+  { s with events := s.events ++ [e] }
+
+/-- The state after `setMapping` (mapping write plus the known-address set). -/
+def mapState (s : ContractState) (n : Nat) (k : Address) (v : Uint256) : ContractState :=
+  { s.writeMap n k v with knownAddresses := fun m =>
+      if m == n then (s.knownAddresses m).insert k else s.knownAddresses m }
+
+@[simp] theorem withCallsRd_storageWords (s : ContractState) c r :
+    (withCallsRd s c r).storageWords = s.storageWords := rfl
+@[simp] theorem withCallsRd_thisAddress (s : ContractState) c r :
+    (withCallsRd s c r).thisAddress = s.thisAddress := rfl
+@[simp] theorem withCallsRd_sender (s : ContractState) c r :
+    (withCallsRd s c r).sender = s.sender := rfl
+@[simp] theorem withCallsRd_blockTimestamp (s : ContractState) c r :
+    (withCallsRd s c r).blockTimestamp = s.blockTimestamp := rfl
+@[simp] theorem withCallsRd_readSlot (s : ContractState) c r n :
+    (withCallsRd s c r).readSlot n = s.readSlot n := rfl
+@[simp] theorem withCallsRd_readAddrSlot (s : ContractState) c r n :
+    (withCallsRd s c r).readAddrSlot n = s.readAddrSlot n := rfl
+@[simp] theorem withEvent_storageWords (s : ContractState) e :
+    (withEvent s e).storageWords = s.storageWords := rfl
+@[simp] theorem withEvent_thisAddress (s : ContractState) e :
+    (withEvent s e).thisAddress = s.thisAddress := rfl
+@[simp] theorem withEvent_sender (s : ContractState) e :
+    (withEvent s e).sender = s.sender := rfl
+@[simp] theorem withEvent_blockTimestamp (s : ContractState) e :
+    (withEvent s e).blockTimestamp = s.blockTimestamp := rfl
+@[simp] theorem withEvent_readSlot (s : ContractState) e n :
+    (withEvent s e).readSlot n = s.readSlot n := rfl
+@[simp] theorem withEvent_readAddrSlot (s : ContractState) e n :
+    (withEvent s e).readAddrSlot n = s.readAddrSlot n := rfl
+@[simp] theorem mapState_storageWords (s : ContractState) n k v :
+    (mapState s n k v).storageWords = (s.writeMap n k v).storageWords := rfl
+@[simp] theorem mapState_thisAddress (s : ContractState) n k v :
+    (mapState s n k v).thisAddress = s.thisAddress := rfl
+@[simp] theorem mapState_sender (s : ContractState) n k v :
+    (mapState s n k v).sender = s.sender := rfl
+@[simp] theorem mapState_blockTimestamp (s : ContractState) n k v :
+    (mapState s n k v).blockTimestamp = s.blockTimestamp := rfl
+@[simp] theorem mapState_readSlot (s : ContractState) n k v m :
+    (mapState s n k v).readSlot m = s.readSlot m := by
+  simp [ContractState.readSlot, ContractState.storage, mapState, ContractState.writeMap]
+@[simp] theorem mapState_readAddrSlot (s : ContractState) n k v m :
+    (mapState s n k v).readAddrSlot m = s.readAddrSlot m := by
+  simp [ContractState.readAddrSlot, ContractState.storageAddr, mapState, ContractState.writeMap]
+
 /-! ## 2. Primitive reads and writes -/
 
 theorem getStorage_inv {f : StorageSlot Uint256} {s st : ContractState} {x : Uint256}
@@ -237,7 +295,7 @@ theorem requireCustomError_inv {b : Bool} {name : String} {args : List String}
 
 theorem emitEvent_inv {name : String} {args ia : List Uint256} {s st : ContractState} {u : Unit}
     (h : emitEvent name args ia s = ContractResult.success u st) :
-    st = { s with events := s.events ++ [{ name := name, args := args, indexedArgs := ia }] } := by
+    st = withEvent s { name := name, args := args, indexedArgs := ia } := by
   simp only [emitEvent, ContractResult.success.injEq] at h
   exact h.2.symm
 
@@ -274,9 +332,7 @@ theorem setMapping2_inv {f : StorageSlot (Address → Address → Uint256)} {k1 
 
 theorem setMapping_inv {f : StorageSlot (Address → Uint256)} {k : Address}
     {v : Uint256} {s st : ContractState} {u : Unit}
-    (h : setMapping f k v s = ContractResult.success u st) :
-    st = { s.writeMap f.slot k v with knownAddresses := fun n =>
-      if n == f.slot then (s.knownAddresses n).insert k else s.knownAddresses n } := by
+    (h : setMapping f k v s = ContractResult.success u st) : st = mapState s f.slot k v := by
   simp only [setMapping, ContractResult.success.injEq] at h
   exact h.2.symm
 
@@ -463,7 +519,7 @@ theorem toUint256_val_of_nonneg (v : Verity.Core.Int256) (h : 0 ≤ (v : Int)) :
 
 /-- `t` equals `s` except for the call journal and the returndata buffer. -/
 def Frame (s t : ContractState) : Prop :=
-  ∃ c r, t = { s with calls := c, returndata := r }
+  ∃ c r, t = withCallsRd s c r
 
 theorem frame_refl (s : ContractState) : Frame s s := ⟨s.calls, s.returndata, rfl⟩
 
@@ -732,31 +788,31 @@ set_option hygiene false in
 substituting the read value and the successor state. Leaves `hs` alone when
 no primitive matches (a call to a helper or a hop, to be handled by hand). -/
 macro "vprim! " hs:ident : tactic => `(tactic| first
-  | (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.getStorage_inv $hs; try clear $hs)
-  | (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.getStorageAddr_inv $hs; try clear $hs)
-  | (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.getMapping_inv $hs; try clear $hs)
-  | (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.getMapping2_inv $hs; try clear $hs)
-  | (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.getMappingUint_inv $hs; try clear $hs)
-  | (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.msgSender_inv $hs; try clear $hs)
-  | (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.contractAddress_inv $hs; try clear $hs)
-  | (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.blockTimestamp_inv $hs; try clear $hs)
-  | (obtain rfl := ParetoCreditVault.Audit.Common.Exec.setStorage_inv $hs; try clear $hs)
-  | (obtain rfl := ParetoCreditVault.Audit.Common.Exec.setStorageAddr_inv $hs; try clear $hs)
-  | (obtain rfl := ParetoCreditVault.Audit.Common.Exec.setMapping_inv $hs; try clear $hs)
-  | (obtain rfl := ParetoCreditVault.Audit.Common.Exec.setMapping2_inv $hs; try clear $hs)
-  | (obtain rfl := ParetoCreditVault.Audit.Common.Exec.setMappingUint_inv $hs; try clear $hs)
-  | (obtain rfl := ParetoCreditVault.Audit.Common.Exec.emitEvent_inv $hs; try clear $hs)
-  | (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.require_inv $hs; try clear $hs)
-  | (exact absurd $hs ParetoCreditVault.Audit.Common.Exec.revertCustomError_not_success)
-  | (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.addU_success.mp $hs; try clear $hs)
-  | (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.subU_success.mp $hs; try clear $hs)
-  | (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.mulU_success.mp $hs; try clear $hs)
-  | (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.divU_success.mp $hs; try clear $hs)
-  | (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.addI_success.mp $hs; try clear $hs)
-  | (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.subI_success.mp $hs; try clear $hs)
-  | (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.negI_success.mp $hs; try clear $hs)
-  | (have hp := ParetoCreditVault.Audit.Common.Exec.pure_success.mp $hs; clear $hs; obtain ⟨hpv, hps⟩ := hp; (try subst hpv); (try subst hps))
-  | (obtain ⟨_, _, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.staticCall_frame _ _ _ _ _ _ _ _ _ $hs; try clear $hs)
+  | with_reducible (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.getStorage_inv $hs; try clear $hs)
+  | with_reducible (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.getStorageAddr_inv $hs; try clear $hs)
+  | with_reducible (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.getMapping_inv $hs; try clear $hs)
+  | with_reducible (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.getMapping2_inv $hs; try clear $hs)
+  | with_reducible (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.getMappingUint_inv $hs; try clear $hs)
+  | with_reducible (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.msgSender_inv $hs; try clear $hs)
+  | with_reducible (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.contractAddress_inv $hs; try clear $hs)
+  | with_reducible (obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.blockTimestamp_inv $hs; try clear $hs)
+  | with_reducible (obtain rfl := ParetoCreditVault.Audit.Common.Exec.setStorage_inv $hs; try clear $hs)
+  | with_reducible (obtain rfl := ParetoCreditVault.Audit.Common.Exec.setStorageAddr_inv $hs; try clear $hs)
+  | with_reducible (obtain rfl := ParetoCreditVault.Audit.Common.Exec.setMapping_inv $hs; try clear $hs)
+  | with_reducible (obtain rfl := ParetoCreditVault.Audit.Common.Exec.setMapping2_inv $hs; try clear $hs)
+  | with_reducible (obtain rfl := ParetoCreditVault.Audit.Common.Exec.setMappingUint_inv $hs; try clear $hs)
+  | with_reducible (obtain rfl := ParetoCreditVault.Audit.Common.Exec.emitEvent_inv $hs; try clear $hs)
+  | with_reducible (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.require_inv $hs; try clear $hs)
+  | with_reducible (exact absurd $hs ParetoCreditVault.Audit.Common.Exec.revertCustomError_not_success)
+  | with_reducible (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.addU_success.mp $hs; try clear $hs)
+  | with_reducible (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.subU_success.mp $hs; try clear $hs)
+  | with_reducible (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.mulU_success.mp $hs; try clear $hs)
+  | with_reducible (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.divU_success.mp $hs; try clear $hs)
+  | with_reducible (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.addI_success.mp $hs; try clear $hs)
+  | with_reducible (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.subI_success.mp $hs; try clear $hs)
+  | with_reducible (obtain ⟨_, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.negI_success.mp $hs; try clear $hs)
+  | with_reducible (have hp := ParetoCreditVault.Audit.Common.Exec.pure_success.mp $hs; clear $hs; obtain ⟨hpv, hps⟩ := hp; (try subst hpv); (try subst hps))
+  | with_reducible (obtain ⟨_, _, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.staticCall_frame _ _ _ _ _ _ _ _ _ $hs; try clear $hs)
   )
 
 set_option hygiene false in
@@ -788,14 +844,13 @@ primitives go: split binds (`vstep`), case-split `if`s, discard reverting
 branches. Helper calls and hops are left as hypotheses `hs`. -/
 macro "vrun" : tactic =>
   `(tactic| repeat' (first
-    | (exact absurd h ParetoCreditVault.Audit.Common.Exec.revertCustomError_not_success)
-    | (exact absurd hs ParetoCreditVault.Audit.Common.Exec.revertCustomError_not_success)
+    | with_reducible (exact absurd h ParetoCreditVault.Audit.Common.Exec.revertCustomError_not_success)
+    | with_reducible (exact absurd hs ParetoCreditVault.Audit.Common.Exec.revertCustomError_not_success)
     | (exfalso; contradiction)
     | (split at hs; vprim hs)
-    | (have hp := ParetoCreditVault.Audit.Common.Exec.pure_success.mp h; clear h; obtain ⟨hpv, hps⟩ := hp; (try subst hpv); (try subst hps))
     | vstep
-    | (vprim! h)
-    | (split at h)))
+    | (split at h)
+    | (vprim! h)))
 
 set_option hygiene false in
 /-- `ka_close`: close a goal `KeyAgree A s t` once `t` is an explicit chain of

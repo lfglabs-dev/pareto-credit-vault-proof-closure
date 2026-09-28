@@ -83,8 +83,9 @@ theorem collectInstantWithdrawFunds_keeps (x : Address) (ctx : Contracts.Executa
     bind_assoc_c, pure_bind_c, ite_bind_c] at h
   vrun
   all_goals first | ka_close | skip
-  have hK := hop_transferFrom_keeps (x := x) (by exact hthis) (by simpa [readAddrSlot_writeSlot] using htok) hs
-  ka_close
+  have hK := hop_transferFrom_keeps (x := x) hthis ?_ hs
+  · ka_close
+  · simpa [readAddrSlot_writeSlot] using htok
 
 theorem collectWithdrawFunds_keeps (x : Address) (ctx : Contracts.ExecutableCallContext)
     (amt : Uint256) (s t : ContractState) (v : Unit)
@@ -96,7 +97,7 @@ theorem collectWithdrawFunds_keeps (x : Address) (ctx : Contracts.ExecutableCall
   vrun
   all_goals first | ka_close | skip
   all_goals
-    have hK := hop_transferFrom_keeps (x := x) hthis
-      (by simpa [readAddrSlot_writeSlot, ContractState.readAddrSlot, ContractState.storageAddr,
-        ContractState.writeMapUint] using htok) hs
-    ka_close
+    have hK := hop_transferFrom_keeps (x := x) hthis ?_ hs
+    · ka_close
+    · simpa [readAddrSlot_writeSlot, ContractState.readAddrSlot, ContractState.storageAddr,
+        ContractState.writeMapUint] using htok
