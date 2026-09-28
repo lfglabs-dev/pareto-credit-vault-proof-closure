@@ -1560,18 +1560,17 @@ theorem hopCall_erc20_transfer_priceView (callee dst : Address) (amt : Verity.Co
         split
         · exact hsa _
         · rename_i hta
-          show (s.exitHop r s.thisAddress callee).storageWords _ = s.storageWords _
           by_cases hac : a = callee
           · subst hac
             rw [ContractState.exitHop_contractSlot_callee, E _ (by intro m a; exact StorageKey.noConfusion)]
             rfl
           · have h1 : a.toNat ≠ callee.toNat := fun he => hac (Verity.Core.Address.ext he)
             have h2 : a.toNat ≠ s.thisAddress.toNat := fun he => hta (Verity.Core.Address.ext he).symm
-            show (r.switchSlotWorld callee.toNat s.thisAddress.toNat).storageWords _ = _
+            rw [show (s.exitHop r s.thisAddress callee).storageWords =
+              (r.switchSlotWorld callee.toNat s.thisAddress.toNat).storageWords from rfl]
             rw [ContractState.switchSlotWorld_contractSlot_other _ _ _ _ _ h1,
               E _ (by intro m a; exact StorageKey.noConfusion)]
-            show (s.switchSlotWorld s.thisAddress.toNat callee.toNat).storageWords _ = _
-            rw [ContractState.switchSlotWorld_contractSlot_other _ _ _ _ _ h2]
+            exact ContractState.switchSlotWorld_contractSlot_other s s.thisAddress.toNat callee.toNat _ _ h2
     · exact absurd h (by simp)
 
 open ParetoCreditVault.Audit.Verity.Source.Price1 in
