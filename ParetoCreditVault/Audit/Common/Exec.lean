@@ -787,6 +787,17 @@ satisfying `F.I`. Reads of address-valued fields and of `this` carry the
 fact that the value was read in some `F.I` state (`bindAddr`, `bindThis`),
 which is how hop-target side conditions (`target ≠ x`) are discharged. -/
 
+/-- The view-hop return state. -/
+def viewRet (s t : ContractState) : ContractState :=
+  { s with returndata := t.returndata, calls := t.calls, events := t.events }
+
+@[simp] theorem viewRet_storageWords (s t : ContractState) : (viewRet s t).storageWords = s.storageWords := rfl
+@[simp] theorem viewRet_thisAddress (s t : ContractState) : (viewRet s t).thisAddress = s.thisAddress := rfl
+@[simp] theorem viewRet_sender (s t : ContractState) : (viewRet s t).sender = s.sender := rfl
+@[simp] theorem viewRet_readSlot (s t : ContractState) n : (viewRet s t).readSlot n = s.readSlot n := rfl
+@[simp] theorem viewRet_readAddrSlot (s t : ContractState) n :
+    (viewRet s t).readAddrSlot n = s.readAddrSlot n := rfl
+
 /-- A frame: a preorder `R` on states and an invariant `I`. -/
 structure Frm where
   R : ContractState → ContractState → Prop
@@ -1020,17 +1031,6 @@ theorem tryWith' {α : Type} {att : Contract α} {ok : α → Contract Unit}
     obtain ⟨r2, i2⟩ := hok w _ _ _ i1 h2
     exact ⟨F.trans r1 r2, i2⟩
   · exact hf m _ _ _ hI h2
-
-/-- The view-hop return state. -/
-def viewRet (s t : ContractState) : ContractState :=
-  { s with returndata := t.returndata, calls := t.calls, events := t.events }
-
-@[simp] theorem viewRet_storageWords (s t : ContractState) : (viewRet s t).storageWords = s.storageWords := rfl
-@[simp] theorem viewRet_thisAddress (s t : ContractState) : (viewRet s t).thisAddress = s.thisAddress := rfl
-@[simp] theorem viewRet_sender (s t : ContractState) : (viewRet s t).sender = s.sender := rfl
-@[simp] theorem viewRet_readSlot (s t : ContractState) n : (viewRet s t).readSlot n = s.readSlot n := rfl
-@[simp] theorem viewRet_readAddrSlot (s t : ContractState) n :
-    (viewRet s t).readAddrSlot n = s.readAddrSlot n := rfl
 
 theorem hopCallView' {α : Type} (callee : Address) (body : Contract α)
     (h : ∀ s t, F.I s → F.R s (viewRet s t) ∧ F.I (viewRet s t)) :
