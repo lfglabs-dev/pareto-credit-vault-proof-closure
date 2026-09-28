@@ -1067,6 +1067,26 @@ theorem selfCall' {α : Type} {body : Contract α} (hb : Hoare F body)
   obtain ⟨r2, i2⟩ := hb _ _ _ i1 ht
   exact hex s t hI (F.trans r1 r2) i2
 
+/-! Join points. `do`-notation compiles branches that rejoin into
+`have __do_jp := fun .. => k; if c then (.. __do_jp ..) else (.. __do_jp ..)`.
+Inlining (`zeta`) duplicates the continuation into every branch, which is
+exponential in the nesting depth. The rules below prove the continuation once
+(`hj`) and use it at every call site. -/
+
+theorem jp1 {A β γ : Type} {j : A → Contract β} {c : Contract γ}
+    (hj : ∀ a, Hoare F (j a)) (hc : (∀ a, Hoare F (j a)) → Hoare F c) : Hoare F c := hc hj
+theorem jp2 {A B β γ : Type} {j : A → B → Contract β} {c : Contract γ}
+    (hj : ∀ a b, Hoare F (j a b)) (hc : (∀ a b, Hoare F (j a b)) → Hoare F c) : Hoare F c := hc hj
+theorem jp3 {A B C β γ : Type} {j : A → B → C → Contract β} {c : Contract γ}
+    (hj : ∀ a b d, Hoare F (j a b d)) (hc : (∀ a b d, Hoare F (j a b d)) → Hoare F c) :
+    Hoare F c := hc hj
+theorem jp4 {A B C D β γ : Type} {j : A → B → C → D → Contract β} {c : Contract γ}
+    (hj : ∀ a b d e, Hoare F (j a b d e)) (hc : (∀ a b d e, Hoare F (j a b d e)) → Hoare F c) :
+    Hoare F c := hc hj
+theorem jp5 {A B C D E β γ : Type} {j : A → B → C → D → E → Contract β} {c : Contract γ}
+    (hj : ∀ a b d e f, Hoare F (j a b d e f))
+    (hc : (∀ a b d e f, Hoare F (j a b d e f)) → Hoare F c) : Hoare F c := hc hj
+
 end Hoare
 
 set_option hygiene false in
@@ -1112,6 +1132,18 @@ macro "hoare_step" : tactic => `(tactic| first
   | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.setStructMemberAt' _ _ _ _ _ ?_
   | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.hopCallView' _ _ ?_
   | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.static' _ _ _ _ _ _ ?_)
+
+set_option hygiene false in
+/-- Handle one top-level join point of a `Hoare` goal: lift it to a local
+definition `jp`, prove its body once (first goal, `jp` unfolded), and use the
+resulting hypothesis at its call sites (second goal, `jp` opaque). -/
+macro "hoare_jp" : tactic => `(tactic| (lift_lets; extract_lets jp; first
+  | (refine ParetoCreditVault.Audit.Common.Exec.Hoare.jp1 (j := jp) ?_ ?_; (on_goal 2 => (intro hjp; clear_value jp)); (on_goal 1 => (intro _; dsimp -zeta only [jp])))
+  | (refine ParetoCreditVault.Audit.Common.Exec.Hoare.jp2 (j := jp) ?_ ?_; (on_goal 2 => (intro hjp; clear_value jp)); (on_goal 1 => (intro _ _; dsimp -zeta only [jp])))
+  | (refine ParetoCreditVault.Audit.Common.Exec.Hoare.jp3 (j := jp) ?_ ?_; (on_goal 2 => (intro hjp; clear_value jp)); (on_goal 1 => (intro _ _ _; dsimp -zeta only [jp])))
+  | (refine ParetoCreditVault.Audit.Common.Exec.Hoare.jp4 (j := jp) ?_ ?_; (on_goal 2 => (intro hjp; clear_value jp)); (on_goal 1 => (intro _ _ _ _; dsimp -zeta only [jp])))
+  | (refine ParetoCreditVault.Audit.Common.Exec.Hoare.jp5 (j := jp) ?_ ?_; (on_goal 2 => (intro hjp; clear_value jp)); (on_goal 1 => (intro _ _ _ _ _; dsimp -zeta only [jp])))
+  | skip))
 
 /-! ## 6. Tactics
 

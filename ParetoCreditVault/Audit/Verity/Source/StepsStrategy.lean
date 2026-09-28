@@ -249,13 +249,13 @@ theorem setAprsWithBuffer_frame (x : Address) (a d b : Uint256) :
   simp only [IdleCreditVault.setAprsWithBuffer, IdleCreditVault.setApr]
   strat_body
 
-set_option maxHeartbeats 2000000 in
 theorem prepareStopEpochWithApr0_frame (x : Address) (ctx : Contracts.ExecutableCallContext)
     (i : Uint256) : Hoare (stratFrm x) (IdleCreditVault.prepareStopEpochWithApr0 ctx i) := by
-  simp only [IdleCreditVault.prepareStopEpochWithApr0, IdleCreditVault._onlyIdleCDO,
+  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0, IdleCreditVault._onlyIdleCDO,
     IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
     IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee]
-  strat_body
+  repeat' (first | apply_assumption | hoare_jp | hoare_step)
+  all_goals first | strat_hop | exact stratFrm_writeSlot _ _ _ | exact stratFrm_writeMapUint _ _ _ _ | exact stratFrm_writeMap2 _ _ _ _ _ | exact stratFrm_mapState _ _ _ _ | exact stratFrm_withEvent _ | exact stratFrm_withCallsRd _ | exact fun s n w hI => stratFrm_writeSlot _ n w s hI
 
 /-! ### From the CDO: a strategy hop restores the CDO's own world -/
 
