@@ -144,4 +144,25 @@ theorem cdo_hop_strategy {strat tok : Address} {keep : Nat → Prop} {α : Type}
     simp [ContractState.exitHop, ContractState.switchSlotWorld, ContractState.withStorageWords,
       StorageKey.isPlainNonSlot, ContractState.readAddrSlot, ContractState.storageAddr]
 
+/-- Mutable hop from the CDO into the underlying ERC-20 (any `mapFrm` body). -/
+theorem cdo_hop_token {strat tok a : Address} {keep : Nat → Prop} {α : Type} {body : Contract α}
+    (hb : Hoare mapFrm body) (ha : ∃ s, (cdoFrm strat tok keep).I s ∧ a = s.readAddrSlot tokenSlot) :
+    Hoare (cdoFrm strat tok keep) (Contract.hopCall a body) := by
+  obtain ⟨s0, hI0, rfl⟩ := ha
+  rw [hI0.tok_eq]
+  intro s v r hI h
+  have hne := hI.this_ne_tok
+  obtain ⟨t, ht, rfl⟩ := (hopCall_success hne).mp h
+  obtain ⟨hm, -⟩ := hb _ _ _ trivial ht
+  have hp := hopCall_plain (A := fun c => c ≠ s.thisAddress.toNat) (callee := tok)
+    (fun h => h rfl) (mapOnly_keyAgree hm)
+  have hk : KeyAgree (fun c => c ≠ strat.toNat) s (s.exitHop t s.thisAddress tok) :=
+    hopCall_keyAgree hne (fun e => hI.this_ne_strat (Verity.Core.Address.toNat_injective _ _ e))
+      (fun e => hI.tok_ne_strat (Verity.Core.Address.toNat_injective _ _ e)) ht (mapOnly_keyAgree hm) rfl
+  refine step_of_rel hI ⟨fun n _ => hp (.slot n) trivial, fun n => ?_, rfl, ?_, ?_⟩
+  · show wordToAddress _ = wordToAddress _
+    rw [hp (.addr n) rfl]
+  · unfold stratTok; rw [hk _ (by simp [Fixed])]
+  · unfold stratTok; rw [hk _ (by simp [Fixed])]
+
 end ParetoCreditVault.Audit.Verity.Source.StepsCdo
