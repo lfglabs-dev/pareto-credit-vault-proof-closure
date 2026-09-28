@@ -933,13 +933,13 @@ theorem emitEvent' (n : String) (args ia : List Uint256)
   obtain rfl := emitEvent_inv hc
   exact h s _ hI
 
-theorem static' {α : Type} [Contracts.ExternalResult α] (name : String) (target : Address)
+theorem static' {α : Type} {inst : Contracts.ExternalResult α} (name : String) (target : Address)
     (args : List Uint256) (adv : Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel)
     (arity sid : Nat)
     (h : ∀ s c r, F.I s → F.R s (withCallsRd s c r) ∧ F.I (withCallsRd s c r)) :
-    Hoare F (Contracts.externalStaticCallContractWordsTo (α := α) name target args adv arity sid) := by
+    Hoare F (@Contracts.externalStaticCallContractWordsTo α inst name target args adv arity sid) := by
   intro s w t hI hc
-  obtain ⟨c, r, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hc
+  obtain ⟨c, r, rfl⟩ := @staticCall_frame α inst _ _ _ _ _ _ _ _ _ hc
   exact h s c r hI
 
 theorem mapM_loop_stateless (args : List Contracts.EventArg) (acc : List Uint256)
@@ -974,6 +974,39 @@ theorem emit' (n : String) (args : List Contracts.EventArg)
   subst e1
   exact emitEvent' n ws [] h s1 w t hI h2
 
+
+/-- Any step whose successful post-state is a single scalar-slot write. -/
+theorem writeSlotAny {α : Type} {c : Contract α}
+    (hc : ∀ s v t, c s = ContractResult.success v t → ∃ n w, t = s.writeSlot n w)
+    (h : ∀ s n w, F.I s → F.R s (s.writeSlot n w) ∧ F.I (s.writeSlot n w)) : Hoare F c := by
+  intro s v t hI hx
+  obtain ⟨n, w, rfl⟩ := hc _ _ _ hx
+  exact h s n w hI
+
+theorem getMappingN' {β : Type} (f : StorageSlot β) (ks : List Contracts.MappingKeyWord) :
+    Hoare F (Contracts.getMappingN f ks) :=
+  stateless fun _ _ _ h => by simp only [Contracts.getMappingN, ContractResult.success.injEq] at h; exact h.2.symm
+
+theorem setMappingN' {β : Type} (f : StorageSlot β) (ks : List Contracts.MappingKeyWord) (v : Uint256)
+    (h : ∀ s n w, F.I s → F.R s (s.writeSlot n w) ∧ F.I (s.writeSlot n w)) :
+    Hoare F (Contracts.setMappingN f ks v) :=
+  writeSlotAny (fun _ _ _ hx => by
+    simp only [Contracts.setMappingN, ContractResult.success.injEq] at hx
+    exact ⟨_, _, hx.2.symm⟩) h
+
+theorem structMemberAt' {κ β : Type} [Contracts.StorageKey κ] [Contracts.StorageWord β]
+    (b o : Nat) (p : Option (Nat × Nat)) (k : κ) :
+    Hoare F (Contracts.structMemberAt (α := β) b o p k) :=
+  stateless fun _ _ _ h => by
+    simp only [Contracts.structMemberAt, ContractResult.success.injEq] at h; exact h.2.symm
+
+theorem setStructMemberAt' {κ β : Type} [Contracts.StorageKey κ] [Contracts.StorageWord β]
+    (b o : Nat) (p : Option (Nat × Nat)) (k : κ) (v : β)
+    (h : ∀ s n w, F.I s → F.R s (s.writeSlot n w) ∧ F.I (s.writeSlot n w)) :
+    Hoare F (Contracts.setStructMemberAt b o p k v) :=
+  writeSlotAny (fun _ _ _ hx => by
+    simp only [Contracts.setStructMemberAt, ContractResult.success.injEq] at hx
+    exact ⟨_, _, hx.2.symm⟩) h
 
 end Hoare
 
@@ -1014,6 +1047,10 @@ macro "hoare_step" : tactic => `(tactic| first
   | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.emit' _ _ ?_ ?_
   | exact fun _ h => absurd h List.not_mem_nil
   | refine List.forall_mem_cons.mpr ⟨ParetoCreditVault.Audit.Common.Exec.Hoare.toWord_word_pure _, ?_⟩
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.getMappingN' _ _
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.structMemberAt' _ _ _ _
+  | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.setMappingN' _ _ _ ?_
+  | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.setStructMemberAt' _ _ _ _ _ ?_
   | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.static' _ _ _ _ _ _ ?_)
 
 /-! ## 6. Tactics
