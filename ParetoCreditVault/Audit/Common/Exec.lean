@@ -1012,7 +1012,8 @@ macro "hoare_step" : tactic => `(tactic| first
   | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.setMappingUint' _ _ _ ?_
   | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.emitEvent' _ _ _ ?_
   | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.emit' _ _ ?_ ?_
-  | (intro a ha s v t hh; simp only [List.mem_cons, List.not_mem_nil, or_false] at ha; repeat (first | (rcases ha with rfl | ha) | subst ha); all_goals exact ParetoCreditVault.Audit.Common.Exec.Hoare.toWord_word_pure _ s v t hh)
+  | exact fun _ h => absurd h List.not_mem_nil
+  | refine List.forall_mem_cons.mpr ⟨ParetoCreditVault.Audit.Common.Exec.Hoare.toWord_word_pure _, ?_⟩
   | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.static' _ _ _ _ _ _ ?_)
 
 /-! ## 6. Tactics
