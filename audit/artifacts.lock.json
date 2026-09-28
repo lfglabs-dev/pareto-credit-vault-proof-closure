@@ -22,15 +22,14 @@
       "repository": "lfglabs-dev/verity",
       "private": false,
       "default_branch": "main",
-      "commit": "3e08b8dc4a65c2c422922e1d69f8b0d8b0b36d76",
-      "tree": "fa2fefa1aa9d2636a39ddb196e47c0426cfe4e40",
-      "resolved_at": "2026-09-24T00:00:00+00:00",
-      "note": "Verity main merge commit of PR #2441 (squash, merged 2026-09-23T23:01:37Z): G24 #2440 hop namespacing of addr/transient/mapping channels (StorageKey.scoped), G23 #2439 public-getter hops, G15 #2415 deferred linked_contracts + AdversaryModel.withViewLinks, G26 call-context forwarding incl. destructuring binds, G14 mutable typed tuple calls, G25 documented. Tree fa2fefa1aa9d2636a39ddb196e47c0426cfe4e40 is identical to the last PR head 220fefea (previously pinned under the owner-authorised PR-head exception of 2026-09-23), so the pin policy is main-only again. Verity lake-manifest transitive pins unchanged (evmyul f7e4ee0d, mathlib fabf563a v4.31.0).",
-      "previous_commit": "220fefeae799a0de7c41bedb3d89a0b539ba21e0",
+      "commit": "9d0d56a67e91cba1775cbf7fd709fb117d020ecf",
+      "tree": "a403ca1a31821672ba632863d41463f2dfaac39f",
+      "resolved_at": "2026-09-27T00:00:00+00:00",
+      "note": "Verity main merge commit of PR #2455 (2026-09-26T12:25:29Z), 64 commits after the previous pin 3e08b8dc (merge of PR #2441, whose G15/G23/G24/G26 fixes this pin keeps). Same toolchain (v4.31.0) and same transitive lake-manifest; only the closure lakefile/manifest rev changed. Spark clean-clone build of bfe9266 exit 0 with an axiom report identical to the 3e08b8dc build (receipt audit/receipts/spark-pin-9d0d56a6-bfe9266-build.json).",
+      "previous_commit": "3e08b8dc4a65c2c422922e1d69f8b0d8b0b36d76",
       "pin_kind": "MAIN_MERGE",
-      "pr_base_main": "87aa890400f03cbb1b8122659887e0e3f43363ea",
-      "merged_pull_request": "https://github.com/lfglabs-dev/verity/pull/2441",
-      "merge_review": "Verity PR #2441 MERGED 2026-09-23T23:01:37Z (squash by Th0rgal) as main commit 3e08b8dc; the merged PR head is 220fefea (tree fa2fefa1, identical to 3e08b8dc), reported CLEAN by the controller's review of that exact head (relayed 2026-09-24). The GitHub OpenCodeReview bot review on 220fefea is scout triage only (no findings; 'not a full review', Lean packet budget exceeded)."
+      "merged_pull_request": "https://github.com/lfglabs-dev/verity/pull/2455",
+      "merge_review": "previous pin: Verity PR #2441 MERGED 2026-09-23T23:01:37Z (squash by Th0rgal) as main commit 3e08b8dc; the merged PR head is 220fefea (tree fa2fefa1, identical to 3e08b8dc), reported CLEAN by the controller's review of that exact head (relayed 2026-09-24). The GitHub OpenCodeReview bot review on 220fefea is scout triage only (no findings; 'not a full review', Lean packet budget exceeded)."
     },
     {
       "repository": "lfglabs-dev/lido-srv3-proof-closure",
@@ -97,7 +96,7 @@
     "sources": "ParetoCreditVault/Audit/Verity/Source/",
     "status": "TRANSLATED; built on dgx-spark at a18c942 (hand-written world deleted, job dccf6931, exit 0), b59551a and d8789c1 (same generated model) with Verity pin 6cbcbd51 (G1 fix #2430: bound linked_contracts calls execute the callee body via hopCall/hopCallView; jobs f2277b12 and 654cb38e, exit 0, full library, 17/17 #check_contract, axioms clean); Gate-1 parity lemmas 1-16 all re-proved on the generated model (lemma 2 in Source/Gate1ParityCdo.lean) and the hand-written Verity world (World/Tokens/Strategy/CreditVault/EpochVariant/Gate1) deleted at a18c942 on 2026-09-20, Spark build 09 green (audit/briefs/closure-gate1-parity.md); G23 (public getters cannot be hop targets) worked around by the unbound IIdleCreditVaultState interface, G24 (global .addr/mapping channels across hops) recorded, both to be filed; previous pin bfe9fb34 validated at c9bf107 (jobs 2a91c96e and 2fc2935d, exit 0) and 5d6ccfd (job 821e9fcf); mutation checks M1/M2 detected at pin 8db07497; all seven properties OPEN",
     "gaps": "audit/VERITY-GAPS.md",
-    "verity_pin": "3e08b8dc4a65c2c422922e1d69f8b0d8b0b36d76",
+    "verity_pin": "9d0d56a67e91cba1775cbf7fd709fb117d020ecf",
     "spark_receipts": [
       "audit/receipts/dgx-source-lib-build-74d9bf9-freshcheckout.json",
       "audit/receipts/dgx-source-lib-build-a865c3a-failed.json",
@@ -134,7 +133,8 @@
       "audit/receipts/dgx-mutation-M1-setApr-branch-flip-failed-as-expected.json",
       "audit/receipts/dgx-mutation-M2-virtualPriceAux-rounding-failed-as-expected.json",
       "audit/receipts/spark-main-3e08b8dc-build.json",
-      "audit/receipts/spark-ap2-scope-8d5f327-build.json"
+      "audit/receipts/spark-ap2-scope-8d5f327-build.json",
+      "audit/receipts/spark-pin-9d0d56a6-bfe9266-build.json"
     ],
     "axioms": "16 parity lemmas (incl. lemma 2) and the mutation witness: propext, Quot.sound, Classical.choice only (Source/Axioms.lean, Spark build 07 job 654cb38e at d8789c1)",
     "gate1_parity_brief": "audit/briefs/closure-gate1-parity.md",
@@ -146,7 +146,7 @@
     "loss1": "OPEN; start fragment: independent-domain split / remainder / BB-first / recovery-price in Spec/LossArithmetic.lean (axiom-free) plus generated-model slot layout, named-assumption ExplicitLossAllocation and kernel witnesses preview_zero_loss_keeps_pending / bb_first_waterfall / aa_only_absorbs_generated in Source/Loss1.lean, machine-checked at ce987dd (Spark build 22, job 2655037d, exit 0); full generated _stopEpoch / _lossActiveBasis remain OPEN (G23/G14); audit/briefs/guarantee-loss-1.md",
     "recovery1": "OPEN; start fragment: independent-domain multiplier / zero-subprecision-par-above-par / basis-and-reserve-composition / shared-multiplier witnesses and the OneTimeDefaultFinalization instantiation in Spec/RecoveryArithmetic.lean (axiom-free) plus generated-model slot layout, RecoveryMultiplier instantiations and kernel witnesses finalize_twice_reverts / reserve_accumulates / reserve_locked_after_finalize / pending_basis_no_instant / prefunded_reserve_no_instant in Source/Recovery1.lean, machine-checked at d1bd2ef (Spark build 24, job 0bd63358, exit 0, 1267 jobs, 17/17 #check_contract); first attempt build 23 at 65f3819 (job e2cf9946, exit 1) failed on Decidable synthesis over the OneTimeDefaultFinalization def, receipt audit/receipts/dgx-source-lib-build-65f3819-failed.json; the full generated finalizeDefaultRecovery success path (_defaultActiveInterestBasis / _defaultBBBasis, G23; _safeTransferFrom ERC-20 hop, G14) remains OPEN; audit/briefs/guarantee-recovery-1.md",
     "claim1": "OPEN; start fragment: independent-domain reserve-conservation (incl. exhausted / dust / old-funded), recovery-payout formula, two-step sequence, post-default no-second-haircut and single-use lemmas in Spec/ClaimArithmetic.lean (axiom-free) plus generated-model slot layout, RecoveryReserveConservation instantiations and kernel witnesses transfer_zero_is_noop / funded_zero_is_noop / recovery_overdraw_reverts on the actual generated _transferDefaultRecovery / _transferFundedClaim bodies in Source/Claim1.lean, machine-checked at ed1f30f (Spark build 28, job 3655cd41, exit 0); the quantified arbitrary-finite-sequence statement with ghost sums tied to the real mappings, the strategyUnderlyingBalance >= remainingReserve episode invariant (G14 ERC-20 balance hop), the full generated claim bodies and both dispatchers (G2 keccak / G14 hop) and the liveness half remain OPEN; audit/briefs/guarantee-claim-1.md; Gate-4 fresh-checkout reproduction at 74d9bf9 from a clean clone (Spark build 29, job 664d96dd, exit 0, dirty=0) reproduces every axiom line, job count and #check_contract result of build 28, receipt audit/receipts/dgx-source-lib-build-74d9bf9-freshcheckout.json",
-    "verity_pin_kind": "PR head of lfglabs-dev/verity#2441 (not main); owner authorisation 2026-09-23",
+    "verity_pin_kind": "MAIN_MERGE: lfglabs-dev/verity main 9d0d56a6 (merge of PR #2455), repinned 2026-09-27 from 3e08b8dc (merge of PR #2441)",
     "verity_pr2441": "Verity PR #2441 MERGED 2026-09-23T23:01:37Z (squash by Th0rgal) as main commit 3e08b8dc; the merged PR head is 220fefea (tree fa2fefa1, identical to 3e08b8dc), reported CLEAN by the controller's review of that exact head (relayed 2026-09-24). The GitHub OpenCodeReview bot review on 220fefea is scout triage only (no findings; 'not a full review', Lean packet budget exceeded)."
   },
   "solidity_test_replay": {
