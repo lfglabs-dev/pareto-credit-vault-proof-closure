@@ -2,8 +2,9 @@ import ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant
 import ParetoCreditVault.Audit.Verity.Source.LinksToken
 
 /-!
-Faithful link responder for the Pareto deployment (Verity PR #2441, pin
-3e08b8dc, G15 `deferred` bindings).
+Faithful link responder for the Pareto deployment (Verity PR #2441 G15
+`deferred` bindings; mutable links `withLinks` of Verity PR #2458, pinned at
+the integration commit 6171e73a).
 
 Two bindings of the source model are `deferred`, i.e. answered by the
 `ExecutableCallContext` threaded through the generated bodies instead of a
@@ -18,10 +19,13 @@ fixed callee:
   `strategyToken` (the strategy's own ERC-20), so the callee depends on the
   target address (VERITY-GAP G25: a named binding dispatches by interface).
 
-`paretoLinks cdo strategy token` answers every static call site of those two
-interfaces by running the REAL generated body of the target in a view hop
-(`AdversaryModel.withViewLinks`, `Contract.hopCallView` at the call-site
-target, so the callee reads its own namespaced storage, G24):
+`paretoLinks cdo strategy token` answers every call site of those two
+interfaces by running the REAL generated body of the target
+(`AdversaryModel.withLinks`): static sites in a view hop
+(`Contract.hopCallView` at the call-site target, so the callee reads its own
+namespaced storage, G24), state-changing sites in a committing hop
+(`Contract.hopCall`; a reverting body makes the typed call revert and rolls
+the caller back):
 
 | call site name                       | target     | answered by |
 |--------------------------------------|------------|-------------|
@@ -29,9 +33,16 @@ target, so the callee reads its own namespaced storage, G24):
 | `IIdleCDOEpochVariant.getContractValue` | `cdo`    | the generated `IdleCDOEpochVariant.getContractValue`, itself run with `paretoTokenCtx` (below) |
 | `IERC20Upgradeable.balanceOf(a)`      | `token`    | `Tokens.ERC20.balanceOf a` (underlying, standard ERC-20, A2) |
 | `IERC20Upgradeable.balanceOf(a)`      | `strategy` | `Strategy.IdleCreditVault.balanceOf a` (strategy token = the strategy, `ERC20Upgradeable` layout) |
+| `IERC20Upgradeable.transfer(to, v)`   | `token`    | `Tokens.ERC20.transfer to v` (mutable hop) |
+| `IERC20Upgradeable.transfer(to, v)`   | `strategy` | `Strategy.IdleCreditVault.transfer to v` (mutable hop) |
 
-Every other site (mutable calls, other names, other targets) falls back to
-`AdversaryModel.stub`, exactly as `ExecutableCallContext.stub`.
+These rows cover every deferred call site of the source model: the strategy
+calls only the eleven CDO views, the CDO chain calls `balanceOf` (contract
+value) and `transfer` (owner rescue `transferToken`, A4) on
+`IERC20Upgradeable`. A site outside the table (another name, or a target that
+is none of the three deployment addresses, e.g. `transferToken` on an
+arbitrary token) falls back to `AdversaryModel.stub`: that is the adversary
+for unknown contracts, not a stub of a modeled one.
 
 Two-level definition. `getContractValue` takes the call context (its two
 balance reads are deferred `IERC20Upgradeable.balanceOf` sites). It is
@@ -46,10 +57,11 @@ Deployment hypotheses used by the fidelity lemmas: the three addresses are
 pairwise distinct (`token ≠ strategy` for the dispatch; the executing contract
 differs from the hop target, the `hopCallView_of_ne` case).
 
-Not answered here (recorded as residuals in `audit/briefs/verity-pr2441-pin.md`):
-tranche calls through `_tranche` parameters (`IdleCDOTranche.totalSupply`)
-are lowered with the fixed `AdversaryModel.stub`, not the threaded context,
-so no responder can reach them.
+Tranche calls through `_tranche` parameters (`IdleCDOTranche.mint` / `burn` /
+`totalSupply`) are no longer a residual: since Verity PR #2458 they are bound
+calls dispatched at the runtime target (`Contract.hopCall _tranche
+(Tokens.IdleCDOTranche.mint ..)`, see `Source/Fidelity.lean`), so they need no
+responder.
 -/
 set_option linter.unusedVariables false
 
@@ -96,7 +108,7 @@ def paretoLinks (cdo strategy token : Address) : LinkTable := fun name t =>
 
 /-- The faithful executable call context of the Pareto deployment. -/
 def paretoCtx (cdo strategy token : Address) : ExecutableCallContext :=
-  ExecutableCallContext.stub.withViewLinks (paretoLinks cdo strategy token)
+  ExecutableCallContext.stub.withLinks (paretoLinks cdo strategy token)
 
 /-- `paretoCtx` for a state in which the CDO executes: the CDO is
 `thisAddress`, the strategy token and the underlying are read from the CDO's

@@ -2,6 +2,7 @@ import ParetoCreditVault.Audit.Verity.Source.Cdo.PausableUpgradeable
 import ParetoCreditVault.Audit.Verity.Source.Cdo.GuardedLaunchUpgradable
 import ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOStorage
 import ParetoCreditVault.Audit.Verity.Source.Strategy.IdleCreditVault
+import ParetoCreditVault.Audit.Verity.Source.Tokens.IdleCDOTranche
 
 /-!
 Source: `contracts/IdleCDOCreditVault.sol` (idle-tranches 54502d1), lines 18-627.
@@ -87,8 +88,25 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
   -- `_strategyDeposit` hop into `IdleCreditVault.getApr` / `.deposit`
   -- (`Contract.hopCallView` / `hopCall`). Named `strategyBase` so that it
   -- cannot collide with the child's `strategy : IIdleCreditVault` binding.
+  --
+  -- Tranches and underlying (Verity PR #2458, runtime-target dispatch, pinned
+  -- at the integration commit 6171e73a): `AATranche` and `BBTranche` bind the
+  -- one `IdleCDOTranche` interface to the same callee contract, so every typed
+  -- call on a `_tranche` parameter (`mint`, `burn`, `totalSupply`) runs the
+  -- generated `Tokens.IdleCDOTranche` body in `Contract.hopCall` /
+  -- `hopCallView` at the RUNTIME target `_tranche`; storage is namespaced per
+  -- target (G24), so the two tranches are two distinct tokens. Declared here
+  -- (source: `IdleCDOCreditVault.sol` calls `IdleCDOTranche(_tranche)`), so the
+  -- parent's own bodies and the child's re-elaborated copies both dispatch the
+  -- real tranche. `token : IERC20Detailed` is the single binding of that
+  -- interface: the underlying transfers (target `token`) and `_userTrancheBal`
+  -- (target a tranche, whose `balanceOf` is the inherited ERC-20 body) run the
+  -- ERC-20 body at the call's runtime target.
   linked_contracts
     strategyBase : IIdleCDOStrategy := ParetoCreditVault.Audit.Verity.Source.Strategy.IdleCreditVault
+    AATranche : IdleCDOTranche := ParetoCreditVault.Audit.Verity.Source.Tokens.IdleCDOTranche
+    BBTranche : IdleCDOTranche := ParetoCreditVault.Audit.Verity.Source.Tokens.IdleCDOTranche
+    token : IERC20Detailed := ParetoCreditVault.Audit.Verity.Source.Tokens.ERC20
 
   -- ---------------------------------------------------------------------------
   -- VERITY-GAP wrappers: interface calls on storage-held addresses.

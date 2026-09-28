@@ -17,7 +17,7 @@ open _root_.Verity
 open _root_.Contracts hiding Int256 toInt256 toUint256 contractAddress blockTimestamp blockNumber
 open ParetoCreditVault.Audit.Verity.Source
 
-/-- The type of a link table (`AdversaryModel.withViewLinks`). -/
+/-- The type of a link table (`AdversaryModel.withLinks` / `withViewLinks`). -/
 abbrev LinkTable := String → Address → Option (List Uint256 → Contract (List Uint256))
 
 /-- A single-`address`-argument view body as a link: ABI-decode the one
@@ -38,20 +38,41 @@ def boolFieldLink (field : StorageSlot Uint256) : List Uint256 → Contract (Lis
 def wordFieldLink (field : StorageSlot Uint256) : List Uint256 → Contract (List Uint256) :=
   viewLinkWord (getStorage field)
 
-/-- ERC-20 rows: `IERC20Upgradeable.balanceOf` at the underlying `token` runs
-the ERC-20 model, at `strategy` (the strategy token) the strategy's own
-`ERC20Upgradeable.balanceOf`. -/
+/-- A state-changing `(address, uint256) returns (bool)` body as a link
+(`transfer(to, amount)`): ABI-decode the two calldata words, run the body in
+the mutating hop `AdversaryModel.withLinks` opens at the call-site target, and
+ABI-encode the `bool` result as `1`/`0`. Malformed calldata reverts. -/
+def addrWordBoolLink (body : Address → Uint256 → Contract Bool) :
+    List Uint256 → Contract (List Uint256)
+  | [w, amt] => Verity.bind (body (Verity.Core.Address.ofNat w.val) amt) fun b =>
+      Verity.pure [if b then (1 : Uint256) else 0]
+  | _ => fun s => ContractResult.revert "abi decode" s
+
+/-- ERC-20 rows, keyed by the runtime target:
+* `IERC20Upgradeable.balanceOf` (static) at the underlying `token` runs the
+  ERC-20 model, at `strategy` (the strategy token) the strategy's own
+  `ERC20Upgradeable.balanceOf`;
+* `IERC20Upgradeable.transfer` (state-changing; reached only by the owner
+  rescue `GuardedLaunchUpgradable.transferToken`, A4) at `token` runs
+  `Tokens.ERC20.transfer`, at `strategy` the strategy's `transfer` (its
+  `_transfer` override with the `canTransfer` gate), in a committing hop
+  (Verity PR #2458 `withLinks`). -/
 def tokenLinks (strategy token : Address) : LinkTable
   | "IERC20Upgradeable.balanceOf", t =>
       if t = token then some (addrArgLink Tokens.ERC20.balanceOf)
       else if t = strategy then some (addrArgLink Strategy.IdleCreditVault.balanceOf)
       else none
+  | "IERC20Upgradeable.transfer", t =>
+      if t = token then some (addrWordBoolLink Tokens.ERC20.transfer)
+      else if t = strategy then some (addrWordBoolLink Strategy.IdleCreditVault.transfer)
+      else none
   | _, _ => none
 
 /-- The ERC-20-only context used to instantiate the CDO's context-taking
-`getContractValue` inside the CDO rows. -/
+`getContractValue` inside the CDO rows (mutable and static sites,
+`ExecutableCallContext.withLinks`). -/
 def paretoTokenCtx (strategy token : Address) : ExecutableCallContext :=
-  ExecutableCallContext.stub.withViewLinks (tokenLinks strategy token)
+  ExecutableCallContext.stub.withLinks (tokenLinks strategy token)
 
 /-- Write one storage word at an arbitrary key. Concrete states use it for the
 namespaced channels of contracts that are not executing
