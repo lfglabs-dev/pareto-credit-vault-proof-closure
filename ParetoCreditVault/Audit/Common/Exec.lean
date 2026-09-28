@@ -776,6 +776,245 @@ theorem hopCallView_keyAgree {α : Type} {A : Nat → Prop} {callee : Address} {
     (h : Contract.hopCallView callee body s = ContractResult.success v r) : KeyAgree A s r :=
   keyAgree_of_storageWords (hopCallView_storage h).1
 
+/-! ## 5b. Hoare-style frame rules
+
+Symbolic execution of a success hypothesis carries the whole remaining
+program in every intermediate proof term; for frame facts ("this body leaves
+X alone") it is cheaper to prove a Hoare triple by structural rules over the
+program syntax. `Hoare F c`: from a state satisfying the invariant `F.I`, a
+successful run of `c` ends in a state related by the preorder `F.R` and still
+satisfying `F.I`. Reads of address-valued fields and of `this` carry the
+fact that the value was read in some `F.I` state (`bindAddr`, `bindThis`),
+which is how hop-target side conditions (`target ≠ x`) are discharged. -/
+
+/-- A frame: a preorder `R` on states and an invariant `I`. -/
+structure Frm where
+  R : ContractState → ContractState → Prop
+  I : ContractState → Prop
+  refl : ∀ s, R s s
+  trans : ∀ {a b c}, R a b → R b c → R a c
+
+def Hoare (F : Frm) {α : Type} (c : Contract α) : Prop :=
+  ∀ s v t, F.I s → c s = ContractResult.success v t → F.R s t ∧ F.I t
+
+namespace Hoare
+
+variable {F : Frm}
+
+theorem pure' {α : Type} (a : α) : Hoare F (Pure.pure a : Contract α) := by
+  intro s v t hI h
+  obtain ⟨-, rfl⟩ := pure_success.mp h
+  exact ⟨F.refl _, hI⟩
+
+theorem vpure' {α : Type} (a : α) : Hoare F (Verity.pure a : Contract α) := pure' a
+
+theorem bind' {α β : Type} {m : Contract α} {f : α → Contract β}
+    (hm : Hoare F m) (hf : ∀ a, Hoare F (f a)) : Hoare F (m >>= f) := by
+  intro s v t hI h
+  obtain ⟨a, s1, h1, h2⟩ := bindM_success.mp h
+  obtain ⟨r1, i1⟩ := hm _ _ _ hI h1
+  obtain ⟨r2, i2⟩ := hf a _ _ _ i1 h2
+  exact ⟨F.trans r1 r2, i2⟩
+
+theorem ite' {α : Type} {c : Prop} [Decidable c] {a b : Contract α}
+    (ha : Hoare F a) (hb : Hoare F b) : Hoare F (if c then a else b) := by
+  split
+  · exact ha
+  · exact hb
+
+theorem never {α : Type} {c : Contract α}
+    (h : ∀ s v t, c s ≠ ContractResult.success v t) : Hoare F c :=
+  fun s v t _ hc => absurd hc (h s v t)
+
+theorem revert' (n : String) (a : List String) : Hoare F (Contracts.revertCustomError n a) :=
+  never fun _ _ _ h => revertCustomError_not_success h
+
+/-- A step that returns its pre-state (every pure read). -/
+theorem stateless {α : Type} {c : Contract α}
+    (h : ∀ s v t, c s = ContractResult.success v t → t = s) : Hoare F c := by
+  intro s v t hI hc
+  obtain rfl := h _ _ _ hc
+  exact ⟨F.refl _, hI⟩
+
+theorem require' (b : Bool) (m : String) : Hoare F (require b m) :=
+  stateless fun _ _ _ h => (require_inv h).2
+theorem getStorage' (f : StorageSlot Uint256) : Hoare F (getStorage f) :=
+  stateless fun _ _ _ h => (getStorage_inv h).2
+theorem getStorageAddr' (f : StorageSlot Address) : Hoare F (getStorageAddr f) :=
+  stateless fun _ _ _ h => (getStorageAddr_inv h).2
+theorem getMapping' (f : StorageSlot (Address → Uint256)) (k : Address) : Hoare F (getMapping f k) :=
+  stateless fun _ _ _ h => (getMapping_inv h).2
+theorem getMapping2' (f : StorageSlot (Address → Address → Uint256)) (k1 k2 : Address) :
+    Hoare F (getMapping2 f k1 k2) :=
+  stateless fun _ _ _ h => (getMapping2_inv h).2
+theorem getMappingUint' (f : StorageSlot (Uint256 → Uint256)) (k : Uint256) :
+    Hoare F (getMappingUint f k) :=
+  stateless fun _ _ _ h => (getMappingUint_inv h).2
+theorem msgSender' : Hoare F msgSender := stateless fun _ _ _ h => (msgSender_inv h).2
+theorem contractAddress' : Hoare F contractAddress :=
+  stateless fun _ _ _ h => (contractAddress_inv h).2
+theorem blockTimestamp' : Hoare F blockTimestamp :=
+  stateless fun _ _ _ h => (blockTimestamp_inv h).2
+theorem addU' (a b : Uint256) : Hoare F (Verity.Stdlib.Math.addPanic a b : Contract Uint256) :=
+  stateless fun _ _ _ h => (addU_success.mp h).2
+theorem subU' (a b : Uint256) : Hoare F (Verity.Stdlib.Math.subPanic a b : Contract Uint256) :=
+  stateless fun _ _ _ h => (subU_success.mp h).2
+theorem mulU' (a b : Uint256) : Hoare F (Verity.Stdlib.Math.mulPanic a b : Contract Uint256) :=
+  stateless fun _ _ _ h => (mulU_success.mp h).2
+theorem divU' (a b : Uint256) : Hoare F (Verity.Stdlib.Math.divPanic a b : Contract Uint256) :=
+  stateless fun _ _ _ h => (divU_success.mp h).2
+theorem addI' (a b : Verity.Core.Int256) :
+    Hoare F (Verity.Stdlib.Math.addPanic a b : Contract Verity.Core.Int256) :=
+  stateless fun _ _ _ h => (addI_success.mp h).2
+theorem subI' (a b : Verity.Core.Int256) :
+    Hoare F (Verity.Stdlib.Math.subPanic a b : Contract Verity.Core.Int256) :=
+  stateless fun _ _ _ h => (subI_success.mp h).2
+theorem negI' (a : Verity.Core.Int256) : Hoare F (Verity.Stdlib.Math.negPanic a) :=
+  stateless fun _ _ _ h => (negI_success.mp h).2
+
+/-- Address read whose value matters later (a hop target): the continuation
+may assume the value was read in some invariant state. -/
+theorem bindAddr {β : Type} (f : StorageSlot Address) {k : Address → Contract β}
+    (hk : ∀ a, (∃ s, F.I s ∧ a = s.readAddrSlot f.slot) → Hoare F (k a)) :
+    Hoare F (getStorageAddr f >>= k) := by
+  intro s v t hI h
+  obtain ⟨a, s1, h1, h2⟩ := bindM_success.mp h
+  obtain ⟨rfl, rfl⟩ := getStorageAddr_inv h1
+  exact hk _ ⟨_, hI, rfl⟩ _ _ _ hI h2
+
+theorem bindThis {β : Type} {k : Address → Contract β}
+    (hk : ∀ a, (∃ s, F.I s ∧ a = s.thisAddress) → Hoare F (k a)) :
+    Hoare F (contractAddress >>= k) := by
+  intro s v t hI h
+  obtain ⟨a, s1, h1, h2⟩ := bindM_success.mp h
+  obtain ⟨rfl, rfl⟩ := contractAddress_inv h1
+  exact hk _ ⟨_, hI, rfl⟩ _ _ _ hI h2
+
+theorem bindSender {β : Type} {k : Address → Contract β}
+    (hk : ∀ a, (∃ s, F.I s ∧ a = s.sender) → Hoare F (k a)) :
+    Hoare F (msgSender >>= k) := by
+  intro s v t hI h
+  obtain ⟨a, s1, h1, h2⟩ := bindM_success.mp h
+  obtain ⟨rfl, rfl⟩ := msgSender_inv h1
+  exact hk _ ⟨_, hI, rfl⟩ _ _ _ hI h2
+
+theorem setStorage' (f : StorageSlot Uint256) (v : Uint256)
+    (h : ∀ s, F.I s → F.R s (s.writeSlot f.slot v) ∧ F.I (s.writeSlot f.slot v)) :
+    Hoare F (setStorage f v) := by
+  intro s w t hI hc
+  obtain rfl := setStorage_inv hc
+  exact h s hI
+
+theorem setMapping' (f : StorageSlot (Address → Uint256)) (k : Address) (v : Uint256)
+    (h : ∀ s, F.I s → F.R s (mapState s f.slot k v) ∧ F.I (mapState s f.slot k v)) :
+    Hoare F (setMapping f k v) := by
+  intro s w t hI hc
+  obtain rfl := setMapping_inv hc
+  exact h s hI
+
+theorem setMapping2' (f : StorageSlot (Address → Address → Uint256)) (k1 k2 : Address) (v : Uint256)
+    (h : ∀ s, F.I s → F.R s (s.writeMap2 f.slot k1 k2 v) ∧ F.I (s.writeMap2 f.slot k1 k2 v)) :
+    Hoare F (setMapping2 f k1 k2 v) := by
+  intro s w t hI hc
+  obtain rfl := setMapping2_inv hc
+  exact h s hI
+
+theorem setMappingUint' (f : StorageSlot (Uint256 → Uint256)) (k v : Uint256)
+    (h : ∀ s, F.I s → F.R s (s.writeMapUint f.slot k v) ∧ F.I (s.writeMapUint f.slot k v)) :
+    Hoare F (setMappingUint f k v) := by
+  intro s w t hI hc
+  obtain rfl := setMappingUint_inv hc
+  exact h s hI
+
+theorem emitEvent' (n : String) (args ia : List Uint256)
+    (h : ∀ s e, F.I s → F.R s (withEvent s e) ∧ F.I (withEvent s e)) :
+    Hoare F (emitEvent n args ia) := by
+  intro s w t hI hc
+  obtain rfl := emitEvent_inv hc
+  exact h s _ hI
+
+theorem static' {α : Type} [Contracts.ExternalResult α] (name : String) (target : Address)
+    (args : List Uint256) (adv : Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel)
+    (arity sid : Nat)
+    (h : ∀ s c r, F.I s → F.R s (withCallsRd s c r) ∧ F.I (withCallsRd s c r)) :
+    Hoare F (Contracts.externalStaticCallContractWordsTo (α := α) name target args adv arity sid) := by
+  intro s w t hI hc
+  obtain ⟨c, r, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hc
+  exact h s c r hI
+
+theorem mapM_loop_stateless (args : List Contracts.EventArg) (acc : List Uint256)
+    (hw : ∀ a ∈ args, ∀ s v t, Contracts.EventArg.toWord a s = ContractResult.success v t → t = s) :
+    ∀ s v t, List.mapM.loop Contracts.EventArg.toWord args acc s = ContractResult.success v t → t = s := by
+  induction args generalizing acc with
+  | nil =>
+    intro s v t h
+    exact ((pure_success (a := acc.reverse)).mp h).2.symm
+  | cons a as ih =>
+    intro s v t h
+    simp only [List.mapM.loop] at h
+    obtain ⟨b, s1, h1, h2⟩ := bindM_success.mp h
+    have e1 := hw a (List.mem_cons_self) _ _ _ h1
+    subst e1
+    exact ih (b :: acc) (fun a' ha' => hw a' (List.mem_cons_of_mem _ ha')) _ _ _ h2
+
+theorem toWord_word_pure (w : Uint256) :
+    ∀ s v t, Contracts.EventArg.toWord (.word (Pure.pure w)) s = ContractResult.success v t → t = s := by
+  intro s v t h
+  exact ((pure_success (a := w)).mp h).2.symm
+
+/-- `emit` with word-pure arguments only appends an event. -/
+theorem emit' (n : String) (args : List Contracts.EventArg)
+    (hw : ∀ a ∈ args, ∀ s v t, Contracts.EventArg.toWord a s = ContractResult.success v t → t = s)
+    (h : ∀ s e, F.I s → F.R s (withEvent s e) ∧ F.I (withEvent s e)) :
+    Hoare F (Contracts.emit n args) := by
+  intro s w t hI hc
+  unfold Contracts.emit at hc
+  obtain ⟨ws, s1, h1, h2⟩ := bindM_success.mp hc
+  have e1 : s1 = s := mapM_loop_stateless args [] hw _ _ _ h1
+  subst e1
+  exact emitEvent' n ws [] h s1 w t hI h2
+
+
+end Hoare
+
+set_option hygiene false in
+/-- One structural Hoare step (see `Hoare`). Side conditions of writes, events
+and static calls are left as goals `∀ s .., F.I s → ..`; hops are left as
+leaves `Hoare F (Contract.hopCall ..)`. Address / `this` / sender reads
+introduce a hypothesis `ha : ∃ s, F.I s ∧ a = ..`. -/
+macro "hoare_step" : tactic => `(tactic| first
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.pure' _
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.revert' _ _
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.require' _ _
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.getStorage' _
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.getStorageAddr' _
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.getMapping' _ _
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.getMapping2' _ _ _
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.getMappingUint' _ _
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.msgSender'
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.contractAddress'
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.blockTimestamp'
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.addU' _ _
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.subU' _ _
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.mulU' _ _
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.divU' _ _
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.addI' _ _
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.subI' _ _
+  | exact ParetoCreditVault.Audit.Common.Exec.Hoare.negI' _
+  | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.bindAddr _ (fun a ha => ?_)
+  | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.bindThis (fun a ha => ?_)
+  | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.bindSender (fun a ha => ?_)
+  | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.bind' ?_ (fun _ => ?_)
+  | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.ite' ?_ ?_
+  | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.setStorage' _ _ ?_
+  | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.setMapping' _ _ _ ?_
+  | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.setMapping2' _ _ _ _ ?_
+  | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.setMappingUint' _ _ _ ?_
+  | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.emitEvent' _ _ _ ?_
+  | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.emit' _ _ ?_ ?_
+  | (intro a ha s v t hh; simp only [List.mem_cons, List.not_mem_nil, or_false] at ha; repeat (first | (rcases ha with rfl | ha) | subst ha); all_goals exact ParetoCreditVault.Audit.Common.Exec.Hoare.toWord_word_pure _ s v t hh)
+  | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.static' _ _ _ _ _ _ ?_)
+
 /-! ## 6. Tactics
 
 `peel a st ha` splits the leading `bind` of the success hypothesis `h`,
