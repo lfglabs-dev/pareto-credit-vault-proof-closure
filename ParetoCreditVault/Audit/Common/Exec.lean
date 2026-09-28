@@ -1008,6 +1008,63 @@ theorem setStructMemberAt' {κ β : Type} [Contracts.StorageKey κ] [Contracts.S
     simp only [Contracts.setStructMemberAt, ContractResult.success.injEq] at hx
     exact ⟨_, _, hx.2.symm⟩) h
 
+/-- `tryCall`: the attempt, the success continuation and the handler (which
+runs from the pre-state) all satisfy the triple. -/
+theorem tryWith' {α : Type} {att : Contract α} {ok : α → Contract Unit}
+    {fail : String → Contract Unit}
+    (ha : Hoare F att) (hok : ∀ v, Hoare F (ok v)) (hf : ∀ m, Hoare F (fail m)) :
+    Hoare F (Contract.tryWith att ok fail) := by
+  intro s v t hI h
+  rcases tryWith_success.mp h with ⟨w, t1, h1, h2⟩ | ⟨m, t1, -, h2⟩
+  · obtain ⟨r1, i1⟩ := ha _ _ _ hI h1
+    obtain ⟨r2, i2⟩ := hok w _ _ _ i1 h2
+    exact ⟨F.trans r1 r2, i2⟩
+  · exact hf m _ _ _ hI h2
+
+/-- The view-hop return state. -/
+def viewRet (s t : ContractState) : ContractState :=
+  { s with returndata := t.returndata, calls := t.calls, events := t.events }
+
+@[simp] theorem viewRet_storageWords (s t : ContractState) : (viewRet s t).storageWords = s.storageWords := rfl
+@[simp] theorem viewRet_thisAddress (s t : ContractState) : (viewRet s t).thisAddress = s.thisAddress := rfl
+@[simp] theorem viewRet_sender (s t : ContractState) : (viewRet s t).sender = s.sender := rfl
+@[simp] theorem viewRet_readSlot (s t : ContractState) n : (viewRet s t).readSlot n = s.readSlot n := rfl
+@[simp] theorem viewRet_readAddrSlot (s t : ContractState) n :
+    (viewRet s t).readAddrSlot n = s.readAddrSlot n := rfl
+
+theorem hopCallView' {α : Type} (callee : Address) (body : Contract α)
+    (h : ∀ s t, F.I s → F.R s (viewRet s t) ∧ F.I (viewRet s t)) :
+    Hoare F (Contract.hopCallView callee body) := by
+  intro s v r hI hc
+  unfold Contract.hopCallView at hc
+  split at hc
+  · split at hc
+    · rename_i t _
+      simp only [ContractResult.success.injEq] at hc
+      rw [← hc.2]; exact h s t hI
+    · cases hc
+  · split at hc
+    · rename_i t _
+      simp only [ContractResult.success.injEq] at hc
+      rw [← hc.2]; exact h s t hI
+    · cases hc
+
+/-- Same-address CALL: the body runs on the caller's world with context
+fields changed; the frame must be insensitive to those fields. -/
+theorem selfCall' {α : Type} {body : Contract α} (hb : Hoare F body)
+    (hent : ∀ s, F.I s → F.I { s with sender := s.thisAddress, msgValue := 0, returndata := [] } ∧
+      F.R s { s with sender := s.thisAddress, msgValue := 0, returndata := [] })
+    (hex : ∀ s t u : ContractState, F.I s → F.R s t → F.I t →
+      F.R s { t with sender := u.sender, thisAddress := u.thisAddress, msgValue := u.msgValue } ∧
+      F.I { t with sender := u.sender, thisAddress := u.thisAddress, msgValue := u.msgValue }) :
+    Hoare F (Contract.selfCall body) := by
+  intro s v r hI hc
+  obtain ⟨t, ht, rfl⟩ := selfCall_success.mp hc
+  obtain ⟨i1, r1⟩ := hent s hI
+  obtain ⟨r2, i2⟩ := hb _ _ _ i1 ht
+  have := hex _ t s i1 r2 i2
+  exact ⟨F.trans r1 this.1, this.2⟩
+
 end Hoare
 
 set_option hygiene false in
