@@ -249,4 +249,57 @@ theorem setAprsWithBuffer_frame (x : Address) (a d b : Uint256) :
   simp only [IdleCreditVault.setAprsWithBuffer, IdleCreditVault.setApr]
   strat_body
 
+set_option maxHeartbeats 2000000 in
+theorem prepareStopEpochWithApr0_frame (x : Address) (ctx : Contracts.ExecutableCallContext)
+    (i : Uint256) : Hoare (stratFrm x) (IdleCreditVault.prepareStopEpochWithApr0 ctx i) := by
+  simp only [IdleCreditVault.prepareStopEpochWithApr0, IdleCreditVault._onlyIdleCDO,
+    IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
+    IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee]
+  strat_body
+
+/-! ### From the CDO: a strategy hop restores the CDO's own world -/
+
+/-- The address a hop entry state sees in its own address slot `n`: the
+callee's parked address word. -/
+theorem enterHop_readAddrSlot (s : ContractState) (a b : Address) (n : Nat) :
+    (s.enterHop a b).readAddrSlot n = wordToAddress (s.storageWords (.scoped b.toNat (.addr n))) := rfl
+
+/-- Wiring of the strategy seen from the CDO state `s`: the strategy's two
+token address fields (in its parked world) differ from the CDO. -/
+def StratWired (s : ContractState) (strategy : Address) : Prop :=
+  (wordToAddress (s.storageWords (.scoped strategy.toNat (.addr IdleCreditVault.token.slot)))).toNat ≠
+      s.thisAddress.toNat ∧
+  (wordToAddress (s.storageWords
+      (.scoped strategy.toNat (.addr IdleCreditVault.underlyingToken.slot)))).toNat ≠ s.thisAddress.toNat
+
+/-- A successful mutable hop from the CDO (`s.thisAddress`) into a strategy
+body satisfying the strategy frame restores every plain storage key of the
+CDO and keeps `thisAddress`. -/
+theorem cdo_hop_restores {α : Type} {strategy : Address} {body : Contract α} {s r : ContractState}
+    {v : α} (hb : Hoare (stratFrm s.thisAddress) body) (hne : s.thisAddress ≠ strategy)
+    (hw : StratWired s strategy)
+    (h : Contract.hopCall strategy body s = ContractResult.success v r) :
+    (∀ k, Plain k → r.storageWords k = s.storageWords k) ∧ r.thisAddress = s.thisAddress ∧
+      r.sender = s.sender := by
+  obtain ⟨t, ht, rfl⟩ := (hopCall_success hne).mp h
+  have hI : (stratFrm s.thisAddress).I (s.enterHop s.thisAddress strategy) :=
+    ⟨fun e => hne (Verity.Core.Address.toNat_injective _ _ e).symm, hw.1, hw.2⟩
+  obtain ⟨⟨hk, -⟩, -⟩ := hb _ _ _ hI ht
+  exact ⟨hopCall_plain (A := fun c => c ≠ s.thisAddress.toNat) (fun h => h rfl) hk, rfl, rfl⟩
+
+theorem cdo_hop_readSlot {α : Type} {strategy : Address} {body : Contract α} {s r : ContractState}
+    {v : α} (hb : Hoare (stratFrm s.thisAddress) body) (hne : s.thisAddress ≠ strategy)
+    (hw : StratWired s strategy)
+    (h : Contract.hopCall strategy body s = ContractResult.success v r) (n : Nat) :
+    r.readSlot n = s.readSlot n :=
+  (cdo_hop_restores hb hne hw h).1 (.slot n) trivial
+
+theorem cdo_hop_readAddrSlot {α : Type} {strategy : Address} {body : Contract α} {s r : ContractState}
+    {v : α} (hb : Hoare (stratFrm s.thisAddress) body) (hne : s.thisAddress ≠ strategy)
+    (hw : StratWired s strategy)
+    (h : Contract.hopCall strategy body s = ContractResult.success v r) (n : Nat) :
+    r.readAddrSlot n = s.readAddrSlot n := by
+  show wordToAddress _ = wordToAddress _
+  rw [(cdo_hop_restores hb hne hw h).1 (.addr n) rfl]
+
 end ParetoCreditVault.Audit.Verity.Source.StepsStrategy
