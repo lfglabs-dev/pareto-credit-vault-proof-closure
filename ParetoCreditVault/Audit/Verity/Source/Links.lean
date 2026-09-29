@@ -159,4 +159,14 @@ theorem paretoLinks_balanceOf_strategy (cdo strategy token : Address) (h : strat
       some (addrArgLink Strategy.IdleCreditVault.balanceOf) := by
   simp [paretoLinks, cdoLinks, tokenLinks, h]
 
+theorem paretoLinks_transfer_token (cdo strategy token : Address) :
+    paretoLinks cdo strategy token "IERC20Upgradeable.transfer" token =
+      some (addrWordBoolLink Tokens.ERC20.transfer) := by
+  simp [paretoLinks, cdoLinks, tokenLinks]
+
+theorem paretoLinks_transfer_strategy (cdo strategy token : Address) (h : strategy ≠ token) :
+    paretoLinks cdo strategy token "IERC20Upgradeable.transfer" strategy =
+      some (addrWordBoolLink Strategy.IdleCreditVault.transfer) := by
+  simp [paretoLinks, cdoLinks, tokenLinks, h]
+
 end ParetoCreditVault.Audit.Verity.Source.Links

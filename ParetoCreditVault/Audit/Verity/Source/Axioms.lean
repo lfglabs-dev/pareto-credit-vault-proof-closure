@@ -17,6 +17,7 @@ import ParetoCreditVault.Audit.Spec.ClaimArithmetic
 import ParetoCreditVault.Audit.Verity.Source.Claim1
 import ParetoCreditVault.Audit.Verity.Source.HopWitness
 import ParetoCreditVault.Audit.Verity.Source.Price1Proof
+import ParetoCreditVault.Audit.Verity.Source.Fidelity
 
 /-!
 Axiom audit of the Gate-1 parity lemmas re-proved on the generated model,
@@ -191,5 +192,25 @@ namespace ParetoCreditVault.Audit.Verity.Source
 
 #print axioms HopWitness.defaultBBBasis_reads_cdo_generated
 #print axioms HopWitness.lossActiveBasis_reads_cdo_generated
+
+-- Model fidelity at the Verity integration pin 6171e73a (PR #2458 runtime-target
+-- dispatch, PR #2459 symbolic mapChain channel): `Source/Fidelity.lean`
+#print axioms Fidelity.epoch_trancheMint_is_hopCall
+#print axioms Fidelity.epoch_trancheBurn_is_hopCall
+#print axioms Fidelity.epoch_trancheSupply_is_hopCallView
+#print axioms Fidelity.epoch_userTrancheBal_is_hopCallView
+#print axioms Fidelity.trancheSupply_reads_tranche_totalSupply
+#print axioms Fidelity.tranche_mint
+#print axioms Fidelity.trancheMint_supply
+#print axioms Fidelity.mintShares_supply
+#print axioms Fidelity.mintSharesAtCurrPrice_supply
+#print axioms Fidelity.withdrawsRequestsByEpoch_write_separated
+#print axioms Fidelity.apr0Users_write_separated
+#print axioms Fidelity.apr0Users_member_write_separated
+#print axioms Price1Proof.trancheSupply_eq
+#print axioms Price1Proof.hopCall_erc20_transfer_priceView
+#print axioms Price1Proof.priceBounds_of_compositeEntry
+#print axioms Links.paretoLinks_transfer_token
+#print axioms Links.paretoLinks_transfer_strategy
 
 end ParetoCreditVault.Audit.Verity.Source
