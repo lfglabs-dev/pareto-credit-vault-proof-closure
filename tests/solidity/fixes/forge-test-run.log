@@ -1,21 +1,28 @@
-Compiling 43 files with Solc 0.8.10
-Solc 0.8.10 finished in 3.26s
+Compiling 6 files with Solc 0.8.10
+Solc 0.8.10 finished in 2.15s
 Compiler run successful!
-
-Ran 2 tests for tests/solidity/fixes/Apr1Fixed.t.sol:Apr1FixedTest
-[PASS] test_CE_APR_1_fixed_allSettersFrozenAndQuotesUnchanged() (gas: 14050805)
-[PASS] test_CE_APR_1_fixed_idleSettersAndEpochRolloverWork() (gas: 14472168)
-Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 11.18ms (10.98ms CPU time)
 
 Ran 2 tests for tests/solidity/Price1FeeAccrual.t.sol:Price1FeeAccrualTest
 [PASS] test_CE_1_managementFeeAccrualLowersPriceAA() (gas: 4300478)
 [PASS] test_CE_1_noManagementFeeKeepsPriceAA() (gas: 4183007)
-Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 12.26ms (9.33ms CPU time)
+Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 22.85ms (22.36ms CPU time)
 
 Ran 2 tests for tests/solidity/Interest2Override.t.sol:Interest2OverrideTest
 [PASS] test_CE_INTEREST_2_overrideBelowCommittedInterest() (gas: 9044391)
 [PASS] test_CE_INTEREST_2_overrideNeedsNextAprZero() (gas: 4253931)
-Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 13.79ms (13.49ms CPU time)
+Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 30.82ms (38.90ms CPU time)
+
+Ran 2 tests for tests/solidity/fixes/Apr1Fixed.t.sol:Apr1FixedTest
+[PASS] test_CE_APR_1_fixed_allSettersFrozenAndQuotesUnchanged() (gas: 14082288)
+[PASS] test_CE_APR_1_fixed_idleSettersAndEpochRolloverWork() (gas: 14472168)
+Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 143.05ms (39.77ms CPU time)
+
+Ran 4 tests for tests/solidity/fixes/Interest2Fixed.t.sol:Interest2FixedTest
+[PASS] test_CE_INTEREST_2_fixed_apr0OverrideStillRequiresZeroNextApr() (gas: 9946205)
+[PASS] test_CE_INTEREST_2_fixed_closePoolSentinelUnchanged() (gas: 9937399)
+[PASS] test_CE_INTEREST_2_fixed_inconsistentAprInputsCannotEnableOverride() (gas: 19174240)
+[PASS] test_CE_INTEREST_2_fixed_rejectsFixedAprOverrideCashAndMinted() (gas: 20004099)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 182.26ms (92.79ms CPU time)
 
 Ran 6 tests for tests/solidity/Apr1Counterexample.t.sol:Apr1CounterexampleTest
 [PASS] test_CE_APR_1_cachedExpectedInterestDivergesFromLiveApr() (gas: 4193646)
@@ -24,14 +31,13 @@ Ran 6 tests for tests/solidity/Apr1Counterexample.t.sol:Apr1CounterexampleTest
 [PASS] test_CE_APR_1_midEpochAprChangesWithdrawRequestInterest() (gas: 4412825)
 [PASS] test_CE_APR_1_onlyTheRunningEpochGuardIsMissing() (gas: 4249645)
 [PASS] test_CE_APR_1_setAprsAlsoMovesAprWhileEpochRunning() (gas: 4197582)
-Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 141.76ms (27.36ms CPU time)
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 216.22ms (45.32ms CPU time)
 
-Ran 4 tests for tests/solidity/fixes/Interest2Fixed.t.sol:Interest2FixedTest
-[PASS] test_CE_INTEREST_2_fixed_apr0OverrideAllowsNonzeroNextApr() (gas: 9911627)
-[PASS] test_CE_INTEREST_2_fixed_closePoolSentinelUnchanged() (gas: 9935001)
-[PASS] test_CE_INTEREST_2_fixed_inconsistentAprInputsCannotEnableOverride() (gas: 19169410)
-[PASS] test_CE_INTEREST_2_fixed_rejectsFixedAprOverrideCashAndMinted() (gas: 19999291)
-Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 148.39ms (32.04ms CPU time)
+Ran 3 tests for tests/solidity/Price1DepositDuringEpoch.t.sol:Price1DepositDuringEpochTest
+[PASS] testFuzz_dde_forcedAccounting_dropIsRoundingOnly(uint256,uint256,uint256) (runs: 1000, μ: 4513740, ~: 4513824)
+[PASS] test_CE_4_forcedAccountingAfterMidEpochDepositLowersPriceAA() (gas: 4558691)
+[PASS] test_CE_4_materialDropWithJuniorAdjustment() (gas: 5188621)
+Suite result: ok. 3 passed; 0 failed; 0 skipped; finished in 228.24ms (225.82ms CPU time)
 
 Ran 6 tests for tests/solidity/Claim1Invariants.t.sol:Claim1InvariantsTest
 [PASS] test_CLAIM_1_fundedClaimsCannotSpendTheRecoveryReserve() (gas: 6509792)
@@ -40,21 +46,17 @@ Ran 6 tests for tests/solidity/Claim1Invariants.t.sol:Claim1InvariantsTest
 [PASS] test_CLAIM_1_recoveryReserveConservationAcrossSequence() (gas: 7117178)
 [PASS] test_CLAIM_1_repeatedClaimsNeverRepayTheSameEntitlement() (gas: 7304184)
 [PASS] test_CLAIM_1_zeroPayoutClearingSpendsNothing() (gas: 6468440)
-Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 209.77ms (37.81ms CPU time)
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 233.72ms (58.79ms CPU time)
 
-Ran 5 tests for tests/solidity/fixes/Price1Fixed.t.sol:Price1FixedTest
-[PASS] testFuzz_CE_4_fixed_noPriceDrop(uint256,uint256,uint256) (runs: 1000, μ: 9954680, ~: 9954724)
-[PASS] test_CE_4_evaluation_navCreditAloneStillLowersPrice() (gas: 10013258)
-[PASS] test_CE_4_fixed_juniorAdjustmentPreservesPriceAA() (gas: 10654816)
-[PASS] test_CE_4_fixed_normalAAAndBBDepositsMatchOriginal() (gas: 31333052)
-[PASS] test_CE_4_fixed_roundingDepositPreservesPriceAA() (gas: 9996849)
-Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 210.16ms (218.37ms CPU time)
-
-Ran 3 tests for tests/solidity/Price1DepositDuringEpoch.t.sol:Price1DepositDuringEpochTest
-[PASS] testFuzz_dde_forcedAccounting_dropIsRoundingOnly(uint256,uint256,uint256) (runs: 1000, μ: 4513794, ~: 4513860)
-[PASS] test_CE_4_forcedAccountingAfterMidEpochDepositLowersPriceAA() (gas: 4558691)
-[PASS] test_CE_4_materialDropWithJuniorAdjustment() (gas: 5188621)
-Suite result: ok. 3 passed; 0 failed; 0 skipped; finished in 212.30ms (210.57ms CPU time)
+Ran 7 tests for tests/solidity/fixes/Price1Fixed.t.sol:Price1FixedTest
+[PASS] testFuzz_CE_4_fixed_noPriceDrop(uint256,uint256,uint256) (runs: 1000, μ: 10068280, ~: 10068380)
+[PASS] test_CE_4_evaluation_navCreditAloneStillLowersPrice() (gas: 10013280)
+[PASS] test_CE_4_fixed_capToZeroReverts() (gas: 9956426)
+[PASS] test_CE_4_fixed_dustDepositRevertsInsteadOfZeroShares() (gas: 14261478)
+[PASS] test_CE_4_fixed_juniorAdjustmentPreservesPriceAA() (gas: 10739004)
+[PASS] test_CE_4_fixed_normalAAAndBBDepositsMatchOriginal() (gas: 31619412)
+[PASS] test_CE_4_fixed_roundingDepositPreservesPriceAA() (gas: 10085167)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 233.90ms (247.87ms CPU time)
 
 Ran 2 tests for tests/solidity/PriceInvariants.t.sol:PriceInvariantsTest
 [PASS]
@@ -67,28 +69,24 @@ PriceInvariantsTest invariants:
 ╭--------------+-------------------+-------+---------+----------╮
 | Contract     | Selector          | Calls | Reverts | Discards |
 +===============================================================+
-| PriceHandler | claim             | 62450 | 0       | 0        |
+| PriceHandler | claim             | 62394 | 0       | 0        |
 |--------------+-------------------+-------+---------+----------|
-| PriceHandler | depositAA         | 62535 | 0       | 0        |
+| PriceHandler | depositAA         | 62158 | 0       | 0        |
 |--------------+-------------------+-------+---------+----------|
-| PriceHandler | depositBB         | 62563 | 0       | 0        |
+| PriceHandler | depositBB         | 62301 | 0       | 0        |
 |--------------+-------------------+-------+---------+----------|
-| PriceHandler | requestWithdraw   | 62396 | 0       | 0        |
+| PriceHandler | requestWithdraw   | 62560 | 0       | 0        |
 |--------------+-------------------+-------+---------+----------|
-| PriceHandler | startEpoch        | 62401 | 0       | 0        |
+| PriceHandler | startEpoch        | 62540 | 0       | 0        |
 |--------------+-------------------+-------+---------+----------|
-| PriceHandler | stopEpoch         | 62477 | 0       | 0        |
+| PriceHandler | stopEpoch         | 62515 | 0       | 0        |
 |--------------+-------------------+-------+---------+----------|
-| PriceHandler | stopEpochWithLoss | 62696 | 0       | 0        |
+| PriceHandler | stopEpochWithLoss | 62669 | 0       | 0        |
 |--------------+-------------------+-------+---------+----------|
-| PriceHandler | updateAccounting  | 62482 | 0       | 0        |
+| PriceHandler | updateAccounting  | 62863 | 0       | 0        |
 ╰--------------+-------------------+-------+---------+----------╯
 
 [PASS] test_handlerNonVacuous() (gas: 3606873)
-Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 85.24s (85.23s CPU time)
+Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 80.44s (80.44s CPU time)
 
-Ran 9 test suites in 85.25s (86.20s CPU time): 32 tests passed, 0 failed, 0 skipped (32 total tests)
-
-real	1m28.713s
-user	1m30.993s
-sys	0m0.394s
+Ran 9 test suites in 80.49s (81.73s CPU time): 34 tests passed, 0 failed, 0 skipped (34 total tests)

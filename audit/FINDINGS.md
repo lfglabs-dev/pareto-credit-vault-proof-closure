@@ -298,9 +298,9 @@ an override when either scaled or unscaled closing APR is nonzero.
 Run `python3 tests/solidity/fixes/verify_copies.py` to apply each patch to a
 temporary copy of the vendored file and compare it to the compiled copy
 (after import relocation only). Run
-`forge test --root . --match-path 'tests/solidity/**/*.t.sol' -vvv` for original
-replays, invariant tests and fix tests. The committed output is
-`tests/solidity/fixes/forge-test-run.log`. Patches apply from the repository
+`forge test --root . -vvv` for original replays, invariant tests and fix
+tests (34 passed, 0 failed across 9 suites). The committed, ANSI-stripped
+output is `tests/solidity/fixes/forge-test-run.log`. Patches apply from the repository
 root with `git apply`; never apply them to the vendored source for this test run.
 The NAV-only patch is a negative experiment, not a deployable recommendation.
 CE-1 intentionally has no code patch.
