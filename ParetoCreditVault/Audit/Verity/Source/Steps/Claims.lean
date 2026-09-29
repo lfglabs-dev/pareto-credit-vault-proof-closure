@@ -930,4 +930,139 @@ theorem _transferDefaultRecovery_reserve {ctx : Contracts.ExecutableCallContext}
       ContractState.withStorageWords, ContractState.readSlot, ContractState.storage]
 
 
+def postDefaultBurnWords (s : ContractState) (user : Address) (k : StorageKey) : Uint256 :=
+  if k = .slot 103 then EVM.Uint256.sub (s.readSlot 103) (s.readMap 227 user)
+  else if k = .map 101 user then EVM.Uint256.sub (s.readMap 101 user) (s.readMap 227 user)
+  else if k = .map 227 user then 0
+  else s.storageWords k
+
+def RecoveryPayment (s t : ContractState) (user : Address) (amount : Uint256) : Prop :=
+  (amount = 0 ∧ t = s) ∨
+    (amount ≠ 0 ∧ TokenHop
+      (s.writeSlot 222 (s.readSlot 222 - amount)) t (s.readAddrSlot 204)
+      (xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user amount)
+      (uallow s (s.readAddrSlot 204)))
+
+def PostDefaultClaimPost (s t : ContractState) (user : Address) (amount : Uint256) : Prop :=
+  amount = s.readMap 227 user ∧
+    ((amount = 0 ∧ t = s) ∨ (amount ≠ 0 ∧ ∃ m : ContractState,
+      (∀ k, m.storageWords k = postDefaultBurnWords s user k) ∧
+      m.thisAddress = s.thisAddress ∧ m.sender = s.sender ∧ RecoveryPayment m t user amount))
+
+set_option maxHeartbeats 2000000 in
+theorem _claimPostDefaultWithdrawRequest_success {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimPostDefaultWithdrawRequest ctx user s = ContractResult.success amount t) :
+    PostDefaultClaimPost s t user amount := by
+  unfold PostDefaultClaimPost
+  simp only [IdleCreditVault._claimPostDefaultWithdrawRequest, bind_assoc_c, pure_bind_c] at h
+  claims_run
+  all_goals try (solve | simp_all [IdleCreditVault.postDefaultRequests])
+  have hb := strategyBurn_success (h := by assumption)
+  have hp := _transferDefaultRecovery_success (h := by assumption)
+  have hpaid := hp (by
+    simpa [hb.2.2.1, hb.2.2.2.2, ContractState.readAddrSlot,
+      ContractState.storageAddr, ContractState.writeMap,
+      ContractState.withStorageWords] using hSU)
+  refine ⟨rfl, Or.inr ⟨by simp_all [IdleCreditVault.postDefaultRequests], _, ?_, ?_, ?_, hpaid⟩⟩
+  · intro k
+    simp [hb.2.2.2.2, postDefaultBurnWords, ContractState.writeMap,
+      ContractState.withStorageWords, ContractState.readSlot, ContractState.storage,
+      ContractState.readMap, ContractState.storageMap, IdleCreditVault.postDefaultRequests]
+  · simpa [hb.2.2.1, ContractState.writeMap, ContractState.withStorageWords]
+  · simpa [hb.2.2.2.1, ContractState.writeMap, ContractState.withStorageWords]
+def PostDefaultKey (user : Address) (k : StorageKey) : Prop :=
+  k = .slot 103 ∨ k = .map 101 user ∨ k = .map 227 user ∨ k = .slot 222
+
+theorem _claimPostDefaultWithdrawRequest_frame {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimPostDefaultWithdrawRequest ctx user s = ContractResult.success amount t)
+    (k : StorageKey) (hplain : IsPlain k) (hkeep : ¬ PostDefaultKey user k) :
+    t.storageWords k = s.storageWords k := by
+  obtain ⟨_, hp⟩ := _claimPostDefaultWithdrawRequest_success hSU h
+  rcases hp with ⟨_, rfl⟩ | ⟨_, m, hm, ha, hs, hp⟩
+  · rfl
+  · have he : t.storageWords k = m.storageWords k := by
+      rcases hp with ⟨_, rfl⟩ | ⟨_, ht⟩
+      · rfl
+      · have hn : k ≠ .slot 222 := by simpa [PostDefaultKey] using fun he => hkeep (Or.inr (Or.inr (Or.inr he)))
+        rcases hplain with hslot | hp
+        · rw [hslot, ht.hslot]
+          simp [ContractState.writeSlot, hn, ← hslot]
+        · rw [ht.hplain k hp]
+          simp [ContractState.writeSlot, hn]
+    rw [he, hm]
+    simp only [PostDefaultKey, not_or] at hkeep
+    obtain ⟨h103, h101, h227, h222⟩ := hkeep
+    simp [postDefaultBurnWords, h103, h101, h227]
+
+theorem _claimPostDefaultWithdrawRequest_local {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimPostDefaultWithdrawRequest ctx user s = ContractResult.success amount t)
+    (k : StorageKey) (hplain : IsPlain k) :
+    t.storageWords k = if amount = 0 then s.storageWords k
+      else if k = .slot 222 then s.readSlot 222 - amount else postDefaultBurnWords s user k := by
+  obtain ⟨_, hp⟩ := _claimPostDefaultWithdrawRequest_success hSU h
+  rcases hp with ⟨hz, rfl⟩ | ⟨hn, m, hm, ha, hs, hp⟩
+  · simp [hz]
+  · rcases hp with ⟨hz, _⟩ | ⟨_, ht⟩
+    · exact absurd hz hn
+    · have he : t.storageWords k =
+          if k = .slot 222 then m.readSlot 222 - amount else m.storageWords k := by
+        rcases hplain with hk | hk
+        · rw [hk, ht.hslot]
+          simp [ContractState.writeSlot, ← hk]
+        · rw [ht.hplain k hk]
+          simp [ContractState.writeSlot]
+      rw [he]
+      simp [hn, ContractState.readSlot, ContractState.storage, hm, postDefaultBurnWords]
+
+theorem _claimPostDefaultWithdrawRequest_receipt {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimPostDefaultWithdrawRequest ctx user s = ContractResult.success amount t) :
+    t.readMap IdleCreditVault.postDefaultRequests.slot user = 0 := by
+  have hamt := (_claimPostDefaultWithdrawRequest_success hSU h).1
+  unfold ContractState.readMap ContractState.storageMap
+  rw [_claimPostDefaultWithdrawRequest_local hSU h _ (Or.inr rfl)]
+  split_ifs <;> simp_all [postDefaultBurnWords, IdleCreditVault.postDefaultRequests,
+    ContractState.readMap, ContractState.storageMap]
+
+theorem _claimPostDefaultWithdrawRequest_reserve {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimPostDefaultWithdrawRequest ctx user s = ContractResult.success amount t) :
+    t.readSlot IdleCreditVault.defaultRecoveryReserve.slot =
+      s.readSlot IdleCreditVault.defaultRecoveryReserve.slot - amount := by
+  unfold ContractState.readSlot ContractState.storage
+  rw [_claimPostDefaultWithdrawRequest_local hSU h _ (Or.inl rfl)]
+  split_ifs <;> simp_all [IdleCreditVault.defaultRecoveryReserve, Core.Uint256.sub_zero,
+    postDefaultBurnWords, ContractState.readSlot, ContractState.storage]
+
+theorem _claimPostDefaultWithdrawRequest_balances {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimPostDefaultWithdrawRequest ctx user s = ContractResult.success amount t)
+    (a : Address) :
+    ubal t (s.readAddrSlot 204) a =
+      xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user amount a := by
+  obtain ⟨_, hp⟩ := _claimPostDefaultWithdrawRequest_success hSU h
+  rcases hp with ⟨hz, rfl⟩ | ⟨hn, m, hm, ha, hs, hp⟩
+  · have hsub : ∀ x : Uint256, EVM.Uint256.sub x 0 = x := fun x => Core.Uint256.sub_zero x
+    have hadd : ∀ x : Uint256, EVM.Uint256.add x 0 = x := fun x => Core.Uint256.add_zero x
+    simp only [hz, xferMap]
+    split_ifs <;> simp_all [hsub, hadd]
+  · have hU : m.readAddrSlot 204 = s.readAddrSlot 204 := by
+      simp [ContractState.readAddrSlot, ContractState.storageAddr, hm, postDefaultBurnWords]
+    have hbal : ∀ U a, ubal m U a = ubal s U a := by
+      intro U a
+      simp [ubal, hm, postDefaultBurnWords]
+    rcases hp with ⟨hz, _⟩ | ⟨_, ht⟩
+    · exact absurd hz hn
+    · simpa only [hU, ha, xferMap, ubal_writeSlot, hbal] using ht.hbal a
+
+
 end ParetoCreditVault.Audit.Verity.Source.Steps

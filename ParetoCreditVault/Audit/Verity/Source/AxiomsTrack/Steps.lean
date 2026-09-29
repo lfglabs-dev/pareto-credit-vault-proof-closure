@@ -143,4 +143,11 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps._transferDefaultRecovery_frame
 #print axioms Steps._transferDefaultRecovery_reserve
 
+#print axioms Steps._claimPostDefaultWithdrawRequest_success
+#print axioms Steps._claimPostDefaultWithdrawRequest_frame
+#print axioms Steps._claimPostDefaultWithdrawRequest_local
+#print axioms Steps._claimPostDefaultWithdrawRequest_receipt
+#print axioms Steps._claimPostDefaultWithdrawRequest_reserve
+#print axioms Steps._claimPostDefaultWithdrawRequest_balances
+
 end ParetoCreditVault.Audit.Verity.Source

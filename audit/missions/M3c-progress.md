@@ -36,6 +36,10 @@ Combined axiom-track rebuild passed (exit 0, 1256 jobs), logged in
 only `propext` and `Quot.sound`. The complete prior merged log was retrieved
 and all 96 dependency lists contained only permitted axioms.
 
+Post-default claim success/frame and four projections passed the combined
+axiom-track build (exit 0, 1256 jobs), `/tmp/m3c-sol-postdefault-axioms.log`.
+The six new dependency lists use only `propext` and `Quot.sound`.
+
 Claim-clearing reconstruction is being checked separately in
 `/tmp/m3c-clear-check.lean` / `/tmp/m3c-clear-check.log` on Spark. It tries
 primitive inversion before conditional splitting and is not yet committed.
@@ -44,7 +48,7 @@ primitive inversion before conditional splitting and is not yet committed.
 |---|---|---|
 | `claimWithdrawRequest` (strategy L746, dispatcher) | — | success + frame: returned amount is the sum of the branch amounts actually taken, receipts/reserve/flags per branch |
 | `_claimFundedWithdrawRequest` (L521) | `_claimFundedWithdrawRequest_success`, `_claimFundedWithdrawRequest_frame`, `_claimFundedWithdrawRequest_balances` | done (payout, receipts, burn, token movement, reserve/flag frame) |
-| `_claimPostDefaultWithdrawRequest` (L472) | — | success + frame: post-default receipt cleared, burn, recovery-token transfer, returned amount |
+| `_claimPostDefaultWithdrawRequest` (L472) | `_claimPostDefaultWithdrawRequest_success/frame/local/receipt/reserve/balances` | done (exact payout, strategy burn, receipt cleared, reserve decrement, underlying balance movement; generated named constants in receipt/reserve projections) |
 | `_claimDefaultedWithdrawRequest` (L484) | — | success + frame: claim cleared at `defaultRecoveryEpoch`, pending basis reduced, burn, price-scaled recovery payout |
 | `_claimLossAdjustedWithdrawRequest` (L502) | — | success + frame: loss-epoch claim cleared, burn, price-scaled funded payout |
 | `_clearWithdrawClaimForEpoch` (L434) | — | success + frame: exact post-values of per-epoch requests, aggregate, APR0 principal/epoch, `apr0TotalPrincipal`, `lastWithdrawRequest`; returned basis and burn |
