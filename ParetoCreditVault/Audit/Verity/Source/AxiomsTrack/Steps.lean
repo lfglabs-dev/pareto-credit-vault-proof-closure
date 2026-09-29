@@ -137,4 +137,10 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.normalWithdrawState_frame
 #print axioms Steps.strategyWithdrawState_frame
 
+#print axioms Steps.ubal_writeSlot
+#print axioms Steps.uallow_writeSlot
+#print axioms Steps._transferDefaultRecovery_success
+#print axioms Steps._transferDefaultRecovery_frame
+#print axioms Steps._transferDefaultRecovery_reserve
+
 end ParetoCreditVault.Audit.Verity.Source

@@ -863,4 +863,71 @@ theorem _withdrawClaimAmountsForEpoch_success
     generalize hreq : epochReq _ _ _ = req at *
     split_ifs <;> simp_all [Core.Uint256.add_zero]
 
+@[simp] theorem ubal_writeSlot (s : ContractState) (n : Nat) (v : Uint256) (U : Address) :
+    ubal (s.writeSlot n v) U = ubal s U := by
+  funext a
+  simp [ubal, ContractState.writeSlot, ContractState.withStorageWords]
+@[simp] theorem uallow_writeSlot (s : ContractState) (n : Nat) (v : Uint256) (U : Address) :
+    uallow (s.writeSlot n v) U = uallow s U := by
+  funext a b
+  simp [uallow, ContractState.writeSlot, ContractState.withStorageWords]
+set_option maxHeartbeats 2000000 in
+theorem _transferDefaultRecovery_success {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState} {u : Unit}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._transferDefaultRecovery ctx user amount s = ContractResult.success u t) :
+    (amount = 0 ∧ t = s) ∨
+    (amount ≠ 0 ∧ TokenHop
+      (s.writeSlot 222 (s.readSlot 222 - amount)) t (s.readAddrSlot 204)
+      (xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user amount)
+      (uallow s (s.readAddrSlot 204))) := by
+  simp only [IdleCreditVault._transferDefaultRecovery, bind_assoc_c, pure_bind_c] at h
+  claims_run
+  all_goals try (solve | simp_all)
+  have ht := safeTransfer_spec (h := h) (by
+    simpa [ContractState.writeSlot, ContractState.withStorageWords,
+      ContractState.readAddrSlot, ContractState.storageAddr,
+      IdleCreditVault.defaultRecoveryReserve, IdleCreditVault.underlyingToken] using hSU)
+  right
+  refine ⟨by simpa using ‹¬ (amount == 0) = true›, ?_⟩
+  simp only [ubal_writeSlot, uallow_writeSlot, readAddrSlot_writeSlot] at ht
+  simpa [ContractState.writeSlot, ContractState.withStorageWords,
+    ContractState.readAddrSlot, ContractState.storageAddr, ContractState.readSlot,
+    ContractState.storage, ubal, uallow,
+    IdleCreditVault.defaultRecoveryReserve, IdleCreditVault.underlyingToken] using ht.2.2
+theorem _transferDefaultRecovery_frame {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState} {u : Unit}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._transferDefaultRecovery ctx user amount s = ContractResult.success u t) :
+    (∀ n, n ≠ IdleCreditVault.defaultRecoveryReserve.slot → t.readSlot n = s.readSlot n) ∧
+    (∀ k, k.isPlainNonSlot = true → t.storageWords k = s.storageWords k) ∧
+    t.thisAddress = s.thisAddress ∧ t.sender = s.sender := by
+  rcases _transferDefaultRecovery_success hSU h with ⟨_, rfl⟩ | ⟨_, hp⟩
+  · exact ⟨fun _ _ => rfl, fun _ _ => rfl, rfl, rfl⟩
+  · refine ⟨?_, ?_, hp.hthis, hp.hsender⟩
+    · intro n hn
+      unfold ContractState.readSlot ContractState.storage
+      rw [hp.hslot]
+      simp only [IdleCreditVault.defaultRecoveryReserve] at hn
+      simp [ContractState.writeSlot, ContractState.withStorageWords, hn]
+    · intro k hk
+      rw [hp.hplain k hk]
+      have hks : k ≠ .slot 222 := by
+        intro e; subst k; simp [StorageKey.isPlainNonSlot] at hk
+      simp [ContractState.writeSlot, ContractState.withStorageWords, hks]
+
+theorem _transferDefaultRecovery_reserve {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState} {u : Unit}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._transferDefaultRecovery ctx user amount s = ContractResult.success u t) :
+    t.readSlot IdleCreditVault.defaultRecoveryReserve.slot =
+      s.readSlot IdleCreditVault.defaultRecoveryReserve.slot - amount := by
+  rcases _transferDefaultRecovery_success hSU h with ⟨hz, rfl⟩ | ⟨_, hp⟩
+  · simp [hz, Core.Uint256.sub_zero]
+  · unfold ContractState.readSlot ContractState.storage
+    rw [hp.hslot]
+    simp [IdleCreditVault.defaultRecoveryReserve, ContractState.writeSlot,
+      ContractState.withStorageWords, ContractState.readSlot, ContractState.storage]
+
+
 end ParetoCreditVault.Audit.Verity.Source.Steps
