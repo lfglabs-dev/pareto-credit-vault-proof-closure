@@ -20,5 +20,6 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps._settleApr0_addresses
 #print axioms Steps.strategyBurn_success
 #print axioms Steps._transferFundedClaim_success
+#print axioms Steps._transferFundedClaim_frame
 
 end ParetoCreditVault.Audit.Verity.Source

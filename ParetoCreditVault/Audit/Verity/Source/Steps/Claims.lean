@@ -22,12 +22,14 @@ open ParetoCreditVault.Audit.Verity.Source.ClaimCore
 theorem checkedAdd_value {a b v : Uint256}
     (h : Verity.Stdlib.Math.safeAdd a b = some v) : v = a + b := by
   unfold Verity.Stdlib.Math.safeAdd at h
+  dsimp only at h
   split at h <;> simp_all
 
 /-- Successful checked multiplication has the ordinary word product as its result. -/
 theorem checkedMul_value {a b v : Uint256}
     (h : Verity.Stdlib.Math.safeMul a b = some v) : v = a * b := by
   unfold Verity.Stdlib.Math.safeMul at h
+  dsimp only at h
   split at h <;> simp_all
 
 /-- Successful checked division has the ordinary word quotient as its result. -/
@@ -59,7 +61,7 @@ abbrev apr0Word (s : ContractState) (user : Address) (offset : Nat) : Uint256 :=
   s.storageWords (.mapChain 219 [user.toNat] offset)
 
 /-- Whether the open APR0 principal is settled by this call. -/
-def settlesApr0 (s : ContractState) (user : Address) : Prop :=
+abbrev settlesApr0 (s : ContractState) (user : Address) : Prop :=
   apr0Word s user 0 ≠ 0 ∧ apr0Word s user 1 < s.readSlot 216
 
 /-- The interest added on settling the open receipt. -/
@@ -173,18 +175,31 @@ theorem _transferFundedClaim_success {ctx : Contracts.ExecutableCallContext}
         (uallow s (s.readAddrSlot 204))) := by
   simp only [IdleCreditVault._transferFundedClaim, bind_assoc_c, pure_bind_c] at h
   vrun
-  all_goals first
-    | (left; simp_all)
-    | skip
+  all_goals try (solve | simp_all)
   all_goals
     try
       have hb := erc20BalanceOf_spec hSU (by assumption)
       rcases hb with ⟨hv, ht⟩
       simp only [IdleCreditVault.underlyingToken] at ht hv
       rw [ht] at *
-    have hx := safeTransfer_spec (ctx := ctx) (by simpa [viewRet] using hSU) (by assumption)
-    right
-    simpa [TokenHop, viewRet, ubal, uallow, IdleCreditVault.underlyingToken, *] using
-      And.intro (by assumption : amount ≠ 0) hx
+    match goal with
+    | hp : IdleCreditVault._safeTransfer _ _ _ _ _ = ContractResult.success _ _ |- _ =>
+      have hx := safeTransfer_spec (h := hp) (by simpa [viewRet] using hSU)
+      right
+      simpa [TokenHop, viewRet, ubal, uallow, IdleCreditVault.underlyingToken, *] using
+        And.intro (by simpa using ‹¬ (amount == 0) = true› : amount ≠ 0) hx
+
+/-- The payment helper preserves every strategy-local accounting channel;
+its external-world frame and exact token movement are in the success summary. -/
+theorem _transferFundedClaim_frame {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState} {u : Unit}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._transferFundedClaim ctx user amount s = ContractResult.success u t) :
+    (∀ n, t.storageWords (.slot n) = s.storageWords (.slot n)) ∧
+    (∀ k, k.isPlainNonSlot = true → t.storageWords k = s.storageWords k) ∧
+    t.thisAddress = s.thisAddress ∧ t.sender = s.sender := by
+  rcases _transferFundedClaim_success hSU h with ⟨_, rfl⟩ | ⟨_, _, _, ht⟩
+  · exact ⟨fun _ => rfl, fun _ _ => rfl, rfl, rfl⟩
+  · exact ⟨ht.hslot, ht.hplain, ht.hthis, ht.hsender⟩
 
 end ParetoCreditVault.Audit.Verity.Source.Steps
