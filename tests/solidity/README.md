@@ -25,6 +25,10 @@ No config change is required: the pinned `foundry.toml` already points `test` at
 | `Apr1Counterexample.t.sol` | CE-APR-1 (`audit/briefs/guarantee-apr-1.md`, Result 1) |
 | `Claim1Invariants.t.sol` | CLAIM-1 reserve-conservation and payout-distribution invariants (`audit/briefs/guarantee-claim-1.md`) |
 | `forge-test-run.log` | captured `forge test --root . --match-path 'tests/solidity/*.t.sol' -vvv` output with its exit code (12/12 pass, exit 0 at `6fc5bd2`) |
+| `PriceInvariants.t.sol` | PRICE-1 invariant fuzzing (A-P1/A-P2/A-P3) and CE-4 under bounded fuzzing (`audit/briefs/guarantee-price-1.md`, "Fuzz coverage") |
+| `Price1DepositDuringEpoch.t.sol` | CE-4 concrete replays (rounding variant and 1-10 bp junior-adjustment variant) |
+| `Price1FeeAccrual.t.sol` | CE-1 replay |
+| `Interest2Override.t.sol` | CE-INTEREST-2 replay |
 
 ### No forge-std
 
@@ -95,6 +99,41 @@ Borrower default is reached through the source's own `catch` branch in `startEpo
   permitted call sequence can reach that state — which is what conservation asserts.
 * `fundedClaimsCannotSpendTheRecoveryReserve` — an old funded receipt is paid at par while
   the reserve is non-zero and stays untouched (`_transferFundedClaim` guard, L897-907).
+
+## PRICE-1 fuzzing — 3 invariant campaigns + 5 tests
+
+`PriceInvariants.t.sol` drives the pinned vault through random action sequences
+(1000 runs x 500 calls per campaign) with a `try/catch` handler, so sequences the
+source rejects are skipped rather than reported. Full rationale and the bound
+derivation are in `audit/briefs/guarantee-price-1.md`, section "Fuzz coverage".
+
+* `PriceInvariantsTest` — eight actions, the mid-epoch-deposit action disabled.
+  `invariant_AP1_withoutMidEpochDeposit` (checkpoint coherence, AA and BB),
+  `invariant_AP2_noUnregisteredNavDrop`, `invariant_AP3_feeBound`.
+  `test_handlerNonVacuous` exercises every action successfully;
+  `test_midEpochDepositIsOffInThisVariant` shows the disabled action is reached by
+  the driver and never executes, so the A-P1 domain above is a real restriction.
+* `PriceMidEpochInvariantsTest` — all nine actions, mid-epoch deposits enabled.
+  A-P2 and A-P3 (inherited) still hold; A-P1 is absent because CE-4 refutes it.
+  `test_handlerExecutesDepositDuringEpoch` executes the action on both tranches and
+  records that on this vault (10% performance fee, no junior withdraw request) the
+  dilution stays inside A-P1's one-price-unit rounding tolerance.
+* `PriceMidEpochNonVacuityTest` — the three deposit actions inside one running
+  epoch. `afterInvariant` is the per-run call-counter guard: every run must have
+  executed at least one successful `depositDuringEpoch`, with every source
+  precondition holding on every attempt and no admissible attempt reverting.
+  `test_ordinaryDepositsAreClosedMidEpoch` shows those executions can only come
+  from `depositDuringEpoch`.
+* `PriceCE4FuzzTest.test_CE4_fuzzFindsAP1Break(nAA, bbPart, amt, dt)` — CE-4 as a
+  bounded search rather than a witness: for every input in the stated ranges the
+  mid-epoch deposit breaks A-P1 and the next forced `updateAccounting` lowers
+  `priceAA`, with no loss, no default and no fee.
+
+### A-P1 is renamed, not weakened
+
+The relation is unchanged. `invariant_AP1_checkpointCoherence` became
+`invariant_AP1_withoutMidEpochDeposit` so the handler domain it holds on is part of
+its name, and the refutation on the larger domain is a separate, asserted test.
 
 ## Scope / not covered
 
