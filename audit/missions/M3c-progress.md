@@ -54,7 +54,12 @@ per-epoch receipt / total-principal projections. Combined track build passed
 (exit 0, 1256 jobs), `/tmp/m3c-sol-clear-axioms.log`; all five new axiom lists
 use only `propext` and `Quot.sound`.
 
-Defaulted-claim composition is being checked in `/tmp/m3c-defaulted-check.lean`
+`strategyMint_success` is now proved and passed the combined axiom-track
+build (exit 0, 1256 jobs), `/tmp/m3c-sol-mint-axioms.log`; its dependency list
+uses only `propext` and `Quot.sound`.
+
+Defaulted-claim success composition passed its standalone check (exit 0).
+Frame and per-channel projections are being checked in `/tmp/m3c-defaulted-check.lean`
 and `/tmp/m3c-defaulted-check.log` on Spark; not yet committed.
 
 | entry point (generated) | already proved | missing |
@@ -69,7 +74,7 @@ and `/tmp/m3c-defaulted-check.log` on Spark; not yet committed.
 | `_claimDefaultedInstantWithdrawRequest` (L553) | — | success + frame: per-epoch instant request, aggregate, pending instant, epoch claims, burn, price-scaled recovery payout |
 | `finalizeDefault` (CDO L651) | `finalizeDefault_success`, `finalizeDefault_frame` | post-values of the CDO words the frame keeps; confirm against the generated body |
 | `reserveDefaultRecovery` (L990) | `reserveDefaultRecovery_success`, `reserveDefaultRecovery_frame` | done (reserve word) |
-| `finalizeDefaultRecovery` (L1002) | helpers: `_defaultActiveInterestBasis_success/frame`, `_defaultBBBasis_success/frame`, `_defaultPrefundedInstantReserve_success/frame`, `defaultPendingClaimBasis_success/frame`, `finalizeDefaultRecovery_wiring_frame` | initialization and mint helpers (stale table previously named nonexistent declarations); composing theorem: recovery price, reserve, finalized flags, share adjustment, BB NAV, underlying collection |
+| `finalizeDefaultRecovery` (L1002) | helpers: `strategyMint_success`, `_defaultActiveInterestBasis_success/frame`, `_defaultBBBasis_success/frame`, `_defaultPrefundedInstantReserve_success/frame`, `defaultPendingClaimBasis_success/frame`, `finalizeDefaultRecovery_wiring_frame` | initialization helper; composing theorem: recovery price, reserve, finalized flags, share adjustment, BB NAV, underlying collection |
 | `_defaultPrefundedInstantReserve` (L581) | `_defaultPrefundedInstantReserve_success/frame` | done |
 | `defaultPendingClaimBasis` (L634) | `defaultPendingClaimBasis_success/frame` | done |
 | `_defaultActiveInterestBasis` (L596) | `_defaultActiveInterestBasis_success/frame` | done |

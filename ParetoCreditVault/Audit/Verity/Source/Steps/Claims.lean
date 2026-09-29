@@ -1246,4 +1246,29 @@ theorem _clearWithdrawClaimForEpoch_totalPrincipal
   simp [clearedWords, IdleCreditVault.apr0TotalPrincipal, ContractState.readSlot, ContractState.storage]
 
 
+/-- Exact generated mint: checked total-supply addition, user shares,
+caller addresses, and all untouched storage words. -/
+theorem strategyMint_success {user : Address} {amount : Uint256}
+    {s t : ContractState} {u : Unit}
+    (h : IdleCreditVault._mint user amount s = ContractResult.success u t) :
+    user ≠ zeroAddress ∧ t.thisAddress = s.thisAddress ∧ t.sender = s.sender ∧
+    ∀ k, t.storageWords k =
+      if k = .slot 103 then EVM.Uint256.add (s.readSlot 103) amount
+      else if k = .map 101 user then EVM.Uint256.add (s.readMap 101 user) amount
+      else s.storageWords k := by
+  simp only [IdleCreditVault._mint, IdleCreditVault._beforeTokenTransfer,
+    IdleCreditVault._afterTokenTransfer, Contracts.emit, bind_assoc_c, pure_bind_c] at h
+  claims_run
+  refine ⟨?_, rfl, rfl, ?_⟩
+  all_goals simp_all [withEvent, mapState, ContractState.writeMap, ContractState.writeSlot,
+    ContractState.readMap, ContractState.storageMap, ContractState.readSlot, ContractState.storage,
+    IdleCreditVault._balances, IdleCreditVault._totalSupply]
+  all_goals intro k
+  all_goals split_ifs <;> simp_all
+  all_goals
+    have ho : ∀ x : Uint256, Core.Uint256.ofNat x.val = x := fun x =>
+      Core.Uint256.ext (Nat.mod_eq_of_lt x.isLt)
+    apply Core.Uint256.ext
+    simp [ho, EVM.Uint256.add, Core.Uint256.add, Nat.add_comm]
+
 end ParetoCreditVault.Audit.Verity.Source.Steps
