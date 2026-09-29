@@ -51,9 +51,10 @@ set_option linter.unusedVariables false
 
 namespace ParetoCreditVault.Audit.Verity.Source.Fidelity
 
-open Verity ParetoCreditVault.Audit.Verity.Source.Cdo ParetoCreditVault.Audit.Verity.Source
+open _root_.Verity
+open ParetoCreditVault.Audit.Verity.Source.Cdo ParetoCreditVault.Audit.Verity.Source
 open ParetoCreditVault.Audit.Verity.Source.Strategy
-open Contracts hiding Int256 toInt256 toUint256 contractAddress blockTimestamp blockNumber
+open _root_.Contracts hiding Int256 toInt256 toUint256 contractAddress blockTimestamp blockNumber StorageKey
 
 /-! ### Generic success-inversion helpers -/
 
@@ -111,6 +112,9 @@ theorem setMapping_nonMap {f : StorageSlot (Address → Verity.Core.Uint256)} {k
 `_totalSupply` word (slot 2) and the `_balances` mapping channel. -/
 def Untouched (k : StorageKey) : Prop := k ≠ .slot 2 ∧ ∀ n a, k ≠ .map n a
 
+theorem untouched_contractSlot (a m : Nat) : Untouched (.contractSlot a m) :=
+  ⟨fun h => by cases h, fun _ _ h => by cases h⟩
+
 /-- `Tokens.IdleCDOTranche._mint a n`: on success the `_totalSupply` word grows
 by exactly `n` (checked addition) and no other non-mapping key moves. -/
 theorem tranche_mint_internal (a : Address) (n : Verity.Core.Uint256) (s s' : ContractState)
@@ -158,7 +162,7 @@ theorem tranche_mint_internal (a : Address) (n : Verity.Core.Uint256) (s s' : Co
   obtain ⟨-, rfl⟩ := h
   refine ⟨?_, ?_⟩
   · show (s8.storageWords (.slot 2)).val = _
-    rw [e8, e7 _ (by intro m b; exact StorageKey.noConfusion)]
+    rw [e8, e7 _ (fun _ _ h => by cases h)]
     simp only [ContractState.writeSlot]
     exact hns
   · intro k hk
@@ -261,13 +265,13 @@ theorem trancheMint_supply (ctx : Contracts.ExecutableCallContext) (t u rcpt : A
       rw [show (s.exitHop r s.thisAddress t).storageWords =
         (r.switchSlotWorld t.toNat s.thisAddress.toNat).storageWords from rfl]
       rw [ContractState.switchSlotWorld_contractSlot_other _ _ _ _ _ h1,
-        f _ ⟨StorageKey.noConfusion, fun _ _ => StorageKey.noConfusion⟩]
+        f _ (untouched_contractSlot _ _)]
       exact ContractState.switchSlotWorld_contractSlot_other s s.thisAddress.toNat t.toNat _ _ h2
     · intro m
       show (s.exitHop r s.thisAddress t).storageWords (.slot m) = s.storageWords (.slot m)
       rw [show (s.exitHop r s.thisAddress t).storageWords (.slot m) =
         r.storageWords (.contractSlot s.thisAddress.toNat m) from rfl]
-      rw [f _ ⟨StorageKey.noConfusion, fun _ _ => StorageKey.noConfusion⟩]
+      rw [f _ (untouched_contractSlot _ _)]
       exact ContractState.switchSlotWorld_contractSlot_park s s.thisAddress.toNat t.toNat m
   · exact absurd h (by simp)
 
@@ -316,7 +320,7 @@ theorem trancheSupply_reads_tranche_totalSupply (t : Address) (s : ContractState
   rw [epoch_trancheSupply_is_hopCallView]
   simp [Contract.hopCallView, h, Tokens.IdleCDOTranche.totalSupply, Verity.bind, Bind.bind,
     Pure.pure, Verity.pure, getStorage, ContractState.readSlot, ContractState.enterHop]
-  rfl
+  exact ⟨rfl, rfl, rfl⟩
 
 /-! ### 3. Mints are namespaced per tranche token -/
 
@@ -474,7 +478,7 @@ theorem mintSharesAtCurrPrice_supply (ctx : Contracts.ExecutableCallContext)
   obtain ⟨_, s4, h4, h⟩ := h
   rw [pure_success] at h
   obtain ⟨rfl, rfl⟩ := h
-  obtain ⟨e, f⟩ := mintShares_supply ctx t u rcpt m amt s1 s4 (by rw [a1]; exact hne) h4
+  obtain ⟨e, f⟩ := mintShares_supply ctx t u rcpt m amt _ _ (by rw [a1]; exact hne) h4
   rw [w1, a1] at *
   exact ⟨e, f⟩
 
