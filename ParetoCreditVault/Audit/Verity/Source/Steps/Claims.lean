@@ -25,6 +25,12 @@ theorem checkedAdd_value {a b v : Uint256}
   dsimp only at h
   split at h <;> simp_all
 
+/-- Successful checked subtraction has the ordinary word difference as its result. -/
+theorem checkedSub_value {a b v : Uint256}
+    (h : Verity.Stdlib.Math.safeSub a b = some v) : v = a - b := by
+  unfold Verity.Stdlib.Math.safeSub at h
+  split at h <;> simp_all
+
 /-- Successful checked multiplication has the ordinary word product as its result. -/
 theorem checkedMul_value {a b v : Uint256}
     (h : Verity.Stdlib.Math.safeMul a b = some v) : v = a * b := by
@@ -56,6 +62,7 @@ set_option hygiene false in
 /-- Extend shared execution with receipt primitives and explicit arithmetic results. -/
 macro "claims_prim " hs:ident : tactic => `(tactic| first
   | with_reducible (obtain ⟨hv, rfl⟩ := addU_success.mp $hs; obtain rfl := checkedAdd_value hv; try clear $hs)
+  | with_reducible (obtain ⟨hv, rfl⟩ := subU_success.mp $hs; obtain rfl := checkedSub_value hv; try clear $hs)
   | with_reducible (obtain ⟨hv, rfl⟩ := mulU_success.mp $hs; obtain rfl := checkedMul_value hv; try clear $hs)
   | with_reducible (obtain ⟨hv, rfl⟩ := divU_success.mp $hs; obtain rfl := checkedDiv_value hv; try clear $hs)
   | with_reducible (obtain ⟨rfl, rfl⟩ := receiptRead_inv $hs; try clear $hs)
@@ -235,5 +242,171 @@ theorem _transferFundedClaim_frame {ctx : Contracts.ExecutableCallContext}
   rcases _transferFundedClaim_success hSU h with ⟨_, rfl⟩ | ⟨_, _, _, ht⟩
   · exact ⟨fun _ => rfl, fun _ _ => rfl, rfl, rfl⟩
   · exact ⟨ht.hslot, ht.hplain, ht.hthis, ht.hsender⟩
+
+/-- A nonzero funded payment cannot consume the recovery reserve. -/
+theorem _transferFundedClaim_reserve {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState} {u : Unit}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._transferFundedClaim ctx user amount s = ContractResult.success u t)
+    (hn : amount ≠ 0) :
+    s.readSlot 222 ≤ ubal s (s.readAddrSlot 204) s.thisAddress ∧
+    amount ≤ ubal s (s.readAddrSlot 204) s.thisAddress - s.readSlot 222 := by
+  simp only [IdleCreditVault._transferFundedClaim, bind_assoc_c, pure_bind_c] at h
+  claims_run
+  all_goals try (solve | simp_all)
+  · obtain ⟨hbalance, hview⟩ := erc20BalanceOf_spec (h := hs) hSU
+    simp only [IdleCreditVault.defaultRecoveryReserve, IdleCreditVault.underlyingToken] at *
+    rw [← hbalance]
+    simp only [Core.Uint256.le_def, Core.Uint256.lt_def] at *
+    omega
+  · have hb := (safeTransfer_spec (h := h) hSU).1
+    simp_all [IdleCreditVault.defaultRecoveryReserve, IdleCreditVault.underlyingToken]
+
+/-- Exact token effects of a funded payment from its accounting post-state. -/
+def FundedPayment (s t : ContractState) (user : Address) (amount : Uint256) : Prop :=
+  ((amount = 0 ∧ t = s) ∨
+    (amount ≠ 0 ∧ amount ≤ ubal s (s.readAddrSlot 204) s.thisAddress ∧
+      user ≠ zeroAddress ∧
+      TokenHop s t (s.readAddrSlot 204)
+        (xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user amount)
+        (uallow s (s.readAddrSlot 204)))) ∧
+  (amount ≠ 0 → s.readSlot 222 ≤ ubal s (s.readAddrSlot 204) s.thisAddress ∧
+    amount ≤ ubal s (s.readAddrSlot 204) s.thisAddress - s.readSlot 222)
+
+/-- Package token effects together with the reserve-protection guard. -/
+theorem _transferFundedClaim_post {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState} {u : Unit}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._transferFundedClaim ctx user amount s = ContractResult.success u t) :
+    FundedPayment s t user amount :=
+  ⟨_transferFundedClaim_success hSU h, _transferFundedClaim_reserve hSU h⟩
+
+/-- The amount and all accounting words are functions of the pre-state.
+The intermediate state fixes the accounting before the token hop; it carries
+no opaque execution premise. `FundedPayment` gives the final token balances
+and the external-world frame. -/
+def FundedPost (s t : ContractState) (user : Address) (amount : Uint256) : Prop :=
+  amount = fundedAmount s user ∧ ∃ m : ContractState,
+    (∀ k, m.storageWords k = fundedWords s user k) ∧
+    m.thisAddress = s.thisAddress ∧ m.sender = s.sender ∧ FundedPayment m t user amount
+
+/-- Eliminate the accounting intermediate: every final underlying balance
+is given directly by the original balance map and the returned payout. -/
+theorem fundedPost_balances {s t : ContractState} {user : Address} {amount : Uint256}
+    (hf : FundedPost s t user amount) (a : Address) :
+    ubal t (s.readAddrSlot 204) a =
+      xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user amount a := by
+  obtain ⟨hamt, m, hm, ha, _, hp⟩ := hf
+  clear hamt
+  have hU : m.readAddrSlot 204 = s.readAddrSlot 204 := by
+    show wordToAddress (m.storageWords (.addr 204)) = wordToAddress (s.storageWords (.addr 204))
+    rw [hm]
+    simp [fundedWords, settledWords]
+  have hbal : ∀ U a, ubal m U a = ubal s U a := by
+    intro U a
+    change m.storageWords (.scoped U.toNat (.map 0 a)) = s.storageWords (.scoped U.toNat (.map 0 a))
+    rw [hm]
+    simp [fundedWords, settledWords]
+  rcases hp.1 with ⟨hz, rfl⟩ | ⟨_, _, _, ht⟩
+  · rw [hbal]
+    simp only [hz, xferMap]
+    have hsub : ∀ x : Uint256, EVM.Uint256.sub x 0 = x := fun x => Core.Uint256.sub_zero x
+    have hadd : ∀ x : Uint256, EVM.Uint256.add x 0 = x := fun x => Core.Uint256.add_zero x
+    split_ifs <;> simp_all only [hz, hsub, hadd]
+  · have he := ht.hbal a
+    simpa only [hU, ha, xferMap, hbal] using he
+
+set_option maxHeartbeats 4000000 in
+/-- Generated funded claim: exact payout, receipts, strategy-token burn and
+underlying-token movement. This holds for every executable call context;
+the CDO view response affects eligibility, not the successful post-values. -/
+theorem _claimFundedWithdrawRequest_success {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimFundedWithdrawRequest ctx user s = ContractResult.success amount t) :
+    FundedPost s t user amount := by
+  unfold FundedPost
+  simp only [IdleCreditVault._claimFundedWithdrawRequest, IdleCreditVault._cdoEpochEndDate,
+    IdleCreditVault.structMember, IdleCreditVault.setStructMember, bind_assoc_c, pure_bind_c] at h
+  claims_run
+  all_goals
+    obtain ⟨c, r, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ (by assumption)
+    have he := _settleApr0_success (h := by assumption)
+    have ha := _settleApr0_addresses (h := by assumption)
+    have hb := strategyBurn_success (h := by assumption)
+    have hp := _transferFundedClaim_post (h := by assumption)
+    have hpaid := hp (by
+      simpa [he, ha.1, ha.2, hb.2.2.1, hb.2.2.2.1, hb.2.2.2.2, settledWords, withCallsRd, mapState, ContractState.readAddrSlot,
+        ContractState.storageAddr, ContractState.writeMap, ContractState.writeSlot,
+        ContractState.writeMapChain, ContractState.withStorageWords] using hSU)
+    refine ⟨?_, _, ?_, ?_, ?_, hpaid⟩
+    all_goals simp [he, ha.1, ha.2, hb.2.2.1, hb.2.2.2.1, hb.2.2.2.2, fundedAmount, fundedBurn, fundedPrincipal, fundedInterest,
+      fundedWords, settledWords, settlesApr0, settlingInterest, apr0Word, withCallsRd, mapState,
+      ContractState.readMap, ContractState.storageMap, ContractState.readMapUint, ContractState.storageMapUint, ContractState.readMapChain,
+      ContractState.storageMapChain, ContractState.readSlot, ContractState.storage,
+      ContractState.writeMap, ContractState.writeSlot, ContractState.writeMapChain,
+      ContractState.withStorageWords, IdleCreditVault.withdrawsRequests,
+      IdleCreditVault.lastWithdrawRequest, IdleCreditVault.ZERO]
+    all_goals try assumption
+    all_goals
+      -- Name the generated receipt-clearing guard, then discard unrelated
+      -- execution hypotheses before the finite storage-key case split.
+      run_tac Lean.Elab.Tactic.withMainContext do
+        for d in ← Lean.getLCtx do
+          let ty := if d.type.isAppOfArity ``Not 1 then d.type.appArg! else d.type
+          if ty.isAppOfArity ``Eq 3 && (ty.getAppArgs[1]!).isAppOfArity ``Bool.or 2 then
+            Lean.Elab.Tactic.liftMetaTactic1 fun g => g.rename d.fvarId `hc
+            break
+      simp [he, settledWords, settlesApr0, settlingInterest, apr0Word, withCallsRd,
+        ContractState.readSlot, ContractState.storage, ContractState.readMapUint,
+        ContractState.storageMapUint, ContractState.readMapChain, ContractState.storageMapChain] at hc
+      clear * - hc
+      intro k
+      by_cases h0 : k = .mapChain 219 [user.toNat] 0
+      · subst k; simp_all
+      by_cases h1 : k = .mapChain 219 [user.toNat] 1
+      · subst k; simp_all
+      by_cases h2 : k = .mapChain 219 [user.toNat] 2
+      · subst k; simp_all
+      by_cases h3 : k = .mapChain 219 [user.toNat] 3
+      · subst k; simp_all
+      by_cases h209 : k = .map 209 user
+      · subst k; simp_all
+      by_cases h215 : k = .map 215 user
+      · subst k; simp_all
+      by_cases h103 : k = .slot 103
+      · subst k; simp_all
+      by_cases h101 : k = .map 101 user
+      · subst k; simp_all
+      simp_all
+
+/-- All strategy-local keys outside the funded receipt/burn footprint are
+unchanged, including reserve, recovery price and every finalized flag. -/
+theorem _claimFundedWithdrawRequest_frame {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimFundedWithdrawRequest ctx user s = ContractResult.success amount t)
+    (k : StorageKey) (hplain : IsPlain k) (hkeep : ¬ FundedKey user k) :
+    t.storageWords k = s.storageWords k := by
+  obtain ⟨_, m, hm, _, _, hp⟩ := _claimFundedWithdrawRequest_success hSU h
+  have he : t.storageWords k = m.storageWords k := by
+    rcases hp.1 with ⟨_, rfl⟩ | ⟨_, _, _, ht⟩
+    · rfl
+    · rcases hplain with hs | hn
+      · rw [hs]; exact ht.hslot _
+      · exact ht.hplain k hn
+  rw [he, hm k, fundedWords_frame s user k hkeep]
+
+/-- Direct balance projection of the generated funded-claim summary. -/
+theorem _claimFundedWithdrawRequest_balances {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimFundedWithdrawRequest ctx user s = ContractResult.success amount t)
+    (a : Address) :
+    ubal t (s.readAddrSlot 204) a =
+      xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user (fundedAmount s user) a := by
+  have hp := _claimFundedWithdrawRequest_success hSU h
+  rw [← hp.1]
+  exact fundedPost_balances hp a
 
 end ParetoCreditVault.Audit.Verity.Source.Steps

@@ -13,6 +13,7 @@ this file; `Source/Axioms.lean` keeps the entries that existed on
 namespace ParetoCreditVault.Audit.Verity.Source
 
 #print axioms Steps.checkedAdd_value
+#print axioms Steps.checkedSub_value
 #print axioms Steps.checkedMul_value
 #print axioms Steps.checkedDiv_value
 #print axioms Steps.receiptRead_inv
@@ -25,5 +26,11 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.tokenHop_view_base
 #print axioms Steps._transferFundedClaim_success
 #print axioms Steps._transferFundedClaim_frame
+#print axioms Steps._transferFundedClaim_reserve
+#print axioms Steps._transferFundedClaim_post
+#print axioms Steps.fundedPost_balances
+#print axioms Steps._claimFundedWithdrawRequest_success
+#print axioms Steps._claimFundedWithdrawRequest_frame
+#print axioms Steps._claimFundedWithdrawRequest_balances
 
 end ParetoCreditVault.Audit.Verity.Source
