@@ -80,6 +80,15 @@ macro "claims_run" : tactic => `(tactic| repeat' (first
   | (split at h)
   | claims_prim h))
 
+set_option hygiene false in
+macro "claims_to_pure" : tactic => `(tactic| repeat' (first
+  | with_reducible (exact absurd h revertCustomError_not_success)
+  | with_reducible (exact absurd hs revertCustomError_not_success)
+  | (exfalso; contradiction)
+  | (split at hs; try claims_prim hs)
+  | (rw [bindM_success] at h; obtain ⟨_, _, hs, h⟩ := h; try claims_prim hs)
+  | (split at h)))
+
 /-- The four APR0 receipt words in the generated mapping-struct channel. -/
 abbrev apr0Word (s : ContractState) (user : Address) (offset : Nat) : Uint256 :=
   s.storageWords (.mapChain 219 [user.toNat] offset)
@@ -778,5 +787,131 @@ theorem contractIte_success {α : Type} {p : Prop} [Decidable p]
     (h : (if p then a else b) s = ContractResult.success v t) :
     (p ∧ a s = ContractResult.success v t) ∨ (¬ p ∧ b s = ContractResult.success v t) := by
   by_cases hp : p <;> simp_all [hp]
+
+/-- Normal per-epoch withdraw request of a user. -/
+abbrev epochReq (s : ContractState) (user : Address) (epoch : Uint256) : Uint256 :=
+  s.storageWords (.mapChain 226 [user.toNat, epoch.val] 0)
+
+/-- APR0 principal word of a user. -/
+abbrev apr0Principal (s : ContractState) (user : Address) : Uint256 :=
+  apr0Word s user 0
+
+/-- Epoch the open APR0 principal was requested in. -/
+abbrev apr0Epoch (s : ContractState) (user : Address) : Uint256 :=
+  apr0Word s user 1
+
+/-- The open APR0 principal belongs to this claim epoch. -/
+abbrev apr0InEpoch (s : ContractState) (user : Address) (epoch : Uint256) : Prop :=
+  apr0Principal s user ≠ 0 ∧ apr0Epoch s user = epoch
+
+/-- Interest counted in the claim basis when the epoch rate is nonzero. -/
+def epochApr0Interest (s : ContractState) (user : Address) (epoch : Uint256) : Uint256 :=
+  if apr0InEpoch s user epoch ∧ s.readMapUint 220 epoch ≠ 0 then
+    0 + apr0Principal s user * s.readMapUint 220 epoch / 1000000000000000000
+  else 0
+
+/-- Claim basis returned by the generated epoch-amount helper. -/
+def epochClaimBasis (s : ContractState) (user : Address) (epoch : Uint256) : Uint256 :=
+  (epochReq s user epoch + (if apr0InEpoch s user epoch then apr0Principal s user else 0)) +
+    epochApr0Interest s user epoch
+
+/-- Strategy-token burn returned by the generated epoch-amount helper. -/
+def epochBurn (s : ContractState) (user : Address) (epoch : Uint256) : Uint256 :=
+  epochReq s user epoch + (if apr0InEpoch s user epoch then apr0Principal s user else 0)
+
+/-- Post-storage of clearing one epoch claim, as a function of the pre-state. -/
+def clearedWords (s : ContractState) (user : Address) (epoch : Uint256)
+    (clearApr0 : Bool) (k : StorageKey) : Uint256 :=
+  if epochClaimBasis s user epoch = 0 then s.storageWords k
+  else if k = .mapChain 226 [user.toNat, epoch.val] 0 then
+    if epochReq s user epoch ≠ 0 then 0 else s.storageWords k
+  else if k = .map 209 user then
+    if epochReq s user epoch ≠ 0 then
+      Verity.EVM.Uint256.sub (s.readMap 209 user) (epochReq s user epoch)
+    else s.storageWords k
+  else if k = .slot 218 then
+    if apr0InEpoch s user epoch ∧ clearApr0 = true then
+      if s.readSlot 218 ≤ apr0Principal s user then 0
+      else Verity.EVM.Uint256.sub (s.readSlot 218) (apr0Principal s user)
+    else s.storageWords k
+  else if k = .mapChain 219 [user.toNat] 0 ∨ k = .mapChain 219 [user.toNat] 1 then
+    if apr0InEpoch s user epoch then 0 else s.storageWords k
+  else if k = .map 215 user then
+    if s.readMap 215 user = epoch then 0 else s.storageWords k
+  else s.storageWords k
+
+
+set_option maxHeartbeats 2000000 in
+/-- The generated per-epoch amount helper is a pure view: both returned words
+are fixed by the pre-state. -/
+theorem _withdrawClaimAmountsForEpoch_success
+    {user : Address} {epoch : Uint256} {s t : ContractState} {basis burn : Uint256}
+    (h : IdleCreditVault._withdrawClaimAmountsForEpoch user epoch s =
+      ContractResult.success (basis, burn) t) :
+    basis = epochClaimBasis s user epoch ∧ burn = epochBurn s user epoch ∧ t = s := by
+  simp only [IdleCreditVault._withdrawClaimAmountsForEpoch, IdleCreditVault.structMember,
+    bind_assoc_c, pure_bind_c] at h
+  claims_to_pure
+  all_goals (obtain ⟨⟨rfl, rfl⟩, rfl⟩ := pure_success.mp h)
+  all_goals simp only [IdleCreditVault.withdrawsRequestsByEpoch] at *
+  all_goals simp_all [epochClaimBasis, epochBurn, epochApr0Interest, epochReq, apr0InEpoch,
+    apr0Principal, apr0Epoch, apr0Word, Core.Uint256.add_zero,
+    ContractState.readMapUint, ContractState.storageMapUint,
+    ContractState.readMapChain, ContractState.storageMapChain,
+    IdleCreditVault.apr0RateByEpoch, IdleCreditVault.RECOVERY_FULL]
+  case h_1.isFalse =>
+    generalize hreq : epochReq _ _ _ = req at *
+    split_ifs <;> simp_all [Core.Uint256.add_zero]
+
+set_option maxHeartbeats 4000000 in
+/-- Exact amounts and storage of the generated per-epoch claim clearing. -/
+theorem _clearWithdrawClaimForEpoch_success
+    {user : Address} {epoch : Uint256} {clearApr0 : Bool}
+    {s t : ContractState} {basis burn : Uint256}
+    (h : IdleCreditVault._clearWithdrawClaimForEpoch user epoch clearApr0 s =
+      ContractResult.success (basis, burn) t) :
+    basis = epochClaimBasis s user epoch ∧ burn = epochBurn s user epoch ∧
+    ∀ k, t.storageWords k = clearedWords s user epoch clearApr0 k := by
+  simp only [IdleCreditVault._clearWithdrawClaimForEpoch, bind_assoc_c, pure_bind_c] at h
+  rw [bindM_success] at h
+  obtain ⟨⟨basis, burn⟩, s1, ha, h⟩ := h
+  have hamt := _withdrawClaimAmountsForEpoch_success (h := ha)
+  obtain ⟨rfl, rfl, rfl⟩ := hamt
+  simp only [bind_assoc_c, pure_bind_c] at h
+  split at h
+  · simp only [pure_success] at h
+    rcases h with ⟨⟨rfl, rfl⟩, rfl⟩
+    refine ⟨rfl, rfl, ?_⟩
+    intro k; simp [clearedWords, *]
+  ·     claims_to_pure
+    all_goals
+      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := pure_success.mp h
+      refine ⟨rfl, rfl, ?_⟩
+      intro k
+      simp_all [clearedWords, epochReq, apr0InEpoch, apr0Principal, apr0Epoch, apr0Word,
+        epochClaimBasis, epochBurn, withCallsRd,
+        ContractState.readMapChain, ContractState.storageMapChain, ContractState.writeMapChain,
+        ContractState.readMap, ContractState.storageMap, ContractState.writeMap,
+        ContractState.readSlot, ContractState.storage, ContractState.writeSlot,
+        ContractState.withStorageWords,
+        IdleCreditVault.withdrawsRequestsByEpoch, IdleCreditVault.withdrawsRequests,
+        IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.lastWithdrawRequest,
+        IdleCreditVault.ZERO]
+      all_goals split_ifs <;> simp_all
+
+/-- Clearing one epoch leaves every other strategy-local key unchanged. -/
+theorem _clearWithdrawClaimForEpoch_frame
+    {user : Address} {epoch : Uint256} {clearApr0 : Bool}
+    {s t : ContractState} {basis burn : Uint256}
+    (h : IdleCreditVault._clearWithdrawClaimForEpoch user epoch clearApr0 s =
+      ContractResult.success (basis, burn) t)
+    (k : StorageKey)
+    (hk226 : k ≠ .mapChain 226 [user.toNat, epoch.val] 0) (hk209 : k ≠ .map 209 user)
+    (hk218 : k ≠ .slot 218)
+    (hk0 : k ≠ .mapChain 219 [user.toNat] 0) (hk1 : k ≠ .mapChain 219 [user.toNat] 1)
+    (hk215 : k ≠ .map 215 user) :
+    t.storageWords k = s.storageWords k := by
+  rw [(_clearWithdrawClaimForEpoch_success h).2.2]
+  simp [clearedWords, hk226, hk209, hk218, hk0, hk1, hk215]
 
 end ParetoCreditVault.Audit.Verity.Source.Steps
