@@ -17,7 +17,7 @@ namespace ParetoCreditVault.Audit.Verity.Source.StepsLinks
 
 open ParetoCreditVault.Audit.Common.Exec
 open ParetoCreditVault.Audit.Verity.Source
-open Verity
+open _root_.Verity
 
 theorem addr_ofNat_toNat (a : Address) : Verity.Core.Address.ofNat a.toNat = a := by
   apply Verity.Core.Address.ext
