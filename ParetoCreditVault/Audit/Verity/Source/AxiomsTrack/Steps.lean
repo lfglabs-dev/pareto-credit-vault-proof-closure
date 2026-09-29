@@ -15,11 +15,14 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.checkedAdd_value
 #print axioms Steps.checkedMul_value
 #print axioms Steps.checkedDiv_value
+#print axioms Steps.receiptRead_inv
+#print axioms Steps.receiptWrite_inv
 #print axioms Steps._settleApr0_success
 #print axioms Steps._settleApr0_frame
 #print axioms Steps._settleApr0_addresses
 #print axioms Steps.strategyBurn_success
 #print axioms Steps.fundedWords_frame
+#print axioms Steps.tokenHop_view_base
 #print axioms Steps._transferFundedClaim_success
 #print axioms Steps._transferFundedClaim_frame
 

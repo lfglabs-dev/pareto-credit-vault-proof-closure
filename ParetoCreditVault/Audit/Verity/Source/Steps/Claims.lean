@@ -38,13 +38,29 @@ theorem checkedDiv_value {a b v : Uint256}
   unfold Verity.Stdlib.Math.safeDiv at h
   split at h <;> simp_all
 
+/-- Read inversion for an unpacked generated receipt word. -/
+theorem receiptRead_inv {b o : Nat} {user : Address} {s t : ContractState} {v : Uint256}
+    (h : Contracts.structMemberAt (α := Uint256) b o none user s = ContractResult.success v t) :
+    v = s.readMapChain b [user.toNat] o ∧ t = s := by
+  simp only [Contracts.structMemberAt, ContractResult.success.injEq] at h
+  exact ⟨h.1.symm, h.2.symm⟩
+
+/-- Write inversion for an unpacked generated receipt word. -/
+theorem receiptWrite_inv {b o : Nat} {user : Address} {s t : ContractState} {v : Uint256} {u : Unit}
+    (h : Contracts.setStructMemberAt b o none user v s = ContractResult.success u t) :
+    t = s.writeMapChain b [user.toNat] o v := by
+  simp only [Contracts.setStructMemberAt, ContractResult.success.injEq] at h
+  exact h.2.symm
+
 set_option hygiene false in
-/-- Extend the shared execution tactic with generated mapping-struct primitives. -/
+/-- Extend shared execution with receipt primitives and explicit arithmetic results. -/
 macro "claims_prim " hs:ident : tactic => `(tactic| first
-  | vprim! $hs
-  | (simp only [Contracts.structMemberAt, Contracts.setStructMemberAt,
-      Contracts.getMappingN, Contracts.setMappingN, ContractResult.success.injEq] at $hs
-     obtain ⟨rfl, rfl⟩ := $hs))
+  | with_reducible (obtain ⟨hv, rfl⟩ := addU_success.mp $hs; obtain rfl := checkedAdd_value hv; try clear $hs)
+  | with_reducible (obtain ⟨hv, rfl⟩ := mulU_success.mp $hs; obtain rfl := checkedMul_value hv; try clear $hs)
+  | with_reducible (obtain ⟨hv, rfl⟩ := divU_success.mp $hs; obtain rfl := checkedDiv_value hv; try clear $hs)
+  | with_reducible (obtain ⟨rfl, rfl⟩ := receiptRead_inv $hs; try clear $hs)
+  | with_reducible (obtain rfl := receiptWrite_inv $hs; try clear $hs)
+  | vprim! $hs)
 
 set_option hygiene false in
 macro "claims_run" : tactic => `(tactic| repeat' (first
@@ -78,21 +94,21 @@ def settledWords (s : ContractState) (user : Address) (k : StorageKey) : Uint256
         else s.storageWords k
       else s.storageWords k
 
+set_option maxHeartbeats 2000000 in
 /-- Exact storage of the generated APR0 settlement, including every untouched key. -/
 theorem _settleApr0_success {user : Address} {s t : ContractState} {u : Unit}
     (h : IdleCreditVault._settleApr0 user s = ContractResult.success u t) :
     ∀ k, t.storageWords k = settledWords s user k := by
-  simp only [IdleCreditVault._settleApr0, bind_assoc_c, pure_bind_c] at h
+  simp only [IdleCreditVault._settleApr0, IdleCreditVault.structMember,
+    IdleCreditVault.setStructMember, bind_assoc_c, pure_bind_c] at h
   claims_run
   all_goals
-    repeat' first
-      | (match goal with | h : Verity.Stdlib.Math.safeAdd _ _ = some _ |- _ => have hv := checkedAdd_value h; clear h; subst_vars)
-      | (match goal with | h : Verity.Stdlib.Math.safeMul _ _ = some _ |- _ => have hv := checkedMul_value h; clear h; subst_vars)
-      | (match goal with | h : Verity.Stdlib.Math.safeDiv _ _ = some _ |- _ => have hv := checkedDiv_value h; clear h; subst_vars)
     intro k
     simp_all [settledWords, settlesApr0, settlingInterest, apr0Word, ContractState.writeMapChain,
-      ContractState.withStorageWords, ContractState.readMapChain, ContractState.readMapUint, ContractState.storageMapUint,
+      ContractState.withStorageWords, ContractState.readMapChain, ContractState.storageMapChain,
+      ContractState.readMapUint, ContractState.storageMapUint,
       IdleCreditVault.epochNumber, IdleCreditVault.apr0RateByEpoch, IdleCreditVault.ZERO]
+    all_goals split_ifs <;> simp_all
 
 /-- APR0 settlement preserves every key outside the four receipt words. -/
 theorem _settleApr0_frame {user : Address} {s t : ContractState} {u : Unit}
@@ -110,7 +126,8 @@ theorem _settleApr0_frame {user : Address} {s t : ContractState} {u : Unit}
 theorem _settleApr0_addresses {user : Address} {s t : ContractState} {u : Unit}
     (h : IdleCreditVault._settleApr0 user s = ContractResult.success u t) :
     t.thisAddress = s.thisAddress ∧ t.sender = s.sender := by
-  simp only [IdleCreditVault._settleApr0, bind_assoc_c, pure_bind_c] at h
+  simp only [IdleCreditVault._settleApr0, IdleCreditVault.structMember,
+    IdleCreditVault.setStructMember, bind_assoc_c, pure_bind_c] at h
   claims_run
   all_goals exact ⟨rfl, rfl⟩
 
@@ -175,6 +192,12 @@ theorem fundedWords_frame (s : ContractState) (user : Address) (k : StorageKey)
   obtain ⟨h103, h101, h209, h215, h0, h1, h2, h3⟩ := hk
   simp [fundedWords, settledWords, h103, h101, h209, h215, h0, h1, h2, h3]
 
+/-- Token storage effects ignore the journal changes of a preceding view call. -/
+theorem tokenHop_view_base {s r t : ContractState} {U : Address}
+    {bal : Address → Uint256} {allow : Address → Address → Uint256}
+    (h : TokenHop (viewRet s r) t U bal allow) : TokenHop s t U bal allow :=
+  ⟨h.hslot, h.hplain, h.hthis, h.hsender, h.hoc, h.hok, h.htc, h.htk, h.hbal, h.hallow⟩
+
 /-- Funded payments leave receipts/reserve untouched and move exactly the
 underlying amount, including the zero-amount no-call branch. -/
 theorem _transferFundedClaim_success {ctx : Contracts.ExecutableCallContext}
@@ -190,18 +213,15 @@ theorem _transferFundedClaim_success {ctx : Contracts.ExecutableCallContext}
   simp only [IdleCreditVault._transferFundedClaim, bind_assoc_c, pure_bind_c] at h
   vrun
   all_goals try (solve | simp_all)
-  all_goals
-    try
-      have hb := erc20BalanceOf_spec hSU (by assumption)
-      rcases hb with ⟨hv, ht⟩
-      simp only [IdleCreditVault.underlyingToken] at ht hv
-      rw [ht] at *
-    match goal with
-    | hp : IdleCreditVault._safeTransfer _ _ _ _ _ = ContractResult.success _ _ |- _ =>
-      have hx := safeTransfer_spec (h := hp) (by simpa [viewRet] using hSU)
-      right
-      simpa [TokenHop, viewRet, ubal, uallow, IdleCreditVault.underlyingToken, *] using
-        And.intro (by simpa using ‹¬ (amount == 0) = true› : amount ≠ 0) hx
+  · obtain ⟨hv, ht⟩ := erc20BalanceOf_spec (h := hs) hSU
+    rw [ht] at h
+    have hx := safeTransfer_spec (h := h)
+    have hy := hx hSU
+    right
+    exact ⟨by simpa using ‹¬ (amount == 0) = true›, hy.1, hy.2.1, tokenHop_view_base hy.2.2⟩
+  · have hx := safeTransfer_spec (h := h) hSU
+    right
+    exact ⟨by simpa using ‹¬ (amount == 0) = true›, hx⟩
 
 /-- The payment helper preserves every strategy-local accounting channel;
 its external-world frame and exact token movement are in the success summary. -/
