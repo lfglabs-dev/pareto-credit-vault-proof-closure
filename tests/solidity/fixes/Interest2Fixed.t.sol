@@ -38,4 +38,16 @@ contract Interest2FixedTest is FixedFixture {
     assertEq(cdo.lastEpochInterest(), committed, "principal not counted as interest");
     assertEq(cdo.epochEndDate(), 0, "pool closed");
   }
+
+  function test_CE_INTEREST_2_fixed_inconsistentAprInputsCannotEnableOverride() public {
+    for (uint256 direction; direction < 2; direction++) {
+      _deployFixed(0, 2, FULL_ALLOC);
+      vm.prank(manager);
+      strategy.setAprs(direction == 0 ? 0 : 10e18, direction == 0 ? 10e18 : 0);
+      _depositAA(alice, 1000e18); _startEpoch();
+      vm.warp(cdo.epochEndDate());
+      vm.expectRevert(abi.encodeWithSignature("NotAllowed()"));
+      vm.prank(manager); cdo.stopEpoch(0, 2);
+    }
+  }
 }

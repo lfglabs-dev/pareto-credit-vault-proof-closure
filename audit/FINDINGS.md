@@ -10,7 +10,7 @@ Prefunded and programmable-borrower vaults are excluded (`isProgrammableBorrower
 | CE-1 | Informational | Retain management fees; restate the price property |
 | CE-4 | Medium in BB-enabled deployments; Low for the demonstrated AA-only rounding case | Bound newly minted shares by the backed saved-price checkpoint; reject NAV-only credit |
 | CE-APR-1 | Medium | Freeze scaled/unscaled APR, the settlement cap, and CDO wiring while running |
-| CE-INTEREST-2 | Medium | Check the closing epoch's unscaled APR; deploy together with CE-APR-1 |
+| CE-INTEREST-2 | Medium | Check both closing-epoch APR inputs; deploy together with CE-APR-1 |
 
 Severity considers impact and prerequisites, not just whether a property is
 false. The manager is privileged but the stated guarantees are meant to
@@ -237,9 +237,11 @@ counterexample or validates the patched Solidity.
 `test_CE_INTEREST_2_overrideNeedsNextAprZero`.
 
 **Recommendation.** `CE-INTEREST-2.patch` changes the guard to read
-`_strategy.unscaledApr()` for the epoch being closed, retaining the pending-fee
-floor. Unscaled APR is the source's APR0/fixed-APR discriminator (also used
-in strategy preparation L506), and is read before next APR is installed.
+`_strategy.unscaledApr()` and `_strategy.getApr()` for the epoch being closed,
+retaining the pending-fee floor. Both must be zero for an override. Unscaled
+APR is the source's APR0/fixed-APR discriminator (strategy preparation L506);
+checking scaled APR too prevents inconsistent idle-setter configurations from
+bypassing the restriction. Both reads precede next-epoch APR installation.
 Deploy with CE-APR-1: without its freeze, a manager could first change the
 closing epoch's unscaled APR to zero. A start-time snapshot is the alternative
 if running-epoch configuration changes must remain allowed.
@@ -250,7 +252,9 @@ same two-unit override in both modes and preserves normal committed interest;
 `test_CE_INTEREST_2_fixed_apr0OverrideAllowsNonzeroNextApr` allows realized
 interest for an APR0 closing epoch even when the next APR is positive;
 `test_CE_INTEREST_2_fixed_closePoolSentinelUnchanged` preserves principal
-recall without counting principal as interest.
+recall without counting principal as interest;
+`test_CE_INTEREST_2_fixed_inconsistentAprInputsCannotEnableOverride` rejects
+an override when either scaled or unscaled closing APR is nonzero.
 
 ## Reproduction and proof boundary
 

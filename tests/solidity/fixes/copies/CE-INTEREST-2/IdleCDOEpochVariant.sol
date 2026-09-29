@@ -345,7 +345,7 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
       _pendingInstant() != 0 ||
       // Check that overridden interest, if passed (ie > 1), is greater than pending withdraw fees and the apr is 0 
       // otherwise withdrawal requests may not be fullfilled as they consider also the interest gained in the next epoch 
-      (_interest > 1 && (_interest < _pendingWithdrawFees || _strategy.unscaledApr() != 0)) ||
+      (_interest > 1 && (_interest < _pendingWithdrawFees || _strategy.unscaledApr() != 0 || _strategy.getApr() != 0)) ||
       // Closing already recalls all principal, so applying a separate loss burn would strand returned cash.
       (_isRequestingAllFunds && _lossAmount != 0)
     );
