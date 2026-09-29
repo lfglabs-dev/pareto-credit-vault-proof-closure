@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.ManagementFee
+import ParetoCreditVault.Audit.Verity.Source.Steps.AccountingArithmetic
 import ParetoCreditVault.Audit.Verity.Source.StepsLinks
 import ParetoCreditVault.Audit.Verity.Source.Steps.Deposit
 
@@ -78,5 +80,26 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.strategyMoveState_frame
 #print axioms Steps.normalWithdrawState_frame
 #print axioms Steps.strategyWithdrawState_frame
+
+#print axioms Steps.totalSupply_slot
+#print axioms Steps.trancheSupply_inv
+#print axioms Steps.supplyAt_withCallsRd
+#print axioms Steps.supplyAt_frame
+#print axioms Steps.tranchePrice_inv
+#print axioms Steps.tranchePrice_value
+#print axioms Steps.accounting_addI_value
+#print axioms Steps.accounting_subI_value
+#print axioms Steps.accounting_mulI_value
+#print axioms Steps.accounting_divI_value
+#print axioms Steps.accounting_negI_value
+#print axioms Steps.accounting_linkedBalance_read
+#print axioms Steps.accounting_strategyBalance_value
+#print axioms Steps.accounting_tokenBalance_value
+#print axioms Steps.calculateManagementFee_value
+#print axioms Steps.managedContractValue_value
+#print axioms Steps.accrueManagementFee_value
+#print axioms Steps.accrueManagementFee_unclaimedFees
+#print axioms Steps.accrueManagementFee_latestHarvestBlock
+#print axioms Steps.accrueManagementFee_frame
 
 end ParetoCreditVault.Audit.Verity.Source
