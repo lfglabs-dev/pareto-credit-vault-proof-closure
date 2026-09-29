@@ -60,7 +60,7 @@ fee behavior; the existing fee/no-fee pair is the regression evidence.
 ## CE-4 — Mid-epoch shares can exceed the backed price checkpoint
 
 **Source.** `contracts/IdleCDOEpochVariant.sol`: `depositDuringEpoch`
-L656–733, interest calculation L691–697, tranche allocation L699–715,
+L656–733, interest calculation L691–697, tranche allocation L699–717,
 mint formula L718–725; junior request adjustment L773–784 and start
 consumption L260–263; owner/guardian forced accounting L157–161.
 `contracts/IdleCDOCreditVault.sol`: `_mintShares` L355–363,
@@ -165,9 +165,9 @@ entitlements. A manager convention (A7) is weaker than contract enforcement.
 | `setApr` | Writes scaled `lastApr` used by live calculations | Guard before write |
 | `setAprs` | Writes `unscaledApr`, then calls `setApr` | Guard before either write |
 | `setAprsWithBuffer` | Writes unscaled APR and derives scaled APR | Guard before either write |
-| `setMaxApr` (L198–200) | Does not change live APR, but `_stopEpoch` reads it to cap minted override interest (L371–374) | Freeze settlement cap too |
+| `setMaxApr` (L198–200) | Does not change live APR, but `_stopEpoch` reads it to cap minted override interest (L377–380) | Freeze settlement cap too |
 | `setWhitelistedCDO` (L954–957) | Changes the contract whose running flag guards the setters | Freeze old CDO wiring while running to prevent bypass |
-| `setManager` (L185–188) | Changes authorized caller, not rate/cap | No new guard; existing owner control, subsequent setters still guarded |
+| `setManager` (L185–187) | Changes authorized caller, not rate/cap | No new guard; existing owner control, subsequent setters still guarded |
 | `setBorrower` (L191–194) | Changes payer, not rate/cap | No APR guard; role/wiring stability remains in scope assumptions |
 | `setCanTransfer` (L948–951) | Only clears deprecated transfer flag | No APR guard; no interest-input write |
 
@@ -208,9 +208,9 @@ tests idle setter updates and two successful epochs with next-rate updates.
 ## CE-INTEREST-2 — Fixed-APR interest override checks the next epoch
 
 **Source.** `contracts/IdleCDOEpochVariant.sol`: `_stopEpoch` L330–349,
-particularly L347 (`_newApr != 0`); minted-mode cap L371–374.
+particularly L348 (`_newApr != 0`); minted-mode cap L377–380.
 `contracts/strategies/idle/IdleCreditVault.sol`:
-`prepareStopEpochWithApr0` L490–550, particularly L495 (override selection).
+`prepareStopEpochWithApr0` L490–541, particularly L495 (override selection).
 
 **Impact.** Setting next epoch APR to zero permits the manager to replace
 fixed-APR interest owed for the epoch being closed. With no pending fees,
