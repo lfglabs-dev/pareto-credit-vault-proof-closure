@@ -45,30 +45,30 @@ theorem stopEpoch_setApr_success (a : Uint256) (s t : ContractState)
   peel cdo s1 h1
   obtain ⟨rfl, e⟩ := getStorageAddr_inv h1
   subst s1
-  peel u s2 h2
-  have hs2 : s2 = s := by
-    split at h2
-    · obtain ⟨sender, s3, h3, h2⟩ := bindM_success.mp h2
-      obtain ⟨rfl, e⟩ := msgSender_inv h3
-      subst s3
-      obtain ⟨manager, s4, h4, h2⟩ := bindM_success.mp h2
-      obtain ⟨rfl, e⟩ := getStorageAddr_inv h4
-      subst s4
-      split at h2
-      · exact False.elim (revertCustomError_not_success h2)
-      · exact (pure_success.mp h2).2.symm
-    · exact (pure_success.mp h2).2.symm
-  subst s2
-  peel maxApr s3 h3
-  obtain ⟨rfl, e⟩ := getStorage_inv h3
-  subst s3
-  peel u2 s4 h4
-  have hs4 : s4 = s := by
-    split at h4
-    · exact False.elim (revertCustomError_not_success h4)
-    · exact (pure_success.mp h4).2.symm
-  subst s4
-  exact setStorage_inv h
+  split at h
+  · peel sender s2 h2
+    obtain ⟨rfl, e⟩ := msgSender_inv h2
+    subst s2
+    peel manager s3 h3
+    obtain ⟨rfl, e⟩ := getStorageAddr_inv h3
+    subst s3
+    split at h
+    · peel u sr hr
+      exact False.elim (revertCustomError_not_success hr)
+    · peel maxApr sm hm
+      obtain ⟨rfl, e⟩ := getStorage_inv hm
+      subst sm
+      split at h
+      · peel u sr hr
+        exact False.elim (revertCustomError_not_success hr)
+      · exact setStorage_inv h
+  · peel maxApr sm hm
+    obtain ⟨rfl, e⟩ := getStorage_inv hm
+    subst sm
+    split at h
+    · peel u sr hr
+      exact False.elim (revertCustomError_not_success hr)
+    · exact setStorage_inv h
 
 /-- The next-epoch APR write preserves every field except the strategy's two
 APR slots. The quotient uses the source multiplication/division order. -/
@@ -191,7 +191,8 @@ theorem stopEpoch_calculateManagementFee_frame (strat tok : Address) (keep : Nat
     (nav elapsed : Uint256) :
     Hoare (cdoFrm strat tok keep) (IdleCDOEpochVariant._calculateManagementFee nav elapsed) := by
   intro s v t hI h
-  obtain ⟨rfl, -⟩ := stopEpoch_calculateManagementFee_success nav elapsed s t v h
+  obtain ⟨he, -⟩ := stopEpoch_calculateManagementFee_success nav elapsed s t v h
+  subst t
   exact ⟨(cdoFrm strat tok keep).refl s, hI⟩
 
 /-- The cash and minted fee paths share this checked fee-recipient split. -/
@@ -219,7 +220,8 @@ theorem stopEpoch_feeReceiverAmount_frame (strat tok : Address) (keep : Nat → 
     (amount : Uint256) :
     Hoare (cdoFrm strat tok keep) (IdleCDOEpochVariant._feeReceiverAmount amount) := by
   intro s v t hI h
-  obtain ⟨rfl, -⟩ := stopEpoch_feeReceiverAmount_success amount s t v h
+  obtain ⟨he, -⟩ := stopEpoch_feeReceiverAmount_success amount s t v h
+  subst t
   exact ⟨(cdoFrm strat tok keep).refl s, hI⟩
 
 /-- Without a registered loss, the generated preview funds the full pending
@@ -283,5 +285,81 @@ theorem stopEpoch_prepare_noApr0_success (base : Contracts.ExecutableCallContext
   have hv := (StepsLinks.prepareStop_noApr0_withLinks base hne hc hf hp).2.2
   simpa [ContractState.enterHop, ContractState.switchSlotWorld,
     ContractState.withStorageWords, ContractState.readSlot, ContractState.storage] using hv
+
+/-- Funding a withdrawal through the generated ERC-20 transfer cannot change
+any strategy scalar slot, including when the token address aliases the caller. -/
+theorem stopEpoch_transferFrom_slot_frame (ctx : Contracts.ExecutableCallContext)
+    (token src dst : Address) (amount : Uint256) (s t : ContractState)
+    (h : IdleCreditVault._safeTransferFrom ctx token src dst amount s =
+      ContractResult.success () t) : ∀ n, t.readSlot n = s.readSlot n := by
+  simp only [IdleCreditVault._safeTransferFrom] at h
+  peel ok r hr
+  obtain ⟨-, rfl⟩ := require_inv h
+  by_cases he : s.thisAddress = token
+  · rw [Contract.hopCall, if_pos he] at hr
+    obtain ⟨post, hp, rfl⟩ := selfCall_success.mp hr
+    have hm := (StepsStrategy.erc20_transferFrom_mapOnly src dst amount _ _ _ trivial hp).1
+    intro n
+    exact StepsStrategy.mapOnly_readSlot hm n
+  · obtain ⟨post, hp, rfl⟩ := (hopCall_success he).mp hr
+    have hm := (StepsStrategy.erc20_transferFrom_mapOnly src dst amount _ _ _ trivial hp).1
+    intro n
+    exact hopCall_plain (A := fun _ => False) (fun h => h)
+      (StepsStrategy.mapOnly_keyAgree hm) (.slot n) trivial
+
+/-- Strategy authorization is read-only on every successful execution. -/
+theorem stopEpoch_onlyCdo_state (s t : ContractState) (u : Unit)
+    (h : IdleCreditVault._onlyIdleCDO s = ContractResult.success u t) : t = s := by
+  unfold IdleCreditVault._onlyIdleCDO at h
+  peel sender s1 h1
+  obtain ⟨rfl, e⟩ := msgSender_inv h1
+  subst s1
+  peel cdo s2 h2
+  obtain ⟨rfl, e⟩ := getStorageAddr_inv h2
+  subst s2
+  split at h
+  · exact False.elim (revertCustomError_not_success h)
+  · exact (pure_success.mp h).2.symm
+
+/-- On normal funding, the pending withdrawal liability is cleared. The
+underlying transfer preserves every other strategy scalar accounting slot. -/
+theorem stopEpoch_collect_full_success (ctx : Contracts.ExecutableCallContext)
+    (s t : ContractState)
+    (h : IdleCreditVault.collectWithdrawFunds ctx
+      (s.readSlot IdleCreditVault.pendingWithdraws.slot) s = ContractResult.success () t) :
+    ∀ n, t.readSlot n = (s.writeSlot IdleCreditVault.pendingWithdraws.slot 0).readSlot n := by
+  unfold IdleCreditVault.collectWithdrawFunds at h
+  peel u s3 h3
+  have hs3 := stopEpoch_onlyCdo_state _ _ _ h3
+  subst s3
+  peel basis s4 h4
+  obtain ⟨rfl, e⟩ := getStorage_inv h4
+  subst s4
+  split at h
+  · rename_i hlt
+    exact False.elim (Nat.lt_irrefl _ hlt)
+  · peel rest sr hr
+    obtain ⟨hs, e⟩ := subU_success.mp hr
+    subst sr
+    have hz : rest = 0 := by
+      apply Verity.Core.Uint256.ext
+      simpa using (safeSubU_some hs).2
+    subst rest
+    peel u2 s5 h5
+    have hs5 := setStorage_inv h5
+    subst s5
+    split at h
+    · peel token s6 h6
+      obtain ⟨rfl, e⟩ := getStorageAddr_inv h6
+      subst s6
+      peel cdo s7 h7
+      obtain ⟨rfl, e⟩ := getStorageAddr_inv h7
+      subst s7
+      peel self s8 h8
+      obtain ⟨rfl, e⟩ := contractAddress_inv h8
+      subst s8
+      exact stopEpoch_transferFrom_slot_frame _ _ _ _ _ _ _ h
+    · obtain ⟨-, rfl⟩ := pure_success.mp h
+      exact fun _ => rfl
 
 end ParetoCreditVault.Audit.Verity.Source.Steps
