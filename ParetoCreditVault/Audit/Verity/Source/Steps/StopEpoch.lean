@@ -1366,4 +1366,184 @@ theorem stopEpoch_prepare_zeroExpected_hop (base : Contracts.ExecutableCallConte
   · rw [ContractState.exitHop_contractSlot_callee]
     exact hv.2.2.1
 
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 10000 in
+/-- APR0 allocation conserves the override interest between the returned active
+interest and the increase in the pending withdrawal liability. -/
+theorem stopEpoch_prepare_override_conservation (ctx : Contracts.ExecutableCallContext)
+    (interest : Uint256) (s t : ContractState) (v : Uint256 × Uint256)
+    (hi : interest > 1)
+    (h : IdleCreditVault.prepareStopEpochWithApr0 ctx interest s = ContractResult.success v t) :
+    v.1.val + (t.readSlot IdleCreditVault.pendingWithdraws.slot).val =
+      interest.val + (s.readSlot IdleCreditVault.pendingWithdraws.slot).val := by
+  have hmap (a : ContractState) (m : Nat) (k w : Uint256) :
+      (a.writeMapUint m k w).readSlot IdleCreditVault.pendingWithdraws.slot =
+        a.readSlot IdleCreditVault.pendingWithdraws.slot := by simp [ContractState.readSlot]
+  have hpne : IdleCreditVault.pendingWithdraws.slot ≠ IdleCreditVault.apr0TotalPrincipal.slot := by decide
+  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0,
+    IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
+    IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee,
+    bind_assoc_c, pure_bind_c] at h
+  peel auth s1 h1
+  have ha := stopEpoch_onlyCdo_state _ _ _ h1
+  subst s1
+  repeat' first
+    | (peel next st hs
+       first
+       | (stop_hs_head "getStorage"; obtain ⟨hv, he⟩ := getStorage_inv hs; subst st; subst next)
+       | (stop_hs_head "getStorageAddr"; obtain ⟨hv, he⟩ := getStorageAddr_inv hs; subst st; subst next)
+       | (stop_hs_head "setStorage"; have he := setStorage_inv hs; subst st)
+       | (stop_hs_head "setMappingUint"; have he := setMappingUint_inv hs; subst st)
+       | (stop_hs_head "addPanic"; obtain ⟨hv, he⟩ := addU_success.mp hs; subst st; have hNat := (safeAddU_some hv).1; clear hv)
+       | (stop_hs_head "subPanic"; obtain ⟨hv, he⟩ := subU_success.mp hs; subst st; have hNat := safeSubU_some hv; clear hv)
+       | (stop_hs_head "mulPanic"; obtain ⟨hv, he⟩ := mulU_success.mp hs; subst st; clear hv)
+       | (stop_hs_head "divPanic"; obtain ⟨hv, he⟩ := divU_success.mp hs; subst st; clear hv)
+       | (stop_hs_head "pure"; obtain ⟨hv, he⟩ := pure_success.mp hs; subst st; subst next)
+       | (stop_hs_head "revertCustomError"; exact absurd hs revertCustomError_not_success)
+       | (stop_hs_head "externalStaticCallContractWordsTo"; obtain ⟨calls, rd, he⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hs; subst st)
+       all_goals try clear hs)
+    | stop_split_h
+  all_goals
+    obtain ⟨rfl, rfl⟩ := pure_success.mp h
+    simp_all [withCallsRd_readSlot, ContractState.readSlot_writeSlot_other,
+      ContractState.readSlot_writeSlot_same, hmap, hpne, beq_iff_eq]
+  all_goals omega
+
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 10000 in
+/-- For faithful CDO callbacks, preparation conserves expected/override interest
+between active interest returned to the CDO and the pending withdrawal liability,
+with or without aggregate APR0 principal and on every allocation branch. -/
+theorem stopEpoch_prepare_interest_conservation (base : Contracts.ExecutableCallContext)
+    (cdo strat tok : Address) (interest : Uint256) (s t : ContractState) (v : Uint256 × Uint256)
+    (hne : s.thisAddress ≠ cdo)
+    (hcdo : s.readAddrSlot IdleCreditVault.idleCDO.slot = cdo)
+    (h : IdleCreditVault.prepareStopEpochWithApr0
+      (base.withLinks (Links.paretoLinks cdo strat tok)) interest s = ContractResult.success v t) :
+    v.1.val + (t.readSlot IdleCreditVault.pendingWithdraws.slot).val =
+      (if interest > 1 then interest.val else
+        (s.storageWords (.contractSlot cdo.toNat IdleCDOEpochVariant.expectedEpochInterest.slot)).val) +
+      (s.readSlot IdleCreditVault.pendingWithdraws.slot).val := by
+  by_cases hi : interest > 1
+  · simpa only [if_pos hi] using stopEpoch_prepare_override_conservation _ interest s t v hi h
+  · rw [if_neg hi]
+    have hmap (a : ContractState) (m : Nat) (k w : Uint256) :
+        (a.writeMapUint m k w).readSlot IdleCreditVault.pendingWithdraws.slot =
+          a.readSlot IdleCreditVault.pendingWithdraws.slot := by simp [ContractState.readSlot]
+    simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0,
+      IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
+      IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee,
+      bind_assoc_c, pure_bind_c] at h
+    peel auth s1 h1
+    have ha := stopEpoch_onlyCdo_state _ _ _ h1
+    subst s1
+    peel cd s2 h2
+    obtain ⟨hcd, he2⟩ := getStorageAddr_inv h2
+    subst s2
+    rw [hcdo] at hcd
+    subst cd
+    peel fees s3 h3
+    have hfees := StepsLinks.cdoWordField_read_withLinks base (strat := strat) (tok := tok)
+      (fld := IdleCDOEpochVariant.pendingWithdrawFees) (fun w => rfl)
+      (by simp [Links.paretoLinks, Links.cdoLinks]) hne h3
+    subst fees
+    obtain ⟨calls3, rd3, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h3
+    peel tvl s4 h4
+    obtain ⟨calls4, rd4, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h4
+    rw [if_neg hi] at h
+    peel expected s5 h5
+    have hne' : (withCallsRd (withCallsRd s calls3 rd3) calls4 rd4).thisAddress ≠ cdo := hne
+    have hexp := StepsLinks.cdoWordField_read_withLinks base (strat := strat) (tok := tok)
+      (fld := IdleCDOEpochVariant.expectedEpochInterest) (fun w => rfl)
+      (Links.paretoLinks_expectedEpochInterest cdo strat tok) hne' h5
+    subst expected
+    obtain ⟨calls5, rd5, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h5
+    have hpne : IdleCreditVault.pendingWithdraws.slot ≠ IdleCreditVault.apr0TotalPrincipal.slot := by decide
+    repeat' first
+      | (peel next st hs
+         first
+         | (stop_hs_head "getStorage"; obtain ⟨hv, he⟩ := getStorage_inv hs; subst st; subst next)
+         | (stop_hs_head "getStorageAddr"; obtain ⟨hv, he⟩ := getStorageAddr_inv hs; subst st; subst next)
+         | (stop_hs_head "setStorage"; have he := setStorage_inv hs; subst st)
+         | (stop_hs_head "setMappingUint"; have he := setMappingUint_inv hs; subst st)
+         | (stop_hs_head "addPanic"; obtain ⟨hv, he⟩ := addU_success.mp hs; subst st; have hNat := (safeAddU_some hv).1; clear hv)
+         | (stop_hs_head "subPanic"; obtain ⟨hv, he⟩ := subU_success.mp hs; subst st; have hNat := safeSubU_some hv; clear hv)
+         | (stop_hs_head "mulPanic"; obtain ⟨hv, he⟩ := mulU_success.mp hs; subst st; clear hv)
+         | (stop_hs_head "divPanic"; obtain ⟨hv, he⟩ := divU_success.mp hs; subst st; clear hv)
+         | (stop_hs_head "pure"; obtain ⟨hv, he⟩ := pure_success.mp hs; subst st; subst next)
+         | (stop_hs_head "revertCustomError"; exact absurd hs revertCustomError_not_success)
+         | (stop_hs_head "externalStaticCallContractWordsTo"; obtain ⟨calls, rd, he⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hs; subst st)
+         all_goals try clear hs)
+      | stop_split_h
+    all_goals
+      obtain ⟨rfl, rfl⟩ := pure_success.mp h
+      simp_all [withCallsRd_readSlot, ContractState.readSlot_writeSlot_other,
+        ContractState.readSlot_writeSlot_same, hmap, hpne, beq_iff_eq]
+    all_goals omega
+
+
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 10000 in
+/-- The generated preparation rate is unchanged when no pending interest is
+added; otherwise it is the exact floor-divided pending-interest allocation per
+unit of the pre-state APR0 principal. -/
+theorem stopEpoch_prepare_rate_success (ctx : Contracts.ExecutableCallContext)
+    (interest : Uint256) (s t : ContractState) (v : Uint256 × Uint256)
+    (h : IdleCreditVault.prepareStopEpochWithApr0 ctx interest s = ContractResult.success v t) :
+    (t.readMapUint IdleCreditVault.apr0RateByEpoch.slot (s.readSlot IdleCreditVault.epochNumber.slot)).val =
+      (if (t.readSlot IdleCreditVault.pendingWithdraws.slot).val =
+          (s.readSlot IdleCreditVault.pendingWithdraws.slot).val then
+        (s.readMapUint IdleCreditVault.apr0RateByEpoch.slot (s.readSlot IdleCreditVault.epochNumber.slot)).val
+      else ((t.readSlot IdleCreditVault.pendingWithdraws.slot).val -
+        (s.readSlot IdleCreditVault.pendingWithdraws.slot).val) * 1000000000000000000 /
+        (s.readSlot IdleCreditVault.apr0TotalPrincipal.slot).val) := by
+  have hmapSlot (a : ContractState) (m n : Nat) (k w : Uint256) :
+      (a.writeMapUint m k w).readSlot n = a.readSlot n := by simp [ContractState.readSlot]
+  have hslotRate (a : ContractState) (n : Nat) (w k : Uint256) :
+      (a.writeSlot n w).readMapUint IdleCreditVault.apr0RateByEpoch.slot k =
+        a.readMapUint IdleCreditVault.apr0RateByEpoch.slot k := by
+    simp [ContractState.readMapUint, ContractState.storageMapUint, ContractState.writeSlot]
+  have hcallsRate (a : ContractState) (calls : List ExternalCall) (rd : List Nat) (k : Uint256) :
+      (withCallsRd a calls rd).readMapUint IdleCreditVault.apr0RateByEpoch.slot k =
+        a.readMapUint IdleCreditVault.apr0RateByEpoch.slot k := rfl
+  have hzero (w : Uint256) : w.val = 0 ↔ w = 0 := by
+    constructor
+    · intro he
+      exact Verity.Core.Uint256.ext he
+    · intro he
+      rw [he]
+      rfl
+  have hpne : IdleCreditVault.pendingWithdraws.slot ≠ IdleCreditVault.apr0TotalPrincipal.slot := by decide
+  have hepne : IdleCreditVault.epochNumber.slot ≠ IdleCreditVault.pendingWithdraws.slot := by decide
+  have heane : IdleCreditVault.epochNumber.slot ≠ IdleCreditVault.apr0TotalPrincipal.slot := by decide
+  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0,
+    IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
+    IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee,
+    bind_assoc_c, pure_bind_c] at h
+  peel auth s1 h1
+  have ha := stopEpoch_onlyCdo_state _ _ _ h1
+  subst s1
+  repeat' first
+    | (peel next st hs
+       first
+       | (stop_hs_head "getStorage"; obtain ⟨hv, he⟩ := getStorage_inv hs; subst st; subst next)
+       | (stop_hs_head "getStorageAddr"; obtain ⟨hv, he⟩ := getStorageAddr_inv hs; subst st; subst next)
+       | (stop_hs_head "setStorage"; have he := setStorage_inv hs; subst st)
+       | (stop_hs_head "setMappingUint"; have he := setMappingUint_inv hs; subst st)
+       | (stop_hs_head "addPanic"; obtain ⟨hv, he⟩ := addU_success.mp hs; subst st; have hNat := (safeAddU_some hv).1; clear hv)
+       | (stop_hs_head "subPanic"; obtain ⟨hv, he⟩ := subU_success.mp hs; subst st; have hNat := safeSubU_some hv; clear hv)
+       | (stop_hs_head "mulPanic"; obtain ⟨hv, he⟩ := mulU_success.mp hs; subst st; have hNat := (safeMulU_some hv).1; clear hv)
+       | (stop_hs_head "divPanic"; obtain ⟨hv, he⟩ := divU_success.mp hs; subst st; have hNat := (safeDivU_some hv).2; clear hv)
+       | (stop_hs_head "pure"; obtain ⟨hv, he⟩ := pure_success.mp hs; subst st; subst next)
+       | (stop_hs_head "revertCustomError"; exact absurd hs revertCustomError_not_success)
+       | (stop_hs_head "externalStaticCallContractWordsTo"; obtain ⟨calls, rd, he⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hs; subst st)
+       all_goals try clear hs)
+    | stop_split_h
+  all_goals
+    obtain ⟨rfl, rfl⟩ := pure_success.mp h
+    simp_all [withCallsRd_readSlot, ContractState.readSlot_writeSlot_other,
+      ContractState.readSlot_writeSlot_same, ContractState.readMapUint_writeMapUint_same,
+      hmapSlot, hslotRate, hcallsRate, hpne, hepne, heane, ← hzero, beq_iff_eq]
+  all_goals omega
+
 end ParetoCreditVault.Audit.Verity.Source.Steps
