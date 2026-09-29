@@ -29,6 +29,23 @@ theorem request_setMappingN {α : Type} {f : StorageSlot α}
   simp only [Contracts.setMappingN, ContractResult.success.injEq] at h
   exact h.2.symm
 
+/-- Writing a slot's current word leaves the whole state unchanged. -/
+@[simp] theorem request_writeSlot_self (s : ContractState) (n : Nat) :
+    s.writeSlot n (s.readSlot n) = s := by
+  cases s
+  simp only [ContractState.writeSlot, ContractState.readSlot, ContractState.storage]
+  congr 1
+  funext k
+  split <;> simp_all
+
+/-- A later write to the same scalar slot supersedes the earlier write. -/
+@[simp] theorem request_writeSlot_overwrite (s : ContractState) (n : Nat) (v w : Uint256) :
+    (s.writeSlot n v).writeSlot n w = s.writeSlot n w := by
+  unfold ContractState.writeSlot
+  congr 1
+  funext k
+  split <;> simp_all
+
 set_option hygiene false in
 macro "request_prim " hs:ident : tactic => `(tactic| first
   | with_reducible (obtain ⟨rfl, rfl⟩ := request_getMappingN $hs)

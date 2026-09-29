@@ -1,5 +1,5 @@
 import ParetoCreditVault.Audit.Verity.Source.StepsLinks
-import ParetoCreditVault.Audit.Verity.Source.Steps.RequestCommon
+import ParetoCreditVault.Audit.Verity.Source.Steps.RequestState
 
 /-!
 Axiom audit, track `Steps`. One `#print axioms` line per new theorem of this
@@ -12,8 +12,16 @@ this file; `Source/Axioms.lean` keeps the entries that existed on
 
 namespace ParetoCreditVault.Audit.Verity.Source
 
+#print axioms Steps.request_writeSlot_self
+#print axioms Steps.request_writeSlot_overwrite
 #print axioms Steps.request_add_value
 #print axioms Steps.request_getMappingN
 #print axioms Steps.request_setMappingN
+#print axioms Steps.requestInitialized_readSlot
+#print axioms Steps.requestInitialized_readMap
+#print axioms Steps.requestInitialized_readMapUint
+#print axioms Steps.requestInitialized_readMapChain
+#print axioms Steps.requestInitialized_sender
+#print axioms Steps.instantRequestState_frame
 
 end ParetoCreditVault.Audit.Verity.Source
