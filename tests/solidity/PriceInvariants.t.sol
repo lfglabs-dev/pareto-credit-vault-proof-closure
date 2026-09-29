@@ -29,10 +29,28 @@ contract PriceHandler {
   uint256 public calls;
   mapping(bytes32 => uint256) public ok;
 
-  constructor(IdleCDOEpochVariant _cdo, IdleCreditVault _strategy, MockERC20 _u, address _m, address _b, address _o) {
+  /// @dev Mid-epoch-deposit switch of the handler VARIANT, not of the vault. `immutable`, so the
+  /// fuzzer cannot flip it: the A-P1 invariant below is fuzzed on a handler where this is false
+  /// (`depositDuringEpoch` is a no-op) and CE-4 is fuzzed on one where it is true.
+  /// The vault's own gate (`isDepositDuringEpochDisabled`) is read, never written, by the handler.
+  bool public immutable midEpochDepositsEnabled;
+
+  /// @dev How many times the fuzzer reached the mid-epoch-deposit action (successful or not).
+  uint256 public midEpochDepositAttempts;
+
+  constructor(
+    IdleCDOEpochVariant _cdo,
+    IdleCreditVault _strategy,
+    MockERC20 _u,
+    address _m,
+    address _b,
+    address _o,
+    bool _midEpochDepositsEnabled
+  ) {
     owner = _o;
     cdo = _cdo; strategy = _strategy; underlying = _u; manager = _m; borrower = _b;
     users[0] = address(0xC1); users[1] = address(0xC2); users[2] = address(0xC3);
+    midEpochDepositsEnabled = _midEpochDepositsEnabled;
   }
 
   function _user(uint256 seed) internal view returns (address) { return users[seed % 3]; }
@@ -56,6 +74,27 @@ contract PriceHandler {
     vm.startPrank(u);
     underlying.approve(address(cdo), amt);
     try cdo.depositBB(amt) { ok[keccak256("depositBB")]++; } catch {}
+    vm.stopPrank();
+  }
+
+  /// @notice Mid-epoch deposit through the dedicated source entry point
+  /// (`IdleCDOEpochVariant.depositDuringEpoch`, L656-733).
+  /// @dev Bounded as the mission specifies: only attempted while `isEpochRunning` and before
+  /// `epochEndDate`, amounts in [1e18, 1e24], AA and BB (`bb`), and only when the vault's own
+  /// `isDepositDuringEpochDisabled` gate is open. The gate is respected, not bypassed.
+  function depositDuringEpoch(uint256 seed, uint256 amt, bool bb) external {
+    lossStep = false; calls++; midEpochDepositAttempts++;
+    if (!midEpochDepositsEnabled) return;
+    if (!cdo.isEpochRunning()) return;
+    if (cdo.isDepositDuringEpochDisabled()) return;
+    if (block.timestamp >= cdo.epochEndDate()) return;
+    amt = 1e18 + (amt % (1e24 - 1e18 + 1)); // [1e18, 1e24]
+    address t = bb ? cdo.BBTranche() : cdo.AATranche();
+    address u = _user(seed);
+    underlying.mint(u, amt);
+    vm.startPrank(u);
+    underlying.approve(address(cdo), amt);
+    try cdo.depositDuringEpoch(amt, t) { ok[keccak256("dde")]++; } catch {}
     vm.stopPrank();
   }
 
@@ -115,15 +154,15 @@ contract PriceHandler {
   }
 }
 
-/// @title Forge invariant fuzzing of the PRICE-1 named assumptions on the pinned Solidity
-/// @notice Empirical evidence for A-P1 (checkpoint coherence, both tranches), A-P2 (no
-/// unregistered NAV drop; management fee 0 so the fee term vanishes) and A-P3 (fee bound),
-/// over random sequences of deposits (AA and BB), epochs, losses, withdraw requests, claims
-/// and accounting updates. Complements the Lean invariant proofs; not a substitute.
-contract PriceInvariantsTest is ParetoVaultFixture {
+/// @notice Shared deployment for the two handler variants below, plus the invariants that hold
+/// on both of them (A-P2, A-P3). A-P1 is asserted only by the without-mid-epoch-deposit variant;
+/// with the action enabled it is refuted, see `PriceCE4FuzzTest`.
+abstract contract PriceFuzzBase is ParetoVaultFixture {
   PriceHandler internal handler;
 
-  function setUp() public {
+  /// @param midEpochDeposits enable the handler's `depositDuringEpoch` action and open the
+  /// vault's `isDepositDuringEpochDisabled` gate (manager call, as the source requires).
+  function _deployPriceFuzzHarness(bool midEpochDeposits) internal {
     vm.warp(DEPLOY_TIMESTAMP);
     underlying = new MockERC20("Mock USD", "mUSD", 18);
     strategy = IdleCreditVault(address(new TestProxy(address(new IdleCreditVault()))));
@@ -137,33 +176,16 @@ contract PriceInvariantsTest is ParetoVaultFixture {
     cdo.setFeeParams(feeReceiver, 10000, 0, 0); // 10% performance fee, no management fee
     vm.prank(owner);
     cdo.setBBDepositEnabled(true);
-    handler = new PriceHandler(cdo, strategy, underlying, manager, borrower, owner);
+    if (midEpochDeposits) {
+      vm.prank(manager);
+      cdo.setIsDepositDuringEpochDisabled(false);
+    }
+    handler = new PriceHandler(cdo, strategy, underlying, manager, borrower, owner, midEpochDeposits);
   }
 
   function targetContracts() public view returns (address[] memory t) {
     t = new address[](1);
     t[0] = address(handler);
-  }
-
-  /// Non-vacuity: a fixed sequence through the handler exercises every action successfully.
-  function test_handlerNonVacuous() public {
-    handler.depositAA(0, 500e18); handler.depositBB(1, 300e18); handler.depositAA(2, 100e18);
-    handler.startEpoch(0); handler.stopEpoch(0);
-    handler.requestWithdraw(0, 10e18, false); handler.requestWithdraw(1, 5e18, true);
-    handler.startEpoch(0); handler.stopEpochWithLoss(50e18);
-    handler.startEpoch(0); handler.stopEpoch(0);
-    handler.claim(0); handler.claim(1); handler.updateAccounting(1 days);
-    string[8] memory k = ["depositAA","depositBB","start","stop","req","claim","acct","loss"];
-    for (uint256 i; i < 8; i++) assertGt(handler.ok(keccak256(bytes(k[i]))), 0, k[i]);
-    invariant_AP1_checkpointCoherence(); invariant_AP3_feeBound();
-  }
-
-  /// A-P1, AA and BB: saved price * supply <= saved tranche NAV * 1e18.
-  function invariant_AP1_checkpointCoherence() public view {
-    uint256 sAA = ITrancheSupply(cdo.AATranche()).totalSupply();
-    uint256 sBB = ITrancheSupply(cdo.BBTranche()).totalSupply();
-    assertTrue(cdo.priceAA() * sAA <= cdo.lastNAVAA() * 1e18 + sAA, "A-P1 AA");
-    assertTrue(cdo.priceBB() * sBB <= cdo.lastNAVBB() * 1e18 + sBB, "A-P1 BB");
   }
 
   /// A-P2 (management fee 0): outside a registered-loss step the contract value never falls
@@ -176,5 +198,196 @@ contract PriceInvariantsTest is ParetoVaultFixture {
   /// A-P3: performance fee within FULL_ALLOC.
   function invariant_AP3_feeBound() public view {
     assertTrue(cdo.fee() <= 100000, "A-P3");
+  }
+
+  /// A-P1, AA and BB: saved price * supply <= saved tranche NAV * 1e18 (one price unit of
+  /// rounding tolerance). Shared predicate so that the invariant below and the CE-4 refutation
+  /// in `PriceCE4FuzzTest` are literally the same relation.
+  function _ap1Holds() internal view returns (bool) {
+    uint256 sAA = ITrancheSupply(cdo.AATranche()).totalSupply();
+    uint256 sBB = ITrancheSupply(cdo.BBTranche()).totalSupply();
+    return cdo.priceAA() * sAA <= cdo.lastNAVAA() * 1e18 + sAA
+      && cdo.priceBB() * sBB <= cdo.lastNAVBB() * 1e18 + sBB;
+  }
+}
+
+/// @title Forge invariant fuzzing of the PRICE-1 named assumptions on the pinned Solidity
+/// @notice Empirical evidence for A-P1 (checkpoint coherence, both tranches), A-P2 (no
+/// unregistered NAV drop; management fee 0 so the fee term vanishes) and A-P3 (fee bound),
+/// over random sequences of deposits (AA and BB), epochs, losses, withdraw requests, claims
+/// and accounting updates. Complements the Lean invariant proofs; not a substitute.
+/// @dev The handler's `depositDuringEpoch` action is DISABLED here. A-P1 is not weakened: the
+/// relation is unchanged, only its domain is named. `PriceCE4FuzzTest` refutes the same
+/// relation once mid-epoch deposits are allowed (finding F4 / CE-4).
+contract PriceInvariantsTest is PriceFuzzBase {
+  function setUp() public {
+    _deployPriceFuzzHarness(false);
+  }
+
+  /// Non-vacuity: a fixed sequence through the handler exercises every action successfully.
+  function test_handlerNonVacuous() public {
+    handler.depositAA(0, 500e18); handler.depositBB(1, 300e18); handler.depositAA(2, 100e18);
+    handler.startEpoch(0); handler.stopEpoch(0);
+    handler.requestWithdraw(0, 10e18, false); handler.requestWithdraw(1, 5e18, true);
+    handler.startEpoch(0); handler.stopEpochWithLoss(50e18);
+    handler.startEpoch(0); handler.stopEpoch(0);
+    handler.claim(0); handler.claim(1); handler.updateAccounting(1 days);
+    string[8] memory k = ["depositAA","depositBB","start","stop","req","claim","acct","loss"];
+    for (uint256 i; i < 8; i++) assertGt(handler.ok(keccak256(bytes(k[i]))), 0, k[i]);
+    invariant_AP1_withoutMidEpochDeposit(); invariant_AP3_feeBound();
+  }
+
+  /// The A-P1 domain of this suite is real: the mid-epoch-deposit action is reached by the
+  /// driver but never executes, so the invariant below says nothing about `depositDuringEpoch`.
+  function test_midEpochDepositIsOffInThisVariant() public {
+    handler.depositAA(0, 500e18);
+    handler.startEpoch(0);
+    handler.depositDuringEpoch(1, 100e18, false);
+    assertGt(handler.midEpochDepositAttempts(), 0, "action not reached");
+    assertEq(handler.ok(keccak256("dde")), 0, "mid-epoch deposit executed in the disabled variant");
+    assertTrue(cdo.isDepositDuringEpochDisabled(), "vault gate left closed");
+  }
+
+  /// A-P1, AA and BB: saved price * supply <= saved tranche NAV * 1e18. Same relation as the
+  /// previous `invariant_AP1_checkpointCoherence`; the name records the handler domain it holds on.
+  function invariant_AP1_withoutMidEpochDeposit() public view {
+    uint256 sAA = ITrancheSupply(cdo.AATranche()).totalSupply();
+    uint256 sBB = ITrancheSupply(cdo.BBTranche()).totalSupply();
+    assertTrue(cdo.priceAA() * sAA <= cdo.lastNAVAA() * 1e18 + sAA, "A-P1 AA");
+    assertTrue(cdo.priceBB() * sBB <= cdo.lastNAVBB() * 1e18 + sBB, "A-P1 BB");
+  }
+}
+
+/// @title Same random-sequence fuzzing WITH mid-epoch deposits enabled
+/// @notice A-P2 and A-P3 (inherited) are fuzzed over sequences that do include
+/// `depositDuringEpoch`; A-P1 is deliberately absent because CE-4 refutes it on this domain.
+/// `afterInvariant` is the non-vacuity guard required by the mission: every invariant run must
+/// have executed at least one successful `depositDuringEpoch`.
+contract PriceMidEpochInvariantsTest is PriceFuzzBase {
+  function setUp() public {
+    _deployPriceFuzzHarness(true);
+  }
+
+  /// Runs once at the end of every invariant run.
+  function afterInvariant() public view {
+    assertGt(handler.midEpochDepositAttempts(), 0, "mid-epoch deposit action never reached");
+    assertGt(handler.ok(keccak256("dde")), 0, "no successful depositDuringEpoch in this run");
+  }
+
+  /// Deterministic companion to `afterInvariant`: a fixed sequence through the handler executes
+  /// `depositDuringEpoch` on both tranches, so the counter the guard reads is real.
+  function test_handlerExecutesDepositDuringEpoch() public {
+    handler.depositAA(0, 500e18); handler.depositBB(1, 300e18);
+    handler.startEpoch(0);
+    handler.depositDuringEpoch(0, 10e18, false); // AA
+    handler.depositDuringEpoch(1, 10e18, true);  // BB
+    assertEq(handler.ok(keccak256("dde")), 2, "both mid-epoch deposits executed");
+    assertFalse(cdo.isDepositDuringEpochDisabled(), "vault gate open in this variant");
+    // and the same sequence already breaks A-P1 (the relation of the other suite)
+    assertFalse(_ap1Holds(), "A-P1 broken by depositDuringEpoch");
+  }
+}
+
+/// @title CE-4 under bounded fuzzing: `depositDuringEpoch` breaks A-P1 and the next forced
+/// accounting lowers `priceAA`
+/// @notice Finding F4 (`tests/solidity/Price1DepositDuringEpoch.t.sol`, brief
+/// `audit/briefs/guarantee-price-1.md`) as a search over inputs rather than one witness.
+/// @dev `depositDuringEpoch` (L656-733) mints
+/// `(amount + trancheInterest) * supply / (lastTrancheNAV + trancheExpected)` shares but adds
+/// only `amount` to `lastNAVAA` (`_mintShares`). The shares are worth more than `amount` at the
+/// saved price exactly when `trancheInterest * lastNAVAA > amount * trancheExpected`, i.e. when
+/// the rate the new deposit is credited at exceeds the rate baked into `expectedEpochInterest`.
+/// The bounds below put the run in that regime with margin: a junior holder requests its whole
+/// position before the epoch, so `interestForOverUnderPerformance` is negative (the junior's 20%
+/// interest share exceeds its <= 6% share of TVL) and `startEpoch` sets `expectedEpochInterest`
+/// about 8-9% below `_calcInterest(lastNAVAA)`. `dt <= 2 days` keeps the prorating factor
+/// `(remaining + buffer) / (epochDuration + buffer) >= 33/35` above that gap. Fees are zero, so
+/// the subsequent `priceAA` reduction is neither a loss, a default, nor fee accrual.
+contract PriceCE4FuzzTest is ParetoVaultFixture {
+  function _supplyAA() internal view returns (uint256) {
+    return ERC20(cdo.AATranche()).totalSupply();
+  }
+
+  /// A-P1 (AA leg) exactly as `PriceInvariantsTest.invariant_AP1_withoutMidEpochDeposit` states it.
+  function _ap1AAHolds() internal view returns (bool) {
+    uint256 s = _supplyAA();
+    return cdo.priceAA() * s <= cdo.lastNAVAA() * 1e18 + s;
+  }
+
+  function _deployTwoTrancheVault() internal {
+    vm.warp(DEPLOY_TIMESTAMP);
+    underlying = new MockERC20("Mock USD", "mUSD", 18);
+    strategy = IdleCreditVault(address(new TestProxy(address(new IdleCreditVault()))));
+    strategy.initialize(address(underlying), owner, manager, borrower, "TEST", 10e18);
+    cdo = IdleCDOEpochVariant(address(new TestProxy(address(new IdleCDOEpochVariant()))));
+    // two-tranche vault: 80% of the interest to AA
+    cdo.initialize(0, address(underlying), govFund, owner, address(0), address(strategy), 80000);
+    vm.prank(owner);
+    strategy.setWhitelistedCDO(address(cdo));
+    // no performance fee, no management fee: the price reduction cannot be a fee
+    vm.prank(owner);
+    cdo.setFeeParams(feeReceiver, 0, 0, 0);
+    vm.prank(owner);
+    cdo.setBBDepositEnabled(true);
+    vm.prank(manager);
+    cdo.setIsDepositDuringEpochDisabled(false);
+  }
+
+  function _depositBB(address user, uint256 amount) internal {
+    underlying.mint(user, amount);
+    vm.startPrank(user);
+    underlying.approve(address(cdo), amount);
+    cdo.depositBB(amount);
+    vm.stopPrank();
+  }
+
+  /// @param nAA senior seed deposit, bounded to [1e21, 1e24)
+  /// @param bbPart junior seed deposit, bounded to [1%, 6%) of the senior seed
+  /// @param amt mid-epoch senior deposit, bounded to [1e18, 1e24)
+  /// @param dt how far into the epoch the mid-epoch deposit lands, bounded to [0, 2 days)
+  function test_CE4_fuzzFindsAP1Break(uint256 nAA, uint256 bbPart, uint256 amt, uint256 dt) public {
+    nAA = 1_000e18 + (nAA % (1e24 - 1_000e18));
+    uint256 nBB = nAA / 100 + (bbPart % (nAA / 20));
+    amt = 1e18 + (amt % (1e24 - 1e18));
+    dt = dt % 2 days;
+
+    _deployTwoTrancheVault();
+    _depositAA(alice, nAA);
+    _depositBB(carol, nBB);
+
+    // the junior holder requests its whole position before the epoch: its 20% interest share
+    // exceeds its share of TVL, so the over/under-performance adjustment is negative
+    address bb = cdo.BBTranche();
+    uint256 bbBal = ERC20(bb).balanceOf(carol);
+    vm.prank(carol);
+    cdo.requestWithdraw(bbBal, bb);
+    assertTrue(
+      int256(uint256(vm.load(address(cdo), bytes32(uint256(300))))) < 0,
+      "negative adjustment (slot 300)"
+    );
+
+    _startEpoch();
+    assertTrue(_ap1AAHolds(), "A-P1 holds at epoch start");
+    assertGt(cdo.expectedEpochInterest(), 0, "epoch interest expected");
+
+    vm.warp(block.timestamp + dt);
+    underlying.mint(bob, amt);
+    vm.startPrank(bob);
+    underlying.approve(address(cdo), amt);
+    cdo.depositDuringEpoch(amt, cdo.AATranche());
+    vm.stopPrank();
+
+    // (1) the mid-epoch deposit breaks the A-P1 checkpoint relation
+    assertFalse(_ap1AAHolds(), "A-P1 broken by depositDuringEpoch");
+    uint256 p0 = cdo.priceAA();
+
+    // (2) the next forced accounting turns the mismatch into a saved-price reduction
+    vm.prank(owner);
+    cdo.updateAccounting();
+    assertGt(p0, cdo.priceAA(), "forced accounting lowered priceAA");
+
+    // and it is none of the permitted exceptions
+    assertFalse(cdo.defaulted(), "no default");
+    assertEq(cdo.unclaimedFees(), 0, "no fee accrued");
   }
 }
