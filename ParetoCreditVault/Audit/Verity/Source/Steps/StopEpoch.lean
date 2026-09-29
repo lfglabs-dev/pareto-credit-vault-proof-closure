@@ -18,9 +18,9 @@ open ParetoCreditVault.Audit.Verity.Source.StepsCdo
 /-- In the non-programmable scope, resolution preserves the supplied interest
 argument and the entire state, including the close sentinel. -/
 theorem stopEpoch_resolveInterest_success
-    (ctx : Contracts.ExecutableCallContext) (i : Uint256) (s : ContractState)
+    (i : Uint256) (s : ContractState)
     (hpb : s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0) :
-    IdleCDOEpochVariant._resolveStopEpochInterest ctx i s =
+    IdleCDOEpochVariant._resolveStopEpochInterest i s =
       ContractResult.success i s := by
   simp [IdleCDOEpochVariant._resolveStopEpochInterest, getStorage,
     Verity.bind, Bind.bind, Pure.pure, Verity.pure, hpb]
@@ -28,10 +28,10 @@ theorem stopEpoch_resolveInterest_success
 /-- Interest resolution has an empty frame in the CDO wiring invariant. -/
 theorem stopEpoch_resolveInterest_frame
     (strat tok : Address) (keep : Nat → Prop)
-    (ctx : Contracts.ExecutableCallContext) (i : Uint256) :
-    Hoare (cdoFrm strat tok keep) (IdleCDOEpochVariant._resolveStopEpochInterest ctx i) := by
+    (i : Uint256) :
+    Hoare (cdoFrm strat tok keep) (IdleCDOEpochVariant._resolveStopEpochInterest i) := by
   intro s v t hI h
-  rw [stopEpoch_resolveInterest_success ctx i s hI.pb0] at h
+  rw [stopEpoch_resolveInterest_success i s hI.pb0] at h
   cases h
   exact ⟨(cdoFrm strat tok keep).refl s, hI⟩
 
@@ -104,9 +104,9 @@ theorem stopEpoch_setAprsWithBuffer_success (a d b : Uint256) (s t : ContractSta
 
 /-- Writing the next strategy APR preserves the CDO wiring and all of its
 scalar accounting slots; the two APR writes live in the strategy world. -/
-theorem stopEpoch_setScaledApr_frame (strat tok : Address) (keep : Nat → Prop)
+theorem stopEpoch_setScaledApr_frame (ctx : Contracts.ExecutableCallContext) (strat tok : Address) (keep : Nat → Prop)
     (a : Uint256) :
-    Hoare (cdoFrm strat tok keep) (IdleCDOEpochVariant._setScaledApr a) := by
+    Hoare (cdoFrm strat tok keep) (IdleCDOEpochVariant._setScaledApr ctx a) := by
   intro s v t hI h
   simp only [IdleCDOEpochVariant._setScaledApr,
     IdleCDOEpochVariant._strategySetAprsWithBuffer, bind_assoc_c, pure_bind_c] at h
@@ -125,9 +125,9 @@ theorem stopEpoch_setScaledApr_frame (strat tok : Address) (keep : Nat → Prop)
 
 /-- The CDO's next-epoch APR helper writes the requested APR and its duration
 scaling into the parked strategy world. -/
-theorem stopEpoch_setScaledApr_success (strat tok : Address) (a : Uint256)
+theorem stopEpoch_setScaledApr_success (ctx : Contracts.ExecutableCallContext) (strat tok : Address) (a : Uint256)
     (s t : ContractState) (hI : (cdoFrm strat tok (fun _ => True)).I s)
-    (h : IdleCDOEpochVariant._setScaledApr a s = ContractResult.success () t) :
+    (h : IdleCDOEpochVariant._setScaledApr ctx a s = ContractResult.success () t) :
     t.storageWords (.contractSlot strat.toNat IdleCreditVault.unscaledApr.slot) = a ∧
     (t.storageWords (.contractSlot strat.toNat IdleCreditVault.lastApr.slot)).val =
       (if s.readSlot IdleCDOEpochVariant.epochDuration.slot = 0 then a.val
@@ -159,5 +159,129 @@ theorem stopEpoch_setScaledApr_success (strat tok : Address) (a : Uint256)
       |>.writeSlot IdleCreditVault.lastApr.slot scaled).readSlot IdleCreditVault.lastApr.slot).val = _
     rw [ContractState.readSlot_writeSlot_same]
     exact hv
+
+/-- Management fees use two checked products followed by the single source
+quotient; the calculation itself does not mutate any state. -/
+theorem stopEpoch_calculateManagementFee_success (nav elapsed : Uint256)
+    (s t : ContractState) (fee : Uint256)
+    (h : IdleCDOEpochVariant._calculateManagementFee nav elapsed s =
+      ContractResult.success fee t) :
+    t = s ∧ fee.val = nav.val * (s.readSlot IdleCDOEpochVariant.managementFee.slot).val *
+      elapsed.val / 3153600000000 := by
+  simp only [IdleCDOEpochVariant._calculateManagementFee, bind_assoc_c, pure_bind_c] at h
+  peel mf s1 h1
+  obtain ⟨rfl, e⟩ := getStorage_inv h1
+  subst s1
+  peel prod1 s2 h2
+  obtain ⟨hp1, e⟩ := mulU_success.mp h2
+  subst s2
+  peel prod2 s3 h3
+  obtain ⟨hp2, e⟩ := mulU_success.mp h3
+  subst s3
+  peel quotient s4 h4
+  obtain ⟨hq, e⟩ := divU_success.mp h4
+  subst s4
+  obtain ⟨rfl, rfl⟩ := pure_success.mp h
+  refine ⟨rfl, ?_⟩
+  rw [(safeDivU_some hq).2, (safeMulU_some hp2).1, (safeMulU_some hp1).1]
+  rfl
+
+/-- Management-fee arithmetic preserves the complete CDO frame. -/
+theorem stopEpoch_calculateManagementFee_frame (strat tok : Address) (keep : Nat → Prop)
+    (nav elapsed : Uint256) :
+    Hoare (cdoFrm strat tok keep) (IdleCDOEpochVariant._calculateManagementFee nav elapsed) := by
+  intro s v t hI h
+  obtain ⟨rfl, -⟩ := stopEpoch_calculateManagementFee_success nav elapsed s t v h
+  exact ⟨(cdoFrm strat tok keep).refl s, hI⟩
+
+/-- The cash and minted fee paths share this checked fee-recipient split. -/
+theorem stopEpoch_feeReceiverAmount_success (amount : Uint256)
+    (s t : ContractState) (received : Uint256)
+    (h : IdleCDOEpochVariant._feeReceiverAmount amount s = ContractResult.success received t) :
+    t = s ∧ received.val = amount.val * (s.readSlot IdleCDOEpochVariant.feeSplit.slot).val / 100000 := by
+  simp only [IdleCDOEpochVariant._feeReceiverAmount, bind_assoc_c, pure_bind_c] at h
+  peel splitRate s1 h1
+  obtain ⟨rfl, e⟩ := getStorage_inv h1
+  subst s1
+  peel prod s2 h2
+  obtain ⟨hp, e⟩ := mulU_success.mp h2
+  subst s2
+  peel quotient s3 h3
+  obtain ⟨hq, e⟩ := divU_success.mp h3
+  subst s3
+  obtain ⟨rfl, rfl⟩ := pure_success.mp h
+  refine ⟨rfl, ?_⟩
+  rw [(safeDivU_some hq).2, (safeMulU_some hp).1]
+  rfl
+
+/-- Splitting the fee between recipients preserves the CDO frame. -/
+theorem stopEpoch_feeReceiverAmount_frame (strat tok : Address) (keep : Nat → Prop)
+    (amount : Uint256) :
+    Hoare (cdoFrm strat tok keep) (IdleCDOEpochVariant._feeReceiverAmount amount) := by
+  intro s v t hI h
+  obtain ⟨rfl, -⟩ := stopEpoch_feeReceiverAmount_success amount s t v h
+  exact ⟨(cdoFrm strat tok keep).refl s, hI⟩
+
+/-- Without a registered loss, the generated preview funds the full pending
+withdrawal liability and assigns no loss to active principal. -/
+theorem stopEpoch_preview_noLoss_success (ctx : Contracts.ExecutableCallContext)
+    (s : ContractState) :
+    IdleCreditVault.previewLossAdjustedWithdrawFunds ctx 0 s = ContractResult.success
+      (s.readSlot IdleCreditVault.pendingWithdraws.slot, 0) s := by
+  simp [IdleCreditVault.previewLossAdjustedWithdrawFunds, getStorage,
+    Verity.bind, Bind.bind, Pure.pure, Verity.pure]
+
+/-- The no-loss preview preserves every byte of strategy state. -/
+theorem stopEpoch_preview_noLoss_frame (x : Address) (ctx : Contracts.ExecutableCallContext) :
+    Hoare (StepsStrategy.stratFrm x) (IdleCreditVault.previewLossAdjustedWithdrawFunds ctx 0) := by
+  intro s v t hI h
+  rw [stopEpoch_preview_noLoss_success ctx s] at h
+  cases h
+  exact ⟨(StepsStrategy.stratFrm x).refl s, hI⟩
+
+/-- The generated CDO preparation hop preserves all CDO accounting slots,
+including on the APR0-principal branch. -/
+theorem stopEpoch_prepare_frame (strat tok : Address) (keep : Nat → Prop)
+    (ctx : Contracts.ExecutableCallContext) (i : Uint256) :
+    Hoare (cdoFrm strat tok keep)
+      (IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx strat i) := by
+  intro s v t hI h
+  simp only [IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0] at h
+  peel pair r hpair
+  rcases pair with ⟨interest, fees⟩
+  obtain ⟨-, rfl⟩ := pure_success.mp h
+  exact cdo_hop_strategy
+    (fun x => StepsStrategy.prepareStopEpochWithApr0_frame x ctx i) _ _ _ hI hpair
+
+/-- Preparation as observed from the CDO: absent APR0 principal, normal and
+close stops use expected interest, while an override greater than one is
+passed through. Pending withdrawal fees are returned unchanged. -/
+theorem stopEpoch_prepare_noApr0_success (base : Contracts.ExecutableCallContext)
+    (strat tok : Address) (i : Uint256) (s t : ContractState) (v : Uint256 × Uint256)
+    (hI : (cdoFrm strat tok (fun _ => True)).I s)
+    (hcdo : wordToAddress (s.storageWords (.scoped strat.toNat (.addr IdleCreditVault.idleCDO.slot))) =
+      s.thisAddress)
+    (hfix : s.storageWords (.contractSlot strat.toNat IdleCreditVault.unscaledApr.slot) ≠ 0 ∨
+      s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
+    (h : IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0
+      (base.withLinks (Links.paretoLinks s.thisAddress strat tok)) strat i s =
+      ContractResult.success v t) :
+    v = (if i > 1 then i else s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot,
+      s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) := by
+  simp only [IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0] at h
+  peel pair r hpair
+  rcases pair with ⟨interest, fees⟩
+  obtain ⟨rfl, rfl⟩ := pure_success.mp h
+  obtain ⟨post, hp, rfl⟩ := (hopCall_success hI.this_ne_strat).mp hpair
+  have hne : (s.enterHop s.thisAddress strat).thisAddress ≠ s.thisAddress :=
+    hI.this_ne_strat.symm
+  have hc : (s.enterHop s.thisAddress strat).readAddrSlot IdleCreditVault.idleCDO.slot =
+      s.thisAddress := hcdo
+  have hf : (s.enterHop s.thisAddress strat).readSlot IdleCreditVault.unscaledApr.slot ≠ 0 ∨
+      (s.enterHop s.thisAddress strat).readSlot IdleCreditVault.apr0TotalPrincipal.slot = 0 := by
+    simpa only [ContractState.enterHop_readSlot] using hfix
+  have hv := (StepsLinks.prepareStop_noApr0_withLinks base hne hc hf hp).2.2
+  simpa [ContractState.enterHop, ContractState.switchSlotWorld,
+    ContractState.withStorageWords, ContractState.readSlot, ContractState.storage] using hv
 
 end ParetoCreditVault.Audit.Verity.Source.Steps

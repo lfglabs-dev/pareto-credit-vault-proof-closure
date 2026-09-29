@@ -19,5 +19,16 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.stopEpoch_setAprsWithBuffer_success
 #print axioms Steps.stopEpoch_setScaledApr_frame
 #print axioms Steps.stopEpoch_setScaledApr_success
+#print axioms Steps.stopEpoch_calculateManagementFee_success
+#print axioms Steps.stopEpoch_calculateManagementFee_frame
+#print axioms Steps.stopEpoch_feeReceiverAmount_success
+#print axioms Steps.stopEpoch_feeReceiverAmount_frame
+#print axioms Steps.stopEpoch_preview_noLoss_success
+#print axioms Steps.stopEpoch_preview_noLoss_frame
+#print axioms Steps.stopEpoch_prepare_frame
+#print axioms Steps.stopEpoch_prepare_noApr0_success
+
+#print axioms StepsLinks.cdoWordField_read_withLinks
+#print axioms StepsLinks.prepareStop_noApr0_withLinks
 
 end ParetoCreditVault.Audit.Verity.Source
