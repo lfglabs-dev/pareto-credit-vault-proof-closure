@@ -16,9 +16,11 @@ Independent-domain arithmetic: `Audit/Spec/Apr0Arithmetic.lean`.
 
 Generated-model kernel `decide` of `_settleApr0` / `_withdrawClaimAmountsForEpoch`
 is not in this slice: Spark build 20 (job `c5c66fac` at `7477e29`) failed
-because `decide` cannot reduce the keccak `structSlot` of `apr0Users`
-(`@[implemented_by]` `solidityMappingSlot`; G2). Those bodies remain
-signature-probed. Named-assumption / independent-domain theorems discharge
+because `decide` could not reduce the keccak `structSlot` of `apr0Users`
+(`@[implemented_by]` `solidityMappingSlot`; G2). Since the Verity pin
+`6171e73a` (PR #2459) the struct words live on the symbolic `mapChain`
+channel, so that obstacle is gone (separation lemmas in `Source/Fidelity.lean`);
+the bodies remain signature-probed here. Named-assumption / independent-domain theorems discharge
 the start fragment.
 
 No `sorry`, no `native_decide`, no project axiom (see `Source/Axioms.lean`).

@@ -22,14 +22,23 @@
       "repository": "lfglabs-dev/verity",
       "private": false,
       "default_branch": "main",
-      "commit": "9d0d56a67e91cba1775cbf7fd709fb117d020ecf",
-      "tree": "a403ca1a31821672ba632863d41463f2dfaac39f",
-      "resolved_at": "2026-09-27T00:00:00+00:00",
-      "note": "Verity main merge commit of PR #2455 (2026-09-26T12:25:29Z), 64 commits after the previous pin 3e08b8dc (merge of PR #2441, whose G15/G23/G24/G26 fixes this pin keeps). Same toolchain (v4.31.0) and same transitive lake-manifest; only the closure lakefile/manifest rev changed. Spark clean-clone build of bfe9266 exit 0 with an axiom report identical to the 3e08b8dc build (receipt audit/receipts/spark-pin-9d0d56a6-bfe9266-build.json).",
-      "previous_commit": "3e08b8dc4a65c2c422922e1d69f8b0d8b0b36d76",
-      "pin_kind": "MAIN_MERGE",
-      "merged_pull_request": "https://github.com/lfglabs-dev/verity/pull/2455",
-      "merge_review": "previous pin: Verity PR #2441 MERGED 2026-09-23T23:01:37Z (squash by Th0rgal) as main commit 3e08b8dc; the merged PR head is 220fefea (tree fa2fefa1, identical to 3e08b8dc), reported CLEAN by the controller's review of that exact head (relayed 2026-09-24). The GitHub OpenCodeReview bot review on 220fefea is scout triage only (no findings; 'not a full review', Lean packet budget exceeded)."
+      "commit": "6171e73a62df4f75a9501c553d72d5e5b5616a59",
+      "tree": "dcf373ec83572f40879bfbdf29fc936b6f5dd696",
+      "resolved_at": "2026-09-29T00:00:00+00:00",
+      "note": "Verity integration branch integ/pareto-g2-links: main 9d0d56a6 + PR #2458 (runtime-target dispatch for same-callee multi-bindings, mutable deferred links withLinks; head 791492c6) + PR #2459 (symbolic mapChain channel for hashed nested/struct mappings; head 7007b4cb). Fixes G1 residual, G2 residual, G25, G27 (audit/VERITY-GAPS.md). Same toolchain v4.31.0 and transitive manifest; only the closure lakefile/manifest rev changed.",
+      "previous_commit": "9d0d56a67e91cba1775cbf7fd709fb117d020ecf",
+      "pin_kind": "PR_INTEGRATION_BRANCH (pending merge)",
+      "merge_review": "n/a for this pin (PRs open). previous pin: Verity PR #2441 MERGED 2026-09-23T23:01:37Z (squash by Th0rgal) as main commit 3e08b8dc; the merged PR head is 220fefea (tree fa2fefa1, identical to 3e08b8dc), reported CLEAN by the controller's review of that exact head (relayed 2026-09-24). The GitHub OpenCodeReview bot review on 220fefea is scout triage only (no findings; 'not a full review', Lean packet budget exceeded).",
+      "integration_branch": "integ/pareto-g2-links",
+      "pull_requests": [
+        "https://github.com/lfglabs-dev/verity/pull/2458",
+        "https://github.com/lfglabs-dev/verity/pull/2459"
+      ],
+      "pull_request_heads": {
+        "2458": "791492c6384f6f3a8af0c6492fb2a6b21746d204",
+        "2459": "7007b4cbdaa5b63592727676108f333c5ae5bd3d"
+      },
+      "pull_request_state": "OPEN (2026-09-29), pending review/merge; repin to the main merge commits once merged"
     },
     {
       "repository": "lfglabs-dev/lido-srv3-proof-closure",
@@ -96,7 +105,7 @@
     "sources": "ParetoCreditVault/Audit/Verity/Source/",
     "status": "TRANSLATED; built on dgx-spark at a18c942 (hand-written world deleted, job dccf6931, exit 0), b59551a and d8789c1 (same generated model) with Verity pin 6cbcbd51 (G1 fix #2430: bound linked_contracts calls execute the callee body via hopCall/hopCallView; jobs f2277b12 and 654cb38e, exit 0, full library, 17/17 #check_contract, axioms clean); Gate-1 parity lemmas 1-16 all re-proved on the generated model (lemma 2 in Source/Gate1ParityCdo.lean) and the hand-written Verity world (World/Tokens/Strategy/CreditVault/EpochVariant/Gate1) deleted at a18c942 on 2026-09-20, Spark build 09 green (audit/briefs/closure-gate1-parity.md); G23 (public getters cannot be hop targets) worked around by the unbound IIdleCreditVaultState interface, G24 (global .addr/mapping channels across hops) recorded, both to be filed; previous pin bfe9fb34 validated at c9bf107 (jobs 2a91c96e and 2fc2935d, exit 0) and 5d6ccfd (job 821e9fcf); mutation checks M1/M2 detected at pin 8db07497; all seven properties OPEN",
     "gaps": "audit/VERITY-GAPS.md",
-    "verity_pin": "9d0d56a67e91cba1775cbf7fd709fb117d020ecf",
+    "verity_pin": "6171e73a62df4f75a9501c553d72d5e5b5616a59",
     "spark_receipts": [
       "audit/receipts/dgx-source-lib-build-74d9bf9-freshcheckout.json",
       "audit/receipts/dgx-source-lib-build-a865c3a-failed.json",
@@ -146,7 +155,7 @@
     "loss1": "OPEN; start fragment: independent-domain split / remainder / BB-first / recovery-price in Spec/LossArithmetic.lean (axiom-free) plus generated-model slot layout, named-assumption ExplicitLossAllocation and kernel witnesses preview_zero_loss_keeps_pending / bb_first_waterfall / aa_only_absorbs_generated in Source/Loss1.lean, machine-checked at ce987dd (Spark build 22, job 2655037d, exit 0); full generated _stopEpoch / _lossActiveBasis remain OPEN (G23/G14); audit/briefs/guarantee-loss-1.md",
     "recovery1": "OPEN; start fragment: independent-domain multiplier / zero-subprecision-par-above-par / basis-and-reserve-composition / shared-multiplier witnesses and the OneTimeDefaultFinalization instantiation in Spec/RecoveryArithmetic.lean (axiom-free) plus generated-model slot layout, RecoveryMultiplier instantiations and kernel witnesses finalize_twice_reverts / reserve_accumulates / reserve_locked_after_finalize / pending_basis_no_instant / prefunded_reserve_no_instant in Source/Recovery1.lean, machine-checked at d1bd2ef (Spark build 24, job 0bd63358, exit 0, 1267 jobs, 17/17 #check_contract); first attempt build 23 at 65f3819 (job e2cf9946, exit 1) failed on Decidable synthesis over the OneTimeDefaultFinalization def, receipt audit/receipts/dgx-source-lib-build-65f3819-failed.json; the full generated finalizeDefaultRecovery success path (_defaultActiveInterestBasis / _defaultBBBasis, G23; _safeTransferFrom ERC-20 hop, G14) remains OPEN; audit/briefs/guarantee-recovery-1.md",
     "claim1": "OPEN; start fragment: independent-domain reserve-conservation (incl. exhausted / dust / old-funded), recovery-payout formula, two-step sequence, post-default no-second-haircut and single-use lemmas in Spec/ClaimArithmetic.lean (axiom-free) plus generated-model slot layout, RecoveryReserveConservation instantiations and kernel witnesses transfer_zero_is_noop / funded_zero_is_noop / recovery_overdraw_reverts on the actual generated _transferDefaultRecovery / _transferFundedClaim bodies in Source/Claim1.lean, machine-checked at ed1f30f (Spark build 28, job 3655cd41, exit 0); the quantified arbitrary-finite-sequence statement with ghost sums tied to the real mappings, the strategyUnderlyingBalance >= remainingReserve episode invariant (G14 ERC-20 balance hop), the full generated claim bodies and both dispatchers (G2 keccak / G14 hop) and the liveness half remain OPEN; audit/briefs/guarantee-claim-1.md; Gate-4 fresh-checkout reproduction at 74d9bf9 from a clean clone (Spark build 29, job 664d96dd, exit 0, dirty=0) reproduces every axiom line, job count and #check_contract result of build 28, receipt audit/receipts/dgx-source-lib-build-74d9bf9-freshcheckout.json",
-    "verity_pin_kind": "MAIN_MERGE: lfglabs-dev/verity main 9d0d56a6 (merge of PR #2455), repinned 2026-09-27 from 3e08b8dc (merge of PR #2441)",
+    "verity_pin_kind": "PR_INTEGRATION_BRANCH (pending merge): lfglabs-dev/verity integ/pareto-g2-links 6171e73a = main 9d0d56a6 + PR #2458 + PR #2459, repinned 2026-09-29 from main 9d0d56a6 (merge of PR #2455)",
     "verity_pr2441": "Verity PR #2441 MERGED 2026-09-23T23:01:37Z (squash by Th0rgal) as main commit 3e08b8dc; the merged PR head is 220fefea (tree fa2fefa1, identical to 3e08b8dc), reported CLEAN by the controller's review of that exact head (relayed 2026-09-24). The GitHub OpenCodeReview bot review on 220fefea is scout triage only (no findings; 'not a full review', Lean packet budget exceeded)."
   },
   "solidity_test_replay": {

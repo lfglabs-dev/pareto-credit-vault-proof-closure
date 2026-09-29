@@ -119,22 +119,17 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     end
 
   -- Bound callees (G1 fix #2430 since pin 6cbcbd51): a typed call on a
-  -- parameter of a uniquely bound interface lowers to `Contract.hopCall` /
-  -- `hopCallView` of the generated callee body. Since Verity PR #2441 (G24 fix
-  -- #2440) every storage channel is namespaced per contract across the hop
-  -- (scalar slots by `StorageKey.contractSlot`, address/mapping channels by
-  -- `StorageKey.scoped`). The two tranche bindings share one interface, so
-  -- tranche calls through `_tranche` parameters keep the oracle stub (binding
-  -- matched by name only). `token : IERC20Detailed` is faithful for the
-  -- transfers (always on the underlying `token`) and for `_userTrancheBal`
-  -- (tranches use the same ERC-20 layout); contract-balance reads go through
-  -- the parent's deferred `IERC20Upgradeable` instead (VERITY-GAP G25, see
-  -- `_contractTokenBalance`).
+  -- parameter of a bound interface lowers to `Contract.hopCall` /
+  -- `hopCallView` of the generated callee body at the runtime target. Since
+  -- Verity PR #2441 (G24 fix #2440) every storage channel is namespaced per
+  -- contract across the hop. The tranche bindings (`AATranche`, `BBTranche :
+  -- IdleCDOTranche`, same callee, runtime-target dispatch of Verity PR #2458)
+  -- and `token : IERC20Detailed` are declared in the parent
+  -- `IdleCDOCreditVault` and merged into this contract's inherited copies.
+  -- Contract-balance reads go through the parent's deferred
+  -- `IERC20Upgradeable` (VERITY-GAP G25, see `_contractTokenBalance`).
   linked_contracts
     strategy : IIdleCreditVault := ParetoCreditVault.Audit.Verity.Source.Strategy.IdleCreditVault
-    AATranche : IdleCDOTranche := ParetoCreditVault.Audit.Verity.Source.Tokens.IdleCDOTranche
-    BBTranche : IdleCDOTranche := ParetoCreditVault.Audit.Verity.Source.Tokens.IdleCDOTranche
-    token : IERC20Detailed := ParetoCreditVault.Audit.Verity.Source.Tokens.ERC20
 
   -- ---------------------------------------------------------------------------
   -- VERITY-GAP wrappers: interface calls on storage-held addresses.
