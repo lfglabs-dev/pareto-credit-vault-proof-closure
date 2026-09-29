@@ -1,0 +1,26 @@
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Findings.lean:20:0: 'ParetoCreditVault.Audit.Verity.Source.Price1.management_fee_reduces_priceAA' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Findings.lean:21:0: 'ParetoCreditVault.Audit.Verity.Source.Price1.no_management_fee_keeps_priceAA' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Findings.lean:22:0: 'ParetoCreditVault.Audit.Verity.Source.Price1.price1_exception_restriction_refuted' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Findings.lean:23:0: 'ParetoCreditVault.Audit.Verity.Source.Price1.ce1_within_revised_exceptions' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Findings.lean:24:0: 'ParetoCreditVault.Audit.Verity.Source.Price1Proof.price1_revised_under_assumptions' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Findings.lean:25:0: 'ParetoCreditVault.Audit.Verity.Source.Apr1.manager_can_move_apr_while_epoch_runs' depends on axioms: [propext,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Findings.lean:26:0: 'ParetoCreditVault.Audit.Verity.Source.Apr1.ce_manager_setApr_moves_apr' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Findings.lean:27:0: 'ParetoCreditVault.Audit.Verity.Source.Apr1.apr1_stability_refuted' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Findings.lean:28:0: 'ParetoCreditVault.Audit.Verity.Source.Apr1.apr_used_stable_under_A7' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Findings.lean:29:0: 'ParetoCreditVault.Audit.Verity.Source.Interest1Start.startEpoch_expectedEpochInterest' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Findings.lean:30:0: 'ParetoCreditVault.Audit.Verity.Source.StepsLinks.prepareStop_noApr0' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
