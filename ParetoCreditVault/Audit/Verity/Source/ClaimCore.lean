@@ -175,4 +175,166 @@ theorem static_boolField {name : String} {C S U : Address} {field : StorageSlot 
   · have h1 : ((1 : Uint256) != 0) = true := by decide
     simp [hw, Contracts.ExternalResult.fromWords, Contracts.ExternalResult.fromWord, h1]
 
+/-! ## ERC-20 bodies in the token's own world -/
+
+/-- Balance map of an ERC-20 transfer (`_transfer` writes the sender first,
+then re-reads and writes the recipient; wrapping `sub`/`add` as generated). -/
+def xferMap (m : Address → Uint256) (f d : Address) (amt : Uint256) (a : Address) : Uint256 :=
+  if a = d then Verity.EVM.Uint256.add (if d = f then Verity.EVM.Uint256.sub (m f) amt else m d) amt
+  else if a = f then Verity.EVM.Uint256.sub (m f) amt else m a
+
+/-- Plain balance word of the executing ERC-20. -/
+abbrev tbal (s : ContractState) (a : Address) : Uint256 := s.storageWords (.map 0 a)
+/-- Plain allowance word of the executing ERC-20. -/
+abbrev tallow (s : ContractState) (a b : Address) : Uint256 := s.storageWords (.map2 1 a b)
+
+def NotBalOrAllow (k : StorageKey) : Prop := (∀ a, k ≠ .map 0 a) ∧ (∀ a b, k ≠ .map2 1 a b)
+
+theorem erc20_transfer_spec {dst : Address} {amt : Uint256} {s t : ContractState} {v : Bool}
+    (h : Tokens.ERC20.transfer dst amt s = ContractResult.success v t) :
+    amt ≤ tbal s s.sender ∧ dst ≠ zeroAddress ∧ s.sender ≠ zeroAddress ∧ v = true ∧
+    OwnWorld s t ∧ t.thisAddress = s.thisAddress ∧
+    (∀ k, NotBalOrAllow k → t.storageWords k = s.storageWords k) ∧
+    (∀ a b, tallow t a b = tallow s a b) ∧
+    (∀ a, tbal t a = xferMap (tbal s) s.sender dst amt a) := by
+  simp only [Tokens.ERC20.transfer, Tokens.ERC20._transfer, Tokens.ERC20._beforeTokenTransfer,
+    Tokens.ERC20._afterTokenTransfer, Contracts.emit, bind_assoc_c, pure_bind_c] at h
+  vrun
+  refine ⟨?_, ?_, ?_, rfl, ⟨fun c n => ?_, fun c k => ?_⟩, rfl, fun k hk => ?_, fun a b => ?_, fun a => ?_⟩
+  all_goals try (obtain ⟨hk1, hk2⟩ := hk)
+  all_goals simp_all [tbal, tallow, withEvent, mapState, ContractState.writeMap, ContractState.readMap,
+    ContractState.storageMap, Tokens.ERC20._balances, xferMap]
+
+theorem erc20_transferFrom_spec {f d : Address} {amt : Uint256} {s t : ContractState} {v : Bool}
+    (h : Tokens.ERC20.transferFrom f d amt s = ContractResult.success v t) :
+    amt ≤ tbal s f ∧ d ≠ zeroAddress ∧ f ≠ zeroAddress ∧ v = true ∧
+    (tallow s f s.sender ≠ Tokens.ERC20.MAX_UINT256 → amt ≤ tallow s f s.sender) ∧
+    OwnWorld s t ∧ t.thisAddress = s.thisAddress ∧
+    (∀ k, NotBalOrAllow k → t.storageWords k = s.storageWords k) ∧
+    (∀ a b, tallow t a b = if a = f ∧ b = s.sender ∧ tallow s f s.sender ≠ Tokens.ERC20.MAX_UINT256
+        then Verity.EVM.Uint256.sub (tallow s f s.sender) amt else tallow s a b) ∧
+    (∀ a, tbal t a = xferMap (tbal s) f d amt a) := by
+  simp only [Tokens.ERC20.transferFrom, Tokens.ERC20._spendAllowance, Tokens.ERC20._approve,
+    Tokens.ERC20._transfer, Tokens.ERC20._beforeTokenTransfer,
+    Tokens.ERC20._afterTokenTransfer, Contracts.emit, bind_assoc_c, pure_bind_c, ite_bind_c] at h
+  vrun
+  all_goals
+    refine ⟨?_, ?_, ?_, rfl, ?_, ⟨fun c n => ?_, fun c k => ?_⟩, rfl, fun k hk => ?_, fun a b => ?_, fun a => ?_⟩
+    all_goals try (obtain ⟨hk1, hk2⟩ := hk)
+    all_goals simp_all [tbal, tallow, withEvent, mapState, ContractState.writeMap, ContractState.readMap,
+      ContractState.storageMap, ContractState.writeMap2, ContractState.readMap2, ContractState.storageMap2,
+      Tokens.ERC20._balances, Tokens.ERC20._allowances, xferMap]
+
+/-! ## Token hops from the strategy -/
+
+/-- Underlying balance word of `a` as seen from a contract that is not the token. -/
+abbrev ubal (s : ContractState) (U a : Address) : Uint256 := s.storageWords (.scoped U.toNat (.map 0 a))
+abbrev uallow (s : ContractState) (U a b : Address) : Uint256 := s.storageWords (.scoped U.toNat (.map2 1 a b))
+
+/-- Effect of a committed token hop from `s` (caller world restored, the
+token's balance / allowance words replaced, everything else kept). -/
+structure TokenHop (s s' : ContractState) (U : Address) (bal' : Address → Uint256)
+    (allow' : Address → Address → Uint256) : Prop where
+  hslot : ∀ n, s'.storageWords (.slot n) = s.storageWords (.slot n)
+  hplain : ∀ k, k.isPlainNonSlot = true → s'.storageWords k = s.storageWords k
+  hthis : s'.thisAddress = s.thisAddress
+  hsender : s'.sender = s.sender
+  hoc : ∀ c n, c ≠ s.thisAddress.toNat → c ≠ U.toNat →
+    s'.storageWords (.contractSlot c n) = s.storageWords (.contractSlot c n)
+  hok : ∀ c k, c ≠ s.thisAddress.toNat → c ≠ U.toNat →
+    s'.storageWords (.scoped c k) = s.storageWords (.scoped c k)
+  htc : ∀ n, s'.storageWords (.contractSlot U.toNat n) = s.storageWords (.contractSlot U.toNat n)
+  htk : ∀ k, k.isPlainNonSlot = true → NotBalOrAllow k →
+    s'.storageWords (.scoped U.toNat k) = s.storageWords (.scoped U.toNat k)
+  hbal : ∀ a, ubal s' U a = bal' a
+  hallow : ∀ a b, uallow s' U a b = allow' a b
+
+theorem tokenHop_of {s t : ContractState} {U : Address} (hSU : s.thisAddress.toNat ≠ U.toNat)
+    (hw : OwnWorld (s.enterHop s.thisAddress U) t)
+    (hk : ∀ k, NotBalOrAllow k → t.storageWords k = (s.enterHop s.thisAddress U).storageWords k) :
+    TokenHop s (s.exitHop t s.thisAddress U) U (fun a => t.storageWords (.map 0 a))
+      (fun a b => t.storageWords (.map2 1 a b)) where
+  hslot n := exitHop_slot s t _ _ hSU hw n
+  hplain k hk' := exitHop_plainNonSlot s t _ _ hSU hw k hk'
+  hthis := rfl
+  hsender := rfl
+  hoc c n h1 h2 := exitHop_contractSlot_other s t _ _ hSU hw c h1 h2 n
+  hok c k h1 h2 := exitHop_scoped_other s t _ _ hSU hw c h1 h2 k
+  htc n := by
+    rw [exitHop_contractSlot_callee s t _ _ hSU n, hk (.slot n) ⟨by simp, by simp⟩, enterHop_slot]
+  htk k hp hn := by
+    rw [exitHop_scoped_callee s t _ _ hSU k hp, hk k hn, enterHop_plainNonSlot _ _ _ k hp]
+  hbal a := exitHop_scoped_callee s t _ _ hSU (.map 0 a) rfl
+  hallow a b := exitHop_scoped_callee s t _ _ hSU (.map2 1 a b) rfl
+
+theorem ne_of_toNat_ne {a b : Address} (h : a.toNat ≠ b.toNat) : a ≠ b := fun e => h (e ▸ rfl)
+
+/-- `SafeERC20.safeTransfer` from the strategy (A2). -/
+theorem safeTransfer_spec {ctx : Contracts.ExecutableCallContext} {U dst : Address} {amt : Uint256}
+    {s s' : ContractState} {u : Unit} (hSU : s.thisAddress.toNat ≠ U.toNat)
+    (h : IdleCreditVault._safeTransfer ctx U dst amt s = ContractResult.success u s') :
+    amt ≤ ubal s U s.thisAddress ∧ dst ≠ zeroAddress ∧
+    TokenHop s s' U (xferMap (ubal s U) s.thisAddress dst amt) (uallow s U) := by
+  unfold IdleCreditVault._safeTransfer at h
+  peel ok t1 h1
+  obtain ⟨t, ht, rfl⟩ := (hopCall_success (ne_of_toNat_ne hSU)).mp h1
+  obtain ⟨-, rfl⟩ := require_inv h
+  obtain ⟨hb, hd, -, -, hw, -, hk, hal, hbal⟩ := erc20_transfer_spec ht
+  have eb : ∀ a, tbal (s.enterHop s.thisAddress U) a = ubal s U a := fun a =>
+    enterHop_plainNonSlot _ _ _ (.map 0 a) rfl
+  have ea : ∀ a b, tallow (s.enterHop s.thisAddress U) a b = uallow s U a b := fun a b =>
+    enterHop_plainNonSlot _ _ _ (.map2 1 a b) rfl
+  have hT := tokenHop_of hSU hw hk
+  refine ⟨?_, hd, ?_⟩
+  · rw [← eb]; exact hb
+  · refine { hT with hbal := fun a => ?_, hallow := fun a b => ?_ }
+    · rw [hT.hbal a]; show tbal t a = _
+      rw [hbal a]; simp only [xferMap, eb]; rfl
+    · rw [hT.hallow a b]; show tallow t a b = _
+      rw [hal, ea]
+
+/-- `SafeERC20.safeTransferFrom` from the strategy (A2): the strategy is the spender. -/
+theorem safeTransferFrom_spec {ctx : Contracts.ExecutableCallContext} {U f dst : Address} {amt : Uint256}
+    {s s' : ContractState} {u : Unit} (hSU : s.thisAddress.toNat ≠ U.toNat)
+    (h : IdleCreditVault._safeTransferFrom ctx U f dst amt s = ContractResult.success u s') :
+    amt ≤ ubal s U f ∧ dst ≠ zeroAddress ∧ f ≠ zeroAddress ∧
+    (uallow s U f s.thisAddress ≠ Tokens.ERC20.MAX_UINT256 → amt ≤ uallow s U f s.thisAddress) ∧
+    TokenHop s s' U (xferMap (ubal s U) f dst amt)
+      (fun a b => if a = f ∧ b = s.thisAddress ∧ uallow s U f s.thisAddress ≠ Tokens.ERC20.MAX_UINT256
+        then Verity.EVM.Uint256.sub (uallow s U f s.thisAddress) amt else uallow s U a b) := by
+  unfold IdleCreditVault._safeTransferFrom at h
+  peel ok t1 h1
+  obtain ⟨t, ht, rfl⟩ := (hopCall_success (ne_of_toNat_ne hSU)).mp h1
+  obtain ⟨-, rfl⟩ := require_inv h
+  obtain ⟨hb, hd, hf, -, hal0, hw, -, hk, hal, hbal⟩ := erc20_transferFrom_spec ht
+  have eb : ∀ a, tbal (s.enterHop s.thisAddress U) a = ubal s U a := fun a =>
+    enterHop_plainNonSlot _ _ _ (.map 0 a) rfl
+  have ea : ∀ a b, tallow (s.enterHop s.thisAddress U) a b = uallow s U a b := fun a b =>
+    enterHop_plainNonSlot _ _ _ (.map2 1 a b) rfl
+  have hT := tokenHop_of hSU hw hk
+  have es : (s.enterHop s.thisAddress U).sender = s.thisAddress := rfl
+  refine ⟨?_, hd, hf, ?_, ?_⟩
+  · rw [← eb]; exact hb
+  · rw [← ea, ← es]; exact hal0
+  · refine { hT with hbal := fun a => ?_, hallow := fun a b => ?_ }
+    · rw [hT.hbal a]; show tbal t a = _
+      rw [hbal a]; simp only [xferMap, eb]
+    · rw [hT.hallow a b]; show tallow t a b = _
+      rw [hal, ea, ea, es]
+
+/-- `_erc20BalanceOf` from the strategy: the token's balance word, storage untouched. -/
+theorem erc20BalanceOf_spec {U a : Address} {s s' : ContractState} {v : Uint256}
+    (hSU : s.thisAddress.toNat ≠ U.toNat)
+    (h : IdleCreditVault._erc20BalanceOf U a s = ContractResult.success v s') :
+    v = ubal s U a ∧ s' = viewRet s s' := by
+  unfold IdleCreditVault._erc20BalanceOf at h
+  peel w t1 h1
+  obtain ⟨rfl, rfl⟩ := pure_success.mp h
+  obtain ⟨t, ht, rfl⟩ := (hopCallView_success (ne_of_toNat_ne hSU)).mp h1
+  simp only [Tokens.ERC20.balanceOf] at ht
+  obtain ⟨w', t2, h2, h3⟩ := bindM_success.mp ht
+  obtain ⟨rfl, rfl⟩ := getMapping_inv h2
+  obtain ⟨rfl, rfl⟩ := pure_success.mp h3
+  exact ⟨enterHop_plainNonSlot _ _ _ (.map 0 a) rfl, rfl⟩
+
 end ParetoCreditVault.Audit.Verity.Source.ClaimCore
