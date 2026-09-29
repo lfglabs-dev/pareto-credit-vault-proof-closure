@@ -379,7 +379,7 @@ theorem startEpoch_expectedEpochInterest (s s' : ContractState) (ctx : Contracts
           exact this
         strategy_world := fun k hk => by
           rw [← congrArg (fun w => w k) e16w]
-          rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨c, k'⟩ <;> simp [Fixed] at hk
+          rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨n, ks, o⟩ | ⟨n, ks⟩ | ⟨c, k'⟩ <;> simp [Fixed] at hk
           · subst hk; exact w16 _ (by simp) (by simp) (by simp) (by simp) (Or.inr (Or.inl ⟨_, rfl⟩))
           · subst hk; exact w16 _ (by simp) (by simp) (by simp) (by simp) (Or.inr (Or.inr ⟨_, rfl⟩)) }
     · 

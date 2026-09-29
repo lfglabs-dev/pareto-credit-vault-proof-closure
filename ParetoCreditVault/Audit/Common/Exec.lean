@@ -675,7 +675,7 @@ parked keys of other contracts are untouched. -/
 theorem enterHop_fixed (A : Nat → Prop) (s : ContractState) (this callee : Address)
     (hthis : A this.toNat) : KeyAgree A s (s.enterHop this callee) := by
   intro k hk
-  rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨c, k'⟩ <;> simp only [Fixed] at hk
+  rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨n, ks, o⟩ | ⟨n, ks⟩ | ⟨c, k'⟩ <;> simp only [Fixed] at hk
   · have hc : c ≠ this.toNat := by intro e; exact hk (e ▸ hthis)
     simp [ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords]
     intro e; exact absurd e hc
@@ -686,7 +686,7 @@ theorem enterHop_fixed (A : Nat → Prop) (s : ContractState) (this callee : Add
 theorem exitHop_fixed (A : Nat → Prop) (snap t : ContractState) (this callee : Address)
     (hcallee : A callee.toNat) : KeyAgree A t (snap.exitHop t this callee) := by
   intro k hk
-  rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨c, k'⟩ <;> simp only [Fixed] at hk
+  rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨n, ks, o⟩ | ⟨n, ks⟩ | ⟨c, k'⟩ <;> simp only [Fixed] at hk
   · have hc : c ≠ callee.toNat := by intro e; exact hk (e ▸ hcallee)
     simp [ContractState.exitHop, ContractState.switchSlotWorld, ContractState.withStorageWords]
     intro e; exact absurd e hc
@@ -722,7 +722,7 @@ theorem hopCall_plain {A : Nat → Prop} {callee : Address}
     (hbody : KeyAgree A (s.enterHop s.thisAddress callee) t) :
     ∀ k, Plain k → (s.exitHop t s.thisAddress callee).storageWords k = s.storageWords k := by
   intro k hk
-  rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨c, k'⟩ <;> simp only [Plain] at hk
+  rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨n, ks, o⟩ | ⟨n, ks⟩ | ⟨c, k'⟩ <;> simp only [Plain] at hk
   · have h1 := hbody (.contractSlot s.thisAddress.toNat n) hnA
     show t.storageWords (.contractSlot s.thisAddress.toNat n) = _
     rw [h1]
@@ -748,6 +748,16 @@ theorem hopCall_plain {A : Nat → Prop} {callee : Address}
     simp [ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords,
       StorageKey.isPlainNonSlot]
   · have h1 := hbody (.scoped s.thisAddress.toNat (.map2 n a b)) hnA
+    simp only [ContractState.exitHop, ContractState.switchSlotWorld, ContractState.withStorageWords]
+    rw [h1]
+    simp [ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords,
+      StorageKey.isPlainNonSlot]
+  · have h1 := hbody (.scoped s.thisAddress.toNat (.mapChain n ks o)) hnA
+    simp only [ContractState.exitHop, ContractState.switchSlotWorld, ContractState.withStorageWords]
+    rw [h1]
+    simp [ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords,
+      StorageKey.isPlainNonSlot]
+  · have h1 := hbody (.scoped s.thisAddress.toNat (.transientMapChain n ks)) hnA
     simp only [ContractState.exitHop, ContractState.switchSlotWorld, ContractState.withStorageWords]
     rw [h1]
     simp [ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords,
@@ -780,7 +790,7 @@ theorem keyAgree_of_parked {A : Nat → Prop} {s t : ContractState}
     (h : ∀ c n, t.storageWords (.contractSlot c n) = s.storageWords (.contractSlot c n))
     (h2 : ∀ c k, t.storageWords (.scoped c k) = s.storageWords (.scoped c k)) : KeyAgree A s t := by
   intro k hk
-  rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨c, k'⟩ <;> simp only [Fixed] at hk
+  rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨n, ks, o⟩ | ⟨n, ks⟩ | ⟨c, k'⟩ <;> simp only [Fixed] at hk
   · exact h c n
   · exact h2 c k'
 
@@ -1033,12 +1043,21 @@ theorem getMappingN' {β : Type} (f : StorageSlot β) (ks : List Contracts.Mappi
     Hoare F (Contracts.getMappingN f ks) :=
   stateless fun _ _ _ h => by simp only [Contracts.getMappingN, ContractResult.success.injEq] at h; exact h.2.symm
 
+/-- Any step whose successful post-state is a single mapping-chain write. -/
+theorem writeMapChainAny {α : Type} {c : Contract α}
+    (hc : ∀ s v t, c s = ContractResult.success v t → ∃ n ks o w, t = s.writeMapChain n ks o w)
+    (h : ∀ s n ks o w, F.I s → F.R s (s.writeMapChain n ks o w) ∧ F.I (s.writeMapChain n ks o w)) :
+    Hoare F c := by
+  intro s v t hI hx
+  obtain ⟨n, ks, o, w, rfl⟩ := hc _ _ _ hx
+  exact h s n ks o w hI
+
 theorem setMappingN' {β : Type} (f : StorageSlot β) (ks : List Contracts.MappingKeyWord) (v : Uint256)
-    (h : ∀ s n w, F.I s → F.R s (s.writeSlot n w) ∧ F.I (s.writeSlot n w)) :
+    (h : ∀ s n ks o w, F.I s → F.R s (s.writeMapChain n ks o w) ∧ F.I (s.writeMapChain n ks o w)) :
     Hoare F (Contracts.setMappingN f ks v) :=
-  writeSlotAny (fun _ _ _ hx => by
+  writeMapChainAny (fun _ _ _ hx => by
     simp only [Contracts.setMappingN, ContractResult.success.injEq] at hx
-    exact ⟨_, _, hx.2.symm⟩) h
+    exact ⟨_, _, _, _, hx.2.symm⟩) h
 
 theorem structMemberAt' {κ β : Type} [Contracts.StorageKey κ] [Contracts.StorageWord β]
     (b o : Nat) (p : Option (Nat × Nat)) (k : κ) :
@@ -1048,11 +1067,11 @@ theorem structMemberAt' {κ β : Type} [Contracts.StorageKey κ] [Contracts.Stor
 
 theorem setStructMemberAt' {κ β : Type} [Contracts.StorageKey κ] [Contracts.StorageWord β]
     (b o : Nat) (p : Option (Nat × Nat)) (k : κ) (v : β)
-    (h : ∀ s n w, F.I s → F.R s (s.writeSlot n w) ∧ F.I (s.writeSlot n w)) :
+    (h : ∀ s n ks o w, F.I s → F.R s (s.writeMapChain n ks o w) ∧ F.I (s.writeMapChain n ks o w)) :
     Hoare F (Contracts.setStructMemberAt b o p k v) :=
-  writeSlotAny (fun _ _ _ hx => by
+  writeMapChainAny (fun _ _ _ hx => by
     simp only [Contracts.setStructMemberAt, ContractResult.success.injEq] at hx
-    exact ⟨_, _, hx.2.symm⟩) h
+    exact ⟨_, _, _, _, hx.2.symm⟩) h
 
 /-- `tryCall`: the attempt, the success continuation and the handler (which
 runs from the pre-state) all satisfy the triple. -/
@@ -1258,10 +1277,11 @@ set_option hygiene false in
 plain writes over `s`, possibly through hop facts `KeyAgree A a b` in the
 context. -/
 macro "ka_close" : tactic =>
-  `(tactic| first | exact ParetoCreditVault.Audit.Common.Exec.keyAgree_refl _ _ | (intro k hk; (try simp only [ParetoCreditVault.Audit.Common.Exec.KeyAgree] at *); rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨c, k'⟩ <;>
+  `(tactic| first | exact ParetoCreditVault.Audit.Common.Exec.keyAgree_refl _ _ | (intro k hk; (try simp only [ParetoCreditVault.Audit.Common.Exec.KeyAgree] at *); rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨n, ks, o⟩ | ⟨n, ks⟩ | ⟨c, k'⟩ <;>
     simp only [ParetoCreditVault.Audit.Common.Exec.Fixed] at hk <;>
     simp [ContractState.writeSlot, ContractState.writeMap, ContractState.writeMap2,
-      ContractState.writeMapUint, ContractState.writeAddrSlot, ParetoCreditVault.Audit.Common.Exec.Fixed, *]))
+      ContractState.writeMapUint, ContractState.writeAddrSlot, ContractState.writeMapChain,
+      ContractState.withStorageWords, ParetoCreditVault.Audit.Common.Exec.Fixed, *]))
 
 section Meta
 open Lean Meta Elab Tactic

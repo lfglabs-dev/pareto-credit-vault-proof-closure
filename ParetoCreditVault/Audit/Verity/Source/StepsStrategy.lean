@@ -43,7 +43,7 @@ def mapFrm : Frm where
   trans := fun h1 h2 => ⟨fun k hk => (h2.1 k hk).trans (h1.1 k hk), h2.2.trans h1.2⟩
 
 set_option hygiene false in
-macro "mapFrm_side" : tactic => `(tactic| (all_goals (intros; refine ⟨⟨fun k hk => ?_, rfl⟩, trivial⟩); all_goals (rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨c, k'⟩ <;>
+macro "mapFrm_side" : tactic => `(tactic| (all_goals (intros; refine ⟨⟨fun k hk => ?_, rfl⟩, trivial⟩); all_goals (rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨n, ks, o⟩ | ⟨n, ks⟩ | ⟨c, k'⟩ <;>
     simp [IsMapKey] at hk <;> simp [ContractState.writeMap, ContractState.writeMap2])))
 
 theorem erc20_transfer_mapOnly (dst : Address) (amt : Uint256) :
@@ -62,7 +62,7 @@ theorem erc20_transferFrom_mapOnly (src dst : Address) (amt : Uint256) :
 
 theorem mapOnly_keyAgree {A : Nat → Prop} {s t : ContractState} (h : MapOnly s t) : KeyAgree A s t :=
   fun k hk => h.1 k (by
-    rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨c, k'⟩ <;>
+    rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨n, ks, o⟩ | ⟨n, ks⟩ | ⟨c, k'⟩ <;>
       simp [Fixed] at hk <;> simp [IsMapKey])
 
 theorem mapOnly_readAddrSlot {s t : ContractState} (h : MapOnly s t) (n : Nat) :
@@ -180,9 +180,22 @@ theorem stratFrm_writeMap2 (x : Address) (n : Nat) (k1 k2 : Address) (v : Uint25
     ∀ s, (stratFrm x).I s → (stratFrm x).R s (s.writeMap2 n k1 k2 v) ∧
       (stratFrm x).I (s.writeMap2 n k1 k2 v) :=
   fun s hI => stratFrm_of (fun k hk => by
-      rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨c, k'⟩ <;>
+      rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨n, ks, o⟩ | ⟨n, ks⟩ | ⟨c, k'⟩ <;>
         simp [Fixed] at hk <;> simp [ContractState.writeMap2]) rfl
     (fun m => readAddrSlot_writeMap2 s n k1 k2 v m) hI
+
+theorem readAddrSlot_writeMapChain (s : ContractState) (n : Nat) (ks : List Nat) (o : Nat) (v : Uint256)
+    (m : Nat) : (s.writeMapChain n ks o v).readAddrSlot m = s.readAddrSlot m := by
+  simp [ContractState.readAddrSlot, ContractState.storageAddr, ContractState.writeMapChain,
+    ContractState.withStorageWords]
+
+theorem stratFrm_writeMapChain (x : Address) :
+    ∀ s n ks o v, (stratFrm x).I s → (stratFrm x).R s (s.writeMapChain n ks o v) ∧
+      (stratFrm x).I (s.writeMapChain n ks o v) :=
+  fun s n ks o v hI => stratFrm_of (fun k hk => by
+      rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨n, ks, o⟩ | ⟨n, ks⟩ | ⟨c, k'⟩ <;>
+        simp [Fixed] at hk <;> simp [ContractState.writeMapChain, ContractState.withStorageWords]) rfl
+    (fun m => readAddrSlot_writeMapChain s n ks o v m) hI
 
 theorem stratFrm_mapState (x : Address) (n : Nat) (k : Address) (v : Uint256) :
     ∀ s, (stratFrm x).I s → (stratFrm x).R s (mapState s n k v) ∧ (stratFrm x).I (mapState s n k v) :=
@@ -200,7 +213,7 @@ theorem stratFrm_withCallsRd (x : Address) :
   fun s c r hI => stratFrm_of (fun _ _ => rfl) rfl (fun _ => rfl) hI
 
 set_option hygiene false in
-macro "strat_body" : tactic => `(tactic| (repeat' hoare_step; all_goals first | strat_hop | exact stratFrm_writeSlot _ _ _ | exact stratFrm_writeMapUint _ _ _ _ | exact stratFrm_writeMap2 _ _ _ _ _ | exact stratFrm_mapState _ _ _ _ | exact stratFrm_withEvent _ | exact stratFrm_withCallsRd _ | exact fun s n w hI => stratFrm_writeSlot _ n w s hI | skip))
+macro "strat_body" : tactic => `(tactic| (repeat' hoare_step; all_goals first | strat_hop | exact stratFrm_writeSlot _ _ _ | exact stratFrm_writeMapUint _ _ _ _ | exact stratFrm_writeMap2 _ _ _ _ _ | exact stratFrm_mapState _ _ _ _ | exact stratFrm_withEvent _ | exact stratFrm_withCallsRd _ | exact fun s n w hI => stratFrm_writeSlot _ n w s hI | exact stratFrm_writeMapChain _ | skip))
 
 theorem sendInterestAndDeposits_frame (x : Address) (ctx : Contracts.ExecutableCallContext)
     (amt : Uint256) : Hoare (stratFrm x) (IdleCreditVault.sendInterestAndDeposits ctx amt) := by
@@ -255,7 +268,7 @@ theorem prepareStopEpochWithApr0_frame (x : Address) (ctx : Contracts.Executable
     IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
     IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee]
   repeat' (first | apply_assumption | hoare_jp | hoare_step)
-  all_goals first | strat_hop | exact stratFrm_writeSlot _ _ _ | exact stratFrm_writeMapUint _ _ _ _ | exact stratFrm_writeMap2 _ _ _ _ _ | exact stratFrm_mapState _ _ _ _ | exact stratFrm_withEvent _ | exact stratFrm_withCallsRd _ | exact fun s n w hI => stratFrm_writeSlot _ n w s hI
+  all_goals first | strat_hop | exact stratFrm_writeSlot _ _ _ | exact stratFrm_writeMapUint _ _ _ _ | exact stratFrm_writeMap2 _ _ _ _ _ | exact stratFrm_mapState _ _ _ _ | exact stratFrm_withEvent _ | exact stratFrm_withCallsRd _ | exact fun s n w hI => stratFrm_writeSlot _ n w s hI | exact stratFrm_writeMapChain _
 
 /-! ### From the CDO: a strategy hop restores the CDO's own world -/
 
