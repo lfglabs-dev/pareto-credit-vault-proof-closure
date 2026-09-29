@@ -1,0 +1,56 @@
+{
+  "artifacts": [],
+  "base_tree_sha": "147c14b91d9d9f605d533ce0b94d4650449841fe",
+  "behavior_env_digest": "5b1af58c836ef0ad4de34ca130e20bdfc5157798a31ea83af1873f0264d65b87",
+  "build_protocol_version": "1",
+  "command": [
+    "lake",
+    "build",
+    "ParetoCreditVault.Audit.Verity.Source.Gate1Parity"
+  ],
+  "commit": "ced8e1e4a1e6368650938d4b276dc92d65851f35",
+  "created_at": "2026-09-19T11:06:52.671879848+00:00",
+  "error": "command exited with Some(1)",
+  "estimated_disk_bytes": 12884901888,
+  "exit_code": 1,
+  "finished_at": "2026-09-19T11:31:06.557628463+00:00",
+  "job_id": "a0f0fff9-668e-40af-84e3-7f7df38899a5",
+  "log_tail": "\u2714 [1224/1230] Built ParetoCreditVault.Audit.Verity.Source.Strategy.Initializable (1.1s)\n\u2714 [1225/1230] Built ParetoCreditVault.Audit.Verity.Source.Strategy.ContextUpgradeable (1.2s)\n\u2714 [1226/1230] Built ParetoCreditVault.Audit.Verity.Source.Strategy.ReentrancyGuardUpgradeable (1.3s)\n\u2714 [1227/1230] Built ParetoCreditVault.Audit.Verity.Source.Strategy.OwnableUpgradeable (2.1s)\n\u2714 [1228/1230] Built ParetoCreditVault.Audit.Verity.Source.Strategy.ERC20Upgradeable (10s)\n\u2714 [1229/1230] Built ParetoCreditVault.Audit.Verity.Source.Strategy.IdleCreditVault (441s)\nerror: ParetoCreditVault/Audit/Verity/Source/Gate1Parity.lean:57:77: unsolved goals\nerror: ParetoCreditVault/Audit/Verity/Source/Gate1Parity.lean:74:77: unsolved goals\nerror: ParetoCreditVault/Audit/Verity/Source/Gate1Parity.lean:112:89: unsolved goals\nerror: Lean exited with code 1\nSome required targets logged failures:\nerror: build failed\n",
+  "mission_id": "d3584b4a-c13b-44e3-930e-7f0cc02e5966",
+  "mutation": {
+    "diff": "diff --git a/ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean b/ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean\nindex ceef6ec..2fe0fea 100644\n--- a/ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean\n+++ b/ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean\n@@ -228,7 +228,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra\n   -- L225-235: `setApr(uint256 _apr) public`\n   function setApr (_apr : Uint256) : Unit := do\n     let _cdo \u2190 getStorageAddr idleCDO\n-    if _cdo != zeroAddress then\n+    if _cdo == zeroAddress then\n       let sender \u2190 msgSender\n       let _manager \u2190 getStorageAddr manager\n       if sender != _cdo && sender != _manager then\n",
+    "expected": "Gate1Parity lemma 3 (setApr_rejected_caller) must fail",
+    "file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
+    "id": "M1",
+    "observed": "unsolved goals at Gate1Parity.lean:57 (lemma 3 setApr_rejected_caller), :74 (lemma 5 setApr_above_cap), :112 (lemma 8 setAprsWithBuffer_zero_duration_uses_unscaled); lemmas 4/6/7 depend on 3/5; the mutated strategy itself elaborated (441 s)"
+  },
+  "node_id": "dgx-spark",
+  "note": "Mutation check M1 (brief deliverable 3): overlay of the setApr branch flip on ced8e1e; the parity lemmas detect the mutation. The mutation is NOT committed.",
+  "receipt_state": "failed",
+  "repository": "https://github.com/lfglabs-dev/pareto-credit-vault-proof-closure.git",
+  "requirements": [
+    "lean"
+  ],
+  "source_archive_sha256": "e106f6d03b685bcde29e8a8c467c2813bb9ed85b2db90658999271e22276f6de",
+  "source_archive_size_bytes": 226889,
+  "source_bundle_sha256": "be44845785746479e234b4fff844bc0c7f9f3d88af0a4a467cc12547f4f7402b",
+  "started_at": "2026-09-19T11:19:09.002613036+00:00",
+  "state": "failed",
+  "toolchain": "leanprover/lean4:v4.31.0",
+  "validation": {
+    "base_tree_sha": "147c14b91d9d9f605d533ce0b94d4650449841fe",
+    "behavior_env_digest": "5b1af58c836ef0ad4de34ca130e20bdfc5157798a31ea83af1873f0264d65b87",
+    "build_protocol_version": "1",
+    "command": [
+      "lake",
+      "build",
+      "ParetoCreditVault.Audit.Verity.Source.Gate1Parity"
+    ],
+    "commit": "ced8e1e4a1e6368650938d4b276dc92d65851f35",
+    "cwd_rel_known": true,
+    "repository": "https://github.com/lfglabs-dev/pareto-credit-vault-proof-closure.git",
+    "source_bundle_digest": "9dea7e8d51d3b5e110da21d6de5a75ffa7ed9b30b4da67dffcddf9551c6869ec",
+    "toolchain": "leanprover/lean4:v4.31.0",
+    "version": 1
+  }
+}

@@ -1,0 +1,20 @@
+[profile.default]
+src = "reference/solidity/contracts"
+test = "tests/solidity"
+out = "out"
+cache_path = "cache_forge"
+libs = []
+remappings = [
+  "@openzeppelin/=reference/solidity/packages/openzeppelin/",
+  "@uniswap/=reference/solidity/packages/uniswap/"
+]
+solc = "0.8.10"
+auto_detect_solc = false
+evm_version = "london"
+optimizer = true
+optimizer_runs = 1
+via_ir = false
+extra_output = ["storageLayout"]
+
+[fuzz]
+runs = 1000

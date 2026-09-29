@@ -1,0 +1,109 @@
+# Mission brief: LOSS-1 on the generated model
+
+Goal: prove or falsify LOSS-1 on the `verity_contract`-generated model
+(`ParetoCreditVault/Audit/Verity/Source/`, Verity pin `6cbcbd51`), with one
+Spark build of the full `ParetoCreditVault` library (PID/log/exit receipt) and
+no `sorry`/`admit`/`native_decide`/project axiom. Predecessors: PRICE-1,
+APR-1, INTEREST-1, APR0-1; the generated model is unchanged since `d8789c1`.
+
+## Owner statement (`audit/guarantees.yaml`, LOSS-1)
+
+> Successful registered-loss stop: pending+active loss=L. Pending allocation
+> floor(L*Q/(A+Q)) for actual eligible active A and pending Q; remainder
+> active, BB first. Old funded receipts not charged again. Establish actual
+> computed bases/updates, not free helper inputs. Preserve zero-basis,
+> rejected-loss and zero-price cases.
+
+Independent predicate (`Audit/Spec/Predicates.lean`):
+`Spec.ExplicitLossAllocation loss pendingQ activeA pendingAllocation
+activeAllocation` :=
+`activeA + pendingQ > 0 ∧
+ pendingAllocation = loss * pendingQ / (activeA + pendingQ) ∧
+ pendingAllocation + activeAllocation = loss`.
+The zero-basis case is excluded because the source rejects it.
+
+## Loss surface in the pinned source (idle-tranches `54502d16`)
+
+| item | where | generated model |
+|---|---|---|
+| pending basis `Q` | `pendingWithdraws` (IdleCreditVault slot 211) | `getStorage pendingWithdraws` |
+| active basis `A` | `_lossActiveBasis` L468-484: minted mode `balanceOf(idleCDO) + expectedEpochInterest`; cash mode `getContractValue` ± net expected interest, then performance fee on gain above saved AA+BB NAV | `_lossActiveBasis` (unbound `IIdleCDOEpochVariant`, G23 stub) |
+| split | `previewLossAdjustedWithdrawFunds` L440-460: `L==0` returns `(Q,0)`; `Q==0` reverts if `L>A` else `(0,L)`; else requires `defaultRecoveryInitialized`, reverts if `L ≥ A+Q`, else `pendingLoss = L*Q/(A+Q)`, `pendingToFund = Q - pendingLoss`, `activeLoss = L - pendingLoss` | `previewLossAdjustedWithdrawFunds` |
+| stop wiring | `_stopEpoch` L393: `(_pendingWithdraws, _lossAmount) = previewLossAdjustedWithdrawFunds(_lossAmount)`; L410 `collectWithdrawFunds(_pendingWithdraws)`; L496-500 if active loss ≠ 0, `burnStrategyTokens` then `_forceUpdateAccounting` | `_stopEpoch` (`tryExternalCall` G14) |
+| recovery price | `collectWithdrawFunds` L411-430: if funded `< Q`, `price = funded * 1e18 / Q`, revert if `price==0`, `pendingWithdraws=0`, `lossRecoveryPriceByEpoch[epochNumber]=price` | `collectWithdrawFunds` |
+| BB first | `_virtualPriceAux` L330-332: `totalBBLoss = max(-lastNAVBB, totalGain)` (totalGain negative), AA gets the remainder | `_virtualPriceAux` |
+| old funded | already-funded receipts have left `pendingWithdraws`; the haircut writes only `lossRecoveryPriceByEpoch` for the current epoch's pending bucket | `lossRecoveryPriceByEpoch` slot 230 |
+| claim | `_claimLossAdjustedWithdrawRequest` L789-801: pay `claimBasis * price / 1e18` | `_claimLossAdjustedWithdrawRequest` |
+
+Replaying the owner clauses on the pin: pending allocation is exactly
+`floor(L * Q / (A + Q))` with `A = _lossActiveBasis` (not a free helper
+input of the CDO) and `Q = pendingWithdraws`. The remainder `L - pendingLoss`
+is the active loss burned at L496-500 and then priced BB-first. `L == 0`
+does not haircut. `L ≥ A+Q` and `Q==0 ∧ L>A` revert (`NotAllowed`). A
+recovery price that rounds to 0 reverts (indistinguishable from "no
+loss-adjusted epoch"). Already-funded receipts are not in `pendingWithdraws`
+and are not rewritten by the haircut.
+
+## Result 1: independent-domain arithmetic (`Spec/LossArithmetic.lean`)
+
+| name | statement |
+|---|---|
+| `pending_split_w1` | `floor(100 * 300 / 1000) = 30` |
+| `remainder_w1` | pending 30 + active 70 = 100 |
+| `explicit_loss_w1` | `Spec.ExplicitLossAllocation 100 300 700 30 70` |
+| `pending_zero_all_active` | `Q = 0` ⇒ pending 0, active `L` (source still requires `L ≤ A`) |
+| `residue_floor` | `floor(10 * 1 / 3) = 3`, remainder 7 |
+| `bb_first_absorbed` | BB NAV 40 absorbs active loss 30; AA 0 |
+| `bb_first_overflow` | BB NAV 40, active loss 70 ⇒ BB 40, AA 30 |
+| `recovery_price_w1` | `270 * 1e18 / 300 = 9e17` |
+| `recovery_price_zero` | `0 * 1e18 / 300 = 0` (the rejected zero-price word) |
+| `aa_only_absorbs_all` | `lastNAVBB = 0` ⇒ AA takes the whole active loss |
+
+No theorem here claims LOSS-1 of the generated model.
+
+## Result 2: generated-model helpers (`Source/Loss1.lean`)
+
+| name | statement |
+|---|---|
+| `slots_of_loss_surface` | pending 211, recovery-price map 230, initialized 231, epoch 216, idleCDO 205, lastNAVAA/BB 222/223 |
+| `recovery_full_is_1e18` | `IdleCreditVault.RECOVERY_FULL = 1e18` |
+| `explicit_loss_generated` | `Spec.ExplicitLossAllocation 100 300 700 30 70` |
+| `preview_zero_loss_keeps_pending` | generated `previewLossAdjustedWithdrawFunds(0)` returns `(Q, 0)` |
+| `bb_first_waterfall` | generated `_virtualPriceAux`: BB gain −40, AA gain −30 on a 70 loss with `lastNAVBB = 40` |
+| `aa_only_absorbs_generated` | AA-only vault: AA gain −70 |
+
+Kernel `decide` of generated `_lossActiveBasis` / full `_stopEpoch` is not
+in this slice: `_lossActiveBasis` reads the CDO through unbound
+`IIdleCDOEpochVariant` (G23 stub), and full `_stopEpoch` previously hung
+Spark (INTEREST-1 job `6c91944e`). Those bodies remain signature-probed.
+
+## Not covered (OPEN obligations)
+
+- Kernel/`simp` evaluation of generated `_lossActiveBasis` (G23 unbound CDO
+  views) and of the full `_stopEpoch` loss path (`tryExternalCall` G14,
+  `burnStrategyTokens`, `_forceUpdateAccounting`)
+- Minted-interest vs cash-mode active-basis difference on the generated
+  compilation model
+- Multi-user pending bucket ghost sum tied to `withdrawsRequestsByEpoch`
+  (G2 `solidityMappingSlot_injective` if distinct-key separation is used)
+- Instant-withdraw pending (`pendingInstantWithdraws`) vs normal pending
+- Interaction with APR0 open principal inside the pending basis
+- Post-default / CLAIM-1 haircut-once of loss-adjusted receipts
+
+## Status
+
+LOSS-1: OPEN, start fragment machine-checked: independent-domain split /
+remainder / BB-first / recovery-price / zero-price lemmas
+(`Spec/LossArithmetic.lean`) plus generated-model slot layout, named-assumption
+`ExplicitLossAllocation` instantiations, kernel witnesses of zero-loss
+preview and BB-first `_virtualPriceAux` (`Source/Loss1.lean`). Full generated
+`_stopEpoch` / `_lossActiveBasis` / `collectWithdrawFunds` remain OPEN
+(G23/G14; collect needs `reentrancy_trusted` call context and an ERC-20 hop).
+Spark build 22 at `ce987dd` (job `2655037d`, exit 0, receipt
+`audit/receipts/dgx-source-lib-build-ce987dd.json`).
+
+## Build table
+
+| # | target | closure commit | Spark job | exit | receipt |
+|---|--------|----------------|-----------|------|---------|
+| 22 | `ParetoCreditVault` (full library incl. `Spec/LossArithmetic`, `Source/Loss1`) | `ce987dd` | `2655037d` | 0 (2050 s, 02:56Z-03:30Z; 1265 jobs; CDO 236 s, strategy 442 s, epoch variant 1091 s; `Source/Loss1` 1.3 s; 17/17 `#check_contract`; LossArithmetic axiom-free; `Loss1.recovery_full_is_1e18` `propext`; kernel witnesses `propext`/`Classical.choice`/`Quot.sound`; clean tree `dirty=0`; mission 948aba97, durable job cc04754e, runner pid 91752) | `dgx-source-lib-build-ce987dd.json` |

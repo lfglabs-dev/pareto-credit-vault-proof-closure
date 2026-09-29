@@ -1,0 +1,62 @@
+{
+  "kind": "local-forge-test",
+  "host": "sandboxed.sh container, no Spark offload (Solidity harness replay, not a DGX receipt)",
+  "repository": "lfglabs-dev/pareto-credit-vault-proof-closure",
+  "branch": "assessment/source-faithful-accounting",
+  "commit": "6fc5bd2e3fdbb397f76f1e746ed8dcd43c13f656",
+  "command": "forge test --root . --match-path 'tests/solidity/*.t.sol' -vvv",
+  "toolchain": {
+    "forge": "1.8.3 (cae51ad458f6abb64852b7709eb784352429825d)",
+    "solc": "0.8.10",
+    "evm_version": "london",
+    "optimizer": true,
+    "optimizer_runs": 1,
+    "config": "foundry.toml",
+    "sources_under_test": "reference/solidity/contracts (Idle-Labs/idle-tranches 54502d162e58fef706e7c3dfd24e59c442ae5576)"
+  },
+  "exit": 0,
+  "result": "12 passed, 0 failed, 0 skipped",
+  "suites": [
+    {
+      "file": "tests/solidity/Apr1Counterexample.t.sol",
+      "contract": "Apr1CounterexampleTest",
+      "replays": "CE-APR-1 (audit/briefs/guarantee-apr-1.md, Result 1)",
+      "passed": 6,
+      "failed": 0,
+      "tests": [
+        "test_CE_APR_1_cachedExpectedInterestDivergesFromLiveApr",
+        "test_CE_APR_1_managerMovesAprWhileEpochRunning",
+        "test_CE_APR_1_midEpochAprChangesDepositDuringEpochInterest",
+        "test_CE_APR_1_midEpochAprChangesWithdrawRequestInterest",
+        "test_CE_APR_1_onlyTheRunningEpochGuardIsMissing",
+        "test_CE_APR_1_setAprsAlsoMovesAprWhileEpochRunning"
+      ]
+    },
+    {
+      "file": "tests/solidity/Claim1Invariants.t.sol",
+      "contract": "Claim1InvariantsTest",
+      "replays": "CLAIM-1 reserve-conservation and payout-distribution invariants (audit/briefs/guarantee-claim-1.md)",
+      "passed": 6,
+      "failed": 0,
+      "tests": [
+        "test_CLAIM_1_fundedClaimsCannotSpendTheRecoveryReserve",
+        "test_CLAIM_1_postDefaultRequestsAreNotHaircutTwice",
+        "test_CLAIM_1_recoveryOverdrawReverts",
+        "test_CLAIM_1_recoveryReserveConservationAcrossSequence",
+        "test_CLAIM_1_repeatedClaimsNeverRepayTheSameEntitlement",
+        "test_CLAIM_1_zeroPayoutClearingSpendsNothing"
+      ]
+    }
+  ],
+  "artifacts": {
+    "log": "tests/solidity/forge-test-run.log",
+    "sha256": {
+      "tests/solidity/Apr1Counterexample.t.sol": "bcf3c097007776d0e4462d83ec1be8f31ce6073c843201f892a2850e8fcdb7fe",
+      "tests/solidity/Claim1Invariants.t.sol": "8a096e3aefeb6b4b7a6b320dcba10748cf805e6d1a7ca2b26bdb730b704845ab",
+      "tests/solidity/fixtures/ParetoVaultFixture.sol": "c0fc4af485ea307c01f1be327c9213c71e130cc42ee54afc7e7c869dae103b70",
+      "tests/solidity/forge-test-run.log": "e6c27ffd5e40fc7cae68269c62430b968d38c1bf6bb2ba137d6a3cfc955db786"
+    }
+  },
+  "scope_note": "Differential replay on the pinned Solidity of findings established in Lean on the generated model. It does not discharge any OPEN Lean obligation; the Lean evidence remains the Spark build receipts.",
+  "recorded": "2026-09-22"
+}

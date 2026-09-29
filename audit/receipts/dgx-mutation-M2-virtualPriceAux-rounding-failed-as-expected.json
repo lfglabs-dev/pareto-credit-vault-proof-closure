@@ -1,0 +1,56 @@
+{
+  "artifacts": [],
+  "base_tree_sha": "147c14b91d9d9f605d533ce0b94d4650449841fe",
+  "behavior_env_digest": "5b1af58c836ef0ad4de34ca130e20bdfc5157798a31ea83af1873f0264d65b87",
+  "build_protocol_version": "1",
+  "command": [
+    "lake",
+    "build",
+    "ParetoCreditVault.Audit.Verity.Source.MutationWitness"
+  ],
+  "commit": "ced8e1e4a1e6368650938d4b276dc92d65851f35",
+  "created_at": "2026-09-19T11:31:38.376779141+00:00",
+  "error": "command exited with Some(1)",
+  "estimated_disk_bytes": 12884901888,
+  "exit_code": 1,
+  "finished_at": "2026-09-19T11:40:08.192168450+00:00",
+  "job_id": "d1d6d7a9-6c8a-4f0d-8fd4-6d56df042578",
+  "log_tail": "\u2714 [1224/1232] Built ParetoCreditVault.Audit.Verity.Source.Cdo.ContextUpgradeable (1.2s)\n\u2714 [1225/1232] Built ParetoCreditVault.Audit.Verity.Source.Cdo.Initializable (1.1s)\n\u2714 [1226/1232] Built ParetoCreditVault.Audit.Verity.Source.Cdo.ReentrancyGuardUpgradeable (1.3s)\n\u2714 [1227/1232] Built ParetoCreditVault.Audit.Verity.Source.Cdo.OwnableUpgradeable (2.1s)\n\u2714 [1228/1232] Built ParetoCreditVault.Audit.Verity.Source.Cdo.PausableUpgradeable (2.2s)\n\u2714 [1229/1232] Built ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOStorage (6.4s)\n\u2714 [1230/1232] Built ParetoCreditVault.Audit.Verity.Source.Cdo.GuardedLaunchUpgradable (8.5s)\n\u2714 [1231/1232] Built ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault (236s)\nerror: ParetoCreditVault/Audit/Verity/Source/MutationWitness.lean:47:74: Tactic `decide` proved that the proposition\nerror: Lean exited with code 1\nSome required targets logged failures:\nerror: build failed\n",
+  "mission_id": "d3584b4a-c13b-44e3-930e-7f0cc02e5966",
+  "mutation": {
+    "diff": "diff --git a/ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean b/ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean\nindex 0d85370..7341cbb 100644\n--- a/ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean\n+++ b/ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean\n@@ -334,8 +334,8 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab\n             _totalTrancheGain := totalBBLoss\n     -- L336: `uint256(int256(_lastTrancheNAV) + _totalTrancheGain) * ONE_TRANCHE_TOKEN / trancheSupply`\n     let newTrancheNAV \u2190 addPanic (toInt256 _lastTrancheNAV) _totalTrancheGain\n-    let scaled \u2190 mulPanic (toUint256 newTrancheNAV) ONE_TRANCHE_TOKEN\n-    let _virtualPrice \u2190 divPanic scaled trancheSupply\n+    let quotient \u2190 divPanic (toUint256 newTrancheNAV) trancheSupply\n+    let _virtualPrice \u2190 mulPanic quotient ONE_TRANCHE_TOKEN\n     return (_virtualPrice, _totalTrancheGain)\n \n   -- L172-180: `virtualPrice(address _tranche) public virtual view`\n",
+    "expected": "MutationWitness.virtualPriceAux_floor_witness must fail",
+    "file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
+    "id": "M2",
+    "observed": "MutationWitness.lean:47: `decide` proved the proposition false (floor(1090e18/26) != floor(1090/26)*1e18); the mutated CDO itself elaborated (236 s)"
+  },
+  "node_id": "dgx-spark",
+  "note": "Mutation check M2 (brief deliverable 3): overlay of the _virtualPriceAux L336 rounding flip (divide before multiply) on ced8e1e; the witness detects the mutation. The mutation is NOT committed.",
+  "receipt_state": "failed",
+  "repository": "https://github.com/lfglabs-dev/pareto-credit-vault-proof-closure.git",
+  "requirements": [
+    "lean"
+  ],
+  "source_archive_sha256": "e106f6d03b685bcde29e8a8c467c2813bb9ed85b2db90658999271e22276f6de",
+  "source_archive_size_bytes": 226889,
+  "source_bundle_sha256": "0dc401c9d38169e5edbd7ae1acc9a73f7e8507b4d9119b396a0e6943ff510f02",
+  "started_at": "2026-09-19T11:31:38.394170127+00:00",
+  "state": "failed",
+  "toolchain": "leanprover/lean4:v4.31.0",
+  "validation": {
+    "base_tree_sha": "147c14b91d9d9f605d533ce0b94d4650449841fe",
+    "behavior_env_digest": "5b1af58c836ef0ad4de34ca130e20bdfc5157798a31ea83af1873f0264d65b87",
+    "build_protocol_version": "1",
+    "command": [
+      "lake",
+      "build",
+      "ParetoCreditVault.Audit.Verity.Source.MutationWitness"
+    ],
+    "commit": "ced8e1e4a1e6368650938d4b276dc92d65851f35",
+    "cwd_rel_known": true,
+    "repository": "https://github.com/lfglabs-dev/pareto-credit-vault-proof-closure.git",
+    "source_bundle_digest": "040e25a4f00a64b8582aaf8cab6d9cffc38955baa667a1d7902438974cd58ccd",
+    "toolchain": "leanprover/lean4:v4.31.0",
+    "version": 1
+  }
+}

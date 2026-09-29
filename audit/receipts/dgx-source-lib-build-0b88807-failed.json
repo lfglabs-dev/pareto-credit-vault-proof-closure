@@ -1,0 +1,47 @@
+{
+  "artifacts": [],
+  "base_tree_sha": "479af19ab051a1ae358e7d7d226b9a12b56b4b38",
+  "behavior_env_digest": "5b1af58c836ef0ad4de34ca130e20bdfc5157798a31ea83af1873f0264d65b87",
+  "build_protocol_version": "1",
+  "command": [
+    "lake",
+    "build",
+    "ParetoCreditVault"
+  ],
+  "commit": "0b888079c8f47605fbcb85d8eb4c48024ab7dbfd",
+  "created_at": "2026-09-19T08:55:18.621999366+00:00",
+  "error": "command exited with Some(1)",
+  "estimated_disk_bytes": 12884901888,
+  "exit_code": 1,
+  "finished_at": "2026-09-19T09:24:46.004050070+00:00",
+  "job_id": "27f6137b-6ca3-45f8-b1b3-50ffe82a26c3",
+  "log_tail": "\u2714 [1165/1255] Built ParetoCreditVault.Audit.Verity.EpochVariant (696ms)\n\u2714 [1172/1255] Built ParetoCreditVault.Audit.Verity.Gate1 (743ms)\n\u2714 [1235/1255] Built ParetoCreditVault.Audit.Verity.Source.Strategy.ContextUpgradeable (1.2s)\n\u2714 [1236/1255] Built ParetoCreditVault.Audit.Verity.Source.Strategy.Initializable (1.3s)\n\u2714 [1237/1255] Built ParetoCreditVault.Audit.Verity.Source.Strategy.OwnableUpgradeable (2.1s)\n\u2714 [1238/1255] Built ParetoCreditVault.Audit.Verity.Source.Strategy.ReentrancyGuardUpgradeable (1.4s)\n\u2714 [1239/1255] Built ParetoCreditVault.Audit.Verity.Source.Cdo.Initializable (1.2s)\n\u2714 [1240/1255] Built ParetoCreditVault.Audit.Verity.Source.Cdo.OwnableUpgradeable (2.2s)\n\u2714 [1241/1255] Built ParetoCreditVault.Audit.Verity.Source.Cdo.ReentrancyGuardUpgradeable (1.4s)\n\u2714 [1242/1255] Built ParetoCreditVault.Audit.Verity.Source.Cdo.ContextUpgradeable (1.2s)\n\u2714 [1243/1255] Built ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOStorage (6.6s)\n\u2714 [1244/1255] Built ParetoCreditVault.Audit.Verity.Source.Cdo.PausableUpgradeable (2.3s)\n\u2714 [1245/1255] Built ParetoCreditVault.Audit.Verity.Source.Tokens.ERC20 (10s)\n\u2714 [1246/1255] Built ParetoCreditVault.Audit.Verity.Source.Cdo.GuardedLaunchUpgradable (8.7s)\n\u2714 [1247/1255] Built ParetoCreditVault.Audit.Verity.Source.Strategy.ERC20Upgradeable (11s)\n\u2714 [1248/1255] Built ParetoCreditVault.Audit.Verity.Source.Tokens.IdleCDOTranche (12s)\n\u2714 [1249/1255] Built ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault (246s)\n\u2714 [1250/1255] Built ParetoCreditVault.Audit.Verity.Source.MutationWitness (1.1s)\n\u2714 [1251/1255] Built ParetoCreditVault.Audit.Verity.Source.Strategy.IdleCreditVault (460s)\n\u26a0 [1252/1255] Built ParetoCreditVault.Audit.Verity.Source.Gate1Parity (1.2s)\n\u2716 [1253/1255] Building ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant (1034s)\nerror: ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean:509:20: Unknown identifier `_keyringCheckCredential`\nerror: ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean:42:0: failed to synthesize instance of type class\nerror: ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean:543:4: Unknown identifier `_checkNotAllowed`\nerror: ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean:467:4: Unknown identifier `_checkNotAllowed`\nerror: ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean:620:4: Type mismatch\nerror: ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean:666:4: Type mismatch\nerror: ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean:757:21: Unknown identifier `_beforeStopEpoch`\nerror: ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean:759:4: Type mismatch\nerror: ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean:1041:4: Type mismatch\nerror: ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean:1111:4: Type mismatch\nerror: ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean:1179:4: Type mismatch\nerror: Lean exited with code 1\nSome required targets logged failures:\nerror: build failed\n",
+  "mission_id": "d3584b4a-c13b-44e3-930e-7f0cc02e5966",
+  "node_id": "dgx-spark",
+  "note": "Spark build 2 at 0b88807 (Verity pin 8db07497): Mathlib+Verity rebuilt from a fresh checkout (~40 min); all Source modules, MutationWitness and Gate1Parity green; IdleCDOEpochVariant failed (G6 child-helper refs in overrides, G13 forward ref, bare zero-arg context helper statement). Fixed in the next build.",
+  "receipt_state": "failed",
+  "repository": "https://github.com/lfglabs-dev/pareto-credit-vault-proof-closure.git",
+  "requirements": [
+    "lean"
+  ],
+  "source_archive_sha256": "64e306fa3f4357bdb1cc52b472f21e0051cf15055775cd6df30ae5b5ec8c25f9",
+  "source_archive_size_bytes": 212557,
+  "started_at": "2026-09-19T08:55:18.646994667+00:00",
+  "state": "failed",
+  "toolchain": "leanprover/lean4:v4.31.0",
+  "validation": {
+    "base_tree_sha": "479af19ab051a1ae358e7d7d226b9a12b56b4b38",
+    "behavior_env_digest": "5b1af58c836ef0ad4de34ca130e20bdfc5157798a31ea83af1873f0264d65b87",
+    "build_protocol_version": "1",
+    "command": [
+      "lake",
+      "build",
+      "ParetoCreditVault"
+    ],
+    "commit": "0b888079c8f47605fbcb85d8eb4c48024ab7dbfd",
+    "cwd_rel_known": true,
+    "repository": "https://github.com/lfglabs-dev/pareto-credit-vault-proof-closure.git",
+    "toolchain": "leanprover/lean4:v4.31.0",
+    "version": 1
+  }
+}

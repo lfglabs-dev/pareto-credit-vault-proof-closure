@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "brief_sha256": "4c51c64ad05c81b3e90d0acf3f80987b85bd4a3821cb908b3a70e0ea73d25bf6",
+  "repositories": [
+    {
+      "repository": "lfglabs-dev/pareto-credit-vault-proof-closure",
+      "private": true,
+      "default_branch": "main",
+      "commit": "5b5d94ff8ebc904be628e5a999f1b0532079cb0f",
+      "tree": "ec3320fabe38544aa1fc1992001301bd67a3a26f",
+      "resolved_at": "2026-09-15T18:38:58.140126+00:00"
+    },
+    {
+      "repository": "Idle-Labs/idle-tranches",
+      "private": false,
+      "default_branch": "master",
+      "commit": "54502d162e58fef706e7c3dfd24e59c442ae5576",
+      "tree": "1555e6aaab66a686f8018793642c998c741f2a2f",
+      "resolved_at": "2026-09-15T18:38:59.273212+00:00"
+    },
+    {
+      "repository": "lfglabs-dev/verity",
+      "private": false,
+      "default_branch": "main",
+      "commit": "600014d5be3ece57be639d8ec617b9c4736d02cd",
+      "tree": "dcf373ec83572f40879bfbdf29fc936b6f5dd696",
+      "resolved_at": "2026-09-29T12:30:00+00:00",
+      "note": "Verity main 600014d5: squash merges of PR #2458 (356a3054, runtime-target dispatch / withLinks) and PR #2459 (600014d5, symbolic mapChain channel). Tree dcf373ec is identical to the integration commit 6171e73a (integ/pareto-g2-links) the final/* branches were developed on. Spark clean-clone build of 6e689a4 exit 0 (receipt audit/receipts/spark-integ-final-6e689a4-build.json).",
+      "previous_commit": "9d0d56a67e91cba1775cbf7fd709fb117d020ecf",
+      "pin_kind": "MAIN_MERGE",
+      "merge_review": "PRs #2458 and #2459 reviewed (MERGE WITH NITS, no axiom/sorry/native_decide added) and squash-merged 2026-09-29; the only failing CI step (Solidity mutation positive control denote-panic-selector) also fails on main 9d0d56a6. n/a for this pin (PRs open). previous pin: Verity PR #2441 MERGED 2026-09-23T23:01:37Z (squash by Th0rgal) as main commit 3e08b8dc; the merged PR head is 220fefea (tree fa2fefa1, identical to 3e08b8dc), reported CLEAN by the controller's review of that exact head (relayed 2026-09-24). The GitHub OpenCodeReview bot review on 220fefea is scout triage only (no findings; 'not a full review', Lean packet budget exceeded).",
+      "integration_branch": "integ/pareto-g2-links",
+      "pull_request_heads": {
+        "2458": "791492c6384f6f3a8af0c6492fb2a6b21746d204",
+        "2459": "7007b4cbdaa5b63592727676108f333c5ae5bd3d"
+      },
+      "pull_request_state": "OPEN (2026-09-29), pending review/merge; repin to the main merge commits once merged",
+      "integration_commit": "6171e73a62df4f75a9501c553d72d5e5b5616a59",
+      "merged_pull_requests": [
+        "https://github.com/lfglabs-dev/verity/pull/2458",
+        "https://github.com/lfglabs-dev/verity/pull/2459"
+      ]
+    },
+    {
+      "repository": "lfglabs-dev/lido-srv3-proof-closure",
+      "private": false,
+      "default_branch": "main",
+      "commit": "962a349bb0258ed7b05ce21aca2d12ca11cae54a",
+      "tree": "821651d6755d0a5aea2dae5b8fdba77523676491",
+      "resolved_at": "2026-09-15T18:39:01.305123+00:00"
+    },
+    {
+      "repository": "lfglabs-dev/eip-8282-proof-closure",
+      "private": false,
+      "default_branch": "main",
+      "commit": "3992df2b122bc8100264576255ce7898ca3d7765",
+      "tree": "d390aabe6cf4c1b0c021dde03c0183846f4a8741",
+      "resolved_at": "2026-09-15T18:39:03.078726+00:00"
+    },
+    {
+      "repository": "lfglabs-dev/lfg_marketing",
+      "private": true,
+      "default_branch": "master",
+      "commit": "f493801c3329682d4cefdfb9e5e682cf8536f47b",
+      "tree": "7e9427f8da08088f9177be458ccb3e72f2da0f30",
+      "resolved_at": "2026-09-15T18:39:04.376036+00:00"
+    }
+  ],
+  "lean_toolchain": "leanprover/lean4:v4.31.0",
+  "solidity_compiler_required": "0.8.10",
+  "solidity_build_status": "BUILT_LOCALLY (forge test -vvv replay at head 6fc5bd2: 12/12 passed, 0 failed, exit 0, forge 1.8.3, solc 0.8.10, london; log tests/solidity/forge-test-run.log, committed 6fc5bd2)",
+  "engagement_pr111": {
+    "head": "69fd37942352b9d5ccd1754e2d2efb63db4c6209",
+    "merge": "c719a24cafbe87522537e42b898c7899f2a14a34",
+    "latest_delta_paths": [
+      "tasks/cdo-factory.js"
+    ],
+    "in_scope_contract_delta": false
+  },
+  "compute": {
+    "policy": "remote_required",
+    "node": "dgx-spark"
+  },
+  "solidity_build_settings": {
+    "compiler": "0.8.10",
+    "evm_version": "london",
+    "optimizer": true,
+    "optimizer_runs": 1,
+    "via_ir": false,
+    "source_roots": "reference/source-provenance.json",
+    "config": "foundry.toml",
+    "rationale": "Pinned CDO/Epoch Hardhat overrides use runs=1. London is supported by solc 0.8.10; the upstream Foundry Cancun setting is incompatible. This is a source-harness build profile, not a deployment-identity claim. Standalone strategy Hardhat default runs=999999 is not reproduced by this profile. Client answer 2 (2026-09-18): production uses solc 0.8.10 with optimizer runs 1 for IdleCDOEpochVariant/IdleCDOCreditVault and usually 999999 for IdleCreditVault; model-level results do not depend on it.",
+    "status": "BUILT_LOCALLY (forge build, solc 0.8.10, storageLayout extracted for audit/source-map.yaml on 2026-09-18; not a DGX receipt)",
+    "production_optimizer_runs": {
+      "IdleCDOEpochVariant": 1,
+      "IdleCDOCreditVault": 1,
+      "IdleCreditVault": 999999
+    }
+  },
+  "client_answers": {
+    "date": "2026-09-18",
+    "source": "audit/briefs/closure-source-model.md",
+    "assumptions": "audit/assumptions.yaml"
+  },
+  "verity_source_model": {
+    "sources": "ParetoCreditVault/Audit/Verity/Source/",
+    "status": "TRANSLATED; built on dgx-spark at a18c942 (hand-written world deleted, job dccf6931, exit 0), b59551a and d8789c1 (same generated model) with Verity pin 6cbcbd51 (G1 fix #2430: bound linked_contracts calls execute the callee body via hopCall/hopCallView; jobs f2277b12 and 654cb38e, exit 0, full library, 17/17 #check_contract, axioms clean); Gate-1 parity lemmas 1-16 all re-proved on the generated model (lemma 2 in Source/Gate1ParityCdo.lean) and the hand-written Verity world (World/Tokens/Strategy/CreditVault/EpochVariant/Gate1) deleted at a18c942 on 2026-09-20, Spark build 09 green (audit/briefs/closure-gate1-parity.md); G23 (public getters cannot be hop targets) worked around by the unbound IIdleCreditVaultState interface, G24 (global .addr/mapping channels across hops) recorded, both to be filed; previous pin bfe9fb34 validated at c9bf107 (jobs 2a91c96e and 2fc2935d, exit 0) and 5d6ccfd (job 821e9fcf); mutation checks M1/M2 detected at pin 8db07497; all seven properties OPEN",
+    "gaps": "audit/VERITY-GAPS.md",
+    "verity_pin": "600014d5be3ece57be639d8ec617b9c4736d02cd",
+    "spark_receipts": [
+      "audit/receipts/dgx-source-lib-build-74d9bf9-freshcheckout.json",
+      "audit/receipts/dgx-source-lib-build-a865c3a-failed.json",
+      "audit/receipts/dgx-source-lib-build-fa45311-failed.json",
+      "audit/receipts/dgx-source-lib-build-893bc87-failed.json",
+      "audit/receipts/dgx-source-lib-build-ed1f30f.json",
+      "audit/receipts/dgx-source-lib-build-ce987dd.json",
+      "audit/receipts/dgx-source-lib-build-d1bd2ef.json",
+      "audit/receipts/dgx-source-lib-build-65f3819-failed.json",
+      "audit/receipts/dgx-source-lib-build-2f95c0b.json",
+      "audit/receipts/dgx-source-lib-build-7477e29-failed.json",
+      "audit/receipts/dgx-source-lib-build-8a54937-failed.json",
+      "audit/receipts/dgx-source-lib-build-b28dbb9-failed.json",
+      "audit/receipts/dgx-source-lib-build-d5ae666.json",
+      "audit/receipts/dgx-source-lib-build-5bbc01f-failed.json",
+      "audit/receipts/dgx-source-lib-build-0555927.json",
+      "audit/receipts/dgx-source-lib-build-2de8d5f-failed.json",
+      "audit/receipts/dgx-source-lib-build-b1f469a-failed.json",
+      "audit/receipts/dgx-source-lib-build-b9344ff.json",
+      "audit/receipts/dgx-source-lib-build-cfa573e-failed.json",
+      "audit/receipts/dgx-source-lib-build-a18c942.json",
+      "audit/receipts/dgx-source-lib-build-b59551a.json",
+      "audit/receipts/dgx-source-lib-build-d8789c1.json",
+      "audit/receipts/dgx-source-gate1cdo-build-ca6e03a-pin-6cbcbd51-overlay.json",
+      "audit/receipts/dgx-source-lib-build-ca6e03a-pin-6cbcbd51-overlay-failed.json",
+      "audit/receipts/dgx-source-lib-build-c9bf107.json",
+      "audit/receipts/dgx-source-lib-build-c9bf107-b04.json",
+      "audit/receipts/dgx-source-lib-build-5d6ccfd.json",
+      "audit/receipts/dgx-source-lib-build-bbce2e1.json",
+      "audit/receipts/dgx-source-lib-build-a83eccc.json",
+      "audit/receipts/dgx-source-lib-build-0f89f4c-failed.json",
+      "audit/receipts/dgx-source-lib-build-0b88807-overlay1-failed.json",
+      "audit/receipts/dgx-source-lib-build-0b88807-failed.json",
+      "audit/receipts/dgx-mutation-M1-setApr-branch-flip-failed-as-expected.json",
+      "audit/receipts/dgx-mutation-M2-virtualPriceAux-rounding-failed-as-expected.json",
+      "audit/receipts/spark-main-3e08b8dc-build.json",
+      "audit/receipts/spark-ap2-scope-8d5f327-build.json",
+      "audit/receipts/spark-pin-9d0d56a6-bfe9266-build.json",
+      "audit/receipts/spark-integ-final-6e689a4-build.json"
+    ],
+    "axioms": "16 parity lemmas (incl. lemma 2) and the mutation witness: propext, Quot.sound, Classical.choice only (Source/Axioms.lean, Spark build 07 job 654cb38e at d8789c1)",
+    "gate1_parity_brief": "audit/briefs/closure-gate1-parity.md",
+    "verity_main_unpinned": "superseded: 58c7354f (#2436) is contained in main 87aa8904, the base of the pinned PR head d16df159",
+    "price1": "OPEN; primary counterexample CE-1 machine-checked at b9344ff (job 9ce49f65); audit/briefs/guarantee-price-1.md",
+    "apr1": "OPEN; counterexample CE-APR-1 (apr1_stability_refuted) and theorem under A7 (apr_used_stable_under_A7) in Source/Apr1.lean, machine-checked at 0555927 (Spark build 14, job 91f4ab9f, exit 0); audit/briefs/guarantee-apr-1.md",
+    "interest1": "OPEN; start fragment: theorems calcInterestWithApr_faithful / calcInterest_faithful, kernel witnesses calc_witness / calc_witness_truncation, independent-domain Spec.CorrectEpochInterest instantiations start_formula_* in Source/Interest1.lean, machine-checked at d5ae666 (Spark build 17, job 7164a369, exit 0); full generated startEpoch kernel evaluation remains OPEN; audit/briefs/guarantee-interest-1.md",
+    "apr01": "OPEN; start fragment: independent-domain stored-rate / per-user / residue / Apr0PrincipalInterestOnce / claim-vs-burn in Spec/Apr0Arithmetic.lean (axiom-free) plus generated-model slot layout and named-assumption instantiations in Source/Apr0.lean, machine-checked at 2f95c0b (Spark build 21, job 6d054d6c, exit 0); kernel decide of generated _settleApr0 remains OPEN (G2 keccak structSlot); audit/briefs/guarantee-apr0-1.md",
+    "loss1": "OPEN; start fragment: independent-domain split / remainder / BB-first / recovery-price in Spec/LossArithmetic.lean (axiom-free) plus generated-model slot layout, named-assumption ExplicitLossAllocation and kernel witnesses preview_zero_loss_keeps_pending / bb_first_waterfall / aa_only_absorbs_generated in Source/Loss1.lean, machine-checked at ce987dd (Spark build 22, job 2655037d, exit 0); full generated _stopEpoch / _lossActiveBasis remain OPEN (G23/G14); audit/briefs/guarantee-loss-1.md",
+    "recovery1": "OPEN; start fragment: independent-domain multiplier / zero-subprecision-par-above-par / basis-and-reserve-composition / shared-multiplier witnesses and the OneTimeDefaultFinalization instantiation in Spec/RecoveryArithmetic.lean (axiom-free) plus generated-model slot layout, RecoveryMultiplier instantiations and kernel witnesses finalize_twice_reverts / reserve_accumulates / reserve_locked_after_finalize / pending_basis_no_instant / prefunded_reserve_no_instant in Source/Recovery1.lean, machine-checked at d1bd2ef (Spark build 24, job 0bd63358, exit 0, 1267 jobs, 17/17 #check_contract); first attempt build 23 at 65f3819 (job e2cf9946, exit 1) failed on Decidable synthesis over the OneTimeDefaultFinalization def, receipt audit/receipts/dgx-source-lib-build-65f3819-failed.json; the full generated finalizeDefaultRecovery success path (_defaultActiveInterestBasis / _defaultBBBasis, G23; _safeTransferFrom ERC-20 hop, G14) remains OPEN; audit/briefs/guarantee-recovery-1.md",
+    "claim1": "OPEN; start fragment: independent-domain reserve-conservation (incl. exhausted / dust / old-funded), recovery-payout formula, two-step sequence, post-default no-second-haircut and single-use lemmas in Spec/ClaimArithmetic.lean (axiom-free) plus generated-model slot layout, RecoveryReserveConservation instantiations and kernel witnesses transfer_zero_is_noop / funded_zero_is_noop / recovery_overdraw_reverts on the actual generated _transferDefaultRecovery / _transferFundedClaim bodies in Source/Claim1.lean, machine-checked at ed1f30f (Spark build 28, job 3655cd41, exit 0); the quantified arbitrary-finite-sequence statement with ghost sums tied to the real mappings, the strategyUnderlyingBalance >= remainingReserve episode invariant (G14 ERC-20 balance hop), the full generated claim bodies and both dispatchers (G2 keccak / G14 hop) and the liveness half remain OPEN; audit/briefs/guarantee-claim-1.md; Gate-4 fresh-checkout reproduction at 74d9bf9 from a clean clone (Spark build 29, job 664d96dd, exit 0, dirty=0) reproduces every axiom line, job count and #check_contract result of build 28, receipt audit/receipts/dgx-source-lib-build-74d9bf9-freshcheckout.json",
+    "verity_pin_kind": "MAIN_MERGE: lfglabs-dev/verity main 600014d5 (PR #2458 + #2459 squash-merged 2026-09-29; tree identical to integ/pareto-g2-links 6171e73a)",
+    "verity_pr2441": "Verity PR #2441 MERGED 2026-09-23T23:01:37Z (squash by Th0rgal) as main commit 3e08b8dc; the merged PR head is 220fefea (tree fa2fefa1, identical to 3e08b8dc), reported CLEAN by the controller's review of that exact head (relayed 2026-09-24). The GitHub OpenCodeReview bot review on 220fefea is scout triage only (no findings; 'not a full review', Lean packet budget exceeded)."
+  },
+  "solidity_test_replay": {
+    "commit": "6fc5bd2e3fdbb397f76f1e746ed8dcd43c13f656",
+    "date": "2026-09-22",
+    "command": "forge test --root . --match-path tests/solidity/*.t.sol -vvv",
+    "result": "12 passed, 0 failed, 0 skipped; exit code 0",
+    "suites": [
+      "Apr1Counterexample.t.sol (6 tests)",
+      "Claim1Invariants.t.sol (6 tests)"
+    ],
+    "log": "tests/solidity/forge-test-run.log",
+    "recorded_in_lock_at": "ecf55dbe2e8aa4587169038daa201fda04103640",
+    "receipt": "audit/receipts/local-forge-replay-6fc5bd2.json",
+    "toolchain": "forge 1.8.3, solc 0.8.10, evm london, optimizer runs 1 (foundry.toml)",
+    "scope": "Differential replay of CE-APR-1 and the CLAIM-1 reserve/payout invariants on the pinned Solidity (reference/solidity, idle-tranches 54502d16); does not discharge any OPEN Lean obligation."
+  }
+}

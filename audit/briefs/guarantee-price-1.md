@@ -1,0 +1,295 @@
+# Mission brief: PRICE-1 on the generated model
+
+Goal: a machine-checked PRICE-1 result on the `verity_contract`-generated
+model under `ParetoCreditVault/Audit/Verity/Source/` (Verity pin `6cbcbd51`),
+delivered as a theorem, a labeled counterexample, or a named-assumption
+theorem, with one Spark build (PID/log/exit receipt) and no
+`sorry`/`admit`/`native_decide`/project axiom. Predecessors:
+`closure-gate1-parity.md` (16 Gate-1 lemmas on the generated model, hand-written
+world deleted at `a18c942`), `closure-source-model-builds.md` (build route).
+
+## Owner statement (`audit/guarantees.yaml`, PRICE-1)
+
+> For initialized nonempty tranches, included epoch/accounting transitions do
+> not reduce tranche prices except manager-registered loss or hard-default
+> finalization. NAV updates, saved prices and virtual observations follow
+> share/NAV and rounding policy. Distinguish saved/virtual, empty/wiped,
+> ordinary/forced accounting, supply changes. Include relevant
+> fees/deposits/write-offs. Derive coherent checkpoint relationship rather than
+> unjustified exact NAV/price equality. Prove useful non-loss lemmas on
+> independent domain, but if other reductions exist reproduce them and retain
+> primary counterexample; weaker lemmas do not establish original exception
+> restriction.
+
+Independent predicate: `Spec.PricePreservation` (`Audit/Spec/Predicates.lean`),
+parametric in the step relation, the "initialized nonempty" observation, the
+price observation and the two permitted-reduction relations.
+
+## Where prices move in the pinned source (idle-tranches `54502d1`)
+
+Saved prices `priceAA`/`priceBB` (IdleCDOStorage slots 220/221) are written
+only by `IdleCDOCreditVault._updateAccounting` (L222-249). Tranche NAVs
+`lastNAVAA`/`lastNAVBB` (slots 222/223) are written by `_updateAccounting`,
+`_mintShares` (L355-363), `_withdrawOps` (L369-382) and
+`IdleCDOEpochVariant.finalizeDefault` (L209-210). The recomputation is
+`_virtualPriceAux` (L287-337), whose L336 formula is
+`uint256(int256(_lastTrancheNAV) + _totalTrancheGain) * ONE_TRANCHE_TOKEN / trancheSupply`.
+
+| entry point (epoch variant) | accounting call | ordinary / forced | exception in the owner statement |
+|---|---|---|---|
+| `_deposit` (L644-650, parent L191-212) | `_updateAccounting` | ordinary | none |
+| `depositDuringEpoch` (L654-720) | `_updateAccounting` | ordinary | none |
+| `requestWithdraw` (L724-...) | `_updateAccounting` | ordinary | none |
+| `startEpoch` (L233-304) | `_updateAccounting` | ordinary | none |
+| `_stopEpoch` success path (L436) | `_updateAccounting` | ordinary | none |
+| `_stopEpoch` with `_lossAmount != 0` (L496-500) | `burnStrategyTokens` then `_forceUpdateAccounting` | forced | manager-registered loss |
+| `finalizeDefault` (L194-224) | NAV rewrite then `_forceUpdateAccounting` | forced | hard-default finalization |
+| `updateAccounting()` (L157-161, owner/guardian) | `_forceUpdateAccounting` | forced | none |
+
+Inside `_updateAccounting` the order is: `_accrueManagementFee()` (L552-555:
+`unclaimedFees += _managedContractValue() * managementFee * (block.timestamp - latestHarvestBlock) / 3153600000000`),
+then `nav = getContractValue()` (L125-128: strategy-token balance + token
+balance `- unclaimedFees`), then the two `_virtualPriceAux` calls. So the
+management fee accrued since the last harvest is subtracted from `nav`
+before the gain `nav - lastNAV` is computed. On an AA-only vault
+(`lastNAVBB = 0`, hence `_lastNAV == _lastTrancheNAV` for AA, L321-322) the
+whole signed gain goes to AA, and a negative gain lowers `priceAA`.
+
+## Result: primary counterexample (management-fee accrual)
+
+CE-1: an ordinary accounting step reduces the saved AA price with no
+manager-registered loss and no default finalization. On the generated model,
+`Source/Price1.lean` builds a concrete pre-state `preState` (AA-only vault:
+`trancheAPRSplitRatio = FULL_ALLOC`, `lastNAVBB = 0`; `managementFee = 2000`
+= 2%/year, the maximum allowed by `setFeeParams`; `skipDefaultCheck = 0`;
+`latestHarvestBlock = 0`; `block.timestamp = 365 days`; `lastNAVAA` equal to
+the model's own `getContractValue` reading, so the vault is at a zero-delta
+checkpoint before the fee; `priceAA` equal to the floor NAV per share of that
+checkpoint) and runs the generated `IdleCDOCreditVault._updateAccounting`.
+The witnesses (kernel evaluation by `decide`, the pattern already used by
+`Source/MutationWitness.lean`) establish:
+
+- `ce1_step_succeeds_without_shutdown`: the step returns `success false`
+  (no `Default()` revert, `shutdown = false`);
+- `management_fee_reduces_priceAA`: the post-state `priceAA` is strictly
+  below the pre-state `priceAA`;
+- `ce1_exists_reduction`: the same fact as an existential over the post-state;
+- `price1_exception_restriction_refuted`: `¬ Spec.PricePreservation step
+  initializedNonemptyAA priceAAOf noLossInStep noDefaultInStep`, where `step`
+  is the generated `_updateAccounting` transition, `initializedNonemptyAA` is
+  "saved AA price nonzero" (the tranche supply read by the model is nonzero),
+  the price observation is the `priceAA` word, and the two exception relations
+  are `False` because a bare `_updateAccounting` step neither burns strategy
+  tokens (the manager-registered loss path, `_stopEpoch` L496-500) nor runs
+  `finalizeDefault`.
+
+The pinned Solidity has the same order of operations (L222-236, L552-555,
+L125-128), so the counterexample transfers to the source: any
+`requestWithdraw`, `depositDuringEpoch`, `_deposit` or `updateAccounting()`
+after time has elapsed since `latestHarvestBlock` on a vault with a nonzero
+`managementFee` lowers `priceAA` by the accrued fee. This is a fee, not a
+loss or a default, so the exception restriction as stated does not hold.
+Per the owner statement it is retained as the primary counterexample; the
+refined restriction (reductions only by registered loss, default
+finalization, or management-fee accrual) is the target of a future theorem.
+
+Domain remarks: the AA-only path is the primary domain (client answer 3).
+The tranche supply and the token balances come from the executable adversary
+stub (`AdversaryModel.stub`: response word = linked name length + calldata
+words); with `thisAddress = 10^12` the stub balances are about 10^12
+underlying units and the stub supply is 26, which keeps the arithmetic in
+range. The counterexample does not depend on those values: `preState` is
+built from the model's own readings, and the reduction is the floor of
+`(lastNAVAA - accrued) * 1e18 / supply` against the floor of
+`lastNAVAA * 1e18 / supply` with `accrued * 1e18 ≥ supply`
+(`Spec.PriceArithmetic.virtualPrice_lt_saved_of_loss`).
+
+## Non-loss lemmas on the independent domain (`Audit/Spec/PriceArithmetic.lean`)
+
+Imports only `Audit/Spec/Units`; no implementation body is mentioned.
+
+| lemma | statement |
+|---|---|
+| `virtualPrice_ge_saved_of_nonneg_gain` | from a coherent checkpoint `saved * supply ≤ lastTrancheNAV * 1e18` and `0 < supply`, `saved ≤ (lastTrancheNAV + gain) * 1e18 / supply` for every gain (the L336 formula in the non-loss branch never goes below the saved price) |
+| `virtualPrice_lt_saved_of_loss` | if `saved = lastTrancheNAV * 1e18 / supply` and a deduction `loss ≤ lastTrancheNAV` is worth at least one price unit (`supply ≤ loss * 1e18`), then `(lastTrancheNAV - loss) * 1e18 / supply < saved` (the reduction mechanism of CE-1) |
+| `savedPriceCoherent_mint` | minting `amount * 1e18 / saved` shares against `amount` underlyings (`_mintSharesAtCurrPrice`, `_mintShares`) preserves the checkpoint relation |
+| `savedPriceCoherent_burn` | burning `shares` against `shares * saved / 1e18` underlyings (`_withdrawOps`, `_trancheToUnderlyings`) preserves the checkpoint relation |
+
+The checkpoint relation is the "coherent checkpoint relationship" asked for
+by the owner statement: saved price times supply is at most NAV times 1e18;
+`_updateAccounting` re-establishes it by construction (floor division), and
+the two supply-changing operations preserve it. Exact price-times-supply
+equality is not assumed anywhere.
+
+## Generated-model witnesses of the non-loss behaviour (`Source/Price1.lean`)
+
+- `positive_gain_keeps_or_raises_priceAA`: on `preState`, `_virtualPriceAux`
+  with `nav > lastNAV` returns a price at or above the saved price;
+- `zero_delta_keeps_saved_price`: with `nav = lastNAV` and ordinary
+  accounting (`skipDefaultCheck = 0`) it returns the saved price unchanged
+  (L309);
+- `no_management_fee_keeps_priceAA`: the CE-1 step with `managementFee = 0`
+  leaves `priceAA` unchanged.
+
+These are concrete evaluations of the generated bodies, not general
+theorems; the general non-loss theorem on the generated `_virtualPriceAux`
+(symbolic, under a named no-fee-accrual assumption) is the next slice.
+
+## Revised statement (client proposal, 2026-09-23)
+
+Client direction: change PRICE-1 to "prices only go down after a registered
+loss, a default, or management-fee accrual". Declared as
+`Spec.PricePreservationWithFees` (`Audit/Spec/Predicates.lean`): the
+`PricePreservation` shape with a third permitted reduction. The original
+predicate and its refutation stay on record.
+
+On the generated model (`Source/Price1.lean`, PR #2441 pin `d16df159`; the
+two token balance reads of `getContractValue` / `_managedContractValue` are
+now answered by the real ERC-20 model and the strategy's own `balanceOf`,
+`Links.paretoTokenCtx`):
+
+- the management-fee exception is an observation of the generated body, not
+  a free clause: `managementFeeAccruedOf s` is the `unclaimedFees` increment
+  of the generated `_accrueManagementFee` run on the step's pre-state (the
+  first statement of `_updateAccounting`, L223). The performance fee on a
+  positive gain (L230-232) is not counted, so it cannot excuse a reduction;
+- `price1RevisedStatement` instantiates the revised predicate with the
+  generated `_updateAccounting` step (stated, not proved);
+- `ce1_is_management_fee_accrual` (T3): CE-1 accrues a positive management
+  fee; `ce1_within_revised_exceptions` (T3): the CE-1 reduction is covered by
+  the revised exception list, so CE-1 is no counterexample to the revised
+  statement;
+- `no_management_fee_no_accrual` (T3) with `no_management_fee_keeps_priceAA`:
+  with the fee at zero nothing accrues and the same step keeps `priceAA`.
+
+The revised PRICE-1 is OPEN: no general theorem over `_updateAccounting` for
+all states yet. Remaining obligations: the symbolic non-loss theorem on the
+generated `_virtualPriceAux` (the positive-gain and AA/BB split branches,
+Int256 arithmetic), checkpoint coherence (`SavedPriceCoherent`) as an
+invariant through mint/burn/accounting on the generated bodies, the BB path,
+forced accounting (`updateAccounting()` by owner/guardian with
+`skipDefaultCheck = 1`) and the wiped-tranche branch. The tranche supply read
+(`_trancheSupply`) is still the fixed adversary stub word (lowered without the
+threaded context), which a general theorem must replace by the tranche
+model.
+
+## Revised statement PROVED under named assumptions (2026-09-24, `Source/Price1Proof.lean`)
+
+Saved prices are written only by `_updateAccounting` (`_forceUpdateAccounting`
+calls it with `skipDefaultCheck = 1`), so the accounting step is the transition
+the property constrains.
+
+| declaration | tier | content |
+|---|---|---|
+| `virtualPriceAux_ge_saved` | T1 (every state, every tranche) | the generated `_virtualPriceAux` returns a price ≥ the saved price when `lastNAV ≤ nav`, NAVs < 2^255, fee ≤ FULL_ALLOC, coherent checkpoint; all branches (zero delta, fee cut, `lastTrancheNAV = 0`, single-tranche gain, AA/BB split, BB-first loss branch with zero gain, `lastNAV = nav = 0`) |
+| `updateAccounting_priceAA_ge` | T1 (every state, every call context) | a successful generated `_updateAccounting` keeps or raises `priceAA`, or accrues a positive management fee, under A-P1/A-P2/A-P3; static-call frames proved from `denoteCallJournaled_staticcall_world` (any adversary) |
+| `price1_revised_under_assumptions` | T1 | `Spec.PricePreservationWithFees stepUpdateAccounting (initializedNonemptyAA ∧ PriceAssumptions) priceAAOf noLossInStep noDefaultInStep managementFeeAccrualInStep` |
+| `epochUpdateAccounting_priceAA_ge` | T1 (every state, every call context) | the same statement for the DEPLOYED accounting step `IdleCDOEpochVariant._updateAccounting`. Note the scope correction this carries: `updateAccounting_priceAA_ge` and `price1_revised_under_assumptions` above are about `IdleCDOCreditVault._updateAccounting`, the PARENT's constant, which is not the program the deployed contract runs. The child overrides `_emergencyShutdown` (pause, clear the withdraw flags, set `skipDefaultCheck`), which the shutdown branch calls, so it is a different program from the parent's and the row above does not transport to it |
+| `erc20_transfer_nonMap` | T1 | the generated `Tokens.ERC20.transfer` writes only its `_balances` mapping channel: every `.slot` and `.contractSlot` word is unchanged |
+| `hopCall_erc20_transfer_slotAgree` | T1 | a CALL-shaped hop into the generated ERC-20 leaves every scalar slot of the caller unchanged (the hop parks them under `.contractSlot`); both the distinct-address and the same-address (`selfCall`) branch |
+| `contractTokenBalance_slotAgree`, `transferUnderlyings_slotAgree`, `compositeEntry_slotAgree` | T1 | the guard, the balance read and the skim change no scalar slot of the CDO, so a `compositeEntry` state is the caller's pre-state on every scalar slot with `skipDefaultCheck := 1` |
+| `publicUpdateAccounting_factors` | T1 | a successful public `IdleCDOEpochVariant.updateAccounting` (source L157-161) factors through its inner accounting step started from the `compositeEntry` state, and the composite's final `priceAA` is the one that step wrote |
+| `publicUpdateAccounting_priceAA_ge` | T1 | the revised PRICE-1 step conclusion for the public composite, under A-P1/A-P3 on the caller's pre-state and A-P2 on the states its inner step can start from |
+| `price1_source_entrypoints_under_assumptions` | T1 | four arms: the internal accounting step, the public accounting composite, successful public `stopEpochWithDuration` with nonzero loss, successful public `finalizeDefault`. The domain carries A-P1/A-P3 only; A-P2 is a side condition of the two accounting arms |
+| `ce1_satisfies_assumptions`, `noFee_satisfies_assumptions` | T3 | non-vacuity: the CE-1 pre-state and its no-fee variant satisfy every named assumption |
+
+Named assumptions (`audit/assumptions.yaml`): **A-P1** checkpoint coherence
+`priceAA * 26 ≤ lastNAVAA * 1e18` (26 = the stub tranche-supply word of the
+model); **A-P2** no unregistered NAV drop: the value the step observes plus the
+fee it accrues is ≥ `lastNAVAA + lastNAVBB` and < 2^255; **A-P3** fee ≤
+FULL_ALLOC, `lastNAVBB < 2^255`. A registered loss or a default is exactly what
+violates A-P2.
+
+**A-P2 scoping (2026-09-25).** In Lean the assumptions are split:
+`PriceBounds` is A-P1 and A-P3, `NoUnregisteredNavDrop` is A-P2, and
+`PriceAssumptions` is their conjunction (so
+`price1_revised_under_assumptions` is unchanged in content). The domain of
+`price1_source_entrypoints_under_assumptions` now carries `PriceBounds` only;
+A-P2 rides on the two accounting arms as a side condition. A-P2 constrains
+what an accounting step observes at the state it starts from; the loss and
+default arms are classified by the successful public call itself and their
+proofs never use it. The previous version put A-P2 in the domain of every arm,
+which restricted those arms to pre-states satisfying an assumption their
+conclusion does not need -- and, whenever the write-down is already visible at
+the entry point's own pre-state, excluded exactly the transitions the
+exception exists for. After the split the loss and default arms hold on the
+whole A-P1/A-P3 domain, so the new statement is strictly stronger. Counterexample search on the source before the proof: donations
+cannot inflate then deflate the price (`_skimDonatedAssets` precedes every
+accounting entry point); the post-default `requestWithdraw` path burns the net
+amount but subtracts the principal from `lastNAV`, which is inside the default
+exception.
+
+**Public accounting composite (2026-09-25).** The deployed public entry point
+`IdleCDOEpochVariant.updateAccounting` (source L157-161) is now a second
+accounting arm. It is a composite: `_checkOnlyOwnerOrGuardian`, the inlined
+`_skimDonatedAssets` (L794-796), then `_forceUpdateAccounting`
+(`skipDefaultCheck := 1`, the accounting step, and a conditional restore of
+that word). The skim is a real interaction, not a stub: `IERC20Detailed` is a
+bound link, so `_safeTransfer` lowers to
+`Contract.hopCall token (Tokens.ERC20.transfer ..)` and does move underlying
+tokens in the token contract's own world. What is proved is that it cannot
+touch the CDO's scalar slots (`erc20_transfer_nonMap`,
+`hopCall_erc20_transfer_slotAgree`). Because it does change the NAV the inner
+step observes, A-P2 on this arm is imposed on the state that step starts from
+(`compositeEntry` / `compositeNoUnregisteredNavDrop`), not on the caller's
+pre-state. `compositeEntry` spells out the literal chain of generated calls
+the entry point runs before the accounting step, rather than "any state
+agreeing with the caller's pre-state on the scalar slots": the skim leaves the
+token balances free and A-P2 bounds the observed NAV by `2^255`, so an
+over-approximating class of entry states would make the side condition
+unsatisfiable and the arm vacuous. `compositeEntry_slotAgree` then recovers
+what the price argument needs (scalar-slot agreement plus
+`skipDefaultCheck := 1`). The side condition itself is not discharged on a
+concrete state here, unlike `ce1_satisfies_assumptions` for the bare step.
+
+Open: A-P1/A-P2 as invariants over episodes of the generated entry points
+(multi-step), a BB saved-price step theorem (the virtual-price lemma is
+per-tranche), replacement of the fixed model supply stub (26) by state supply,
+a concrete non-vacuity witness for `compositeNoUnregisteredNavDrop`, and the
+remaining accounting entry points (`_deposit`, `depositDuringEpoch`,
+`requestWithdraw`, `startEpoch`, the `_stopEpoch` success path), which reach
+`_updateAccounting` through prefixes that are not yet factored.
+
+Build: Spark clean-clone `lake build ParetoCreditVault` of 66a829c at Verity
+pin 3e08b8dc (runner pid 2796506, lake pid 2797165,
+2026-09-24T19:34:24Z-20:12:02Z): exit 0, 2258 s, 1269 jobs, 17/17
+`#check_contract`, 0 sorry, 0 errors; the five `Price1Proof` declarations
+depend only on propext/Classical.choice/Quot.sound. `build.log` sha256
+f55f65e75a9e0ed8984d11cf09e4b2e5f9f20cc6bdc2844a66d494255634f5eb; receipt
+`audit/receipts/spark-price1-66a829c-build.json`.
+
+## Status
+
+PRICE-1: OPEN with a machine-checked primary COUNTEREXAMPLE on the generated
+model (CE-1, management-fee accrual; Spark build 11, job `9ce49f65`, exit 0) and machine-checked non-loss lemmas on
+the independent domain. The exception restriction "except manager-registered
+loss or hard-default finalization" does not hold for the pinned source; a
+refined statement adding management-fee accrual is the candidate theorem.
+Not covered yet: BB path (secondary domain), forced accounting after a loss
+(`_forceUpdateAccounting` with `skipDefaultCheck = 1`), the wiped-tranche
+`priceAA = 0` branch (L244), and the symbolic non-loss theorem.
+
+Update 2026-09-24: the revised statement (management-fee accrual added to the
+exceptions) is PROVED on the generated `_updateAccounting` step under the named
+assumptions A-P1/A-P2/A-P3 (`price1_revised_under_assumptions`, build 32). The
+original statement stays REFUTED by CE-1. Still open: A-P1/A-P2 as episode
+invariants, BB instantiation, the stub tranche supply.
+
+Update 2026-09-25: the theorem statement now includes the actual generated
+registered-loss/default entry points (`stopEpochWithDuration` with nonzero
+loss and `finalizeDefault`) and names the fixed-26 supply lowering explicitly.
+It does not establish an episode reachability invariant or a BB saved-price
+step theorem. Its fresh full-library build is pending because this workspace's
+remote-build transport cannot send the 426 MB immutable source pack through
+its 32 MiB archive limit.
+
+## Build table
+
+| # | target | closure commit | Spark job | exit | receipt |
+|---|--------|----------------|-----------|------|---------|
+| 10 | `ParetoCreditVault` (full library incl. `Spec/PriceArithmetic`, `Source/Price1`) | `cfa573e` | `2761f67d` | 1 (34 min; parse error `Source/Price1.lean:136`: a `cases` alternative named `revert`, a tactic keyword; every other module green) | `dgx-source-lib-build-cfa573e-failed.json` |
+| 11 | `ParetoCreditVault` (same, alternative rewritten as a term-level `match`) | `b9344ff` | `9ce49f65` | 0 (34 min; 1259 jobs; 17/17 `#check_contract`; CE-1 witnesses, `price1_exception_restriction_refuted` and the four `PriceArithmetic` lemmas listed in `Source/Axioms.lean` with `propext`/`Quot.sound`/`Classical.choice` only) | `dgx-source-lib-build-b9344ff.json` |
+| 30 | `ParetoCreditVault` (full library at Verity PR #2441 head `220fefea` (Lean tree of `b51e5b72`); revised PRICE-1 / extended APR-1, `HopWitness`) | branch `verity-pin/pr2441-hop-fidelity` | manual Spark run `~/work/pareto-pr2441-b51e5b72` | 0 (2086 s, 1267 jobs, 17/17 `#check_contract`, 0 `sorry`; incremental rebuild after the `HopWitness` axiom lines exit 0; 67 axiom lines, `propext`/`Quot.sound`/`Classical.choice` only) | `spark-pr2441-b51e5b72-build.json` |
+| 31 | `ParetoCreditVault` (clean clone, Verity main merge `3e08b8dc`) | `decf48a` | manual Spark run `~/work/pareto-main-3e08b8dc-decf48a`, runner pid 2672147, lake pid 2672781 | 0 (2088 s, 1267 jobs, 17/17 `#check_contract`, 0 `sorry`, 67 axiom lines `propext`/`Quot.sound`/`Classical.choice` only) | `spark-main-3e08b8dc-build.json` |
+| 32 | `ParetoCreditVault` (clean clone, Verity main merge `3e08b8dc`; `Source/Price1Proof`, revised PRICE-1 under A-P1/A-P2/A-P3) | `66a829c` | manual Spark run `~/work/pareto-price1-66a829c`, runner pid 2796506, lake pid 2797165 | 0 (2258 s, 1269 jobs, 17/17 `#check_contract`, 0 `sorry`, 0 errors, 72 axiom lines `propext`/`Quot.sound`/`Classical.choice` only) | `spark-price1-66a829c-build.json` |
+| 33 | `ParetoCreditVault` (clean clone of the pushed commit, full tracked `.cache/`, no source substitution; A-P2 scoping split + public `updateAccounting` composite) | `8d5f327` | manual Spark run `~/work/pareto-ap2-clean`, runner pid 2936914, lake pid 2937642, 2026-09-25T07:09:53Z-07:46:03Z | 0 (2102 s, 1269 jobs, 17/17 `#check_contract`, 0 `sorry`, 0 errors, 79 axiom lines `propext`/`Quot.sound`/`Classical.choice` only; no `sorryAx`/`ofReduceBool`/`nativeDecide`; epoch variant 1276 s, strategy 452 s, CDO 235 s, `Price1Proof` 22 s; `build.log` sha256 `ced891d9…`) | `spark-ap2-scope-8d5f327-build.json` |

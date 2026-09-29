@@ -1,0 +1,104 @@
+{
+  "schema_version": 0,
+  "schema_status": "provisional; mirrors audit/briefs/closure-source-model.md (client answers of 2026-09-18)",
+  "source_commit": "54502d162e58fef706e7c3dfd24e59c442ae5576",
+  "domain": {
+    "primary": "AA-only vaults (no live vault has a junior tranche; all live vaults except Bastion are upgraded to the pinned code)",
+    "secondary": "BB path modeled faithfully and proved as a secondary result; new vaults may enable BB deposits (PR #111 gotchas)",
+    "excluded": [
+      "prefunded variant (IdleCDOEpochVariantPrefunded); results do not transfer",
+      "programmable-borrower vaults (isProgrammableBorrower = true); results do not transfer",
+      "initialization history (initialize/_additionalInit) - the analysis starts at the A1 checkpoint"
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A1",
+      "title": "Well-formed initialized checkpoint",
+      "statement": "The analysed episode starts from a checkpoint where the strategy recovery accounting is initialized (defaultRecoveryInitialized = true), adaptive yield split is off (isAYSActive = false), the vault is the base epoch variant (not prefunded, not programmable), no epoch is running, the saved tranche price is at most NAV per share, and every aggregate (pendingWithdraws, pendingInstantWithdraws, apr0TotalPrincipal, instantWithdrawClaimsByEpoch) equals the sum of its per-user mapping entries.",
+      "classification": "checkpoint invariant",
+      "producer": "client answer 3 (upgrade of all live vaults except Bastion) and initialization code not in the analysed domain",
+      "status": "named; concrete predicate still OPEN"
+    },
+    {
+      "id": "A2",
+      "title": "Standard ERC-20 underlying",
+      "statement": "The underlying token behaves as OpenZeppelin ERC20 (balances/allowances/totalSupply bookkeeping, boolean returns, reverts on insufficient balance or allowance, no fee-on-transfer, no callbacks). SafeERC20 wrappers therefore reduce to the plain calls whose boolean result must be true.",
+      "classification": "external interface",
+      "producer": "client deployment (USDC/USDT-like vault currencies)",
+      "model": "ParetoCreditVault.Audit.Verity.Source.Tokens.ERC20"
+    },
+    {
+      "id": "A3",
+      "title": "Borrower is opaque",
+      "statement": "The borrower is an externally owned or contract account whose only observable behaviour is whether transferFrom of the requested amount succeeds; no solvency or yield accuracy is assumed.",
+      "classification": "external interface",
+      "producer": "brief; programmable-borrower hooks are out of scope"
+    },
+    {
+      "id": "A4",
+      "title": "No rescue, upgrade or role change during the episode",
+      "statement": "During the analysed episode nobody calls the owner rescue functions (GuardedLaunchUpgradable.transferToken, IdleCreditVault.transferToken), upgrades an implementation, or changes owner/manager/guardian/borrower/CDO wiring. The strategy rescue has never been used in production and exists only for tokens sent by mistake.",
+      "classification": "operational",
+      "producer": "client answer 8"
+    },
+    {
+      "id": "A5",
+      "title": "Fees and durations fixed during the episode",
+      "statement": "fee, feeSplit, managementFee, epochDuration, instantWithdrawDelay, instantWithdrawAprDelta and bufferPeriod are not changed while the analysed episode runs. bufferPeriod in particular is never changed after the first epoch except in extreme scenarios (source comment at IdleCDOEpochVariant.sol L114).",
+      "classification": "operational",
+      "producer": "client answer 6 and source comment"
+    },
+    {
+      "id": "A6",
+      "title": "Interest mode is monotone cash -> minted",
+      "statement": "isInterestMinted changes at most once, from false (cash-funded interest) to true (minted interest), never back. The stop -> start cash flow is checked under exactly that transition.",
+      "classification": "operational",
+      "producer": "client answer 5"
+    },
+    {
+      "id": "A7",
+      "title": "No strategy APR setter call while an epoch runs (optional)",
+      "statement": "While isEpochRunning is true, the manager does not call IdleCreditVault.setApr / setAprs / setAprsWithBuffer and the owner does not call setMaxApr. The pinned source has no such guard; APR-1 is delivered as a counterexample on the pinned source (primary) plus a theorem under A7. The client intends to add a running-epoch guard in a future upgrade.",
+      "classification": "operational (optional)",
+      "producer": "client answer 7"
+    },
+    {
+      "id": "A8",
+      "title": "Monotone time",
+      "statement": "block.timestamp never decreases between the transactions of the analysed episode.",
+      "classification": "environment",
+      "producer": "EVM"
+    },
+    {
+      "id": "A-P1",
+      "title": "PRICE-1 checkpoint coherence (named assumption of the revised PRICE-1 theorem)",
+      "statement": "At the pre-state of the accounting step, the saved AA price and the saved AA NAV are coherent: priceAA * S <= lastNAVAA * ONE_TRANCHE_TOKEN, where S is the tranche supply read by the generated model. In the pinned Verity model _trancheSupply is lowered with the fixed adversary stub and returns the constant stubWord(\"IdleCDOTranche.totalSupply\", []) = 26 (model limitation, not a property of the deployed tranche). Checkpoint preservation under mint/burn at the saved price is proved on the independent domain (Spec.PriceArithmetic.savedPriceCoherent_mint/_burn); preservation by the generated bodies across an episode is NOT proved.",
+      "classification": "named assumption (PRICE-1 revised)",
+      "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)"
+    },
+    {
+      "id": "A-P2",
+      "title": "PRICE-1 no unregistered NAV drop (named assumption of the revised PRICE-1 theorem)",
+      "statement": "The contract value the accounting step observes (getContractValue after _accrueManagementFee), plus the management fee accrued by this step, is at least lastNAVAA + lastNAVBB, and is below 2^255. A registered loss (strategy tokens burned in _stopEpoch) or a default write-down is exactly what violates it. That the pinned source lowers the NAV below the checkpoint only through a registered loss or a default (e.g. every other accounting entry point skims donations first, _skimDonatedAssets at L159/197/242/355/647/679/747/941) is a multi-step obligation NOT proved. Scoping (2026-09-25): A-P2 is a side condition of the accounting arms of Price1Proof.price1_source_entrypoints_under_assumptions, not part of its domain. A-P2 constrains what an accounting step observes at the state it starts from; the loss and default arms are classified by the successful public call itself and never use it, so putting A-P2 in the domain only restricted those arms to pre-states satisfying an assumption their conclusion does not need, and excluded the transitions the exception exists for whenever the write-down is already visible at the entry point's own pre-state. In Lean: PriceBounds = A-P1 and A-P3, NoUnregisteredNavDrop = A-P2, PriceAssumptions = their conjunction. For the public accounting composite IdleCDOEpochVariant.updateAccounting the assumption is imposed on the state its inner accounting step starts from (compositeNoUnregisteredNavDrop over compositeEntry, the literal reachable chain of the prefix), because the inlined donation skim runs first and moves underlying tokens; that side condition is itself assumed, not discharged on a concrete state.",
+      "classification": "named assumption (PRICE-1 revised)",
+      "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)"
+    },
+    {
+      "id": "A-P3",
+      "title": "PRICE-1 parameter and word bounds (named assumption of the revised PRICE-1 theorem)",
+      "statement": "The performance fee word is at most FULL_ALLOC = 100000 (setFeeParams caps it at MAX_FEE) and lastNAVBB is below 2^255 (int256 range of the signed gain arithmetic).",
+      "classification": "named assumption (PRICE-1 revised)",
+      "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)"
+    }
+  ],
+  "compiler_facts": {
+    "solc": "0.8.10",
+    "optimizer_runs": {
+      "IdleCDOEpochVariant": 1,
+      "IdleCDOCreditVault": 1,
+      "IdleCreditVault": "999999 (usual production setting)"
+    },
+    "note": "Model-level work does not depend on optimizer settings (client answer 2)."
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "receipt_kind": "spark-clean-clone-build",
+  "immutable": true,
+  "host": "dgx-spark (th0rgal@100.77.4.93)",
+  "dir": "/home/th0rgal/work/pareto-ap2-clean",
+  "source": "git clone of a bundle of branch assessment/source-faithful-accounting at 8d5f327 (tracked tree clean; the 2 untracked files are the runner own meta.txt and runner.pid)",
+  "commit": "8d5f327580a907fbde1532591f4a876b552d1755",
+  "commit_subject": "PRICE-1: scope A-P2 to the accounting arms; cover the public updateAccounting composite",
+  "verity_pin": "3e08b8dc4a65c2c422922e1d69f8b0d8b0b36d76",
+  "verity_pin_kind": "MAIN_MERGE (squash of PR #2441, head 220fefea, tree fa2fefa1)",
+  "command": [
+    "lake",
+    "build",
+    "ParetoCreditVault"
+  ],
+  "exit_code_source": "lake's own status, captured by `wait` on its pid and written to exit.json; the log is a plain redirection, not a tee pipeline",
+  "cache": "lake exe cache get: exit 0 (Decompressed 8538 already-cached file(s); Completed successfully in 8719 ms!)",
+  "runner_pid": 2936914,
+  "lake_pid": 2937642,
+  "started_at": "2026-09-25T07:09:53Z",
+  "finished_at": "2026-09-25T07:46:03Z",
+  "duration_s": 2102,
+  "exit_code": 0,
+  "exit_json": {
+    "exit_code": 0,
+    "duration_s": 2102,
+    "finished_at": "2026-09-25T07:46:03Z"
+  },
+  "jobs": 1269,
+  "final_line": "Build completed successfully (1269 jobs).",
+  "module_times_s": {
+    "Cdo.Initializable": 1.6,
+    "Cdo.ReentrancyGuardUpgradeable": 1.7,
+    "Strategy.ContextUpgradeable": 1.6,
+    "Cdo.ContextUpgradeable": 1.7,
+    "Strategy.Initializable": 1.7,
+    "Strategy.ReentrancyGuardUpgradeable": 1.7,
+    "Strategy.OwnableUpgradeable": 2.6,
+    "Cdo.OwnableUpgradeable": 2.7,
+    "Cdo.PausableUpgradeable": 2.6,
+    "Cdo.IdleCDOStorage": 7.7,
+    "Tokens.ERC20": 11.0,
+    "Cdo.GuardedLaunchUpgradable": 9.5,
+    "Strategy.ERC20Upgradeable": 12.0,
+    "Tokens.IdleCDOTranche": 12.0,
+    "Strategy.IdleCreditVault": 452.0,
+    "LinksToken": 1.1,
+    "Apr0": 1.2,
+    "Gate1Parity": 1.3,
+    "Cdo.IdleCDOCreditVault": 235.0,
+    "Gate1ParityCdo": 1.1,
+    "MutationWitness": 1.4,
+    "Price1": 2.1,
+    "Cdo.IdleCDOEpochVariant": 1276.0,
+    "Gate1ParityEpoch": 1.2,
+    "Probe": 1.2,
+    "Apr1": 1.5,
+    "Gate1ParityEpoch16": 1.2,
+    "CheckContracts": 3.2,
+    "Links": 4.9,
+    "Claim1": 1.2,
+    "Recovery1": 1.2,
+    "Interest1": 1.4,
+    "Loss1": 1.6,
+    "HopWitness": 1.8,
+    "Price1Proof": 22.0,
+    "Axioms": 1.2
+  },
+  "check_contract_ok": 17,
+  "sorry_warnings": 0,
+  "error_lines": 0,
+  "axiom_lines": 79,
+  "no_axiom_lines": 70,
+  "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "price1_axioms": {
+    "ParetoCreditVault.Audit.Verity.Source.Price1Proof.virtualPriceAux_ge_saved": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Price1Proof.virtualPriceAux_priceBB_ge_saved": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Price1Proof.updateAccounting_priceAA_ge": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Price1Proof.price1_revised_under_assumptions": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Price1Proof.erc20_transfer_nonMap": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Price1Proof.hopCall_erc20_transfer_slotAgree": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Price1Proof.epochUpdateAccounting_priceAA_ge": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Price1Proof.publicUpdateAccounting_factors": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Price1Proof.publicUpdateAccounting_priceAA_ge": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Price1Proof.price1_source_entrypoints_under_assumptions": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Price1Proof.ce1_satisfies_assumptions": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Price1Proof.noFee_satisfies_assumptions": [
+      "propext"
+    ]
+  },
+  "log_files": {
+    "build.log": {
+      "path": "/home/th0rgal/work/pareto-ap2-clean/build.log",
+      "sha256": "ced891d9400adecab3f387b7dd1f24b62bbfeb37abbe06c37b7263411f4395db",
+      "bytes": 111609,
+      "lines": 1473
+    },
+    "cache.log": "/home/th0rgal/work/pareto-ap2-clean/cache.log",
+    "exit.json": "/home/th0rgal/work/pareto-ap2-clean/exit.json",
+    "pids": [
+      "runner.pid",
+      "lake.pid"
+    ],
+    "meta.txt": "2026-09-25T07:09:53Z"
+  },
+  "log_tail": " Classical.choice,\n Quot.sound]\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:190:0: 'ParetoCreditVault.Audit.Verity.Source.Claim1.recovery_overdraw_reverts' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:192:0: 'ParetoCreditVault.Audit.Verity.Source.HopWitness.defaultBBBasis_reads_cdo_generated' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\ninfo: ParetoCreditVault/Audit/Verity/Source/Axioms.lean:193:0: 'ParetoCreditVault.Audit.Verity.Source.HopWitness.lossActiveBasis_reads_cdo_generated' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\nBuild completed successfully (1269 jobs).\n"
+}
