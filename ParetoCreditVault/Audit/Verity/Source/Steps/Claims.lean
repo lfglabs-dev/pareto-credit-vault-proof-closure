@@ -1,6 +1,7 @@
 import ParetoCreditVault.Audit.Verity.Source.ClaimCore
 import ParetoCreditVault.Audit.Verity.Source.StepsLinks
 import ParetoCreditVault.Audit.Verity.Source.Fidelity
+import ParetoCreditVault.Audit.Verity.Source.StepsCdo
 
 /-!
 M3c: success summaries and frames for the generated claims/default bodies.
@@ -347,7 +348,6 @@ theorem _claimFundedWithdrawRequest_success {ctx : Contracts.ExecutableCallConte
       ContractState.writeMap, ContractState.writeSlot, ContractState.writeMapChain,
       ContractState.withStorageWords, IdleCreditVault.withdrawsRequests,
       IdleCreditVault.lastWithdrawRequest, IdleCreditVault.ZERO]
-    all_goals try assumption
     all_goals
       -- Name the generated receipt-clearing guard, then discard unrelated
       -- execution hypotheses before the finite storage-key case split.
@@ -408,5 +408,179 @@ theorem _claimFundedWithdrawRequest_balances {ctx : Contracts.ExecutableCallCont
   have hp := _claimFundedWithdrawRequest_success hSU h
   rw [← hp.1]
   exact fundedPost_balances hp a
+
+set_option maxHeartbeats 2000000 in
+/-- The strategy recovery finalizer preserves its caller's world and both
+strategy token address fields. This is the wiring frame needed by the CDO. -/
+theorem finalizeDefaultRecovery_wiring_frame (x : Address)
+    (ctx : Contracts.ExecutableCallContext) (amount : Uint256) (source : Address) :
+    Hoare (StepsStrategy.stratFrm x)
+      (IdleCreditVault.finalizeDefaultRecovery ctx amount source) := by
+  simp -zeta only [IdleCreditVault.finalizeDefaultRecovery, IdleCreditVault._onlyIdleCDO,
+    IdleCreditVault._ensureDefaultRecoveryInitialized, IdleCreditVault._cdoEpochEndDate,
+    IdleCreditVault._cdoDefaulted, IdleCreditVault._defaultActiveInterestBasis,
+    IdleCreditVault._defaultBBBasis, IdleCreditVault._defaultPrefundedInstantReserve,
+    IdleCreditVault.defaultPendingClaimBasis, IdleCreditVault._cdoExpectedEpochInterest,
+    IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoFee,
+    IdleCreditVault._cdoLastNAVAA, IdleCreditVault._cdoLastNAVBB,
+    IdleCreditVault._cdoTrancheAPRSplitRatio, IdleCreditVault._safeTransferFrom,
+    IdleCreditVault._burn, IdleCreditVault._mint, IdleCreditVault._beforeTokenTransfer,
+    IdleCreditVault._afterTokenTransfer]
+  repeat' (first | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | (apply StepsStrategy.hop_mapOnly (StepsStrategy.erc20_transferFrom_mapOnly _ _ _); apply StepsStrategy.utok_ne; assumption)
+    | strat_hop
+    | exact StepsStrategy.stratFrm_writeSlot _ _ _
+    | exact StepsStrategy.stratFrm_writeMapUint _ _ _ _
+    | exact StepsStrategy.stratFrm_writeMap2 _ _ _ _ _
+    | exact StepsStrategy.stratFrm_mapState _ _ _ _
+    | exact StepsStrategy.stratFrm_withEvent _
+    | exact StepsStrategy.stratFrm_withCallsRd _
+
+/-- Setting the scaled APR through the bound strategy preserves all CDO
+accounting words selected by the caller, together with deployment wiring. -/
+theorem _setScaledApr_frame (strat tok : Address) (keep : Nat → Prop) (ctx : Contracts.ExecutableCallContext) (apr : Uint256) :
+    Hoare (StepsCdo.cdoFrm strat tok keep) (Cdo.IdleCDOEpochVariant._setScaledApr ctx apr) := by
+  simp only [Cdo.IdleCDOEpochVariant._setScaledApr,
+    Cdo.IdleCDOEpochVariant._strategySetAprsWithBuffer]
+  repeat' hoare_step
+  obtain ⟨s, hI, rfl⟩ := ha
+  rw [hI.strat_eq]
+  exact StepsCdo.cdo_hop_strategy (fun x => StepsStrategy.setAprsWithBuffer_frame x _ _ _)
+
+/-- The owner/manager check only reads state and performs a view call. -/
+theorem _checkOnlyOwnerOrManager_frame (strat tok : Address) (keep : Nat → Prop) :
+    Hoare (StepsCdo.cdoFrm strat tok keep) Cdo.IdleCDOEpochVariant._checkOnlyOwnerOrManager := by
+  simp only [Cdo.IdleCDOEpochVariant._checkOnlyOwnerOrManager, Cdo.IdleCDOEpochVariant.owner,
+    Cdo.IdleCDOEpochVariant._strategyManager, Cdo.IdleCDOEpochVariant._checkNotAllowed]
+  repeat' hoare_step
+  all_goals exact StepsCdo.cdo_viewRet
+
+/-- Successful checked signed multiplication does not change state. -/
+theorem hoare_mulI (F : Frm) (a b : Core.Int256) :
+    Hoare F (Verity.Stdlib.Math.mulPanic a b : Contract Core.Int256) :=
+  Hoare.stateless fun _ _ _ h => (mulI_success.mp h).2
+
+/-- Successful checked signed division does not change state. -/
+theorem hoare_divI (F : Frm) (a b : Core.Int256) :
+    Hoare F (Verity.Stdlib.Math.divPanic a b : Contract Core.Int256) :=
+  Hoare.stateless fun _ _ _ h => (divI_success h).2.2.2
+
+/-- The CDO scalar footprint of default finalization, including accounting
+and the emergency-shutdown branch of the inherited accounting helper. -/
+def FinalizeCdoKeep (n : Nat) : Prop :=
+  n ∉ [51, 204, 220, 221, 222, 223, 225, 227, 241, 1211023,
+    1286001, 1286002, 287, 289, 290, 294, 296, 1296001]
+
+/-- Skimming donated underlying assets preserves CDO-local accounting and wiring. -/
+theorem _skimDonatedAssets_frame (strat tok : Address) (keep : Nat → Prop)
+    (ctx : Contracts.ExecutableCallContext) :
+    Hoare (StepsCdo.cdoFrm strat tok keep) (Cdo.IdleCDOEpochVariant._skimDonatedAssets ctx) := by
+  simp only [Cdo.IdleCDOEpochVariant._skimDonatedAssets,
+    Cdo.IdleCDOEpochVariant._contractTokenBalance, Cdo.IdleCDOEpochVariant._transferUnderlyings,
+    Cdo.IdleCDOEpochVariant._safeTransfer]
+  repeat' hoare_step
+  all_goals first
+    | exact StepsCdo.cdo_withCallsRd
+    | exact StepsCdo.cdo_viewRet
+    | (apply StepsCdo.cdo_hop_token (StepsStrategy.erc20_transfer_mapOnly _ _); assumption)
+
+set_option maxHeartbeats 4000000 in
+/-- The inherited accounting update changes only the declared CDO footprint. -/
+theorem _forceUpdateAccounting_frame (strat tok : Address)
+    (ctx : Contracts.ExecutableCallContext) :
+    Hoare (StepsCdo.cdoFrm strat tok FinalizeCdoKeep)
+      (Cdo.IdleCDOEpochVariant._forceUpdateAccounting ctx) := by
+  simp -zeta only [Cdo.IdleCDOEpochVariant._forceUpdateAccounting,
+    Cdo.IdleCDOEpochVariant._updateAccounting, Cdo.IdleCDOEpochVariant._accrueManagementFee,
+    Cdo.IdleCDOEpochVariant._managedContractValue, Cdo.IdleCDOEpochVariant._calculateManagementFee,
+    Cdo.IdleCDOEpochVariant.getContractValue, Cdo.IdleCDOEpochVariant._contractTokenBalance,
+    Cdo.IdleCDOEpochVariant._erc20BalanceOf, Cdo.IdleCDOEpochVariant._virtualPriceAux,
+    Cdo.IdleCDOEpochVariant._trancheSupply, Cdo.IdleCDOEpochVariant._tranchePrice,
+    Cdo.IdleCDOEpochVariant._emergencyShutdown, Cdo.IdleCDOEpochVariant.paused,
+    Cdo.IdleCDOEpochVariant._pause, Cdo.IdleCDOEpochVariant._msgSender]
+  repeat' (first | apply_assumption | exact hoare_mulI _ _ _ | exact hoare_divI _ _ _ | hoare_jp | hoare_step)
+  all_goals first
+    | exact StepsCdo.cdo_withCallsRd
+    | exact StepsCdo.cdo_viewRet
+    | exact StepsCdo.cdo_withEvent
+    | exact StepsCdo.cdo_writeSlot _ _ (by unfold FinalizeCdoKeep; decide) (by decide)
+
+/-- Default finalization preserves every CDO scalar outside its declared
+footprint, all address fields, and the strategy/underlying wiring. -/
+theorem finalizeDefault_frame (strat tok : Address) (ctx : Contracts.ExecutableCallContext)
+    (amount : Uint256) (source : Address) :
+    Hoare (StepsCdo.cdoFrm strat tok FinalizeCdoKeep)
+      (Cdo.IdleCDOEpochVariant.finalizeDefault ctx amount source) := by
+  simp only [Cdo.IdleCDOEpochVariant.finalizeDefault,
+    Cdo.IdleCDOEpochVariant._strategyFinalizeDefaultRecovery,
+    Cdo.IdleCDOEpochVariant._contractTokenBalance]
+  repeat' (first
+    | exact _checkOnlyOwnerOrManager_frame _ _ _
+    | exact _skimDonatedAssets_frame _ _ _ _
+    | exact _forceUpdateAccounting_frame _ _ _
+    | exact _setScaledApr_frame _ _ _ _ _
+    | hoare_step)
+  all_goals first
+    | exact StepsCdo.cdo_withCallsRd
+    | exact StepsCdo.cdo_viewRet
+    | exact StepsCdo.cdo_writeSlot _ _ (by unfold FinalizeCdoKeep; decide) (by decide)
+    | (obtain ⟨s, hI, rfl⟩ := ha
+       rw [hI.strat_eq]
+       exact StepsCdo.cdo_hop_strategy (fun x => finalizeDefaultRecovery_wiring_frame x ctx amount source))
+
+/-- Apply a verified execution frame with its success equation first. -/
+theorem hoare_result {F : Frm} {α : Type} {body : Contract α}
+    {s t : ContractState} {v : α} (hb : Hoare F body)
+    (h : body s = ContractResult.success v t) (hI : F.I s) : F.R s t ∧ F.I t :=
+  hb s v t hI h
+
+/-- A local scalar write outside the programmable-borrower flag preserves wiring. -/
+theorem cdoInv_writeSlot {strat tok : Address} {s : ContractState} {n : Nat} {v : Uint256}
+    (hn : n ≠ StepsCdo.pbSlot) (hI : StepsCdo.CdoInv strat tok s) :
+    StepsCdo.CdoInv strat tok (s.writeSlot n v) :=
+  (StepsCdo.cdo_writeSlot (keep := fun _ => False) n v (by simp) hn s hI).2
+
+/-- View-call journals do not change deployment wiring. -/
+theorem cdoInv_withCallsRd {strat tok : Address} {s : ContractState}
+    {c : List ExternalCall} {r : List Nat} (hI : StepsCdo.CdoInv strat tok s) :
+    StepsCdo.CdoInv strat tok (withCallsRd s c r) :=
+  (StepsCdo.cdo_withCallsRd (keep := fun _ => False) s c r hI).2
+
+/-- Successful default finalization closes the epoch and enables the generated
+post-default withdrawal modes. Recovery accounting is summarized separately. -/
+theorem finalizeDefault_success {strat tok : Address} {ctx : Contracts.ExecutableCallContext}
+    {amount : Uint256} {source : Address} {s t : ContractState} {u : Unit}
+    (hI : StepsCdo.CdoInv strat tok s)
+    (h : Cdo.IdleCDOEpochVariant.finalizeDefault ctx amount source s = ContractResult.success u t) :
+    t.readSlot 289 = 0 ∧ t.readSlot 294 = 0 ∧
+    t.readSlot 1286001 = 1 ∧ t.readSlot 1286002 = 1 ∧
+    t.readSlot 296 = 1 ∧ t.readSlot 1296001 = 1 ∧
+    t.readSlot 287 = 0 ∧ t.readSlot 290 = 0 := by
+  simp only [Cdo.IdleCDOEpochVariant.finalizeDefault,
+    Cdo.IdleCDOEpochVariant._strategyFinalizeDefaultRecovery,
+    Cdo.IdleCDOEpochVariant._contractTokenBalance, bind_assoc_c, pure_bind_c] at h
+  claims_run
+  obtain ⟨c, r, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ (by assumption)
+  have hc := hoare_result (_checkOnlyOwnerOrManager_frame strat tok FinalizeCdoKeep)
+    (by assumption) hI
+  have hk := hoare_result (_skimDonatedAssets_frame strat tok FinalizeCdoKeep ctx)
+    (by assumption) hc.2
+  simp only [hk.2.strat_eq] at *
+  have hr := hoare_result (StepsCdo.cdo_hop_strategy (strat := strat) (tok := tok)
+    (keep := FinalizeCdoKeep) (fun x => finalizeDefaultRecovery_wiring_frame x ctx amount source))
+    (by assumption) hk.2
+  have ha := hoare_result (_forceUpdateAccounting_frame strat tok ctx) (by assumption) (by
+    repeat' (first | exact hr.2 | apply cdoInv_withCallsRd | (apply cdoInv_writeSlot; on_goal 1 => decide)))
+  have hf := hoare_result (_setScaledApr_frame strat tok (fun _ => True) ctx 0) (by assumption) (by
+    repeat' (first | exact ha.2 | apply cdoInv_withCallsRd | (apply cdoInv_writeSlot; on_goal 1 => decide)))
+  have hw := fun n => hf.1.keep_eq n (Or.inl trivial)
+  simp only [hw]
+  simp [ContractState.readSlot, ContractState.storage, ContractState.writeSlot,
+    ContractState.withStorageWords, Cdo.IdleCDOEpochVariant.expectedEpochInterest,
+    Cdo.IdleCDOEpochVariant.pendingWithdrawFees, Cdo.IdleCDOEpochVariant.allowAAWithdrawRequest,
+    Cdo.IdleCDOEpochVariant.allowBBWithdrawRequest, Cdo.IdleCDOEpochVariant.allowInstantWithdraw,
+    Cdo.IdleCDOEpochVariant.disableInstantWithdraw, Cdo.IdleCDOEpochVariant.epochDuration,
+    Cdo.IdleCDOEpochVariant.epochEndDate]
 
 end ParetoCreditVault.Audit.Verity.Source.Steps

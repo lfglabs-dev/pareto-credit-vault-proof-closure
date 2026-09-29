@@ -33,4 +33,21 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps._claimFundedWithdrawRequest_frame
 #print axioms Steps._claimFundedWithdrawRequest_balances
 
+#print axioms Steps.finalizeDefaultRecovery_wiring_frame
+
+#print axioms Steps._setScaledApr_frame
+#print axioms Steps._checkOnlyOwnerOrManager_frame
+
+#print axioms Steps.hoare_mulI
+#print axioms Steps.hoare_divI
+#print axioms Steps._skimDonatedAssets_frame
+#print axioms Steps._forceUpdateAccounting_frame
+
+#print axioms Steps.finalizeDefault_frame
+
+#print axioms Steps.hoare_result
+#print axioms Steps.cdoInv_writeSlot
+#print axioms Steps.cdoInv_withCallsRd
+#print axioms Steps.finalizeDefault_success
+
 end ParetoCreditVault.Audit.Verity.Source
