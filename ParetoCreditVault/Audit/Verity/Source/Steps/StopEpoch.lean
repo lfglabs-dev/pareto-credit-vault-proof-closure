@@ -1146,4 +1146,117 @@ theorem stopEpoch_settleApr0_slot_frame (user : Address) (s t : ContractState)
         intro n
         simp
 
+/-- Dispatch primitive inversions by syntactic operation name, avoiding
+unfolding unrelated generated calls during unification. -/
+elab "stop_hs_head " suffix:str : tactic => Lean.Elab.Tactic.withMainContext do
+  let hId ← Lean.Elab.Tactic.getFVarId (Lean.mkIdent `hs)
+  let ty ← hId.getType
+  let lhs := ty.getArg! 1 3
+  let some head := lhs.getAppFn.constName? | throwError "nonconstant primitive head"
+  unless head.toString.endsWith suffix.getString do
+    throwError "different primitive head: {head}"
+
+/-- Split a free generated condition using kernel-checked rewrites, without
+running the general split tactic's simplifier over the remaining body. -/
+elab "stop_split_h" : tactic => Lean.Elab.Tactic.withMainContext do
+  let hName := Lean.mkIdent `h
+  Lean.Elab.Tactic.evalTactic (← `(tactic| try dsimp -zeta only at $hName:ident))
+  let hId ← Lean.Elab.Tactic.getFVarId hName
+  let ty ← hId.getType
+  let some e := ty.find? (fun e => e.isIte && !(e.getArg! 1 5).hasLooseBVars)
+    | throwError "no free conditional in h"
+  let cond ← Lean.Elab.Term.exprToSyntax (e.getArg! 1 5)
+  Lean.Elab.Tactic.evalTactic (← `(tactic| (by_cases hbranch : $cond <;>
+    first | rw [if_pos hbranch] at $hName:ident | rw [if_neg hbranch] at $hName:ident)))
+
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 10000 in
+/-- Every successful generated APR0 preparation clears aggregate APR0 principal,
+including calls that start with no principal or accrue no APR0 interest. -/
+theorem stopEpoch_prepare_principalCleared_success (ctx : Contracts.ExecutableCallContext)
+    (interest : Uint256) (s t : ContractState) (v : Uint256 × Uint256)
+    (h : IdleCreditVault.prepareStopEpochWithApr0 ctx interest s = ContractResult.success v t) :
+    t.readSlot IdleCreditVault.apr0TotalPrincipal.slot = 0 := by
+  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0,
+    IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
+    IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee,
+    bind_assoc_c, pure_bind_c] at h
+  peel auth s1 h1
+  have ha := stopEpoch_onlyCdo_state _ _ _ h1
+  subst s1
+  repeat' first
+    | (peel next st hs
+       first
+       | (stop_hs_head "getStorage"; obtain ⟨hv, he⟩ := getStorage_inv hs; subst st; subst next)
+       | (stop_hs_head "getStorageAddr"; obtain ⟨hv, he⟩ := getStorageAddr_inv hs; subst st; subst next)
+       | (stop_hs_head "setStorage"; have he := setStorage_inv hs; subst st)
+       | (stop_hs_head "setMappingUint"; have he := setMappingUint_inv hs; subst st)
+       | (stop_hs_head "addPanic"; obtain ⟨hv, he⟩ := addU_success.mp hs; subst st; clear hv)
+       | (stop_hs_head "subPanic"; obtain ⟨hv, he⟩ := subU_success.mp hs; subst st; clear hv)
+       | (stop_hs_head "mulPanic"; obtain ⟨hv, he⟩ := mulU_success.mp hs; subst st; clear hv)
+       | (stop_hs_head "divPanic"; obtain ⟨hv, he⟩ := divU_success.mp hs; subst st; clear hv)
+       | (stop_hs_head "pure"; obtain ⟨hv, he⟩ := pure_success.mp hs; subst st; subst next)
+       | (stop_hs_head "revertCustomError"; exact absurd hs revertCustomError_not_success)
+       | (stop_hs_head "externalStaticCallContractWordsTo"; obtain ⟨calls, rd, he⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hs; subst st)
+       all_goals try clear hs)
+    | stop_split_h
+  all_goals
+    obtain ⟨_, rfl⟩ := pure_success.mp h
+    simp_all [withCallsRd_readSlot, ContractState.readSlot_writeSlot_same, beq_iff_eq]
+
+/-- The generated preparation hop clears the strategy's parked aggregate APR0
+principal, for every successful principal/no-principal preparation path. -/
+theorem stopEpoch_prepare_principalCleared_hop (ctx : Contracts.ExecutableCallContext)
+    (strat tok : Address) (interest : Uint256) (s t : ContractState) (v : Uint256 × Uint256)
+    (hI : CdoInv strat tok s)
+    (h : IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx strat interest s =
+      ContractResult.success v t) :
+    t.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0 := by
+  simp only [IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0] at h
+  peel pair r hpair
+  rcases pair with ⟨expected, fees⟩
+  obtain ⟨rfl, rfl⟩ := pure_success.mp h
+  obtain ⟨post, hp, rfl⟩ := (hopCall_success hI.this_ne_strat).mp hpair
+  have hv := stopEpoch_prepare_principalCleared_success ctx interest _ _ _ hp
+  rw [ContractState.exitHop_contractSlot_callee]
+  exact hv
+
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 10000 in
+/-- Preparation changes no scalar strategy slot except aggregate APR0 principal
+and the pending withdrawal liability. -/
+theorem stopEpoch_prepare_slot_frame (ctx : Contracts.ExecutableCallContext)
+    (interest : Uint256) (s t : ContractState) (v : Uint256 × Uint256)
+    (h : IdleCreditVault.prepareStopEpochWithApr0 ctx interest s = ContractResult.success v t)
+    (n : Nat) (hp : n ≠ IdleCreditVault.apr0TotalPrincipal.slot)
+    (hw : n ≠ IdleCreditVault.pendingWithdraws.slot) : t.readSlot n = s.readSlot n := by
+  have hmap (a : ContractState) (m : Nat) (k w : Uint256) :
+      (a.writeMapUint m k w).readSlot n = a.readSlot n := by simp [ContractState.readSlot]
+  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0,
+    IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
+    IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee,
+    bind_assoc_c, pure_bind_c] at h
+  peel auth s1 h1
+  have ha := stopEpoch_onlyCdo_state _ _ _ h1
+  subst s1
+  repeat' first
+    | (peel next st hs
+       first
+       | (stop_hs_head "getStorage"; obtain ⟨hv, he⟩ := getStorage_inv hs; subst st; subst next)
+       | (stop_hs_head "getStorageAddr"; obtain ⟨hv, he⟩ := getStorageAddr_inv hs; subst st; subst next)
+       | (stop_hs_head "setStorage"; have he := setStorage_inv hs; subst st)
+       | (stop_hs_head "setMappingUint"; have he := setMappingUint_inv hs; subst st)
+       | (stop_hs_head "addPanic"; obtain ⟨hv, he⟩ := addU_success.mp hs; subst st; clear hv)
+       | (stop_hs_head "subPanic"; obtain ⟨hv, he⟩ := subU_success.mp hs; subst st; clear hv)
+       | (stop_hs_head "mulPanic"; obtain ⟨hv, he⟩ := mulU_success.mp hs; subst st; clear hv)
+       | (stop_hs_head "divPanic"; obtain ⟨hv, he⟩ := divU_success.mp hs; subst st; clear hv)
+       | (stop_hs_head "pure"; obtain ⟨hv, he⟩ := pure_success.mp hs; subst st; subst next)
+       | (stop_hs_head "revertCustomError"; exact absurd hs revertCustomError_not_success)
+       | (stop_hs_head "externalStaticCallContractWordsTo"; obtain ⟨calls, rd, he⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hs; subst st)
+       all_goals try clear hs)
+    | stop_split_h
+  all_goals
+    obtain ⟨_, rfl⟩ := pure_success.mp h
+    simp_all [withCallsRd_readSlot, ContractState.readSlot_writeSlot_other, hmap, hp, hw]
+
 end ParetoCreditVault.Audit.Verity.Source.Steps
