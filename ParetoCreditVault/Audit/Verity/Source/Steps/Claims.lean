@@ -130,7 +130,8 @@ theorem strategyBurn_success {user : Address} {amount : Uint256}
   vrun
   refine ⟨?_, ?_, rfl, rfl, ?_⟩
   all_goals simp_all [withEvent, mapState, ContractState.writeMap, ContractState.writeSlot,
-    ContractState.readMap, ContractState.storageMap, IdleCreditVault._balances,
+    ContractState.readMap, ContractState.storageMap, ContractState.readSlot, ContractState.storage,
+    IdleCreditVault._balances,
     IdleCreditVault._totalSupply]
 
 /-- Principal receipts consumed by the funded claim, after settlement. -/
@@ -160,6 +161,19 @@ def fundedWords (s : ContractState) (user : Address) (k : StorageKey) : Uint256 
   else if k = .slot 103 then Verity.EVM.Uint256.sub (s.readSlot 103) (fundedBurn s user)
   else if k = .map 101 user then Verity.EVM.Uint256.sub (s.readMap 101 user) (fundedBurn s user)
   else settledWords s user k
+
+/-- Strategy-local keys that a funded claim can write. -/
+def FundedKey (user : Address) (k : StorageKey) : Prop :=
+  k = .slot 103 ∨ k = .map 101 user ∨ k = .map 209 user ∨ k = .map 215 user ∨
+  k = .mapChain 219 [user.toNat] 0 ∨ k = .mapChain 219 [user.toNat] 1 ∨
+  k = .mapChain 219 [user.toNat] 2 ∨ k = .mapChain 219 [user.toNat] 3
+
+/-- The accounting formula preserves every other storage key. -/
+theorem fundedWords_frame (s : ContractState) (user : Address) (k : StorageKey)
+    (hk : ¬ FundedKey user k) : fundedWords s user k = s.storageWords k := by
+  simp only [FundedKey, not_or] at hk
+  obtain ⟨h103, h101, h209, h215, h0, h1, h2, h3⟩ := hk
+  simp [fundedWords, settledWords, h103, h101, h209, h215, h0, h1, h2, h3]
 
 /-- Funded payments leave receipts/reserve untouched and move exactly the
 underlying amount, including the zero-amount no-call branch. -/
