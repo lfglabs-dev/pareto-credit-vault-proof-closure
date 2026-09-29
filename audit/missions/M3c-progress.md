@@ -40,9 +40,17 @@ Post-default claim success/frame and four projections passed the combined
 axiom-track build (exit 0, 1256 jobs), `/tmp/m3c-sol-postdefault-axioms.log`.
 The six new dependency lists use only `propext` and `Quot.sound`.
 
-Claim-clearing reconstruction is being checked separately in
-`/tmp/m3c-clear-check.lean` / `/tmp/m3c-clear-check.log` on Spark. It tries
-primitive inversion before conditional splitting and is not yet committed.
+Funded per-channel projections (`_claimFundedWithdrawRequest_local`,
+`_claimFundedWithdrawRequest_receipts`, `_claimFundedWithdrawRequest_recovery`)
+and the concrete nonzero witness `fundedClaim_nonvacuous` passed the combined
+axiom-track build (exit 0, 1256 jobs),
+`/tmp/m3c-sol-funded-witness-axioms.log`. The witness uses canonical Pareto
+context, user 1, strategy 2, underlying 3, CDO 4, and pays/burns one word.
+All four new dependency lists contain only permitted axioms.
+
+Claim-clearing reconstruction now passes its standalone Lean check (exit 0),
+`/tmp/m3c-clear-check.log`, including preserved caller addresses and named
+per-epoch receipt / total-principal projections. Combined track build pending.
 
 | entry point (generated) | already proved | missing |
 |---|---|---|

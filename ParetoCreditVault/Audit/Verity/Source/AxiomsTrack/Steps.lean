@@ -150,4 +150,10 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps._claimPostDefaultWithdrawRequest_reserve
 #print axioms Steps._claimPostDefaultWithdrawRequest_balances
 
+#print axioms Steps._claimFundedWithdrawRequest_local
+#print axioms Steps._claimFundedWithdrawRequest_receipts
+#print axioms Steps._claimFundedWithdrawRequest_recovery
+
+#print axioms Steps.fundedClaim_nonvacuous
+
 end ParetoCreditVault.Audit.Verity.Source

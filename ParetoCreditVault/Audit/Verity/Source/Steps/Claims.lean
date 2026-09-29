@@ -1065,4 +1065,71 @@ theorem _claimPostDefaultWithdrawRequest_balances {ctx : Contracts.ExecutableCal
     · simpa only [hU, ha, xferMap, ubal_writeSlot, hbal] using ht.hbal a
 
 
+theorem _claimFundedWithdrawRequest_local {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimFundedWithdrawRequest ctx user s = ContractResult.success amount t)
+    (k : StorageKey) (hplain : IsPlain k) :
+    t.storageWords k = fundedWords s user k := by
+  obtain ⟨_, m, hm, _, _, hp⟩ := _claimFundedWithdrawRequest_success hSU h
+  have he : t.storageWords k = m.storageWords k := by
+    rcases hp.1 with ⟨_, rfl⟩ | ⟨_, _, _, ht⟩
+    · rfl
+    · rcases hplain with hs | hn
+      · rw [hs]; exact ht.hslot _
+      · exact ht.hplain k hn
+  exact he.trans (hm k)
+
+theorem _claimFundedWithdrawRequest_receipts {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimFundedWithdrawRequest ctx user s = ContractResult.success amount t) :
+    t.readMap IdleCreditVault.withdrawsRequests.slot user = 0 ∧
+    t.readMap IdleCreditVault.lastWithdrawRequest.slot user = 0 := by
+  unfold ContractState.readMap ContractState.storageMap
+  constructor <;> rw [_claimFundedWithdrawRequest_local hSU h _ (Or.inr rfl)]
+  all_goals simp [fundedWords, IdleCreditVault.withdrawsRequests, IdleCreditVault.lastWithdrawRequest]
+
+theorem _claimFundedWithdrawRequest_recovery {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimFundedWithdrawRequest ctx user s = ContractResult.success amount t) :
+    t.readSlot IdleCreditVault.defaultRecoveryReserve.slot = s.readSlot IdleCreditVault.defaultRecoveryReserve.slot ∧
+    t.readSlot IdleCreditVault.defaultRecoveryPrice.slot = s.readSlot IdleCreditVault.defaultRecoveryPrice.slot ∧
+    t.readSlot IdleCreditVault.defaultRecoveryEpoch.slot = s.readSlot IdleCreditVault.defaultRecoveryEpoch.slot ∧
+    t.readSlot IdleCreditVault.defaultRecoveryFinalized.slot = s.readSlot IdleCreditVault.defaultRecoveryFinalized.slot ∧
+    t.readSlot IdleCreditVault.defaultInstantWithdrawsFinalized.slot = s.readSlot IdleCreditVault.defaultInstantWithdrawsFinalized.slot := by
+  unfold ContractState.readSlot ContractState.storage
+  repeat' constructor
+  all_goals apply _claimFundedWithdrawRequest_frame hSU h _ (Or.inl rfl)
+  all_goals simp [FundedKey, IdleCreditVault.defaultRecoveryReserve,
+    IdleCreditVault.defaultRecoveryPrice, IdleCreditVault.defaultRecoveryEpoch,
+    IdleCreditVault.defaultRecoveryFinalized, IdleCreditVault.defaultInstantWithdrawsFinalized]
+
+/-- A concrete funded request of one word, with matching strategy supply,
+user shares, and parked underlying balance. CDO epoch-end storage is zero. -/
+def fundedWitnessState : ContractState :=
+  { storageArray := fun _ => []
+    msgValue := 0
+    blockTimestamp := 0
+    knownAddresses := fun _ => Core.FiniteAddressSet.empty
+    thisAddress := Core.Address.ofNat 2
+    sender := Core.Address.ofNat 1
+    storageWords := fun k =>
+      if k = .addr 204 then 3
+      else if k = .addr 205 then 4
+      else if k = .slot 103 then 1
+      else if k = .map 101 (Core.Address.ofNat 1) then 1
+      else if k = .map 209 (Core.Address.ofNat 1) then 1
+      else if k = .scoped 3 (.map 0 (Core.Address.ofNat 2)) then 1
+      else 0 }
+
+set_option maxHeartbeats 2000000 in
+/-- Kernel-checked nonzero payout in the generated funded claim. -/
+theorem fundedClaim_nonvacuous : ∃ t : ContractState,
+    IdleCreditVault._claimFundedWithdrawRequest
+      (Links.paretoCtx (Core.Address.ofNat 4) (Core.Address.ofNat 2) (Core.Address.ofNat 3))
+      (Core.Address.ofNat 1) fundedWitnessState = ContractResult.success 1 t := by
+  exact ⟨_, rfl⟩
+
 end ParetoCreditVault.Audit.Verity.Source.Steps
