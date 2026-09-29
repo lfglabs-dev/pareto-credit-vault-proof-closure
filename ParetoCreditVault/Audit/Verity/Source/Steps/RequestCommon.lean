@@ -46,6 +46,11 @@ theorem request_setMappingN {α : Type} {f : StorageSlot α}
   funext k
   split <;> simp_all
 
+/-- Canonical witnesses for a journal-only frame. -/
+theorem request_frame_of_eq {s t : ContractState}
+    (h : t = withCallsRd s t.calls t.returndata) : Frame s t :=
+  ⟨t.calls, t.returndata, h⟩
+
 set_option hygiene false in
 macro "request_prim " hs:ident : tactic => `(tactic| first
   | with_reducible (obtain ⟨rfl, rfl⟩ := request_getMappingN $hs)
