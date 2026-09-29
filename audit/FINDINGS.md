@@ -236,21 +236,27 @@ counterexample or validates the patched Solidity.
 `test_CE_INTEREST_2_overrideBelowCommittedInterest` and
 `test_CE_INTEREST_2_overrideNeedsNextAprZero`.
 
-**Recommendation.** `CE-INTEREST-2.patch` changes the guard to read
-`_strategy.unscaledApr()` and `_strategy.getApr()` for the epoch being closed,
-retaining the pending-fee floor. Both must be zero for an override. Unscaled
-APR is the source's APR0/fixed-APR discriminator (strategy preparation L506);
-checking scaled APR too prevents inconsistent idle-setter configurations from
-bypassing the restriction. Both reads precede next-epoch APR installation.
-Deploy with CE-APR-1: without its freeze, a manager could first change the
-closing epoch's unscaled APR to zero. A start-time snapshot is the alternative
-if running-epoch configuration changes must remain allowed.
+**Recommendation.** `CE-INTEREST-2.patch` keeps the existing guard,
+including the pending-fee floor and `_newApr != 0`, and adds
+`_strategy.unscaledApr() != 0 || _strategy.getApr() != 0` for the epoch being
+closed. An override therefore requires the closing epoch to be APR0 **and**
+the next APR to be zero. The next-APR rule is retained because, as the source
+comment at L345–346 states, pending withdraw requests account interest gained
+in the next epoch; relaxing it would be a separate behavioural change outside
+this fix. Unscaled APR is the source's APR0/fixed-APR discriminator (strategy
+preparation L506); checking scaled APR too prevents inconsistent
+idle-setter configurations from bypassing the restriction. Both reads precede
+next-epoch APR installation. Deploy with CE-APR-1: without its freeze, a
+manager could first change the closing epoch's unscaled APR to zero. A
+start-time snapshot is the alternative if running-epoch configuration changes
+must remain allowed.
 
 **Patched-copy tests.** `fixes/Interest2Fixed.t.sol`:
 `test_CE_INTEREST_2_fixed_rejectsFixedAprOverrideCashAndMinted` rejects the
 same two-unit override in both modes and preserves normal committed interest;
-`test_CE_INTEREST_2_fixed_apr0OverrideAllowsNonzeroNextApr` allows realized
-interest for an APR0 closing epoch even when the next APR is positive;
+`test_CE_INTEREST_2_fixed_apr0OverrideStillRequiresZeroNextApr` rejects an
+override for an APR0 closing epoch when the next APR is positive, then accepts
+it with next APR zero and pays the realized interest;
 `test_CE_INTEREST_2_fixed_closePoolSentinelUnchanged` preserves principal
 recall without counting principal as interest;
 `test_CE_INTEREST_2_fixed_inconsistentAprInputsCannotEnableOverride` rejects

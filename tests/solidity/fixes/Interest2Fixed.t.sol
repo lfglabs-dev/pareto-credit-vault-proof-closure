@@ -23,13 +23,19 @@ contract Interest2FixedTest is FixedFixture {
       assertFalse(cdo.defaulted(), "normal settlement succeeds");
     }
   }
-  function test_CE_INTEREST_2_fixed_apr0OverrideAllowsNonzeroNextApr() public {
+  // The source's next-APR-zero rule is retained: pending withdraw requests
+  // account next-epoch interest, so an override still requires next APR == 0
+  // even when the closing epoch is APR0.
+  function test_CE_INTEREST_2_fixed_apr0OverrideStillRequiresZeroNextApr() public {
     _ready(0, false);
-    uint256 before = underlying.balanceOf(borrower);
+    vm.expectRevert(abi.encodeWithSignature("NotAllowed()"));
     vm.prank(manager); cdo.stopEpoch(10e18, 10e18);
+    assertTrue(cdo.isEpochRunning(), "rejection leaves epoch running");
+    uint256 before = underlying.balanceOf(borrower);
+    vm.prank(manager); cdo.stopEpoch(0, 10e18);
     assertEq(before - underlying.balanceOf(borrower), 10e18, "APR0 realized interest paid");
     assertEq(cdo.lastEpochInterest(), 10e18, "realized interest saved");
-    assertEq(strategy.unscaledApr(), 10e18, "next epoch can be fixed APR");
+    assertEq(strategy.unscaledApr(), 0, "next epoch APR0");
   }
   function test_CE_INTEREST_2_fixed_closePoolSentinelUnchanged() public {
     _ready(10e18, false);
