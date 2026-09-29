@@ -724,12 +724,7 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
     _minted = (_amount + trancheInterest) * _trancheTotSupply / expectedFinal;
     // Do not mint claims at the saved price beyond the principal actually added.
     // Crediting more NAV alone would create an unbacked accounting gain.
-    uint256 checkpointPrice = _tranchePrice(_tranche);
-    if (checkpointPrice != 0) {
-      uint256 maxSupply = (_lastSavedNAV(_tranche) + _amount) * ONE_TRANCHE_TOKEN / checkpointPrice;
-      uint256 maxMinted = maxSupply > _trancheTotSupply ? maxSupply - _trancheTotSupply : 0;
-      if (_minted > maxMinted) _minted = maxMinted;
-    }
+    _minted = _checkpointMintLimit(_tranche, _amount, _minted);
     _mintShares(_tranche, msg.sender, _minted, _amount);
 
     // update expected epoch interest
@@ -738,6 +733,15 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
     IdleCreditVault(strategy).mintStrategyTokens(_amount);
     // transfer underlyings to the borrower
     _transferUnderlyings(_borrower(), _amount);
+  }
+
+  function _checkpointMintLimit(address tranche, uint256 amount, uint256 proposed) internal view returns (uint256) {
+    uint256 savedPrice = _tranchePrice(tranche);
+    if (savedPrice == 0) return proposed;
+    uint256 maxSupply = (_lastSavedNAV(tranche) + amount) * ONE_TRANCHE_TOKEN / savedPrice;
+    uint256 supply = _trancheSupply(tranche);
+    uint256 maxMinted = maxSupply > supply ? maxSupply - supply : 0;
+    return proposed > maxMinted ? maxMinted : proposed;
   }
 
   /// @notice Request a withdraw from the vault
