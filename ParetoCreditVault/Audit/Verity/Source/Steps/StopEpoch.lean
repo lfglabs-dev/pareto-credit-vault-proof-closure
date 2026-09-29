@@ -1259,4 +1259,111 @@ theorem stopEpoch_prepare_slot_frame (ctx : Contracts.ExecutableCallContext)
     obtain ⟨_, rfl⟩ := pure_success.mp h
     simp_all [withCallsRd_readSlot, ContractState.readSlot_writeSlot_other, hmap, hp, hw]
 
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 10000 in
+/-- With no expected interest and no override, generated preparation returns
+unchanged fees and pending withdrawals, and clears any aggregate APR0 principal. -/
+theorem stopEpoch_prepare_zeroExpected_success (base : Contracts.ExecutableCallContext)
+    (cdo strat tok : Address) (interest : Uint256) (s t : ContractState) (v : Uint256 × Uint256)
+    (hne : s.thisAddress ≠ cdo)
+    (hcdo : s.readAddrSlot IdleCreditVault.idleCDO.slot = cdo)
+    (hi : ¬ interest > 1)
+    (hz : s.storageWords (.contractSlot cdo.toNat IdleCDOEpochVariant.expectedEpochInterest.slot) = 0)
+    (h : IdleCreditVault.prepareStopEpochWithApr0
+      (base.withLinks (Links.paretoLinks cdo strat tok)) interest s = ContractResult.success v t) :
+    v = (0, s.storageWords (.contractSlot cdo.toNat IdleCDOEpochVariant.pendingWithdrawFees.slot)) ∧
+    t.readSlot IdleCreditVault.pendingWithdraws.slot = s.readSlot IdleCreditVault.pendingWithdraws.slot ∧
+    t.readSlot IdleCreditVault.apr0TotalPrincipal.slot = 0 ∧
+    ∀ key, key ≠ .slot IdleCreditVault.apr0TotalPrincipal.slot →
+      t.storageWords key = s.storageWords key := by
+  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0,
+    IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
+    IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee,
+    bind_assoc_c, pure_bind_c] at h
+  peel auth s1 h1
+  have ha := stopEpoch_onlyCdo_state _ _ _ h1
+  subst s1
+  peel cd s2 h2
+  obtain ⟨hcd, he2⟩ := getStorageAddr_inv h2
+  subst s2
+  rw [hcdo] at hcd
+  subst cd
+  peel fees s3 h3
+  have hfees := StepsLinks.cdoWordField_read_withLinks base (strat := strat) (tok := tok)
+    (fld := IdleCDOEpochVariant.pendingWithdrawFees) (fun w => rfl)
+    (by simp [Links.paretoLinks, Links.cdoLinks]) hne h3
+  subst fees
+  obtain ⟨calls3, rd3, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h3
+  peel tvl s4 h4
+  obtain ⟨calls4, rd4, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h4
+  rw [if_neg hi] at h
+  peel expected s5 h5
+  have hne' : (withCallsRd (withCallsRd s calls3 rd3) calls4 rd4).thisAddress ≠ cdo := hne
+  have hexp := StepsLinks.cdoWordField_read_withLinks base (strat := strat) (tok := tok)
+    (fld := IdleCDOEpochVariant.expectedEpochInterest) (fun w => rfl)
+    (Links.paretoLinks_expectedEpochInterest cdo strat tok) hne' h5
+  have he0 : expected = 0 := hexp.trans hz
+  subst expected
+  obtain ⟨calls5, rd5, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h5
+  have hpne : IdleCreditVault.pendingWithdraws.slot ≠ IdleCreditVault.apr0TotalPrincipal.slot := by decide
+  repeat' first
+    | (peel next st hs
+       first
+       | (stop_hs_head "getStorage"; obtain ⟨hv, he⟩ := getStorage_inv hs; subst st; subst next)
+       | (stop_hs_head "getStorageAddr"; obtain ⟨hv, he⟩ := getStorageAddr_inv hs; subst st; subst next)
+       | (stop_hs_head "setStorage"; have he := setStorage_inv hs; subst st)
+       | (stop_hs_head "setMappingUint"; have he := setMappingUint_inv hs; subst st)
+       | (stop_hs_head "addPanic"; obtain ⟨hv, he⟩ := addU_success.mp hs; subst st; clear hv)
+       | (stop_hs_head "subPanic"; obtain ⟨hv, he⟩ := subU_success.mp hs; subst st; clear hv)
+       | (stop_hs_head "mulPanic"; obtain ⟨hv, he⟩ := mulU_success.mp hs; subst st; clear hv)
+       | (stop_hs_head "divPanic"; obtain ⟨hv, he⟩ := divU_success.mp hs; subst st; clear hv)
+       | (stop_hs_head "pure"; obtain ⟨hv, he⟩ := pure_success.mp hs; subst st; subst next)
+       | (stop_hs_head "revertCustomError"; exact absurd hs revertCustomError_not_success)
+       | (stop_hs_head "externalStaticCallContractWordsTo"; obtain ⟨calls, rd, he⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hs; subst st)
+       all_goals try clear hs)
+    | stop_split_h
+  all_goals
+    obtain ⟨rfl, rfl⟩ := pure_success.mp h
+    simp_all [withCallsRd_readSlot, ContractState.readSlot_writeSlot_other, ContractState.readSlot_writeSlot_same, hpne, beq_iff_eq]
+  all_goals
+    intro key hk
+    simp [ContractState.writeSlot, hk]
+
+/-- The zero-expected-interest preparation path as observed from the actual
+CDO-to-strategy hop, including pending liability and aggregate principal. -/
+theorem stopEpoch_prepare_zeroExpected_hop (base : Contracts.ExecutableCallContext)
+    (strat tok : Address) (interest : Uint256) (s t : ContractState) (v : Uint256 × Uint256)
+    (hI : CdoInv strat tok s)
+    (hcdo : wordToAddress (s.storageWords (.scoped strat.toNat (.addr IdleCreditVault.idleCDO.slot))) =
+      s.thisAddress)
+    (hi : ¬ interest > 1)
+    (hz : s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot = 0)
+    (h : IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0
+      (base.withLinks (Links.paretoLinks s.thisAddress strat tok)) strat interest s =
+      ContractResult.success v t) :
+    v = (0, s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) ∧
+    t.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot) =
+      s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot) ∧
+    t.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0 := by
+  simp only [IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0] at h
+  peel pair r hpair
+  rcases pair with ⟨expected, fees⟩
+  obtain ⟨rfl, rfl⟩ := pure_success.mp h
+  obtain ⟨post, hp, rfl⟩ := (hopCall_success hI.this_ne_strat).mp hpair
+  have hne : (s.enterHop s.thisAddress strat).thisAddress ≠ s.thisAddress := hI.this_ne_strat.symm
+  have hc : (s.enterHop s.thisAddress strat).readAddrSlot IdleCreditVault.idleCDO.slot = s.thisAddress := hcdo
+  have hz' : (s.enterHop s.thisAddress strat).storageWords
+      (.contractSlot s.thisAddress.toNat IdleCDOEpochVariant.expectedEpochInterest.slot) = 0 := by
+    simpa [ContractState.enterHop, ContractState.switchSlotWorld,
+      ContractState.withStorageWords, ContractState.readSlot, ContractState.storage] using hz
+  have hv := stopEpoch_prepare_zeroExpected_success base s.thisAddress strat tok interest
+    (s.enterHop s.thisAddress strat) post (expected, fees) hne hc hi hz' hp
+  refine ⟨?_, ?_, ?_⟩
+  · simpa [ContractState.enterHop, ContractState.switchSlotWorld,
+      ContractState.withStorageWords, ContractState.readSlot, ContractState.storage] using hv.1
+  · rw [ContractState.exitHop_contractSlot_callee]
+    exact hv.2.1
+  · rw [ContractState.exitHop_contractSlot_callee]
+    exact hv.2.2.1
+
 end ParetoCreditVault.Audit.Verity.Source.Steps

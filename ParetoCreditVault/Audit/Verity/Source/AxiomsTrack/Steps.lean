@@ -94,4 +94,8 @@ namespace ParetoCreditVault.Audit.Verity.Source
 
 #print axioms Steps.stopEpoch_prepare_slot_frame
 
+#print axioms Steps.stopEpoch_prepare_zeroExpected_success
+
+#print axioms Steps.stopEpoch_prepare_zeroExpected_hop
+
 end ParetoCreditVault.Audit.Verity.Source
