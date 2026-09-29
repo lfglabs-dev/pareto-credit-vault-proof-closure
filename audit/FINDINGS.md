@@ -1,0 +1,312 @@
+# Pareto Credit Vault — findings and fix candidates
+
+Source: Idle-Labs/idle-tranches `54502d162e58fef706e7c3dfd24e59c442ae5576`,
+vendored in `reference/solidity/`. Line numbers below refer to that source,
+not to patched copies. Primary scope is AA-only vaults; BB is secondary.
+Prefunded and programmable-borrower vaults are excluded (`isProgrammableBorrower = false`).
+
+| Finding | Severity | Recommended disposition |
+|---|---|---|
+| CE-1 | Informational | Retain management fees; restate the price property |
+| CE-4 | Medium in BB-enabled deployments; Low for the demonstrated AA-only rounding case | Bound newly minted shares by the backed saved-price checkpoint; reject NAV-only credit |
+| CE-APR-1 | Medium | Freeze scaled/unscaled APR, the settlement cap, and CDO wiring while running |
+| CE-INTEREST-2 | Medium | Check both closing-epoch APR inputs; deploy together with CE-APR-1 |
+
+Severity considers impact and prerequisites, not just whether a property is
+false. The manager is privileged but the stated guarantees are meant to
+constrain these permitted calls. No finding below establishes an arbitrary
+outsider drain. All seven proof-closure guarantees remain OPEN.
+
+## CE-1 — Management-fee accrual lowers saved AA price
+
+**Source.** `contracts/IdleCDOCreditVault.sol`: `_updateAccounting` L222–249,
+`_accrueManagementFee` L552–555, `getContractValue` L125–128,
+`_virtualPriceAux` L287–337 (AA-only allocation L321–322).
+
+**Impact.** Time-based fees are added to `unclaimedFees` before net asset
+value and saved price are recomputed. An ordinary deposit after 30 days
+with a 2% annual management fee lowers saved AA price by approximately
+0.164%, without a registered loss or default. This contradicts the original
+exception list, but is the expected economic cost of the configured fee.
+
+**Severity: Informational.** This is a specification mismatch, not evidence
+of unintended fee extraction. Removing fee accrual to satisfy the original
+property would change the product's intended charging policy.
+
+**Lean evidence.** In namespace `ParetoCreditVault.Audit.Verity.Source.Price1`
+(`Source/Price1.lean`): `management_fee_reduces_priceAA`,
+`price1_exception_restriction_refuted`, `ce1_within_revised_exceptions`,
+`no_management_fee_keeps_priceAA`. The first two refute the original
+restriction on the generated model; the third classifies CE-1 under the
+management-fee exception. In `Source/Price1Proof.lean`, namespace
+`ParetoCreditVault.Audit.Verity.Source.Price1Proof`,
+`price1_revised_under_assumptions` proves the revised accounting-step
+statement under A-P1/A-P2/A-P3. It does not prove those assumptions persist
+through every entry point; CE-4 is a concrete obstacle.
+
+**Forge replay.** `Price1FeeAccrual.t.sol`:
+`test_CE_1_managementFeeAccrualLowersPriceAA` and
+`test_CE_1_noManagementFeeKeepsPriceAA`.
+
+**Recommendation.** Restate: “A saved AA price reduction at an accounting
+step requires registered loss, default finalization, or positive management-fee
+accrual, provided the backed share/NAV checkpoint and the named arithmetic
+and fee assumptions hold.” Do not promote this conditional step property to
+an unconditional episode guarantee until CE-4 and invariant preservation
+are resolved. Performance fees on positive gains are not an extra exception.
+No Solidity patch or artificial “fixed” replay is proposed for intended
+fee behavior; the existing fee/no-fee pair is the regression evidence.
+
+## CE-4 — Mid-epoch shares can exceed the backed price checkpoint
+
+**Source.** `contracts/IdleCDOEpochVariant.sol`: `depositDuringEpoch`
+L656–733, interest calculation L691–697, tranche allocation L699–717,
+mint formula L718–725; junior request adjustment L773–784 and start
+consumption L260–263; owner/guardian forced accounting L157–161.
+`contracts/IdleCDOCreditVault.sol`: `_mintShares` L355–363,
+zero-delta branch L309 and recomputed price L336.
+
+**Impact.** A mid-epoch deposit mints shares using expected final NAV and
+prorated interest, but credits only deposited principal to `lastNAVAA/BB`.
+The resulting supply can violate A-P1:
+`savedPrice * supply <= savedNAV * 1e18`. Ordinary zero-delta accounting
+keeps the old price, masking the inconsistency; a later forced accounting
+exposes the lower actual NAV per share.
+
+The AA-only rounding replay seeds `1e18 + 3` units and deposits `11e18`
+at epoch start. Integer rounding alone produces the violation. A separate
+BB-enabled replay deposits 900 AA / 100 BB, requests all BB before start,
+then deposits 900 AA during the epoch. The negative junior
+`interestForOverUnderPerformance` adjustment reduces expected interest
+for existing holders relative to the new deposit's credit. The original
+replay shows a price reduction above 1 bp, observed in the 1–10 bp range.
+This range describes the example, not a proved global bound. Neither replay
+requires loss, default or fees. The mid-epoch deposit must be enabled and
+forced accounting is privileged.
+
+**Severity: Medium for the junior-adjustment case, Low for the demonstrated
+AA-only rounding case.** The former materially dilutes the saved-price
+checkpoint in the secondary domain. AA-only evidence here is rounding-scale;
+the existing 1 ppm fuzz assertion is a sampled bound, not a theorem or a
+bound on BB-enabled configurations.
+
+**Lean evidence and limit.** There is no CE-4-specific Lean counterexample
+declaration in this tree. `ParetoCreditVault.Audit.Verity.Source.Price1Proof.price1_revised_under_assumptions`
+is the related conditional result; it cannot discharge A-P1 preservation.
+The generated body `ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.depositDuringEpoch`
+is present, but its presence is not a proof of the replay. CE-4 is supported
+by the source trace and executable Forge witnesses below, not an invented
+Lean theorem.
+
+**Forge replay.** `Price1DepositDuringEpoch.t.sol`:
+`test_CE_4_forcedAccountingAfterMidEpochDepositLowersPriceAA`,
+`test_CE_4_materialDropWithJuniorAdjustment`, and
+`testFuzz_dde_forcedAccounting_dropIsRoundingOnly`.
+
+**Fix evaluation.** Crediting NAV by at least `ceil(minted * savedPrice / 1e18)`
+restores A-P1 immediately, but does not create assets. In the AA-only replay,
+saved NAV then exceeds `getContractValue`; the next forced accounting
+recognizes the difference and still lowers price. The isolated, explicitly
+rejected `CE-4-NAV-only-rejected.patch` and
+`test_CE_4_evaluation_navCreditAloneStillLowersPrice` demonstrate this failure.
+Do not ship that patch or mint unbacked strategy tokens to conceal it.
+
+The viable minimal candidate, `CE-4.patch`, keeps principal-backed NAV
+credit unchanged and limits proposed shares to:
+
+```
+maxMinted = max(floor((savedNAV + amount) * 1e18 / savedPrice) - supply, 0)
+minted = min(originalMinted, maxMinted)
+```
+
+If the resulting `minted` is zero, the patched deposit reverts with the
+contract's existing `NotAllowed` idiom (`_checkNotAllowed(_minted == 0)`), so
+the transfer already pulled from the depositor is rolled back. This covers
+both the cap-to-zero branch (`maxSupply <= supply`, reachable only from an
+already overvalued checkpoint) and a dust deposit whose proposed shares floor
+to zero; the original code accepts the latter for zero shares.
+
+This treats AA and BB consistently, leaves the original mint/interest
+calculation unchanged when the checkpoint permits it, and removes both
+replayed reductions. **Product tradeoff:** in capped cases the new depositor
+receives fewer shares than the original promised prorated-interest formula;
+existing holders retain that value. This is a candidate for client review,
+not an assertion that both incompatible economic promises can be preserved.
+
+**User-visible slippage.** The cap depends on the saved NAV, saved price and
+supply at execution time, which the depositor cannot fix when signing. The
+shortfall versus the quoted formula is therefore a slippage effect borne by
+the depositor. When the cap binds and A-P1 held before the deposit, the
+shortfall is at most one share of rounding (`minted * savedPrice / 1e18 >=
+amount - savedPrice / 1e18 - 1`); larger deviations from the prorated quote
+arise when the uncapped formula would have over-minted (the junior-adjustment
+case). We recommend the client add a `minShares` (minimum shares out)
+parameter to `depositDuringEpoch`, or an equivalent router-level check, so
+depositors can bound this effect. The candidate patch deliberately does not
+change the function signature.
+To retain the original discounted-share entitlement, the protocol instead
+needs an explicitly backed receivable model and revised accounting (including
+settlement and default), or must accept and specify the price exception.
+That broader change is not represented as a minimal fix here.
+
+**Patched-copy tests.** `fixes/Price1Fixed.t.sol`:
+`test_CE_4_fixed_roundingDepositPreservesPriceAA`,
+`test_CE_4_fixed_juniorAdjustmentPreservesPriceAA`,
+`testFuzz_CE_4_fixed_noPriceDrop` (1,000 runs),
+`test_CE_4_fixed_normalAAAndBBDepositsMatchOriginal`,
+`test_CE_4_fixed_dustDepositRevertsInsteadOfZeroShares`, and
+`test_CE_4_fixed_capToZeroReverts`. Every deposit asserts `minted > 0`,
+`minted <= maxMinted`, and that the minted shares at the saved price are worth
+at least the prorated principal
+`amount * (remaining + buffer) / (duration + buffer)` up to
+`eps = savedPrice / 1e18 + 2 + amount / 1e12` (share and interest flooring
+plus the saved price's `< 1e-18` relative rounding); at epoch start this is
+`amount - eps`. The two replayed cases also assert the cap binds exactly and
+the one-share shortfall bound above. The normal-deposit test compares
+original and patched deposits, including shares, saved price, NAV, expected
+interest and successful settlement. The zero-share tests check that the
+patched copy reverts and leaves the depositor's balance, supply and NAV
+unchanged; the cap-to-zero state is forced synthetically (saved price
+written via storage), since it requires a pre-existing A-P1 violation. These
+are bounded regression tests, not a new universal Lean invariant.
+
+## CE-APR-1 — Permitted setters change inputs of a running epoch
+
+**Source.** `contracts/strategies/idle/IdleCreditVault.sol`: `setAprs`
+L206–210, `setAprsWithBuffer` L217–220, `setApr` L225–235,
+`getApr` L179–181. CDO reader: `contracts/IdleCDOCreditVault.sol`
+L610–612. Running-epoch consumers in `contracts/IdleCDOEpochVariant.sol`:
+`_calcInterest` L800–802, deposits L691–697, withdrawal quotes L865/L875;
+cached start interest L260–263.
+
+**Impact.** An authorized manager can raise or lower live APR after start.
+Subsequent deposits and withdrawal quotes use the changed rate while cached
+expected interest still reflects the original rate. The original replay
+moves an in-cap 10% initial rate to 19%; authorization and maximum-rate
+checks succeed and the epoch remains running.
+
+**Severity: Medium.** Privileged action is required, but permitted calls
+break the explicitly promised fixed running-epoch inputs and change lender
+entitlements. A manager convention (A7) is weaker than contract enforcement.
+
+**Complete relevant setter inventory.**
+
+| Setter | Running-epoch role | Candidate treatment |
+|---|---|---|
+| `setApr` | Writes scaled `lastApr` used by live calculations | Guard before write |
+| `setAprs` | Writes `unscaledApr`, then calls `setApr` | Guard before either write |
+| `setAprsWithBuffer` | Writes unscaled APR and derives scaled APR | Guard before either write |
+| `setMaxApr` (L198–200) | Does not change live APR, but `_stopEpoch` reads it to cap minted override interest (L377–380) | Freeze settlement cap too |
+| `setWhitelistedCDO` (L954–957) | Changes the contract whose running flag guards the setters | Freeze old CDO wiring while running to prevent bypass |
+| `setManager` (L185–187) | Changes authorized caller, not rate/cap | No new guard; existing owner control, subsequent setters still guarded |
+| `setBorrower` (L191–194) | Changes payer, not rate/cap | No APR guard; role/wiring stability remains in scope assumptions |
+| `setCanTransfer` (L948–951) | Only clears deprecated transfer flag | No APR guard; no interest-input write |
+
+Initialization L145–146 also writes APRs, before a running epoch exists.
+The CDO's `setEpochParams` L117–125 already rejects running epochs.
+Fee/split administration belongs to the separately named A5 fixed-fee and
+fixed-duration assumptions; this candidate does not claim to freeze every
+administrative input of the entire vault.
+
+**Lean evidence.** Namespace `ParetoCreditVault.Audit.Verity.Source.Apr1`
+(`Source/Apr1.lean`): `manager_can_move_apr_while_epoch_runs`,
+`ce_manager_setApr_moves_apr`, `apr1_stability_refuted`,
+`apr_used_stable_under_A7`. The latter is conditional on the explicitly
+restricted transition relation; it is not an unconditional source lock.
+
+**Forge replay.** `Apr1Counterexample.t.sol`:
+`test_CE_APR_1_managerMovesAprWhileEpochRunning`,
+`test_CE_APR_1_setAprsAlsoMovesAprWhileEpochRunning`,
+`test_CE_APR_1_onlyTheRunningEpochGuardIsMissing`,
+`test_CE_APR_1_midEpochAprChangesDepositDuringEpochInterest`,
+`test_CE_APR_1_midEpochAprChangesWithdrawRequestInterest`,
+`test_CE_APR_1_cachedExpectedInterestDivergesFromLiveApr`.
+
+**Recommendation.** `CE-APR-1.patch` requires the wired CDO's
+`!isEpochRunning` on all five guarded setters above; bootstrap with no CDO
+remains possible. It also moves the successful `_stopEpoch` flag clear
+before `_setScaledApr`. Contrary to the historical brief's description,
+the pinned source L471 sets next APR **before** L474 clears the flag;
+adding only a setter guard would break normal settlement. Failures still
+revert atomically. No storage layout is changed.
+
+**Patched-copy tests.** `fixes/Apr1Fixed.t.sol`:
+`test_CE_APR_1_fixed_allSettersFrozenAndQuotesUnchanged` tests all five
+rejections, unchanged scaled/unscaled APR and withdrawal quote, and a deposit
+using the original APR; `test_CE_APR_1_fixed_idleSettersAndEpochRolloverWork`
+tests idle setter updates and two successful epochs with next-rate updates.
+
+## CE-INTEREST-2 — Fixed-APR interest override checks the next epoch
+
+**Source.** `contracts/IdleCDOEpochVariant.sol`: `_stopEpoch` L330–349,
+particularly L348 (`_newApr != 0`); minted-mode cap L377–380.
+`contracts/strategies/idle/IdleCreditVault.sol`:
+`prepareStopEpochWithApr0` L490–541, particularly L495 (override selection).
+
+**Impact.** Setting next epoch APR to zero permits the manager to replace
+fixed-APR interest owed for the epoch being closed. With no pending fees,
+the replay substitutes two smallest underlying units for the committed
+interest. The borrower pays less and lenders receive less. Cash mode has no
+additional lower bound; minted mode's cap is an upper bound, so it does not
+prevent underpayment. `_interest == 1` is a separate close-pool sentinel.
+
+**Severity: Medium.** The manager must call settlement, but can erase almost
+all committed interest through an otherwise permitted call. The issue is
+independent of whether a mid-epoch APR setter was used.
+
+**Lean evidence and limit.** No CE-INTEREST-2-specific Lean counterexample
+exists in this tree. Related declarations are
+`ParetoCreditVault.Audit.Verity.Source.Interest1Start.startEpoch_expectedEpochInterest`
+(`Source/Interest1Start.lean`, start-side record) and
+`ParetoCreditVault.Audit.Verity.Source.StepsLinks.prepareStop_noApr0`
+(`Source/StepsLinks.lean`, successful no-APR0 strategy preparation returns
+the explicit override when `i > 1`). Neither proves the complete stop-epoch
+counterexample or validates the patched Solidity.
+
+**Forge replay.** `Interest2Override.t.sol`:
+`test_CE_INTEREST_2_overrideBelowCommittedInterest` and
+`test_CE_INTEREST_2_overrideNeedsNextAprZero`.
+
+**Recommendation.** `CE-INTEREST-2.patch` keeps the existing guard,
+including the pending-fee floor and `_newApr != 0`, and adds
+`_strategy.unscaledApr() != 0 || _strategy.getApr() != 0` for the epoch being
+closed. An override therefore requires the closing epoch to be APR0 **and**
+the next APR to be zero. The next-APR rule is retained because, as the source
+comment at L345–346 states, pending withdraw requests account interest gained
+in the next epoch; relaxing it would be a separate behavioural change outside
+this fix. Unscaled APR is the source's APR0/fixed-APR discriminator (strategy
+preparation L506); checking scaled APR too prevents inconsistent
+idle-setter configurations from bypassing the restriction. Both reads precede
+next-epoch APR installation. Deploy with CE-APR-1: without its freeze, a
+manager could first change the closing epoch's unscaled APR to zero. A
+start-time snapshot is the alternative if running-epoch configuration changes
+must remain allowed.
+
+**Patched-copy tests.** `fixes/Interest2Fixed.t.sol`:
+`test_CE_INTEREST_2_fixed_rejectsFixedAprOverrideCashAndMinted` rejects the
+same two-unit override in both modes and preserves normal committed interest;
+`test_CE_INTEREST_2_fixed_apr0OverrideStillRequiresZeroNextApr` rejects an
+override for an APR0 closing epoch when the next APR is positive, then accepts
+it with next APR zero and pays the realized interest;
+`test_CE_INTEREST_2_fixed_closePoolSentinelUnchanged` preserves principal
+recall without counting principal as interest;
+`test_CE_INTEREST_2_fixed_inconsistentAprInputsCannotEnableOverride` rejects
+an override when either scaled or unscaled closing APR is nonzero.
+
+## Reproduction and proof boundary
+
+Run `python3 tests/solidity/fixes/verify_copies.py` to apply each patch to a
+temporary copy of the vendored file and compare it to the compiled copy
+(after import relocation only). Run
+`forge test --root . -vvv` for original replays, invariant tests and fix
+tests (34 passed, 0 failed across 9 suites). The committed, ANSI-stripped
+output is `tests/solidity/fixes/forge-test-run.log`. Patches apply from the repository
+root with `git apply`; never apply them to the vendored source for this test run.
+The NAV-only patch is a negative experiment, not a deployable recommendation.
+CE-1 intentionally has no code patch.
+
+Existing Lean evidence is unchanged; `AxiomsTrack/Findings.lean` only prints
+axioms of declarations cited here. The M2 build receipt under `audit/receipts/`
+records the full library build and the track output. Solidity regression
+success does not establish a Lean proof for any candidate, and does not close
+the outstanding episode, invariant, source-fidelity or independent-review gates.
