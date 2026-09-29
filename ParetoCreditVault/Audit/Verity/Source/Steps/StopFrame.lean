@@ -226,6 +226,17 @@ theorem stop_bind_pb0 {strat tok aa : Address} {keep : Nat → Prop} {β : Type}
   rw [show s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0 from hI.base.pb0] at h2
   exact hk _ _ _ hI h2
 
+/-- Non-programmable scope: the programmable-borrower branch of a generated
+`isProgrammableBorrower` guard is unreachable. -/
+theorem stop_bind_pb0_skip {strat tok aa : Address} {keep : Nat → Prop} {β : Type}
+    {yes : Uint256 → Contract β} {no : Contract β}
+    (hno : Hoare (stopFrm strat tok aa keep) no) :
+    Hoare (stopFrm strat tok aa keep)
+      (getStorage IdleCDOEpochVariant.isProgrammableBorrower >>=
+        fun pb => if (pb != 0) = true then yes pb else no) := by
+  refine stop_bind_pb0 ?_
+  simpa using hno
+
 /-! ## 4. The stop write set -/
 
 /-- Every CDO scalar slot the generated `_stopEpoch` can leave unchanged, on
@@ -260,10 +271,30 @@ theorem stopKeep_le_accounting : ∀ n, stopKeep n → stopAccountingKeep n := b
 /-- `stopKeep` excludes none of the slots the frame rules need to be free. -/
 macro "stop_slot" : tactic =>
   `(tactic| first
-    | (apply stop_writeSlot <;> first | (simp [stopKeep]; decide) | decide)
+    | (apply stop_writeSlot <;> simp [stopKeep] <;> decide)
     | exact stop_withEvent
     | exact stop_withCallsRd
     | exact stop_viewRet)
+
+set_option hygiene false in
+/-- Close a mutable-hop goal left by `hoare_step`'s address bind, using the
+recorded fact `ha` that the target was read from a wiring address slot. -/
+macro "stop_hop" : tactic =>
+  `(tactic| first
+    | exact stop_hop_token (by assumption) (StepsStrategy.erc20_transfer_mapOnly _ _)
+    | exact stop_hop_token (by assumption) (StepsStrategy.erc20_transferFrom_mapOnly _ _ _)
+    | exact stop_hop_tranche (by assumption) (tranche_mint_plain _ _)
+    | exact stop_hop_strategy (by assumption)
+        (fun x => StepsStrategy.collectWithdrawFunds_frame x _ _)
+    | exact stop_hop_strategy (by assumption)
+        (fun x => StepsStrategy.mintStrategyTokens_frame x _)
+    | exact stop_hop_strategy (by assumption)
+        (fun x => StepsStrategy.burnStrategyTokens_frame x _)
+    | exact stop_hop_strategy (by assumption) (fun x => StepsStrategy.deposit_frame x _ _)
+    | exact stop_hop_strategy (by assumption)
+        (fun x => StepsStrategy.setAprsWithBuffer_frame x _ _ _)
+    | exact stop_hop_strategy (by assumption)
+        (fun x => StepsStrategy.prepareStopEpochWithApr0_frame x _ _))
 
 /-! ## 5. Sub-frames of the generated stop body -/
 
@@ -305,9 +336,9 @@ theorem stop_beforeStop_frame (b : Bool) :
   repeat' hoare_step
 
 /-- The generated strategy view hops used by the stop. -/
-theorem stop_stratPending_frame :
+theorem stop_stratPending_frame (a : Address) :
     Hoare (stopFrm strat tok aa stopKeep)
-      (IdleCDOEpochVariant._strategyPendingWithdraws strat) := by
+      (IdleCDOEpochVariant._strategyPendingWithdraws a) := by
   simp -zeta only [IdleCDOEpochVariant._strategyPendingWithdraws]
   repeat' (first | exact stop_viewRet | hoare_step)
 
@@ -340,6 +371,29 @@ theorem stop_preview_frame (ctx : Contracts.ExecutableCallContext) (a : Address)
   simp -zeta only [IdleCDOEpochVariant._strategyPreviewLossAdjustedWithdrawFunds]
   repeat' (first | exact stop_viewRet | hoare_step)
 
+/-- The contract's own token balance is a static call. -/
+theorem stop_contractTokenBalance_frame (ctx : Contracts.ExecutableCallContext) (a : Address) :
+    Hoare (stopFrm strat tok aa stopKeep)
+      (IdleCDOEpochVariant._contractTokenBalance ctx a) := by
+  simp -zeta only [IdleCDOEpochVariant._contractTokenBalance]
+  repeat' (first | exact stop_withCallsRd | hoare_step)
+
+theorem stop_owner_frame :
+    Hoare (stopFrm strat tok aa stopKeep) IdleCDOEpochVariant.owner := by
+  simp -zeta only [IdleCDOEpochVariant.owner]
+  repeat' hoare_step
+
+/-- Branch elimination: an `if` whose generated condition is decidably false
+in the mission's non-programmable scope. -/
+theorem stop_ite_false {F : Frm} {α : Type} {c : Prop} [Decidable c] {a b : Contract α}
+    (hc : ¬ c) (hb : Hoare F b) : Hoare F (if c then a else b) := by
+  rw [if_neg hc]; exact hb
+
+/-- Drop an `if` whose condition `simp` refutes outright; fails (and lets the
+surrounding `first` backtrack to the two-branch rule) when it cannot. -/
+macro "stop_false_ite" : tactic =>
+  `(tactic| (refine stop_ite_false ?_ ?_; on_goal 1 => (simp; done)))
+
 /-- Interest scaling reads storage and does checked arithmetic only. -/
 theorem stop_calcInterestWithApr_frame (amount apr : Uint256) :
     Hoare (stopFrm strat tok aa stopKeep)
@@ -348,5 +402,234 @@ theorem stop_calcInterestWithApr_frame (amount apr : Uint256) :
   repeat' hoare_step
 
 end
+
+/-! ## 6. Transfers, tranche shares and accounting -/
+
+section
+variable {strat tok aa : Address}
+
+/-- Paying underlyings out is a mutable hop into the underlying token. -/
+theorem stop_transferUnderlyings_frame (ctx : Contracts.ExecutableCallContext)
+    (dest : Address) (amount : Uint256) :
+    Hoare (stopFrm strat tok aa stopKeep)
+      (IdleCDOEpochVariant._transferUnderlyings ctx dest amount) := by
+  simp -zeta only [IdleCDOEpochVariant._transferUnderlyings, IdleCDOEpochVariant._safeTransfer]
+  repeat' (first | stop_hop | apply_assumption | hoare_jp | hoare_step)
+
+/-- Pulling underlyings in is a mutable hop into the underlying token. -/
+theorem stop_transferUnderlyingsFrom_frame (ctx : Contracts.ExecutableCallContext)
+    (src dst : Address) (amount : Uint256) :
+    Hoare (stopFrm strat tok aa stopKeep)
+      (IdleCDOEpochVariant._transferUnderlyingsFrom ctx src dst amount) := by
+  simp -zeta only [IdleCDOEpochVariant._transferUnderlyingsFrom,
+    IdleCDOEpochVariant._safeTransferFrom]
+  repeat' (first | stop_hop | apply_assumption | hoare_jp | hoare_step)
+
+/-- The fee payout splits the amount and pays both receivers through the
+underlying token. -/
+theorem stop_transferFeeUnderlyings_frame (ctx : Contracts.ExecutableCallContext)
+    (amount : Uint256) :
+    Hoare (stopFrm strat tok aa stopKeep)
+      (IdleCDOEpochVariant._transferFeeUnderlyings ctx amount) := by
+  simp -zeta only [IdleCDOEpochVariant._transferFeeUnderlyings, IdleCDOEpochVariant.owner]
+  repeat' (first
+    | exact stop_of_cdo (stopEpoch_feeReceiverAmount_frame _ _ _ _)
+    | exact stop_transferUnderlyings_frame _ _ _
+    | stop_hop
+    | apply_assumption
+    | hoare_jp
+    | hoare_step)
+
+/-- Skimming donated assets reads the contract's token balance and forwards it. -/
+theorem stop_skim_frame (ctx : Contracts.ExecutableCallContext) :
+    Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._skimDonatedAssets ctx) := by
+  simp -zeta only [IdleCDOEpochVariant._skimDonatedAssets,
+    IdleCDOEpochVariant._contractTokenBalance]
+  repeat' (first
+    | exact stop_transferUnderlyings_frame _ _ _
+    | exact stop_withCallsRd
+    | stop_hop
+    | apply_assumption
+    | hoare_jp
+    | hoare_step)
+
+/-- The self CALL that pulls the epoch's funds from the borrower. -/
+theorem stop_getFunds_frame (ctx : Contracts.ExecutableCallContext) (amount : Uint256) :
+    Hoare (stopFrm strat tok aa stopKeep)
+      (IdleCDOEpochVariant.getFundsFromBorrower ctx amount) := by
+  simp -zeta only [IdleCDOEpochVariant.getFundsFromBorrower]
+  repeat' (first
+    | exact stop_checkNotAllowed_frame _
+    | exact stop_borrower_frame
+    | exact stop_transferUnderlyingsFrom_frame _ _ _ _
+    | hoare_step)
+
+/-- Minting tranche shares hops into the AA tranche and updates one saved NAV. -/
+theorem stop_mintShares_frame (ctx : Contracts.ExecutableCallContext) (dest : Address)
+    (shares underlyings : Uint256) (t0 : Address)
+    (ht : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧
+      t0 = s.readAddrSlot IdleCDOEpochVariant.AATranche.slot) :
+    Hoare (stopFrm strat tok aa stopKeep)
+      (IdleCDOEpochVariant._mintShares ctx t0 dest shares underlyings) := by
+  simp -zeta only [IdleCDOEpochVariant._mintShares, IdleCDOEpochVariant._trancheMint]
+  refine Hoare.bind' (stop_hop_tranche ht (tranche_mint_plain _ _)) (fun _ => ?_)
+  repeat' (first | stop_slot | stop_hop | apply_assumption | hoare_jp | hoare_step)
+
+/-- Tranche price reads are view hops and pure arithmetic. -/
+theorem stop_tranchePrice_frame (t0 : Address) :
+    Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._tranchePrice t0) := by
+  simp -zeta only [IdleCDOEpochVariant._tranchePrice, IdleCDOEpochVariant._trancheSupply]
+  repeat' (first | exact stop_viewRet | hoare_step)
+
+theorem stop_virtualPriceView_frame (ctx : Contracts.ExecutableCallContext) (t0 : Address) :
+    Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant.virtualPrice ctx t0) := by
+  simp -zeta only [IdleCDOEpochVariant.virtualPrice, IdleCDOEpochVariant._lastSavedNAV]
+  repeat' (first
+    | exact stop_of_cdo (stopEpoch_managedValue_frame _ _ _ _)
+    | exact stop_of_cdo (stopEpoch_virtualPrice_frame _ _ _ _ _ _ _ _)
+    | hoare_jp
+    | hoare_step)
+
+theorem stop_virtualBalance_frame (ctx : Contracts.ExecutableCallContext) (t0 : Address) :
+    Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._virtualBalance ctx t0) := by
+  simp -zeta only [IdleCDOEpochVariant._virtualBalance, IdleCDOEpochVariant._trancheSupply]
+  repeat' (first
+    | exact stop_virtualPriceView_frame _ _
+    | exact stop_viewRet
+    | hoare_step)
+
+theorem stop_instantBalance_frame (t0 : Address) :
+    Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._instantBalance t0) := by
+  simp -zeta only [IdleCDOEpochVariant._instantBalance, IdleCDOEpochVariant._trancheSupply]
+  repeat' (first
+    | exact stop_tranchePrice_frame _
+    | exact stop_viewRet
+    | hoare_step)
+
+theorem stop_getAARatio_frame (ctx : Contracts.ExecutableCallContext) (inst : Bool) :
+    Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._getAARatio ctx inst) := by
+  simp -zeta only [IdleCDOEpochVariant._getAARatio]
+  repeat' (first
+    | exact stop_virtualBalance_frame _ _
+    | exact stop_instantBalance_frame _
+    | apply_assumption
+    | hoare_jp
+    | hoare_step)
+
+/-- The AYS split update writes only the APR split ratio. -/
+theorem stop_updateSplitRatio_frame (ratio : Uint256) :
+    Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._updateSplitRatio ratio) := by
+  simp -zeta only [IdleCDOEpochVariant._updateSplitRatio]
+  repeat' (first | stop_slot | stop_hop | apply_assumption | hoare_jp | hoare_step)
+
+theorem stop_mintSharesAtCurrPrice_frame (ctx : Contracts.ExecutableCallContext)
+    (amount : Uint256) (dest t0 : Address)
+    (ht : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧
+      t0 = s.readAddrSlot IdleCDOEpochVariant.AATranche.slot) :
+    Hoare (stopFrm strat tok aa stopKeep)
+      (IdleCDOEpochVariant._mintSharesAtCurrPrice ctx amount dest t0) := by
+  simp -zeta only [IdleCDOEpochVariant._mintSharesAtCurrPrice]
+  repeat' (first
+    | exact stop_tranchePrice_frame _
+    | exact stop_mintShares_frame _ _ _ _ _ (by assumption)
+    | stop_hop
+    | apply_assumption
+    | hoare_jp
+    | hoare_step)
+
+/-- Management-fee accrual and the accounting routine, lifted from the
+`StopEpoch` accounting frame. -/
+theorem stop_accrue_frame (ctx : Contracts.ExecutableCallContext) :
+    Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._accrueManagementFee ctx) :=
+  stop_of_cdo (cdoFrm_mono stopKeep_le_accounting (stopEpoch_accrue_frame ctx strat tok))
+
+theorem stop_updateAccounting_frame (ctx : Contracts.ExecutableCallContext) :
+    Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._updateAccounting ctx) :=
+  stop_of_cdo (cdoFrm_mono stopKeep_le_accounting
+    (stopEpoch_updateAccounting_frame ctx strat tok))
+
+theorem stop_forceUpdateAccounting_frame (ctx : Contracts.ExecutableCallContext) :
+    Hoare (stopFrm strat tok aa stopKeep)
+      (IdleCDOEpochVariant._forceUpdateAccounting ctx) := by
+  simp -zeta only [IdleCDOEpochVariant._forceUpdateAccounting]
+  repeat' (first
+    | exact stop_updateAccounting_frame _
+    | stop_slot
+    | apply_assumption
+    | hoare_jp
+    | hoare_step)
+
+/-- Unpausing writes only the pause flag. -/
+theorem stop_unpause_frame :
+    Hoare (stopFrm strat tok aa stopKeep) IdleCDOEpochVariant._unpause := by
+  simp -zeta only [IdleCDOEpochVariant._unpause, IdleCDOEpochVariant._msgSender, Contracts.emit]
+  repeat' (first | stop_slot | stop_hop | apply_assumption | hoare_jp | hoare_step)
+
+/-- The borrower-default outcome writes only the default sentinel, the epoch
+flag, the two request flags and the pause flag. -/
+theorem stop_handleDefault_frame (ctx : Contracts.ExecutableCallContext) (funds : Uint256) :
+    Hoare (stopFrm strat tok aa stopKeep)
+      (IdleCDOEpochVariant._handleBorrowerDefault ctx funds) := by
+  simp -zeta only [IdleCDOEpochVariant._handleBorrowerDefault, IdleCDOEpochVariant.paused,
+    IdleCDOEpochVariant._pause, IdleCDOEpochVariant._msgSender, Contracts.emit]
+  repeat' (first
+    | exact stop_borrower_frame
+    | stop_slot
+    | apply_assumption
+    | apply stop_bind_pb0_skip
+    | hoare_jp
+    | hoare_step)
+
+end
+
+/-! ## 7. Wrapper frames for the generated strategy calls of the stop -/
+
+section
+variable {strat tok aa : Address}
+
+theorem stop_prepare_frame (ctx : Contracts.ExecutableCallContext) (i : Uint256) (a : Address)
+    (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ a = s.readAddrSlot strategySlot) :
+    Hoare (stopFrm strat tok aa stopKeep)
+      (IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx a i) := by
+  obtain ⟨s0, hI0, rfl⟩ := ha
+  rw [hI0.base.strat_eq]
+  exact stop_of_cdo (stopEpoch_prepare_frame strat tok stopKeep ctx i)
+
+theorem stop_collect_frame (ctx : Contracts.ExecutableCallContext) (amt : Uint256) (a : Address)
+    (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ a = s.readAddrSlot strategySlot) :
+    Hoare (stopFrm strat tok aa stopKeep)
+      (IdleCDOEpochVariant._strategyCollectWithdrawFunds ctx a amt) := by
+  obtain ⟨s0, hI0, rfl⟩ := ha
+  rw [hI0.base.strat_eq]
+  exact stop_of_cdo (stopEpoch_fundPending_frame ctx strat tok stopKeep amt)
+
+theorem stop_mintStrategy_frame (ctx : Contracts.ExecutableCallContext) (amt : Uint256)
+    (a : Address)
+    (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ a = s.readAddrSlot strategySlot) :
+    Hoare (stopFrm strat tok aa stopKeep)
+      (IdleCDOEpochVariant._strategyMintStrategyTokens ctx a amt) := by
+  simp -zeta only [IdleCDOEpochVariant._strategyMintStrategyTokens]
+  exact stop_hop_strategy ha (fun x => StepsStrategy.mintStrategyTokens_frame x amt)
+
+theorem stop_burnStrategy_frame (ctx : Contracts.ExecutableCallContext) (amt : Uint256)
+    (a : Address)
+    (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ a = s.readAddrSlot strategySlot) :
+    Hoare (stopFrm strat tok aa stopKeep)
+      (IdleCDOEpochVariant._strategyBurnStrategyTokens ctx a amt) := by
+  simp -zeta only [IdleCDOEpochVariant._strategyBurnStrategyTokens]
+  exact stop_hop_strategy ha (fun x => StepsStrategy.burnStrategyTokens_frame x amt)
+
+theorem stop_stratDeposit_frame (ctx : Contracts.ExecutableCallContext) (amt : Uint256)
+    (a : Address)
+    (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ a = s.readAddrSlot strategySlot) :
+    Hoare (stopFrm strat tok aa stopKeep)
+      (IdleCDOEpochVariant._strategyDeposit ctx a amt) := by
+  simp -zeta only [IdleCDOEpochVariant._strategyDeposit]
+  repeat' (first
+    | exact stop_hop_strategy ha (fun x => StepsStrategy.deposit_frame x ctx amt)
+    | hoare_step)
+
+end
+
 
 end ParetoCreditVault.Audit.Verity.Source.Steps
