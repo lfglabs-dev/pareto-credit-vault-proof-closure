@@ -17,9 +17,9 @@ Build workspace: Spark `~/work/m3c-sol`, warm `.lake` copied from
 `/tmp/m3c-sol-claims.log`; successful prefix log: `/tmp/m3c-sol-base.log`.
 These are not full-build receipts.
 
-Next: verify the retained salvage, merge `origin/main`, preserve both axiom
-track lists, and rename the old link-table `RefinesPareto` predicate to avoid
-colliding with main's executable-context `Steps.RefinesPareto`.
+Merged `origin/main` with both axiom-track lists preserved. The old
+link-table predicate is renamed `RefinesParetoLinks`; main's executable-context
+`Steps.RefinesPareto` retains its name. Combined axiom-track build pending.
 
 | entry point (generated) | already proved | missing |
 |---|---|---|

@@ -653,7 +653,7 @@ theorem defaultPendingClaimBasis_frame {s t : ContractState} {v : Uint256}
 
 /-- A deployment link table may add bindings but must preserve every Pareto
 binding. The fallback executable context is unrestricted. -/
-def RefinesPareto (C S U : Address) (links : Links.LinkTable) : Prop :=
+def RefinesParetoLinks (C S U : Address) (links : Links.LinkTable) : Prop :=
   ∀ name target body, Links.paretoLinks C S U name target = some body →
     links name target = some body
 
@@ -697,7 +697,7 @@ def activeInterestBasis (s : ContractState) (C : Address) : Uint256 :=
 
 theorem _defaultActiveInterestBasis_success {ctx : Contracts.ExecutableCallContext}
     {links : Links.LinkTable} {C S U : Address} {s t : ContractState} {v : Uint256}
-    (hl : RefinesPareto C S U links) (hne : s.thisAddress ≠ C)
+    (hl : RefinesParetoLinks C S U links) (hne : s.thisAddress ≠ C)
     (h : IdleCreditVault._defaultActiveInterestBasis (ctx.withLinks links) C s =
       ContractResult.success v t) : v = activeInterestBasis s C ∧ Frame s t := by
   simp only [IdleCreditVault._defaultActiveInterestBasis,
@@ -727,7 +727,7 @@ theorem _defaultActiveInterestBasis_success {ctx : Contracts.ExecutableCallConte
 
 theorem _defaultActiveInterestBasis_frame {ctx : Contracts.ExecutableCallContext}
     {links : Links.LinkTable} {C S U : Address} {s t : ContractState} {v : Uint256}
-    (hl : RefinesPareto C S U links) (hne : s.thisAddress ≠ C)
+    (hl : RefinesParetoLinks C S U links) (hne : s.thisAddress ≠ C)
     (h : IdleCreditVault._defaultActiveInterestBasis (ctx.withLinks links) C s =
       ContractResult.success v t) : Frame s t :=
   (_defaultActiveInterestBasis_success hl hne h).2
@@ -743,7 +743,7 @@ def bbRecoveryBasis (s : ContractState) (C : Address) (balance interest : Uint25
 theorem _defaultBBBasis_success {ctx : Contracts.ExecutableCallContext}
     {links : Links.LinkTable} {C S U : Address} {balance interest : Uint256}
     {s t : ContractState} {v : Uint256}
-    (hl : RefinesPareto C S U links) (hne : s.thisAddress ≠ C)
+    (hl : RefinesParetoLinks C S U links) (hne : s.thisAddress ≠ C)
     (h : IdleCreditVault._defaultBBBasis (ctx.withLinks links) C balance interest s =
       ContractResult.success v t) : v = bbRecoveryBasis s C balance interest ∧ Frame s t := by
   simp only [IdleCreditVault._defaultBBBasis, IdleCreditVault._cdoLastNAVAA,
@@ -777,7 +777,7 @@ theorem _defaultBBBasis_success {ctx : Contracts.ExecutableCallContext}
 theorem _defaultBBBasis_frame {ctx : Contracts.ExecutableCallContext}
     {links : Links.LinkTable} {C S U : Address} {balance interest : Uint256}
     {s t : ContractState} {v : Uint256}
-    (hl : RefinesPareto C S U links) (hne : s.thisAddress ≠ C)
+    (hl : RefinesParetoLinks C S U links) (hne : s.thisAddress ≠ C)
     (h : IdleCreditVault._defaultBBBasis (ctx.withLinks links) C balance interest s =
       ContractResult.success v t) : Frame s t := (_defaultBBBasis_success hl hne h).2
 

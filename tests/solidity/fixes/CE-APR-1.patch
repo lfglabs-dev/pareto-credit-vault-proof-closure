@@ -1,0 +1,69 @@
+--- a/reference/solidity/contracts/strategies/idle/IdleCreditVault.sol
++++ b/reference/solidity/contracts/strategies/idle/IdleCreditVault.sol
+@@ -193,9 +193,17 @@
+     borrower = _borrower;
+   }
+ 
++  /// @dev Bootstrap has no CDO; once wired, freeze epoch inputs and the guard target.
++  function _requireEpochStopped() internal view {
++    if (idleCDO != address(0)) {
++      require(!IIdleCDOEpochVariant(idleCDO).isEpochRunning(), "EPOCH_RUNNING");
++    }
++  }
++
+   /// @notice set maximum allowed scaled apr, 0 disables the cap
+   /// @param _maxApr new max apr
+   function setMaxApr(uint256 _maxApr) external onlyOwner {
++    _requireEpochStopped();
+     maxApr = _maxApr;
+   }
+ 
+@@ -204,6 +212,7 @@
+   /// @param _unscaledApr unscaled apr
+   /// @param _apr scaled apr
+   function setAprs(uint256 _unscaledApr, uint256 _apr) external {
++    _requireEpochStopped();
+     unscaledApr = _unscaledApr;
+     // here we also check that msg.sender is allowed
+     setApr(_apr);
+@@ -215,6 +224,7 @@
+   /// @param _duration epoch duration
+   /// @param _buffer buffer duration
+   function setAprsWithBuffer(uint256 _unscaledApr, uint256 _duration, uint256 _buffer) external {
++    _requireEpochStopped();
+     unscaledApr = _unscaledApr;
+     setApr(_duration == 0 ? _unscaledApr : _unscaledApr * (_duration + _buffer) / _duration);
+   }
+@@ -223,6 +233,7 @@
+   /// @dev only cdo and manager can set the apr. If manager manually set apr from 
+   /// here it will not be scaled to include the buffer period
+   function setApr(uint256 _apr) public {
++    _requireEpochStopped();
+     address _cdo = idleCDO;
+ 
+     // if cdo is not yet set we skip the check (this can happen only during the setup)
+@@ -952,6 +963,7 @@
+ 
+   /// @notice allow to update whitelisted address
+   function setWhitelistedCDO(address _cdo) external onlyOwner {
++    _requireEpochStopped();
+     require(_cdo != address(0), "IS_0");
+     idleCDO = _cdo;
+   }
+--- a/reference/solidity/contracts/IdleCDOEpochVariant.sol
++++ b/reference/solidity/contracts/IdleCDOEpochVariant.sol
+@@ -467,11 +467,11 @@
+ 
+       // save last apr, unscaled
+       lastEpochApr = _strategy.unscaledApr();
+-      // set apr for next epoch
++      // Close the epoch before the guarded next-epoch APR update.
++      isEpochRunning = false;
+       _setScaledApr(_newApr);
+ 
+-      // stop epoch
+-      isEpochRunning = false;
++      // clear epoch accounting
+       expectedEpochInterest = 0;
+       pendingWithdrawFees = 0;
+ 

@@ -258,6 +258,64 @@ depend only on propext/Classical.choice/Quot.sound. `build.log` sha256
 f55f65e75a9e0ed8984d11cf09e4b2e5f9f20cc6bdc2844a66d494255634f5eb; receipt
 `audit/receipts/spark-price1-66a829c-build.json`.
 
+## Fuzz coverage (M1, `tests/solidity/PriceInvariants.t.sol`)
+
+Forge invariant fuzzing of A-P1/A-P2/A-P3 on the pinned Solidity, 1000 runs x
+500 calls per campaign. The handler's actions are deposits (AA and BB), a
+bounded mid-epoch deposit, `startEpoch`, `stopEpoch`,
+`stopEpochWithDuration` with a registered loss, withdraw requests, claims and
+owner `updateAccounting`; each is wrapped in `try/catch`, so sequences the
+source rejects are skipped rather than reported.
+
+| suite | domain | what it shows |
+|---|---|---|
+| `PriceInvariantsTest` | eight actions, `depositDuringEpoch` disabled | `invariant_AP1_withoutMidEpochDeposit`, `invariant_AP2_noUnregisteredNavDrop`, `invariant_AP3_feeBound` all hold |
+| `PriceMidEpochInvariantsTest` | all nine actions, mid-epoch deposits enabled | A-P2 and A-P3 still hold; A-P1 is not asserted here because CE-4 refutes it. The campaign's `depositDuringEpoch` counter (55662 calls, 0 reverts, 0 discards in `tests/solidity/forge-test-run.log`) counts handler invocations (attempted calls), not successful deposits; per-run execution of the action is guaranteed only by the dedicated non-vacuity campaign (`afterInvariant` guard) |
+| `PriceMidEpochNonVacuityTest` | deposit actions only, inside one running epoch | up to ~500 consecutive mid-epoch deposits per run preserve A-P2/A-P3; `afterInvariant` requires every run to have executed at least one `depositDuringEpoch` |
+| `PriceCE4FuzzTest` | bounded four-parameter search | CE-4 for **every** input in the stated range, not one witness |
+
+The mid-epoch-deposit action is bounded as
+`depositDuringEpoch(seed, amt, bb)`: amounts in `[1e18, 1e24]`, both tranches,
+attempted only while `isEpochRunning` and before `epochEndDate`, and only when
+the vault's own `isDepositDuringEpochDisabled` gate is open. The gate is read,
+never written, by the handler; the handler variant's own switch is `immutable`
+so the fuzzer cannot flip it.
+
+**A-P1 is not weakened.** The relation is unchanged
+(`priceAA * supplyAA <= lastNAVAA * 1e18 + supplyAA`, and the same for BB); the
+invariant was renamed `invariant_AP1_checkpointCoherence` ->
+`invariant_AP1_withoutMidEpochDeposit` to name the handler domain it holds on.
+A-P1 therefore remains a **named assumption, not a source invariant**: on the
+domain that includes `depositDuringEpoch` it is false, which is why
+`price1_revised_under_assumptions` and
+`price1_source_entrypoints_under_assumptions` carry it as a hypothesis. The
+open obligation "A-P1/A-P2 as invariants over episodes of the generated entry
+points" cannot be discharged for A-P1 as stated while `depositDuringEpoch` is
+in the episode alphabet.
+
+`test_CE4_fuzzFindsAP1Break(nAA, bbPart, amt, dt)` is the refutation as a
+search rather than a witness. It puts the run in the regime where the break is
+material rather than rounding-scale: a junior holder requests its whole
+position before the epoch, so `interestForOverUnderPerformance` is negative
+(its 20% interest share exceeds its <= 6% share of TVL) and `startEpoch` sets
+`expectedEpochInterest` about 8-9% below `_calcInterest(lastNAVAA)`. The
+mid-epoch deposit is then credited at a higher rate than the one baked into
+`trancheExpected`, so
+`trancheInterest * lastNAVAA > amount * trancheExpected`, the minted shares are
+worth more than `amount` at the saved price, and A-P1 fails. `dt <= 2 days`
+keeps the prorating factor `(remaining + buffer) / (epochDuration + buffer)`
+above that gap. Fees are zero throughout, so the `priceAA` reduction the next
+forced `updateAccounting` produces is none of the three permitted exceptions.
+All 1000 runs exhibit both the mismatch and the reduction.
+
+Scope: empirical evidence on the pinned Solidity over the sequences the
+handler can build, not a proof. The concrete replays stay in
+`tests/solidity/Price1DepositDuringEpoch.t.sol` (CE-4, including the 1-10 bp
+material variant) and `tests/solidity/Price1FeeAccrual.t.sol` (CE-1). Not
+covered by the fuzz: prefunded and programmable-borrower vaults, AYS vaults,
+nonzero `managementFee` (A-P2 is asserted with the fee term at zero),
+`writeOffDeposit`, and the instant-withdraw claim modes.
+
 ## Status
 
 PRICE-1: OPEN with a machine-checked primary COUNTEREXAMPLE on the generated
