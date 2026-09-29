@@ -115,6 +115,11 @@ derivation are in `audit/briefs/guarantee-price-1.md`, section "Fuzz coverage".
   the driver and never executes, so the A-P1 domain above is a real restriction.
 * `PriceMidEpochInvariantsTest` — all nine actions, mid-epoch deposits enabled.
   A-P2 and A-P3 (inherited) still hold; A-P1 is absent because CE-4 refutes it.
+  The campaign's `depositDuringEpoch` counter (55662 calls, 0 reverts, 0
+  discards in `forge-test-run.log`) counts handler invocations — attempted
+  calls — not successful deposits; per-run execution of the action is
+  guaranteed only by the dedicated non-vacuity campaign below (`afterInvariant`
+  guard).
   `test_handlerExecutesDepositDuringEpoch` executes the action on both tranches and
   records that on this vault (10% performance fee, no junior withdraw request) the
   dilution stays inside A-P1's one-price-unit rounding tolerance.
