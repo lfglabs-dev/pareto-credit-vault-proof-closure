@@ -514,4 +514,71 @@ theorem uaBody_success (E : Bool → Contract Unit) (sd : ContractState → Cont
     rw [hF] at h
     ua_tail
 
+theorem Jrnl.refl (X : ContractState) : Jrnl X X := rfl
+
+theorem sdParent_jrnl {u u' : ContractState} {x : Unit}
+    (h : IdleCDOCreditVault._emergencyShutdown true u = .success x u') : Jrnl (sdParent u) u' := by
+  simp only [IdleCDOCreditVault._emergencyShutdown] at h
+  obtain ⟨-, rfl⟩ := pure_success.mp h
+  rfl
+
+theorem sdEpoch_jrnl {u u' : ContractState} {x : Unit}
+    (h : IdleCDOEpochVariant._emergencyShutdown true u = .success x u') : Jrnl (sdEpoch u) u' := by
+  unfold IdleCDOEpochVariant._emergencyShutdown at h
+  dsimp only at h
+  simp only [IdleCDOEpochVariant.paused, IdleCDOEpochVariant._pause, IdleCDOEpochVariant._msgSender,
+    Contracts.emit, bind_assoc_c, pure_bind_c, ite_bind_c] at h
+  request_run
+  · rename_i w hw _ _
+    unfold sdEpoch
+    have hw' : (w.readSlot pausedSlot != 0) = true := hw
+    rw [if_pos hw']
+    exact Jrnl.refl _
+  · rename_i _ _ w hw _ _ _ _
+    unfold sdEpoch
+    have hw' : ¬ (w.readSlot pausedSlot != 0) = true := hw
+    rw [if_neg hw']
+    simp only [request_event_slot]
+    exact Jrnl.refl _
+
+
+theorem sdEpoch_withCallsRd (u : ContractState) (c r) : sdEpoch (withCallsRd u c r) = withCallsRd (sdEpoch u) c r := by
+  unfold sdEpoch
+  by_cases h : (u.readSlot pausedSlot != 0) = true
+  · have h' : ((withCallsRd u c r).readSlot pausedSlot != 0) = true := h
+    rw [if_pos h, if_pos h']; rfl
+  · have h' : ¬ ((withCallsRd u c r).readSlot pausedSlot != 0) = true := h
+    rw [if_neg h, if_neg h']; rfl
+
+/-- Successful generated `_updateAccounting` of `IdleCDOCreditVault` (source L222-249). -/
+theorem updateAccounting_success {ctx : Contracts.ExecutableCallContext}
+    {cdo strat tok : Address} (href : RefinesPareto ctx cdo strat tok)
+    {s t : ContractState} {b : Bool}
+    (hne : s.thisAddress ≠ strat) (hnt : s.thisAddress ≠ tok) (hst : strat ≠ tok)
+    (hs : s.readAddrSlot IdleCDOCreditVault.strategyToken.slot = strat)
+    (ht : s.readAddrSlot IdleCDOCreditVault.token.slot = tok)
+    (h : IdleCDOCreditVault._updateAccounting ctx s = .success b t) :
+    b = uaShutdown s strat tok ∧
+    (uaShutdown s strat tok = true → s.readSlot skipDefaultCheckSlot ≠ 0) ∧
+    Jrnl (updateAccountingState sdParent s strat tok) t := by
+  have h' : uaBody IdleCDOCreditVault._emergencyShutdown ctx s = .success b t := by
+    rw [← uaBody_parent]; exact h
+  exact uaBody_success _ sdParent (fun h => sdParent_jrnl h) (fun _ _ _ => rfl) href hne hnt hst hs ht h'
+
+/-- Successful generated `_updateAccounting` of the deployed `IdleCDOEpochVariant`. -/
+theorem epochUpdateAccounting_success {ctx : Contracts.ExecutableCallContext}
+    {cdo strat tok : Address} (href : RefinesPareto ctx cdo strat tok)
+    {s t : ContractState} {b : Bool}
+    (hne : s.thisAddress ≠ strat) (hnt : s.thisAddress ≠ tok) (hst : strat ≠ tok)
+    (hs : s.readAddrSlot IdleCDOCreditVault.strategyToken.slot = strat)
+    (ht : s.readAddrSlot IdleCDOCreditVault.token.slot = tok)
+    (h : IdleCDOEpochVariant._updateAccounting ctx s = .success b t) :
+    b = uaShutdown s strat tok ∧
+    (uaShutdown s strat tok = true → s.readSlot skipDefaultCheckSlot ≠ 0) ∧
+    Jrnl (updateAccountingState sdEpoch s strat tok) t := by
+  have h' : uaBody IdleCDOEpochVariant._emergencyShutdown ctx s = .success b t := by
+    rw [← uaBody_epoch]; exact h
+  exact uaBody_success _ sdEpoch (fun h => sdEpoch_jrnl h) sdEpoch_withCallsRd href hne hnt hst hs ht h'
+
+
 end ParetoCreditVault.Audit.Verity.Source.Steps
