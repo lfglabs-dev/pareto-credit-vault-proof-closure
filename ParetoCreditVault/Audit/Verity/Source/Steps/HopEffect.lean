@@ -10,27 +10,6 @@ open ParetoCreditVault.Audit.Common.Exec
 open ParetoCreditVault.Audit.Verity.Source
 open ParetoCreditVault.Audit.Verity.Source.Cdo
 
-/-- The state after a committing hop into `callee` whose body acts on the entered
-state by `f` (callee coordinates). -/
-def hopEffect (s : ContractState) (callee : Address) (f : ContractState → ContractState) :
-    ContractState :=
-  s.exitHop (f (s.enterHop s.thisAddress callee)) s.thisAddress callee
-
-theorem hopCall_effect {α : Type} {callee : Address} {body : Contract α}
-    {f : ContractState → ContractState} {v : α} {s s' : ContractState}
-    (hne : s.thisAddress ≠ callee)
-    (hb : ∀ u t w, body u = .success w t →
-      t = { f u with events := t.events, calls := t.calls, returndata := t.returndata })
-    (h : Contract.hopCall callee body s = .success v s') :
-    Jrnl (hopEffect s callee f) s' := by
-  obtain ⟨t, ht, rfl⟩ := (hopCall_success hne).mp h
-  have := hb _ _ _ ht
-  unfold Jrnl hopEffect
-  rw [this]
-  rfl
-
-
-
 /-- `X` with a replaced journal (events, call log, returndata). -/
 def withJ (X : ContractState) (e : List Event) (c : List ExternalCall) (r : List Nat) : ContractState :=
   { X with events := e, calls := c, returndata := r }
@@ -57,6 +36,27 @@ def withJ (X : ContractState) (e : List Event) (c : List ExternalCall) (r : List
 @[simp] theorem withCallsRd_withJ (X : ContractState) e c r c' r' : withCallsRd (withJ X e c r) c' r' = withJ X e c' r' := rfl
 @[simp] theorem withEvent_withJ' (X : ContractState) e c r ev : withEvent (withJ X e c r) ev = withJ X (e ++ [ev]) c r := rfl
 
+/-- The state after a committing hop into `callee` whose body acts on the entered
+state by `f` (callee coordinates). -/
+def hopEffect (s : ContractState) (callee : Address) (f : ContractState → ContractState) :
+    ContractState :=
+  withJ (s.exitHop (f (s.enterHop s.thisAddress callee)) s.thisAddress callee) s.events s.calls s.returndata
+
+theorem hopCall_effect {α : Type} {callee : Address} {body : Contract α}
+    {f : ContractState → ContractState} {v : α} {s s' : ContractState}
+    (hne : s.thisAddress ≠ callee)
+    (hb : ∀ u t w, body u = .success w t →
+      t = { f u with events := t.events, calls := t.calls, returndata := t.returndata })
+    (h : Contract.hopCall callee body s = .success v s') :
+    Jrnl (hopEffect s callee f) s' := by
+  obtain ⟨t, ht, rfl⟩ := (hopCall_success hne).mp h
+  have := hb _ _ _ ht
+  unfold Jrnl hopEffect
+  rw [this]
+  rfl
+
+
+
 theorem Jrnl.exists' {X t : ContractState} (h : Jrnl X t) : ∃ e c r, t = withJ X e c r :=
   ⟨t.events, t.calls, t.returndata, h⟩
 
@@ -65,7 +65,7 @@ theorem jrnl_withJ (X : ContractState) e c r : Jrnl X (withJ X e c r) := rfl
 /-- A journal-blind state function commutes with journal replacement through a hop. -/
 theorem hopEffect_withJ {f : ContractState → ContractState} (hf : ∀ X e c r, f (withJ X e c r) = withJ (f X) e c r)
     (X : ContractState) e c r (callee : Address) :
-    hopEffect (withJ X e c r) callee f = withJ (hopEffect X callee f) e c [] := by
+    hopEffect (withJ X e c r) callee f = withJ (hopEffect X callee f) e c r := by
   unfold hopEffect
   have : (withJ X e c r).enterHop (withJ X e c r).thisAddress callee = withJ (X.enterHop X.thisAddress callee) e c [] := rfl
   rw [this, hf]
@@ -290,6 +290,7 @@ theorem hopEffect_readAddrSlot {s : ContractState} {callee : Address} {f : Contr
     (n : Nat) : (hopEffect s callee f).readAddrSlot n = s.readAddrSlot n := by
   have := exitHop_plainNonSlot s _ s.thisAddress callee hAB hw (.addr n) rfl
   unfold ContractState.readAddrSlot ContractState.storageAddr hopEffect
+  simp only [withJ_storageWords]
   rw [this]
 
 @[simp] theorem hopEffect_thisAddress (s : ContractState) (callee : Address) (f : ContractState → ContractState) :
@@ -442,5 +443,18 @@ theorem strategy_deposit_success {ctx : Contracts.ExecutableCallContext}
       simp only [strategyDepositState, if_neg hpos]
       rw [hcdo, if_neg (by simpa using hr)]
       rfl
+
+
+set_option hygiene false in
+/-- `ggetK x hx`: like `gget` but keeps the older state name. -/
+macro "ggetK " x:ident hx:ident : tactic => `(tactic|
+  (rw [bindM_success] at h; obtain ⟨$x, _, hs, h⟩ := h;
+   obtain ⟨$hx, hs'⟩ := getStorage_inv hs; obtain rfl := hs'.symm; clear hs))
+
+set_option hygiene false in
+/-- `gaddrK x hx`: like `gaddr` but keeps the older state name. -/
+macro "gaddrK " x:ident hx:ident : tactic => `(tactic|
+  (rw [bindM_success] at h; obtain ⟨$x, _, hs, h⟩ := h;
+   obtain ⟨$hx, hs'⟩ := getStorageAddr_inv hs; obtain rfl := hs'.symm; clear hs))
 
 end ParetoCreditVault.Audit.Verity.Source.Steps
