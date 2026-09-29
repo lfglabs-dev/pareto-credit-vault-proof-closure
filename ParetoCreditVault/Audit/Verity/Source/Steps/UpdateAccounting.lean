@@ -1,0 +1,517 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.ManagementFee
+import ParetoCreditVault.Audit.Verity.Source.Steps.VirtualPrice
+
+/-!
+Explicit value functions for the generated `_updateAccounting`
+(`IdleCDOCreditVault` L222-249, and the deployed `IdleCDOEpochVariant` copy,
+which differs only in `_emergencyShutdown`).
+
+Every quantity the step writes is a named function of the pre-state `s` and the
+deployment addresses (`strat`, `tok`): `uaNav` (the NAV read after the
+management fee accrued), `uaFeeState` (performance-fee accrual), `uaAA` / `uaBB`
+(prices and signed gains of `_virtualPriceAux`), `uaNewNavAA` / `uaNewNavBB`,
+`uaShutdown`, and finally `updateAccountingState`. The success theorem
+`uaBody_success` proves that a successful run of the generated body ends in
+exactly `updateAccountingState`, up to events / call journal / returndata.
+-/
+namespace ParetoCreditVault.Audit.Verity.Source.Steps
+set_option maxHeartbeats 10000000
+open _root_.Verity
+open ParetoCreditVault.Audit.Common.Exec
+open ParetoCreditVault.Audit.Verity.Source
+open ParetoCreditVault.Audit.Verity.Source.Cdo
+
+/-- A generated strategy-token balance read of `user` under a refining context. -/
+theorem erc20Balance_strategy_value {ctx : Contracts.ExecutableCallContext}
+    {cdo strat tok user : Address} (href : RefinesPareto ctx cdo strat tok)
+    {s t : ContractState} {v : Uint256}
+    (hne : s.thisAddress ≠ strat) (hst : strat ≠ tok)
+    (h : IdleCDOCreditVault._erc20BalanceOf ctx strat user s = .success v t) :
+    v = s.storageWords (.scoped strat.toNat (.map 101 user)) ∧ Frame s t := by
+  simp only [IdleCDOCreditVault._erc20BalanceOf] at h
+  request_run
+  constructor
+  · exact accounting_linkedBalance_read href
+      (body := Strategy.IdleCreditVault.balanceOf) (fun _ _ => rfl)
+      (Links.paretoLinks_balanceOf_strategy _ _ _ hst) (fun _ => rfl) hne (by assumption)
+  · exact staticCall_frame (α := Uint256) _ _ _ _ _ _ _ _ _ (by assumption)
+
+/-- A generated underlying-token balance read of `user` under a refining context. -/
+theorem erc20Balance_token_value {ctx : Contracts.ExecutableCallContext}
+    {cdo strat tok user : Address} (href : RefinesPareto ctx cdo strat tok)
+    {s t : ContractState} {v : Uint256}
+    (hne : s.thisAddress ≠ tok)
+    (h : IdleCDOCreditVault._erc20BalanceOf ctx tok user s = .success v t) :
+    v = s.storageWords (.scoped tok.toNat (.map 0 user)) ∧ Frame s t := by
+  simp only [IdleCDOCreditVault._erc20BalanceOf] at h
+  request_run
+  constructor
+  · exact accounting_linkedBalance_read href
+      (body := Tokens.ERC20.balanceOf) (fun _ _ => rfl)
+      (Links.paretoLinks_balanceOf_token _ _ _) (fun _ => rfl) hne (by assumption)
+  · exact staticCall_frame (α := Uint256) _ _ _ _ _ _ _ _ _ (by assumption)
+
+/-- Total NAV of the vault as `getContractValue` computes it (wrapping words;
+success of the generated body rules out overflow/underflow). -/
+def contractValue (s : ContractState) (strat tok : Address) : Uint256 :=
+  EVM.Uint256.sub
+    (EVM.Uint256.add (s.storageWords (.scoped strat.toNat (.map 101 s.thisAddress)))
+      (s.storageWords (.scoped tok.toNat (.map 0 s.thisAddress))))
+    (s.readSlot IdleCDOCreditVault.unclaimedFees.slot)
+
+theorem contractValue_value {ctx : Contracts.ExecutableCallContext}
+    {cdo strat tok : Address} (href : RefinesPareto ctx cdo strat tok)
+    {s t : ContractState} {v : Uint256}
+    (hne : s.thisAddress ≠ strat) (hnt : s.thisAddress ≠ tok) (hst : strat ≠ tok)
+    (hs : s.readAddrSlot IdleCDOCreditVault.strategyToken.slot = strat)
+    (ht : s.readAddrSlot IdleCDOCreditVault.token.slot = tok)
+    (h : IdleCDOCreditVault.getContractValue ctx s = .success v t) :
+    v = contractValue s strat tok ∧ Frame s t := by
+  unfold IdleCDOCreditVault.getContractValue at h
+  peel self s1 hself
+  obtain ⟨rfl, rfl⟩ := contractAddress_inv hself
+  peel st s2 hst'
+  obtain ⟨hst'', rfl⟩ := getStorageAddr_inv hst'
+  rw [hs] at hst''
+  subst hst''
+  peel sb s3 hsb
+  obtain ⟨hsb1, c1, r1, rfl⟩ := erc20Balance_strategy_value href hne hst hsb
+  peel tk s4 htk
+  obtain ⟨htk', rfl⟩ := getStorageAddr_inv htk
+  rw [withCallsRd_readAddrSlot, ht] at htk'
+  subst htk'
+  peel tb s5 htb
+  obtain ⟨htb1, c2, r2, rfl⟩ := erc20Balance_token_value href (by simpa using hnt) htb
+  gget uf huf
+  astepE gr hgr
+  astepE val hval
+  obtain ⟨rfl, rfl⟩ := pure_success.mp h
+  refine ⟨?_, _, _, rfl⟩
+  subst hval hgr huf hsb1 htb1
+  rfl
+
+
+abbrev skipDefaultCheckSlot : Nat := IdleCDOCreditVault.skipDefaultCheck.slot
+abbrev feeSlot : Nat := IdleCDOCreditVault.fee.slot
+abbrev trancheAPRSplitRatioSlot : Nat := IdleCDOCreditVault.trancheAPRSplitRatio.slot
+abbrev aaTrancheSlot : Nat := IdleCDOCreditVault.AATranche.slot
+abbrev bbTrancheSlot : Nat := IdleCDOCreditVault.BBTranche.slot
+
+
+theorem managementAccruedState_readSlot (s : ContractState) (strat : Address) (n : Nat)
+    (h1 : n ≠ unclaimedFeesSlot) (h2 : n ≠ latestHarvestBlockSlot) :
+    (managementAccruedState s strat).readSlot n = s.readSlot n := by
+  simp [managementAccruedState, ContractState.readSlot_writeSlot_other, h1, h2]
+
+@[simp] theorem managementAccruedState_readAddrSlot (s : ContractState) (strat : Address) (n : Nat) :
+    (managementAccruedState s strat).readAddrSlot n = s.readAddrSlot n := by
+  simp [managementAccruedState, readAddrSlot_writeSlot]
+
+@[simp] theorem managementAccruedState_thisAddress (s : ContractState) (strat : Address) :
+    (managementAccruedState s strat).thisAddress = s.thisAddress := rfl
+
+/-- Saved-NAV sum before the accounting step. -/
+def uaLastNAV (s : ContractState) : Uint256 :=
+  EVM.Uint256.add (s.readSlot lastNAVAASlot) (s.readSlot lastNAVBBSlot)
+
+/-- NAV read by `_updateAccounting` after the management fee has accrued. -/
+def uaNav (s : ContractState) (strat tok : Address) : Uint256 :=
+  contractValue (managementAccruedState s strat) strat tok
+
+/-- Storage after the performance-fee accrual on a positive gain. -/
+def uaFeeState (s : ContractState) (strat tok : Address) : ContractState :=
+  let s1 := managementAccruedState s strat
+  if uaNav s strat tok > uaLastNAV s then
+    s1.writeSlot unclaimedFeesSlot (EVM.Uint256.add (s1.readSlot unclaimedFeesSlot)
+      (EVM.Uint256.div (EVM.Uint256.mul (EVM.Uint256.sub (uaNav s strat tok) (uaLastNAV s))
+        (s1.readSlot feeSlot)) IdleCDOCreditVault.FULL_ALLOC))
+  else s1
+
+/-- AA price and signed gain as `_virtualPriceAux` returns them. -/
+def uaAA (s : ContractState) (strat tok : Address) : Uint256 × Int256 :=
+  virtualPriceValue (uaFeeState s strat tok) (s.readAddrSlot aaTrancheSlot) (uaNav s strat tok)
+    (uaLastNAV s) (s.readSlot lastNAVAASlot) (s.readSlot trancheAPRSplitRatioSlot)
+
+/-- BB price and signed gain as `_virtualPriceAux` returns them. -/
+def uaBB (s : ContractState) (strat tok : Address) : Uint256 × Int256 :=
+  virtualPriceValue (uaFeeState s strat tok) (s.readAddrSlot bbTrancheSlot) (uaNav s strat tok)
+    (uaLastNAV s) (s.readSlot lastNAVBBSlot) (s.readSlot trancheAPRSplitRatioSlot)
+
+/-- Saved AA NAV after the signed gain. -/
+def uaNewNavAA (s : ContractState) (strat tok : Address) : Uint256 :=
+  toUint256 (Core.Int256.add (toInt256 (s.readSlot lastNAVAASlot)) (uaAA s strat tok).2)
+
+/-- Saved BB NAV after the signed gain. -/
+def uaNewNavBB (s : ContractState) (strat tok : Address) : Uint256 :=
+  toUint256 (Core.Int256.add (toInt256 (s.readSlot lastNAVBBSlot)) (uaBB s strat tok).2)
+
+/-- The shutdown decision of `_updateAccounting` (L240). -/
+def uaShutdown (s : ContractState) (strat tok : Address) : Bool :=
+  (if (uaBB s strat tok).2 < toInt256 0 ∧
+      Core.Int256.neg (uaBB s strat tok).2 ≥ toInt256 (s.readSlot lastNAVBBSlot) then true else false) ||
+  (uaLastNAV s != 0 && uaNav s strat tok == 0)
+
+
+@[simp] theorem virtualPriceValue_withCallsRd (s : ContractState) (c r) (t : Address) (a b d e : Uint256) :
+    virtualPriceValue (withCallsRd s c r) t a b d e = virtualPriceValue s t a b d e := rfl
+
+/-- Journal-insensitive state equality: `t` is `X` up to events, calls and returndata. -/
+def Jrnl (X t : ContractState) : Prop :=
+  t = { X with events := t.events, calls := t.calls, returndata := t.returndata }
+
+/-- Effect of the parent `_emergencyShutdown`: none. -/
+def sdParent (u : ContractState) : ContractState := u
+
+abbrev pausedSlot : Nat := 51
+abbrev allowBBWithdrawRequestSlot : Nat := IdleCDOEpochVariant.allowBBWithdrawRequest.slot
+
+/-- Storage effect of the epoch variant's `_emergencyShutdown(true)`. -/
+def sdEpoch (u : ContractState) : ContractState :=
+  ((if u.readSlot pausedSlot != 0 then u else u.writeSlot pausedSlot 1).writeSlot
+    allowBBWithdrawRequestSlot 0).writeSlot skipDefaultCheckSlot 1
+
+/-- Storage after both saved NAVs have been updated. -/
+def uaNavState (s : ContractState) (strat tok : Address) : ContractState :=
+  ((uaFeeState s strat tok).writeSlot lastNAVAASlot (uaNewNavAA s strat tok)).writeSlot
+    lastNAVBBSlot (uaNewNavBB s strat tok)
+
+/-- Post-storage of the accounting step, up to the shutdown hook `sd`. -/
+def updateAccountingState (sd : ContractState → ContractState) (s : ContractState)
+    (strat tok : Address) : ContractState :=
+  let u := if uaShutdown s strat tok then sd (uaNavState s strat tok) else uaNavState s strat tok
+  (u.writeSlot priceAASlot
+    (if uaShutdown s strat tok && uaNav s strat tok == 0 then 0 else (uaAA s strat tok).1)).writeSlot
+    priceBBSlot (uaBB s strat tok).1
+
+theorem jrnl_of_eq {X t : ContractState} {c r} (h : t = withCallsRd X c r) : Jrnl X t := by
+  subst h; rfl
+
+theorem Jrnl.write {X t : ContractState} (h : Jrnl X t) (n : Nat) (v : Uint256) :
+    Jrnl (X.writeSlot n v) (t.writeSlot n v) := by
+  unfold Jrnl at *
+  conv_lhs => rw [h]
+  rfl
+
+theorem uaShutdown_of_12 {s : ContractState} {strat tok : Address}
+    (h1 : (uaBB s strat tok).2 < toInt256 0)
+    (h2 : Core.Int256.neg (uaBB s strat tok).2 ≥ toInt256 (s.readSlot lastNAVBBSlot)) :
+    uaShutdown s strat tok = true := by
+  unfold uaShutdown; rw [if_pos ⟨h1, h2⟩]; rfl
+
+theorem uaShutdown_of_3 {s : ContractState} {strat tok : Address}
+    (h3 : (uaLastNAV s != 0 && uaNav s strat tok == 0) = true) :
+    uaShutdown s strat tok = true := by
+  unfold uaShutdown; rw [h3]; simp
+
+theorem uaShutdown_false {s : ContractState} {strat tok : Address}
+    (h12 : ¬ ((uaBB s strat tok).2 < toInt256 0 ∧
+      Core.Int256.neg (uaBB s strat tok).2 ≥ toInt256 (s.readSlot lastNAVBBSlot)))
+    (h3 : ¬ (uaLastNAV s != 0 && uaNav s strat tok == 0) = true) :
+    uaShutdown s strat tok = false := by
+  unfold uaShutdown; rw [if_neg h12]
+  simpa using h3
+
+@[simp] theorem uaFeeState_thisAddress (s : ContractState) (strat tok : Address) :
+    (uaFeeState s strat tok).thisAddress = s.thisAddress := by
+  unfold uaFeeState; dsimp only; split <;> rfl
+
+@[simp] theorem uaFeeState_readAddrSlot (s : ContractState) (strat tok : Address) (n : Nat) :
+    (uaFeeState s strat tok).readAddrSlot n = s.readAddrSlot n := by
+  unfold uaFeeState; dsimp only; split <;> simp [readAddrSlot_writeSlot]
+
+theorem uaFeeState_readSlot (s : ContractState) (strat tok : Address) (n : Nat)
+    (h1 : n ≠ unclaimedFeesSlot) (h2 : n ≠ latestHarvestBlockSlot) :
+    (uaFeeState s strat tok).readSlot n = s.readSlot n := by
+  unfold uaFeeState; dsimp only; split
+  · rw [ContractState.readSlot_writeSlot_other _ h1, managementAccruedState_readSlot s strat n h1 h2]
+  · exact managementAccruedState_readSlot s strat n h1 h2
+
+/-- The body of `_updateAccounting`, parametric in the shutdown hook. -/
+def uaBody (E : Bool → Contract Unit) (x : Contracts.ExecutableCallContext) : Contract Bool := do
+  IdleCDOCreditVault._accrueManagementFee x
+  let _lastNAVAA ← getStorage IdleCDOCreditVault.lastNAVAA
+  let _lastNAVBB ← getStorage IdleCDOCreditVault.lastNAVBB
+  let _lastNAV ← Stdlib.Math.addPanic _lastNAVAA _lastNAVBB
+  let nav ← IdleCDOCreditVault.getContractValue x
+  let _aprSplitRatio ← getStorage IdleCDOCreditVault.trancheAPRSplitRatio
+  if nav > _lastNAV then
+    let gain ← Stdlib.Math.subPanic nav _lastNAV
+    let _fee ← getStorage IdleCDOCreditVault.fee
+    let feeProd ← Stdlib.Math.mulPanic gain _fee
+    let feeAmount ← Stdlib.Math.divPanic feeProd IdleCDOCreditVault.FULL_ALLOC
+    let _unclaimedFees ← getStorage IdleCDOCreditVault.unclaimedFees
+    let next ← Stdlib.Math.addPanic _unclaimedFees feeAmount
+    setStorage IdleCDOCreditVault.unclaimedFees next
+  else
+    Pure.pure ()
+  let _AATranche ← getStorageAddr IdleCDOCreditVault.AATranche
+  let _BBTranche ← getStorageAddr IdleCDOCreditVault.BBTranche
+  let (_priceAA0, _totalAAGain) ← IdleCDOCreditVault._virtualPriceAux _AATranche nav _lastNAV _lastNAVAA _aprSplitRatio
+  let (_priceBB, _totalBBGain) ← IdleCDOCreditVault._virtualPriceAux _BBTranche nav _lastNAV _lastNAVBB _aprSplitRatio
+  let mut _priceAA := _priceAA0
+  let newNAVAA ← Stdlib.Math.addPanic (toInt256 _lastNAVAA) _totalAAGain
+  setStorage IdleCDOCreditVault.lastNAVAA (toUint256 newNAVAA)
+  let newNAVBB ← Stdlib.Math.addPanic (toInt256 _lastNAVBB) _totalBBGain
+  setStorage IdleCDOCreditVault.lastNAVBB (toUint256 newNAVBB)
+  let mut shutdown := 0
+  if _totalBBGain < toInt256 0 then
+    let negBBGain ← Stdlib.Math.negPanic _totalBBGain
+    if negBBGain ≥ toInt256 _lastNAVBB then
+      shutdown := 1
+    else
+      Pure.pure ()
+  else
+    Pure.pure ()
+  if _lastNAV != 0 && nav == 0 then
+    shutdown := 1
+  else
+    Pure.pure ()
+  if shutdown != 0 then
+    let _skipDefaultCheck ← getStorage IdleCDOCreditVault.skipDefaultCheck
+    if _skipDefaultCheck == 0 then
+      Contracts.revertCustomError "Default" []
+    else
+      Pure.pure ()
+    if nav == 0 then
+      _priceAA := 0
+    else
+      Pure.pure ()
+    E true
+  else
+    Pure.pure ()
+  setStorage IdleCDOCreditVault.priceAA _priceAA
+  setStorage IdleCDOCreditVault.priceBB _priceBB
+  return (shutdown != 0)
+
+
+
+
+theorem uaBody_parent : IdleCDOCreditVault._updateAccounting = uaBody IdleCDOCreditVault._emergencyShutdown := by
+  rfl
+theorem uaBody_epoch : IdleCDOEpochVariant._updateAccounting = uaBody IdleCDOEpochVariant._emergencyShutdown := by
+  rfl
+
+
+
+theorem uaNavState_readSlot_skip (s : ContractState) (strat tok : Address) :
+    (uaNavState s strat tok).readSlot skipDefaultCheckSlot = s.readSlot skipDefaultCheckSlot := by
+  unfold uaNavState
+  rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_other _ (by decide)]
+  exact uaFeeState_readSlot s strat tok _ (by decide) (by decide)
+
+theorem ua_finish_noshut (sd : ContractState → ContractState) {s : ContractState} {strat tok : Address}
+    (hsd : uaShutdown s strat tok = false) (c r) :
+    Jrnl (updateAccountingState sd s strat tok)
+      (((withCallsRd (uaNavState s strat tok) c r).writeSlot priceAASlot (uaAA s strat tok).1).writeSlot
+        priceBBSlot (uaBB s strat tok).1) := by
+  unfold updateAccountingState
+  rw [hsd]
+  simp only [Bool.false_and, if_false, Bool.false_eq_true]
+  exact Jrnl.write (Jrnl.write (jrnl_of_eq (X := uaNavState s strat tok) (c := c) (r := r) rfl) _ _) _ _
+
+theorem ua_finish_shut (sd : ContractState → ContractState) {s : ContractState} {strat tok : Address}
+    (hsd : uaShutdown s strat tok = true) {u' : ContractState}
+    (hJ : Jrnl (sd (uaNavState s strat tok)) u') (pa : Uint256)
+    (hpa : pa = if uaNav s strat tok == 0 then 0 else (uaAA s strat tok).1) :
+    Jrnl (updateAccountingState sd s strat tok)
+      ((u'.writeSlot priceAASlot pa).writeSlot priceBBSlot (uaBB s strat tok).1) := by
+  unfold updateAccountingState
+  rw [hsd, hpa]
+  simp only [Bool.true_and, if_true]
+  exact (hJ.write _ _).write _ _
+
+
+set_option hygiene false in
+/-- The shutdown path (`shutdown = 1` reached): the guard, the price override, the hook. -/
+macro "ua_shut" : tactic => `(tactic| (
+  rw [if_pos (by decide : ((1:ℕ) != 0) = true)] at h
+  gget sk hsk
+  by_cases hf4 : (sk == 0) = true
+  · rw [if_pos hf4] at h
+    exfalso
+    rw [bindM_success] at h
+    obtain ⟨_, _, hs2, _⟩ := h
+    exact revertCustomError_not_success hs2
+  · rw [if_neg hf4] at h
+    peelu
+    by_cases hf5 : (uaNav s strat tok == 0) = true
+    · rw [if_pos hf5] at h
+      peelu
+      peel y3 s3 hy3
+      have hJ : Jrnl (sd (uaNavState s strat tok)) s3 := by
+        have := hE hy3; rw [hsdJ] at this; exact this
+      peel y4 s4 hy4
+      obtain rfl := setStorage_inv hy4
+      peel y5 s5 hy5
+      obtain rfl := setStorage_inv hy5
+      obtain ⟨hb, rfl⟩ := pure_success.mp h
+      have hsd : uaShutdown s strat tok = true := by
+        first | exact uaShutdown_of_3 hf3 | exact uaShutdown_of_12 hf1 hf2
+      refine ⟨by rw [← hb, hsd]; rfl, fun _ => ?_, ua_finish_shut sd hsd hJ 0 (by rw [if_pos hf5])⟩
+      intro h0
+      apply hf4
+      rw [hsk, withCallsRd_readSlot, uaNavState_readSlot_skip]
+      simpa using h0
+    · rw [if_neg hf5] at h
+      peelu
+      peel y3 s3 hy3
+      have hJ : Jrnl (sd (uaNavState s strat tok)) s3 := by
+        have := hE hy3; rw [hsdJ] at this; exact this
+      peel y4 s4 hy4
+      obtain rfl := setStorage_inv hy4
+      peel y5 s5 hy5
+      obtain rfl := setStorage_inv hy5
+      obtain ⟨hb, rfl⟩ := pure_success.mp h
+      have hsd : uaShutdown s strat tok = true := by
+        first | exact uaShutdown_of_3 hf3 | exact uaShutdown_of_12 hf1 hf2
+      refine ⟨by rw [← hb, hsd]; rfl, fun _ => ?_, ua_finish_shut sd hsd hJ _ (by rw [if_neg hf5])⟩
+      intro h0
+      apply hf4
+      rw [hsk, withCallsRd_readSlot, uaNavState_readSlot_skip]
+      simpa using h0))
+
+set_option hygiene false in
+/-- The no-shutdown path (`shutdown = 0`). -/
+macro "ua_noshut" : tactic => `(tactic| (
+  rw [if_neg (by decide : ¬ ((0:ℕ) != 0) = true)] at h
+  peelu
+  peel y4 s4 hy4
+  obtain rfl := setStorage_inv hy4
+  peel y5 s5 hy5
+  obtain rfl := setStorage_inv hy5
+  obtain ⟨hb, rfl⟩ := pure_success.mp h
+  have hsd : uaShutdown s strat tok = false := by
+    first
+    | exact uaShutdown_false (fun h => hf2 h.2) hf3
+    | exact uaShutdown_false (fun h => hf1 h.1) hf3
+  exact ⟨by rw [← hb, hsd]; rfl, (fun h => by rw [hsd] at h; cases h), ua_finish_noshut sd hsd _ _⟩))
+
+
+@[simp] theorem withCallsRd_withCallsRd (s : ContractState) (c r c' r') :
+    withCallsRd (withCallsRd s c r) c' r' = withCallsRd s c' r' := rfl
+
+set_option hygiene false in
+/-- Everything after the performance-fee step of `_updateAccounting`. -/
+macro "ua_tail" : tactic => `(tactic| (
+  gaddr A hA
+  gaddr B hB
+  have hA' : A = s.readAddrSlot aaTrancheSlot := hA.trans (by simp)
+  have hB' : B = s.readAddrSlot bbTrancheSlot := hB.trans (by simp)
+  clear hA hB
+  subst hA' hB'
+  peel d1 sd1 hd1
+  obtain ⟨hv1, c2, r2, rfl⟩ := virtualPrice_value hd1
+  peel d2 sd2 hd2
+  obtain ⟨hv2, c3, r3, rfl⟩ := virtualPrice_value hd2
+  simp only [withCallsRd_withCallsRd, virtualPriceValue_withCallsRd] at hv1 hv2
+  have e1 : d1 = uaAA s strat tok := hv1
+  have e2 : d2 = uaBB s strat tok := hv2
+  clear hv1 hv2 hd1 hd2
+  subst e1 e2
+  astepE nA hnA
+  peel y1 sy1 hy1
+  obtain rfl := setStorage_inv hy1
+  astepE nB hnB
+  peel y2 sy2 hy2
+  obtain rfl := setStorage_inv hy2
+  simp only [withCallsRd_withCallsRd, request_calls_slot] at h
+  have hQ : ((uaFeeState s strat tok).writeSlot IdleCDOCreditVault.lastNAVAA.slot (toUint256 nA)).writeSlot
+      IdleCDOCreditVault.lastNAVBB.slot (toUint256 nB) = uaNavState s strat tok := by
+    subst hnA hnB; rfl
+  rw [hQ] at h
+  by_cases hf1 : (uaBB s strat tok).2 < toInt256 0
+  · rw [if_pos hf1] at h
+    astepE nb hnb
+    subst hnb
+    by_cases hf2 : Core.Int256.neg (uaBB s strat tok).2 ≥ toInt256 (s.readSlot lastNAVBBSlot)
+    · rw [if_pos hf2] at h
+      peelu
+      by_cases hf3 : (uaLastNAV s != 0 && uaNav s strat tok == 0) = true
+      · rw [if_pos hf3] at h
+        peelu
+        ua_shut
+      · rw [if_neg hf3] at h
+        peelu
+        ua_shut
+    · rw [if_neg hf2] at h
+      peelu
+      by_cases hf3 : (uaLastNAV s != 0 && uaNav s strat tok == 0) = true
+      · rw [if_pos hf3] at h
+        peelu
+        ua_shut
+      · rw [if_neg hf3] at h
+        peelu
+        ua_noshut
+  · rw [if_neg hf1] at h
+    peelu
+    by_cases hf3 : (uaLastNAV s != 0 && uaNav s strat tok == 0) = true
+    · rw [if_pos hf3] at h
+      peelu
+      ua_shut
+    · rw [if_neg hf3] at h
+      peelu
+      ua_noshut))
+
+theorem uaBody_success (E : Bool → Contract Unit) (sd : ContractState → ContractState)
+    (hE : ∀ {u u' : ContractState} {x : Unit}, E true u = .success x u' → Jrnl (sd u) u')
+    (hsdJ : ∀ u c r, sd (withCallsRd u c r) = withCallsRd (sd u) c r)
+    {ctx : Contracts.ExecutableCallContext}
+    {cdo strat tok : Address} (href : RefinesPareto ctx cdo strat tok)
+    {s t : ContractState} {b : Bool}
+    (hne : s.thisAddress ≠ strat) (hnt : s.thisAddress ≠ tok) (hst : strat ≠ tok)
+    (hs : s.readAddrSlot IdleCDOCreditVault.strategyToken.slot = strat)
+    (ht : s.readAddrSlot IdleCDOCreditVault.token.slot = tok)
+    (h : uaBody E ctx s = .success b t) :
+    b = uaShutdown s strat tok ∧
+    (uaShutdown s strat tok = true → s.readSlot skipDefaultCheckSlot ≠ 0) ∧
+    Jrnl (updateAccountingState sd s strat tok) t := by
+  unfold uaBody at h
+  peel u s1 hacc
+  obtain ⟨c0, r0, rfl⟩ := accrueManagementFee_value href hne hst hs hacc
+  clear hacc
+  gget lA hlA
+  gget lB hlB
+  astepE L hL
+  peel nav s2 hnav
+  obtain ⟨hnav1, c1, r1, rfl⟩ := contractValue_value href (by simpa using hne) (by simpa using hnt) hst
+    (by simpa using hs) (by simpa using ht) hnav
+  clear hnav
+  gget sp hsp
+  have hlA' : lA = s.readSlot lastNAVAASlot := hlA.trans (managementAccruedState_readSlot s strat lastNAVAASlot (by decide) (by decide))
+  have hlB' : lB = s.readSlot lastNAVBBSlot := hlB.trans (managementAccruedState_readSlot s strat lastNAVBBSlot (by decide) (by decide))
+  have hsp' : sp = s.readSlot trancheAPRSplitRatioSlot := hsp.trans (managementAccruedState_readSlot s strat trancheAPRSplitRatioSlot (by decide) (by decide))
+  have hL' : L = uaLastNAV s := by rw [hL, hlA', hlB']; rfl
+  have hnav' : nav = uaNav s strat tok := hnav1
+  clear hlA hlB hsp hL hnav1
+  subst hlA' hlB' hsp' hL' hnav'
+  dsimp only at h
+  by_cases hgt : uaNav s strat tok > uaLastNAV s
+  · rw [if_pos hgt] at h
+    astepE gain hgain
+    gget fee hfee
+    astepE fp hfp
+    astepE fa hfa
+    gget uf huf
+    astepE nx hnx
+    peel y sy hy
+    obtain rfl := setStorage_inv hy
+    clear hy
+    obtain ⟨cF, rF, hF⟩ : ∃ c r, (((withCallsRd (withCallsRd (managementAccruedState s strat) c0 r0) c1 r1).writeSlot
+        IdleCDOCreditVault.unclaimedFees.slot nx)) = withCallsRd (uaFeeState s strat tok) c r := by
+      refine ⟨c1, r1, ?_⟩
+      unfold uaFeeState
+      dsimp only
+      rw [if_pos hgt]
+      subst hnx hfa hfp hgain huf hfee
+      rfl
+    rw [hF] at h
+    ua_tail
+  · rw [if_neg hgt] at h
+    peelu
+    have hF : (withCallsRd (withCallsRd (managementAccruedState s strat) c0 r0) c1 r1) =
+        withCallsRd (uaFeeState s strat tok) c1 r1 := by
+      unfold uaFeeState; dsimp only; rw [if_neg hgt]; rfl
+    rw [hF] at h
+    ua_tail
+
+end ParetoCreditVault.Audit.Verity.Source.Steps
