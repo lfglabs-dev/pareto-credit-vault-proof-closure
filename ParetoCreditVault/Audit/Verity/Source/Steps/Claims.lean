@@ -1132,4 +1132,118 @@ theorem fundedClaim_nonvacuous : ∃ t : ContractState,
       (Core.Address.ofNat 1) fundedWitnessState = ContractResult.success 1 t := by
   exact ⟨_, rfl⟩
 
+set_option hygiene false in
+macro "claims_fast_to_pure" : tactic => `(tactic| repeat' (first
+  | with_reducible (exact absurd h revertCustomError_not_success)
+  | with_reducible (exact absurd hs revertCustomError_not_success)
+  | (exfalso; contradiction)
+  | claims_prim hs
+  | (rw [bindM_success] at h; obtain ⟨_, _, hs, h⟩ := h; try claims_prim hs)
+  | (split at h)
+  | (split at hs; try claims_prim hs)))
+set_option maxHeartbeats 4000000 in
+/-- Exact amounts and storage of the generated per-epoch claim clearing. -/
+theorem _clearWithdrawClaimForEpoch_success
+    {user : Address} {epoch : Uint256} {clearApr0 : Bool}
+    {s t : ContractState} {basis burn : Uint256}
+    (h : IdleCreditVault._clearWithdrawClaimForEpoch user epoch clearApr0 s =
+      ContractResult.success (basis, burn) t) :
+    basis = epochClaimBasis s user epoch ∧ burn = epochBurn s user epoch ∧
+    (∀ k, t.storageWords k = clearedWords s user epoch clearApr0 k) ∧
+    t.thisAddress = s.thisAddress ∧ t.sender = s.sender := by
+  have hpr : IdleCreditVault.structMember "apr0Users" user "principal" =
+      Contracts.structMemberAt (α := Uint256) 219 0 none user := rfl
+  have hpe : IdleCreditVault.structMember "apr0Users" user "principalEpoch" =
+      Contracts.structMemberAt (α := Uint256) 219 1 none user := rfl
+  have hspr : IdleCreditVault.setStructMember "apr0Users" user "principal" IdleCreditVault.ZERO =
+      Contracts.setStructMemberAt 219 0 none user IdleCreditVault.ZERO := rfl
+  have hspe : IdleCreditVault.setStructMember "apr0Users" user "principalEpoch" IdleCreditVault.ZERO =
+      Contracts.setStructMemberAt 219 1 none user IdleCreditVault.ZERO := rfl
+  simp only [IdleCreditVault._clearWithdrawClaimForEpoch, hpr, hpe, hspr, hspe,
+    bind_assoc_c, pure_bind_c] at h
+  clear hpr hpe hspr hspe
+  rw [bindM_success] at h
+  obtain ⟨⟨basis, burn⟩, s1, ha, h⟩ := h
+  have hamt := _withdrawClaimAmountsForEpoch_success (h := ha)
+  obtain ⟨rfl, rfl, rfl⟩ := hamt
+  clear ha
+  simp only [bind_assoc_c, pure_bind_c] at h
+  by_cases hz0 : (epochClaimBasis s1 user epoch == 0) = true
+  · simp only [hz0, Bool.false_eq_true, Bool.true_eq_false, ↓reduceIte, pure_success] at h
+    rcases h with ⟨⟨rfl, rfl⟩, rfl⟩
+    refine ⟨rfl, rfl, ?_, rfl, rfl⟩
+    have hz : epochClaimBasis s1 user epoch = 0 := by
+      simpa using hz0
+    intro k; simp [clearedWords, hz]
+  · simp only [hz0, Bool.false_eq_true, Bool.true_eq_false, ↓reduceIte] at h
+    claims_fast_to_pure
+    all_goals
+      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := pure_success.mp h
+      clear h
+      refine ⟨rfl, rfl, ?_, rfl, rfl⟩
+      intro k
+      simp_all [clearedWords, epochReq, apr0InEpoch, apr0Principal, apr0Epoch, apr0Word,
+        epochClaimBasis, epochBurn, withCallsRd,
+        ContractState.readMapChain, ContractState.storageMapChain, ContractState.writeMapChain,
+        ContractState.readMap, ContractState.storageMap, ContractState.writeMap,
+        ContractState.readSlot, ContractState.storage, ContractState.writeSlot,
+        ContractState.withStorageWords,
+        IdleCreditVault.withdrawsRequestsByEpoch, IdleCreditVault.withdrawsRequests,
+        IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.lastWithdrawRequest,
+        IdleCreditVault.ZERO]
+      all_goals split_ifs <;> simp_all
+      all_goals try (first | rfl | omega)
+
+/-- Clearing one epoch leaves every other strategy-local key unchanged. -/
+theorem _clearWithdrawClaimForEpoch_frame
+    {user : Address} {epoch : Uint256} {clearApr0 : Bool}
+    {s t : ContractState} {basis burn : Uint256}
+    (h : IdleCreditVault._clearWithdrawClaimForEpoch user epoch clearApr0 s =
+      ContractResult.success (basis, burn) t)
+    (k : StorageKey)
+    (hk226 : k ≠ .mapChain 226 [user.toNat, epoch.val] 0) (hk209 : k ≠ .map 209 user)
+    (hk218 : k ≠ .slot 218)
+    (hk0 : k ≠ .mapChain 219 [user.toNat] 0) (hk1 : k ≠ .mapChain 219 [user.toNat] 1)
+    (hk215 : k ≠ .map 215 user) :
+    t.storageWords k = s.storageWords k := by
+  rw [(_clearWithdrawClaimForEpoch_success h).2.2.1]
+  simp [clearedWords, hk226, hk209, hk218, hk0, hk1, hk215]
+
+
+theorem _clearWithdrawClaimForEpoch_addresses
+    {user : Address} {epoch : Uint256} {clearApr0 : Bool}
+    {s t : ContractState} {basis burn : Uint256}
+    (h : IdleCreditVault._clearWithdrawClaimForEpoch user epoch clearApr0 s =
+      ContractResult.success (basis, burn) t) :
+    t.thisAddress = s.thisAddress ∧ t.sender = s.sender :=
+  (_clearWithdrawClaimForEpoch_success h).2.2.2
+
+theorem _clearWithdrawClaimForEpoch_epochReceipt
+    {user : Address} {epoch : Uint256} {clearApr0 : Bool}
+    {s t : ContractState} {basis burn : Uint256}
+    (h : IdleCreditVault._clearWithdrawClaimForEpoch user epoch clearApr0 s =
+      ContractResult.success (basis, burn) t) :
+    t.readMapChain IdleCreditVault.withdrawsRequestsByEpoch.slot [user.toNat, epoch.val] 0 =
+      if epochClaimBasis s user epoch = 0 then epochReq s user epoch else 0 := by
+  unfold ContractState.readMapChain ContractState.storageMapChain
+  rw [(_clearWithdrawClaimForEpoch_success h).2.2.1]
+  simp [clearedWords, IdleCreditVault.withdrawsRequestsByEpoch]
+  split_ifs <;> simp_all [epochReq]
+
+theorem _clearWithdrawClaimForEpoch_totalPrincipal
+    {user : Address} {epoch : Uint256} {clearApr0 : Bool}
+    {s t : ContractState} {basis burn : Uint256}
+    (h : IdleCreditVault._clearWithdrawClaimForEpoch user epoch clearApr0 s =
+      ContractResult.success (basis, burn) t) :
+    t.readSlot IdleCreditVault.apr0TotalPrincipal.slot =
+      if epochClaimBasis s user epoch = 0 then s.readSlot IdleCreditVault.apr0TotalPrincipal.slot
+      else if apr0InEpoch s user epoch ∧ clearApr0 = true then
+        if s.readSlot IdleCreditVault.apr0TotalPrincipal.slot ≤ apr0Principal s user then 0
+        else EVM.Uint256.sub (s.readSlot IdleCreditVault.apr0TotalPrincipal.slot) (apr0Principal s user)
+      else s.readSlot IdleCreditVault.apr0TotalPrincipal.slot := by
+  unfold ContractState.readSlot ContractState.storage
+  rw [(_clearWithdrawClaimForEpoch_success h).2.2.1]
+  simp [clearedWords, IdleCreditVault.apr0TotalPrincipal, ContractState.readSlot, ContractState.storage]
+
+
 end ParetoCreditVault.Audit.Verity.Source.Steps

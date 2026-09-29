@@ -156,4 +156,10 @@ namespace ParetoCreditVault.Audit.Verity.Source
 
 #print axioms Steps.fundedClaim_nonvacuous
 
+#print axioms Steps._clearWithdrawClaimForEpoch_success
+#print axioms Steps._clearWithdrawClaimForEpoch_frame
+#print axioms Steps._clearWithdrawClaimForEpoch_addresses
+#print axioms Steps._clearWithdrawClaimForEpoch_epochReceipt
+#print axioms Steps._clearWithdrawClaimForEpoch_totalPrincipal
+
 end ParetoCreditVault.Audit.Verity.Source

@@ -50,7 +50,12 @@ All four new dependency lists contain only permitted axioms.
 
 Claim-clearing reconstruction now passes its standalone Lean check (exit 0),
 `/tmp/m3c-clear-check.log`, including preserved caller addresses and named
-per-epoch receipt / total-principal projections. Combined track build pending.
+per-epoch receipt / total-principal projections. Combined track build passed
+(exit 0, 1256 jobs), `/tmp/m3c-sol-clear-axioms.log`; all five new axiom lists
+use only `propext` and `Quot.sound`.
+
+Defaulted-claim composition is being checked in `/tmp/m3c-defaulted-check.lean`
+and `/tmp/m3c-defaulted-check.log` on Spark; not yet committed.
 
 | entry point (generated) | already proved | missing |
 |---|---|---|
@@ -59,12 +64,12 @@ per-epoch receipt / total-principal projections. Combined track build pending.
 | `_claimPostDefaultWithdrawRequest` (L472) | `_claimPostDefaultWithdrawRequest_success/frame/local/receipt/reserve/balances` | done (exact payout, strategy burn, receipt cleared, reserve decrement, underlying balance movement; generated named constants in receipt/reserve projections) |
 | `_claimDefaultedWithdrawRequest` (L484) | — | success + frame: claim cleared at `defaultRecoveryEpoch`, pending basis reduced, burn, price-scaled recovery payout |
 | `_claimLossAdjustedWithdrawRequest` (L502) | — | success + frame: loss-epoch claim cleared, burn, price-scaled funded payout |
-| `_clearWithdrawClaimForEpoch` (L434) | — | success + frame: exact post-values of per-epoch requests, aggregate, APR0 principal/epoch, `apr0TotalPrincipal`, `lastWithdrawRequest`; returned basis and burn |
+| `_clearWithdrawClaimForEpoch` (L434) | `_clearWithdrawClaimForEpoch_success/frame/addresses/epochReceipt/totalPrincipal` | done (exact amounts, every storage key, caller addresses, named receipt/principal projections) |
 | `claimInstantWithdrawRequest` (L790) | — | success + frame: instant request burned and funded, plus the defaulted-instant branch when both flags are set |
 | `_claimDefaultedInstantWithdrawRequest` (L553) | — | success + frame: per-epoch instant request, aggregate, pending instant, epoch claims, burn, price-scaled recovery payout |
 | `finalizeDefault` (CDO L651) | `finalizeDefault_success`, `finalizeDefault_frame` | post-values of the CDO words the frame keeps; confirm against the generated body |
 | `reserveDefaultRecovery` (L990) | `reserveDefaultRecovery_success`, `reserveDefaultRecovery_frame` | done (reserve word) |
-| `finalizeDefaultRecovery` (L1002) | helpers: `_ensureDefaultRecoveryInitialized_success/frame`, `strategyMint_success`, `_defaultActiveInterestBasis_success/frame`, `_defaultBBBasis_success/frame`, `_defaultPrefundedInstantReserve_success/frame`, `defaultPendingClaimBasis_success/frame`, `finalizeDefaultRecovery_wiring_frame` | the composing theorem: recovery price, reserve, finalized flags, share adjustment, BB NAV, underlying collection |
+| `finalizeDefaultRecovery` (L1002) | helpers: `_defaultActiveInterestBasis_success/frame`, `_defaultBBBasis_success/frame`, `_defaultPrefundedInstantReserve_success/frame`, `defaultPendingClaimBasis_success/frame`, `finalizeDefaultRecovery_wiring_frame` | initialization and mint helpers (stale table previously named nonexistent declarations); composing theorem: recovery price, reserve, finalized flags, share adjustment, BB NAV, underlying collection |
 | `_defaultPrefundedInstantReserve` (L581) | `_defaultPrefundedInstantReserve_success/frame` | done |
 | `defaultPendingClaimBasis` (L634) | `defaultPendingClaimBasis_success/frame` | done |
 | `_defaultActiveInterestBasis` (L596) | `_defaultActiveInterestBasis_success/frame` | done |
