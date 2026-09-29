@@ -32,8 +32,11 @@ contract Apr1FixedTest is FixedFixture {
     underlying.approve(address(cdo), 500e18);
     cdo.depositDuringEpoch(500e18, aa);
     vm.stopPrank();
-    uint256 interest = 500e18 * (apr / 100) * 30 days / (365 days * 1e18);
-    interest = interest * 15 days / 35 days;
+    uint256 duration = cdo.epochDuration();
+    uint256 buffer = cdo.bufferPeriod();
+    uint256 remaining = cdo.epochEndDate() - block.timestamp;
+    uint256 interest = 500e18 * (apr / 100) * duration / (365 days * 1e18);
+    interest = interest * (remaining + buffer) / (duration + buffer);
     assertEq(cdo.expectedEpochInterest() - cached, interest, "deposit uses original APR");
   }
 
