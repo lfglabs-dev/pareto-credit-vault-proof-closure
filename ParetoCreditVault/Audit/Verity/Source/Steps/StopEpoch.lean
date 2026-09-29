@@ -929,4 +929,221 @@ theorem stopEpoch_duration_post (ctx : Contracts.ExecutableCallContext)
       (hf.1.keep_eq _ (Or.inl trivial)).trans hb, hv.1, ?_⟩
     simpa only [hd, hb] using hv.2
 
+/-- Per-user APR0 settlement is a strategy-frame operation on its user mapping. -/
+theorem stopEpoch_settleApr0_frame (x user : Address) :
+    Hoare (StepsStrategy.stratFrm x) (IdleCreditVault._settleApr0 user) := by
+  simp -zeta only [IdleCreditVault._settleApr0, IdleCreditVault.structMember, IdleCreditVault.setStructMember]
+  repeat' first | apply_assumption | hoare_jp | hoare_step
+  all_goals exact StepsStrategy.stratFrm_writeMapChain _
+
+/-- A user with no open APR0 principal is unchanged by the generated settlement. -/
+theorem stopEpoch_settleApr0_noPrincipal_success (user : Address) (s : ContractState)
+    (hp : s.readMapChain 219 [user.toNat] 0 = 0) :
+    IdleCreditVault._settleApr0 user s = ContractResult.success () s := by
+  simp [IdleCreditVault._settleApr0, IdleCreditVault.structMember, Contracts.structMemberAt, Contracts.StorageKey.toWord,
+    Contracts.StorageWord.fromWord, Verity.bind, Bind.bind, Pure.pure, Verity.pure, hp]
+
+/-- An APR0 request in the current or a later epoch is not settled early. -/
+theorem stopEpoch_settleApr0_notMature_success (user : Address) (s : ContractState)
+    (he : (s.readSlot IdleCreditVault.epochNumber.slot).val ≤
+      (s.readMapChain 219 [user.toNat] 1).val) :
+    IdleCreditVault._settleApr0 user s = ContractResult.success () s := by
+  by_cases hp : s.readMapChain 219 [user.toNat] 0 = 0
+  · exact stopEpoch_settleApr0_noPrincipal_success user s hp
+  · simp [IdleCreditVault._settleApr0, IdleCreditVault.structMember, Contracts.structMemberAt, Contracts.StorageKey.toWord,
+      Contracts.StorageWord.fromWord, getStorage, Verity.bind, Bind.bind, Pure.pure,
+      Verity.pure, hp, show s.readMapChain 219 [user.toNat] 1 ≥
+        s.readSlot IdleCreditVault.epochNumber.slot from he]
+
+/-- Mature APR0 principal at a zero recorded rate is moved into settled
+principal, with the open principal and its epoch cleared exactly. -/
+theorem stopEpoch_settleApr0_zeroRate_success (user : Address) (s t : ContractState)
+    (hp : s.readMapChain 219 [user.toNat] 0 ≠ 0)
+    (he : (s.readMapChain 219 [user.toNat] 1).val <
+      (s.readSlot IdleCreditVault.epochNumber.slot).val)
+    (hr : s.readMapUint IdleCreditVault.apr0RateByEpoch.slot
+      (s.readMapChain 219 [user.toNat] 1) = 0)
+    (h : IdleCreditVault._settleApr0 user s = ContractResult.success () t) :
+    ∃ settled : Uint256,
+      settled.val = (s.readMapChain 219 [user.toNat] 2).val +
+        (s.readMapChain 219 [user.toNat] 0).val ∧
+      t = ((s.writeMapChain 219 [user.toNat] 2 settled).writeMapChain 219 [user.toNat] 0 0
+        |>.writeMapChain 219 [user.toNat] 1 0) := by
+  unfold IdleCreditVault._settleApr0 at h
+  peel principal s1 h1
+  change ContractResult.success (s.readMapChain 219 [user.toNat] 0) s =
+    ContractResult.success principal s1 at h1
+  cases h1
+  split at h
+  · rename_i hz
+    exact (hp (by simpa using hz)).elim
+  · peel reqEpoch s2 h2
+    change ContractResult.success (s.readMapChain 219 [user.toNat] 1) s =
+      ContractResult.success reqEpoch s2 at h2
+    cases h2
+    peel epoch s3 h3
+    obtain ⟨rfl, hs3⟩ := getStorage_inv h3
+    subst s3
+    split at h
+    · rename_i hn
+      exact (Nat.not_le_of_lt he hn).elim
+    · peel oldSettled s4 h4
+      change ContractResult.success (s.readMapChain 219 [user.toNat] 2) s =
+        ContractResult.success oldSettled s4 at h4
+      cases h4
+      peel settled s5 h5
+      obtain ⟨ha, hs5⟩ := addU_success.mp h5
+      subst s5
+      peel writeSettled s6 h6
+      change ContractResult.success () (s.writeMapChain 219 [user.toNat] 2 settled) =
+        ContractResult.success writeSettled s6 at h6
+      cases h6
+      peel rate s7 h7
+      obtain ⟨rfl, rfl⟩ := getMappingUint_inv h7
+      have hr' : (s.writeMapChain 219 [user.toNat] 2 settled).readMapUint
+          IdleCreditVault.apr0RateByEpoch.slot (s.readMapChain 219 [user.toNat] 1) = 0 := by
+        simpa [ContractState.readMapUint, ContractState.storageMapUint,
+          ContractState.writeMapChain, ContractState.withStorageWords] using hr
+      simp only [hr', bne_self_eq_false, Bool.false_eq_true, if_false] at h
+      peel skipped ss hs
+      obtain ⟨_, rfl⟩ := pure_success.mp hs
+      peel clearPrincipal s8 h8
+      change ContractResult.success ()
+        ((s.writeMapChain 219 [user.toNat] 2 settled).writeMapChain 219 [user.toNat] 0 0) =
+        ContractResult.success clearPrincipal s8 at h8
+      cases h8
+      change ContractResult.success () _ = ContractResult.success () t at h
+      cases h
+      exact ⟨settled, (safeAddU_some ha).1, rfl⟩
+
+/-- Mature APR0 principal at a nonzero recorded rate receives exactly the
+source's floor-divided interest before the open request is cleared. -/
+theorem stopEpoch_settleApr0_withRate_success (user : Address) (s t : ContractState)
+    (hp : s.readMapChain 219 [user.toNat] 0 ≠ 0)
+    (he : (s.readMapChain 219 [user.toNat] 1).val <
+      (s.readSlot IdleCreditVault.epochNumber.slot).val)
+    (hr : s.readMapUint IdleCreditVault.apr0RateByEpoch.slot
+      (s.readMapChain 219 [user.toNat] 1) ≠ 0)
+    (h : IdleCreditVault._settleApr0 user s = ContractResult.success () t) :
+    ∃ settled settledInterest : Uint256,
+      settled.val = (s.readMapChain 219 [user.toNat] 2).val +
+        (s.readMapChain 219 [user.toNat] 0).val ∧
+      settledInterest.val = (s.readMapChain 219 [user.toNat] 3).val +
+        (s.readMapChain 219 [user.toNat] 0).val *
+          (s.readMapUint IdleCreditVault.apr0RateByEpoch.slot
+            (s.readMapChain 219 [user.toNat] 1)).val / 1000000000000000000 ∧
+      t = (((s.writeMapChain 219 [user.toNat] 2 settled).writeMapChain 219 [user.toNat] 3 settledInterest) |>.writeMapChain 219 [user.toNat] 0 0 |>.writeMapChain 219 [user.toNat] 1 0) := by
+  unfold IdleCreditVault._settleApr0 at h
+  peel principal s1 h1
+  change ContractResult.success (s.readMapChain 219 [user.toNat] 0) s =
+    ContractResult.success principal s1 at h1
+  cases h1
+  split at h
+  · rename_i hz
+    exact (hp (by simpa using hz)).elim
+  · peel reqEpoch s2 h2
+    change ContractResult.success (s.readMapChain 219 [user.toNat] 1) s =
+      ContractResult.success reqEpoch s2 at h2
+    cases h2
+    peel epoch s3 h3
+    obtain ⟨rfl, hs3⟩ := getStorage_inv h3
+    subst s3
+    split at h
+    · rename_i hn
+      exact (Nat.not_le_of_lt he hn).elim
+    · peel oldSettled s4 h4
+      change ContractResult.success (s.readMapChain 219 [user.toNat] 2) s =
+        ContractResult.success oldSettled s4 at h4
+      cases h4
+      peel settled s5 h5
+      obtain ⟨ha, hs5⟩ := addU_success.mp h5
+      subst s5
+      peel writeSettled s6 h6
+      change ContractResult.success () (s.writeMapChain 219 [user.toNat] 2 settled) =
+        ContractResult.success writeSettled s6 at h6
+      cases h6
+      peel rate s7 h7
+      obtain ⟨rfl, rfl⟩ := getMappingUint_inv h7
+      have hrword : (s.writeMapChain 219 [user.toNat] 2 settled).readMapUint
+          IdleCreditVault.apr0RateByEpoch.slot (s.readMapChain 219 [user.toNat] 1) =
+          s.readMapUint IdleCreditVault.apr0RateByEpoch.slot (s.readMapChain 219 [user.toNat] 1) := by
+        simp [ContractState.readMapUint, ContractState.storageMapUint,
+          ContractState.writeMapChain, ContractState.withStorageWords]
+      simp only [hrword, bne_iff_ne] at h
+      rw [if_pos hr] at h
+      peel prod s8 h8
+      obtain ⟨hm, rfl⟩ := mulU_success.mp h8
+      peel interest s9 h9
+      obtain ⟨hd, rfl⟩ := divU_success.mp h9
+      peel oldInterest s10 h10
+      change ContractResult.success
+        ((s.writeMapChain 219 [user.toNat] 2 settled).readMapChain 219 [user.toNat] 3)
+        (s.writeMapChain 219 [user.toNat] 2 settled) = ContractResult.success oldInterest s10 at h10
+      have hread : (s.writeMapChain 219 [user.toNat] 2 settled).readMapChain 219 [user.toNat] 3 =
+          s.readMapChain 219 [user.toNat] 3 := by simp
+      rw [hread] at h10
+      cases h10
+      peel settledInterest s11 h11
+      obtain ⟨hb, rfl⟩ := addU_success.mp h11
+      peel writeInterest s12 h12
+      change ContractResult.success ()
+        ((s.writeMapChain 219 [user.toNat] 2 settled).writeMapChain 219 [user.toNat] 3 settledInterest) =
+        ContractResult.success writeInterest s12 at h12
+      cases h12
+      peel clearPrincipal s13 h13
+      change ContractResult.success ()
+        (((s.writeMapChain 219 [user.toNat] 2 settled).writeMapChain 219 [user.toNat] 3 settledInterest) |>.writeMapChain 219 [user.toNat] 0 0) = ContractResult.success clearPrincipal s13 at h13
+      cases h13
+      change ContractResult.success () _ = ContractResult.success () t at h
+      cases h
+      refine ⟨settled, settledInterest, (safeAddU_some ha).1, ?_, rfl⟩
+      rw [(safeAddU_some hb).1, (safeDivU_some hd).2, (safeMulU_some hm).1]
+      rfl
+
+/-- Explicit postvalues of all four APR0 user words on a mature request,
+including a zero rate. The integer quotient is taken before interest is added. -/
+theorem stopEpoch_settleApr0_mature_success (user : Address) (s t : ContractState)
+    (hp : s.readMapChain 219 [user.toNat] 0 ≠ 0)
+    (he : (s.readMapChain 219 [user.toNat] 1).val <
+      (s.readSlot IdleCreditVault.epochNumber.slot).val)
+    (h : IdleCreditVault._settleApr0 user s = ContractResult.success () t) :
+    t.readMapChain 219 [user.toNat] 0 = 0 ∧
+    t.readMapChain 219 [user.toNat] 1 = 0 ∧
+    (t.readMapChain 219 [user.toNat] 2).val = (s.readMapChain 219 [user.toNat] 2).val +
+      (s.readMapChain 219 [user.toNat] 0).val ∧
+    (t.readMapChain 219 [user.toNat] 3).val = (s.readMapChain 219 [user.toNat] 3).val +
+      (s.readMapChain 219 [user.toNat] 0).val *
+        (s.readMapUint IdleCreditVault.apr0RateByEpoch.slot
+          (s.readMapChain 219 [user.toNat] 1)).val / 1000000000000000000 := by
+  by_cases hr : s.readMapUint IdleCreditVault.apr0RateByEpoch.slot (s.readMapChain 219 [user.toNat] 1) = 0
+  · obtain ⟨settled, hv, rfl⟩ := stopEpoch_settleApr0_zeroRate_success user s t hp he hr h
+    simp [hv, hr]
+  · obtain ⟨settled, settledInterest, hpv, hiv, rfl⟩ :=
+      stopEpoch_settleApr0_withRate_success user s t hp he hr h
+    simp [hpv, hiv]
+
+/-- Every successful APR0 user settlement preserves all scalar strategy slots,
+including aggregate principal, pending withdrawals and the epoch counter. -/
+theorem stopEpoch_settleApr0_slot_frame (user : Address) (s t : ContractState)
+    (h : IdleCreditVault._settleApr0 user s = ContractResult.success () t) :
+    ∀ n, t.readSlot n = s.readSlot n := by
+  by_cases hp : s.readMapChain 219 [user.toNat] 0 = 0
+  · rw [stopEpoch_settleApr0_noPrincipal_success user s hp] at h
+    cases h
+    exact fun _ => rfl
+  · by_cases he : (s.readSlot IdleCreditVault.epochNumber.slot).val ≤
+        (s.readMapChain 219 [user.toNat] 1).val
+    · rw [stopEpoch_settleApr0_notMature_success user s he] at h
+      cases h
+      exact fun _ => rfl
+    · have hm := Nat.lt_of_not_ge he
+      by_cases hr : s.readMapUint IdleCreditVault.apr0RateByEpoch.slot (s.readMapChain 219 [user.toNat] 1) = 0
+      · obtain ⟨settled, _, rfl⟩ := stopEpoch_settleApr0_zeroRate_success user s t hp hm hr h
+        intro n
+        simp
+      · obtain ⟨settled, settledInterest, _, _, rfl⟩ :=
+          stopEpoch_settleApr0_withRate_success user s t hp hm hr h
+        intro n
+        simp
+
 end ParetoCreditVault.Audit.Verity.Source.Steps
