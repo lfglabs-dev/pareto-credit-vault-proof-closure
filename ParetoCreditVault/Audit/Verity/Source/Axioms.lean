@@ -18,6 +18,8 @@ import ParetoCreditVault.Audit.Verity.Source.Claim1
 import ParetoCreditVault.Audit.Verity.Source.HopWitness
 import ParetoCreditVault.Audit.Verity.Source.Price1Proof
 import ParetoCreditVault.Audit.Verity.Source.Fidelity
+import ParetoCreditVault.Audit.Verity.Source.Interest1Start
+import ParetoCreditVault.Audit.Verity.Source.StepsLinks
 
 /-!
 Axiom audit of the Gate-1 parity lemmas re-proved on the generated model,
@@ -212,5 +214,9 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Price1Proof.priceBounds_of_compositeEntry
 #print axioms Links.paretoLinks_transfer_token
 #print axioms Links.paretoLinks_transfer_strategy
+
+-- INTEREST-1 start side on the generated `startEpoch`; strategy view through the responder
+#print axioms Interest1Start.startEpoch_expectedEpochInterest
+#print axioms StepsLinks.prepareStop_noApr0
 
 end ParetoCreditVault.Audit.Verity.Source
