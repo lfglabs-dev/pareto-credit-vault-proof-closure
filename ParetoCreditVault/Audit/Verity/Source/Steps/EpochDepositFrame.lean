@@ -22,12 +22,20 @@ def DdW1 (s : ContractState) (strat tok tr : Address) (k : StorageKey) : Prop :=
 def DdW (s : ContractState) (strat tok tr : Address) (k : StorageKey) : Prop :=
   DdW1 s strat tok tr k ∨ k = .scoped tok.toNat (.map 0 (strategyBorrowerValue s strat))
 
-theorem ddX4_frame {strat tok aa bb tr : Address} {s : ContractState} (amount : Uint256)
+/-- Outside the NAV slots, the expected-interest slot, the token, tranche and strategy keys of the
+deposit, the state before the transfer to the borrower is the post-accounting state. -/
+theorem ddX4_relU {strat tok aa bb tr : Address} {s : ContractState} (amount : Uint256)
     (hw : CdoWired strat tok aa bb s) (htr : s.thisAddress ≠ tr) (mi enx : Uint256) (k : StorageKey)
-    (hk : ¬ OwnAlias s.thisAddress.toNat k) (hwf : WfKey k) (hn : ¬ DdW1 s strat tok tr k) :
+    (hk : ¬ OwnAlias s.thisAddress.toNat k) (hwf : WfKey k)
+    (hLA : k ≠ .slot lastNAVAASlot) (hLB : k ≠ .slot lastNAVBBSlot) (hEx : k ≠ .slot expectedEpochInterestSlot)
+    (hT1 : k ≠ .scoped tok.toNat (.map 0 s.sender)) (hT2 : k ≠ .scoped tok.toNat (.map 0 s.thisAddress))
+    (hT3 : k ≠ .scoped tok.toNat (.map2 1 s.sender s.thisAddress))
+    (hR1 : k ≠ .contractSlot tr.toNat 2) (hR2 : k ≠ .scoped tr.toNat (.map 0 s.sender))
+    (hR3 : k ≠ .scoped tr.toNat (.map 0 Tokens.IdleCDOTranche.LIQUIDITY_SINK))
+    (hS1 : k ≠ .contractSlot strat.toNat 103) (hS2 : k ≠ .scoped strat.toNat (.map 101 s.thisAddress)) :
     (hopEffect ((mintSharesState (ddReceived s strat tok amount) tr s.sender mi amount).writeSlot
       expectedEpochInterestSlot enx) strat (fun w => strategyMint w w.sender amount)).storageWords k =
-      s.storageWords k := by
+      (epochPrelude s strat tok).storageWords k := by
   have hkU := epochPrelude_keep hw
   have hthis : (epochPrelude s strat tok).thisAddress = s.thisAddress := hkU.this_eq
   have hsend : (epochPrelude s strat tok).sender = s.sender := hkU.sender_eq
@@ -36,39 +44,28 @@ theorem ddX4_frame {strat tok aa bb tr : Address} {s : ContractState} (amount : 
       ((epochPrelude s strat tok).readAddrSlot tokenAddrSlot).toNat := fun e =>
     hwU.ne_tok (Verity.Core.Address.toNat_injective _ _ (e.trans (congrArg Verity.Core.Address.toNat hwU.tok_eq)))
   have hk1 := keep_underlyingsFrom (epochPrelude s strat tok) s.sender (epochPrelude s strat tok).thisAddress amount hAB
-  simp only [DdW1, not_or] at hn
-  obtain ⟨hA, hEx, hSk, ⟨hT1, hT2, hT3⟩, ⟨hR1, hR2, hR3⟩, hS1, hS2⟩ := hn
-  simp only [AccW, not_or] at hA
-  obtain ⟨hA1, hA2, hA3, hA4, hA5, hA6, hA7, hA8, hA9⟩ := hA
   have hthisR : (ddReceived s strat tok amount).thisAddress = s.thisAddress :=
     hk1.this_eq.trans hthis
   have hkR := hkU.trans hk1
   have hkM := hkR.trans (keep_mintShares (ddReceived s strat tok amount) tr s.sender mi amount
     (by rw [hthisR]; exact natne htr))
-  -- the pieces
-  have h0 : (epochPrelude s strat tok).storageWords k = s.storageWords k :=
-    prelude_frame hw k hk hwf (by simp only [AccW, not_or]; exact ⟨hA1, hA2, hA3, hA4, hA5, hA6, hA7, hA8, hA9⟩)
-      (by simp only [SkimW, not_or] at hSk ⊢; exact hSk)
-  have h1 : (ddReceived s strat tok amount).storageWords k = s.storageWords k := by
+  have h1 : (ddReceived s strat tok amount).storageWords k = (epochPrelude s strat tok).storageWords k := by
     unfold ddReceived
     have hkk : ¬ OwnAlias (epochPrelude s strat tok).thisAddress.toNat k := by rw [hthis]; exact hk
     rw [underlyingsFrom_frame _ _ _ _ k hkk hwf ?_]
-    · exact h0
-    · have htk : (epochPrelude s strat tok).readAddrSlot tokenAddrSlot = tok := hwU.tok_eq
-      rw [htk, hthis]
-      simp only [not_or]
-      exact ⟨hT1, hT2, hT3⟩
+    have htk : (epochPrelude s strat tok).readAddrSlot tokenAddrSlot = tok := hwU.tok_eq
+    rw [htk, hthis]
+    simp only [not_or]
+    exact ⟨hT1, hT2, hT3⟩
   have hkR' : ¬ OwnAlias (ddReceived s strat tok amount).thisAddress.toNat k := by rw [hthisR]; exact hk
   have h2 : (mintSharesState (ddReceived s strat tok amount) tr s.sender mi amount).storageWords k =
-      s.storageWords k := by
+      (epochPrelude s strat tok).storageWords k := by
     rw [mintShares_frame _ _ _ _ _ k hkR' hwf ?_]
     · exact h1
     · simp only [not_or]
-      exact ⟨hR1, hR2, hR3, hA3, hA4⟩
-  have hkM' : ¬ OwnAlias (mintSharesState (ddReceived s strat tok amount) tr s.sender mi amount).thisAddress.toNat k := by
-    rw [hkM.this_eq]; exact hk
+      exact ⟨hR1, hR2, hR3, hLA, hLB⟩
   have h3 : ((mintSharesState (ddReceived s strat tok amount) tr s.sender mi amount).writeSlot
-      expectedEpochInterestSlot enx).storageWords k = s.storageWords k := by
+      expectedEpochInterestSlot enx).storageWords k = (epochPrelude s strat tok).storageWords k := by
     simp only [ContractState.writeSlot]
     rw [if_neg (by simpa using hEx)]
     exact h2
@@ -86,6 +83,19 @@ theorem ddX4_frame {strat tok aa bb tr : Address} {s : ContractState} (amount : 
   simp only [ContractState.enterHop]
   rw [hk3this]
 
+theorem ddX4_frame {strat tok aa bb tr : Address} {s : ContractState} (amount : Uint256)
+    (hw : CdoWired strat tok aa bb s) (htr : s.thisAddress ≠ tr) (mi enx : Uint256) (k : StorageKey)
+    (hk : ¬ OwnAlias s.thisAddress.toNat k) (hwf : WfKey k) (hn : ¬ DdW1 s strat tok tr k) :
+    (hopEffect ((mintSharesState (ddReceived s strat tok amount) tr s.sender mi amount).writeSlot
+      expectedEpochInterestSlot enx) strat (fun w => strategyMint w w.sender amount)).storageWords k =
+      s.storageWords k := by
+  simp only [DdW1, not_or] at hn
+  obtain ⟨hA, hEx, hSk, ⟨hT1, hT2, hT3⟩, ⟨hR1, hR2, hR3⟩, hS1, hS2⟩ := hn
+  have hA' := hA
+  simp only [AccW, not_or] at hA'
+  obtain ⟨-, -, hA3, hA4, -, -, -, -, -⟩ := hA'
+  rw [ddX4_relU (tr := tr) amount hw htr mi enx k hk hwf hA3 hA4 hEx hT1 hT2 hT3 hR1 hR2 hR3 hS1 hS2]
+  exact prelude_frame hw k hk hwf hA hSk
 
 theorem ddX4_keep {strat tok aa bb tr : Address} {s : ContractState} (amount : Uint256)
     (hw : CdoWired strat tok aa bb s) (htr : s.thisAddress ≠ tr) (mi enx : Uint256) :
