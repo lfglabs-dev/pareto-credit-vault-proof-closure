@@ -9,7 +9,7 @@ Closure branch: `assessment/source-faithful-accounting` @ `6687e584cd37c5912212e
 ## Running
 
 ```
-forge test -vv                                       # all 12 tests
+forge test -vv                                       # all 27 tests
 forge test --match-path tests/solidity/Apr1Counterexample.t.sol -vv
 forge test --match-path tests/solidity/Claim1Invariants.t.sol -vv
 ```
@@ -24,7 +24,7 @@ No config change is required: the pinned `foundry.toml` already points `test` at
 | `fixtures/ParetoVaultFixture.sol` | deployment fixture: `MockERC20`, `TestProxy`, AA-only vault wiring, dependency-free assertions |
 | `Apr1Counterexample.t.sol` | CE-APR-1 (`audit/briefs/guarantee-apr-1.md`, Result 1) |
 | `Claim1Invariants.t.sol` | CLAIM-1 reserve-conservation and payout-distribution invariants (`audit/briefs/guarantee-claim-1.md`) |
-| `forge-test-run.log` | captured `forge test --root . --match-path 'tests/solidity/*.t.sol' -vvv` output with its exit code (12/12 pass, exit 0 at `6fc5bd2`) |
+| `forge-test-run.log` | captured `forge test --root . --match-path 'tests/solidity/*.t.sol' -vvv` output with its exit code (27/27 pass, exit 0; forge 1.8.1, clean clone of `7fa848d`) |
 | `PriceInvariants.t.sol` | PRICE-1 invariant fuzzing (A-P1/A-P2/A-P3) and CE-4 under bounded fuzzing (`audit/briefs/guarantee-price-1.md`, "Fuzz coverage") |
 | `Price1DepositDuringEpoch.t.sol` | CE-4 concrete replays (rounding variant and 1-10 bp junior-adjustment variant) |
 | `Price1FeeAccrual.t.sol` | CE-1 replay |
