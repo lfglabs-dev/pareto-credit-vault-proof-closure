@@ -191,4 +191,37 @@ theorem depositDuringEpoch_witness :
   obtain ⟨v, t, h⟩ := ok_of_okB ddCheck_true
   exact ⟨v, t, run_success_iff.mp h, pareto_refines cdo strat tok, epochDD_wired, by decide +kernel⟩
 
+
+/-! ### Finding: the signed adjustment is added with a checked *unsigned* add
+
+Solidity (`IdleCDOEpochVariant` L784) executes `interestForOverUnderPerformance += diff` in
+checked `int256`. The generated model stores the field as a `Uint256` word and adds the
+two's-complement word of `diff` with `addPanic` on `Uint256`, so `requestWithdraw` reverts with
+`Panic(0x11)` whenever the two words wrap around modulo `2^256`, in particular when the stored
+adjustment is negative and `diff` is positive. Both states below are identical except for the
+adjustment word (`0` versus `-1`): the model succeeds on the first and reverts on the second,
+while the `int256` sum `-1 + 25` in the second is well within range. -/
+
+/-- A state whose withdraw request produces `diff = 25 > 0` (AA holds half of the interest). -/
+def wrapOk : ContractState :=
+  let e1 := epochBase.writeSlot IdleCDOEpochVariant.trancheAPRSplitRatio.slot 50000
+  let z1 := e1.writeContractSlot strat.toNat IdleCreditVault.lastApr.slot 3153600000000000
+  let z2 := z1.writeContractSlot strat.toNat IdleCreditVault.unscaledApr.slot 3153600000000000
+  let z3 := z2.writeContractSlot aa.toNat 2 1000000000000000000000
+  Links.writeKey z3 (.scoped aa.toNat (.map 0 user)) 1000000000000000000000
+
+/-- The same state with the adjustment already at `-1`. -/
+def wrapNeg : ContractState :=
+  wrapOk.writeSlot IdleCDOEpochVariant.interestForOverUnderPerformance.slot
+    (Core.Uint256.ofNat (2 ^ 256 - 1))
+
+def wrapOkCheck : Bool := okB ((IdleCDOEpochVariant.requestWithdraw ctx 500000000000000000000 aa).run wrapOk)
+def wrapNegCheck : Bool := okB ((IdleCDOEpochVariant.requestWithdraw ctx 500000000000000000000 aa).run wrapNeg)
+
+/-- Kernel-checked divergence on the generated model. -/
+theorem requestWithdraw_adjustment_wrap_finding :
+    wrapOkCheck = true ∧ wrapNegCheck = false ∧
+    Core.Int256.safeAdd (Core.Int256.mk (Core.Uint256.ofNat (2 ^ 256 - 1))) (Core.Int256.mk 25) ≠ none := by
+  refine ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
+
 end ParetoCreditVault.Audit.Verity.Source.Steps.Witness

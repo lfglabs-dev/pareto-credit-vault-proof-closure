@@ -132,48 +132,50 @@ theorem prelude_frame {strat tok aa bb : Address} {s : ContractState}
   simp only [SkimW, not_or] at hS
   exact fun he => he.elim hS.1 hS.2
 
-theorem reqNormal_frame {strat tr : Address} (X : ContractState) (amt und : Uint256) (k : StorageKey)
-    (hne : X.thisAddress ≠ strat)
+/-- The non-instant tail leaves every key outside the NAV slots, the split ratio, the burn keys and
+the strategy request keys as the two scalar writes of `reqPreState` left it. -/
+theorem reqNormal_frame_pre {strat tr : Address} (X : ContractState) (amt und : Uint256) (k : StorageKey)
     (hk : ¬ OwnAlias X.thisAddress.toNat k) (hwf : WfKey k)
-    (hn : ¬ (AccW k ∨ k = .slot trancheAPRSplitRatioSlot ∨ k = .slot pendingWithdrawFeesSlot ∨
-      k = .slot adjustmentSlot ∨ BurnW X tr k ∨ StratReqW X.thisAddress strat X.sender k)) :
-    (reqNormalState X strat amt und tr).storageWords k = X.storageWords k := by
+    (hn : ¬ (k = .slot lastNAVAASlot ∨ k = .slot lastNAVBBSlot ∨ k = .slot trancheAPRSplitRatioSlot ∨
+      BurnW X tr k ∨ StratReqW X.thisAddress strat X.sender k)) :
+    (reqNormalState X strat amt und tr).storageWords k = (reqPreState X strat und tr).storageWords k := by
   simp only [not_or] at hn
-  obtain ⟨hA, hSp, hPf, hAd, hB, hSt⟩ := hn
+  obtain ⟨hN1, hN2, hSp, hB, hSt⟩ := hn
   simp only [BurnW, not_or] at hB
-  simp only [AccW, not_or] at hA
-  obtain ⟨hA1, hA2, hA3, hA4, hA5, hA6, hA7, hA8, hA9⟩ := hA
   unfold reqNormalState
   rw [withdrawOps_frame _ _ _ _ k (by simpa using hk) hwf ?_]
-  · have h1 : (hopEffect (reqPreState X strat und tr) strat (fun w =>
-        strategyWithdrawState w (reqNet X strat und tr) X.sender und
-          (w.storageWords (.contractSlot X.thisAddress.toNat 290)))).storageWords k =
-        (reqPreState X strat und tr).storageWords k :=
-      strategyWithdrawHop_frame (reqPreState X strat und tr) strat (reqNet X strat und tr) und X.sender k
-        (by simpa using hk) hwf (by simpa using hSt)
-    rw [h1]
-    unfold reqPreState
-    simp only [ContractState.writeSlot]
-    rw [if_neg (by simpa using hAd), if_neg (by simpa using hPf)]
+  · exact strategyWithdrawHop_frame (reqPreState X strat und tr) strat (reqNet X strat und tr) und X.sender k
+      (by simpa using hk) hwf (by simpa using hSt)
   · simp only [hopEffect_sender, reqPreState_sender, not_or]
-    exact ⟨hB.1, hB.2, hA3, hA4, hSp⟩
+    exact ⟨hB.1, hB.2, hN1, hN2, hSp⟩
+
+theorem reqNormal_frame {strat tr : Address} (X : ContractState) (amt und : Uint256) (k : StorageKey)
+    (hk : ¬ OwnAlias X.thisAddress.toNat k) (hwf : WfKey k)
+    (hn : ¬ (k = .slot lastNAVAASlot ∨ k = .slot lastNAVBBSlot ∨ k = .slot trancheAPRSplitRatioSlot ∨
+      k = .slot pendingWithdrawFeesSlot ∨ k = .slot adjustmentSlot ∨ BurnW X tr k ∨
+      StratReqW X.thisAddress strat X.sender k)) :
+    (reqNormalState X strat amt und tr).storageWords k = X.storageWords k := by
+  simp only [not_or] at hn
+  obtain ⟨hN1, hN2, hSp, hPf, hAd, hB, hSt⟩ := hn
+  rw [reqNormal_frame_pre (strat := strat) (tr := tr) X amt und k hk hwf
+    (by simp only [not_or]; exact ⟨hN1, hN2, hSp, hB, hSt⟩)]
+  unfold reqPreState
+  simp only [ContractState.writeSlot]
+  rw [if_neg (by simpa using hAd), if_neg (by simpa using hPf)]
 
 theorem reqInstant_frame {strat tr : Address} (X : ContractState) (amt und : Uint256) (k : StorageKey)
-    (hne : X.thisAddress ≠ strat)
     (hk : ¬ OwnAlias X.thisAddress.toNat k) (hwf : WfKey k)
-    (hn : ¬ (AccW k ∨ k = .slot trancheAPRSplitRatioSlot ∨
+    (hn : ¬ (k = .slot lastNAVAASlot ∨ k = .slot lastNAVBBSlot ∨ k = .slot trancheAPRSplitRatioSlot ∨
       BurnW X tr k ∨ StratReqW X.thisAddress strat X.sender k)) :
     (reqInstantState X strat amt und tr).storageWords k = X.storageWords k := by
   simp only [not_or] at hn
-  obtain ⟨hA, hSp, hB, hSt⟩ := hn
+  obtain ⟨hN1, hN2, hSp, hB, hSt⟩ := hn
   simp only [BurnW, not_or] at hB
-  simp only [AccW, not_or] at hA
-  obtain ⟨hA1, hA2, hA3, hA4, hA5, hA6, hA7, hA8, hA9⟩ := hA
   unfold reqInstantState
   rw [withdrawOps_frame _ _ _ _ k (by simpa using hk) hwf ?_]
   · exact strategyInstantHop_frame X strat und X.sender k hk hwf hSt
   · simp only [hopEffect_sender, not_or]
-    exact ⟨hB.1, hB.2, hA3, hA4, hSp⟩
+    exact ⟨hB.1, hB.2, hN1, hN2, hSp⟩
 
 
 /-- Keys the epoch `requestWithdraw` may change (own-world aliases excluded). -/
@@ -197,6 +199,9 @@ theorem requestWithdrawState_frame {strat tok aa bb tr : Address} {s : ContractS
   have hn' := hn
   simp only [RequestW, not_or] at hn'
   obtain ⟨hA, hSp, hPf, hAd, hSk, hB, hSt⟩ := hn'
+  have hAcc := hA
+  simp only [AccW, not_or] at hAcc
+  obtain ⟨-, -, hA3, hA4, -, -, -, -, -⟩ := hAcc
   have hpre := prelude_frame hw k hk hwf hA hSk
   have hkU' : ¬ OwnAlias (epochPrelude s strat tok).thisAddress.toNat k := by rw [hthis]; exact hk
   have hne : (epochPrelude s strat tok).thisAddress ≠ strat := by rw [hthis]; exact hw.ne_strat
@@ -206,10 +211,10 @@ theorem requestWithdrawState_frame {strat tok aa bb tr : Address} {s : ContractS
   unfold requestWithdrawState
   dsimp only
   split
-  · rw [reqInstant_frame (tr := tr) _ _ _ k hne hkU' hwf (by simp only [not_or]; exact ⟨hA, hSp, hB', hSt'⟩)]
+  · rw [reqInstant_frame (tr := tr) _ _ _ k hkU' hwf (by simp only [not_or]; exact ⟨hA3, hA4, hSp, hB', hSt'⟩)]
     exact hpre
-  · rw [reqNormal_frame (tr := tr) _ _ _ k hne hkU' hwf
-      (by simp only [not_or]; exact ⟨hA, hSp, hPf, hAd, hB', hSt'⟩)]
+  · rw [reqNormal_frame (tr := tr) _ _ _ k hkU' hwf
+      (by simp only [not_or]; exact ⟨hA3, hA4, hSp, hPf, hAd, hB', hSt'⟩)]
     exact hpre
 
 /-- `IdleCDOEpochVariant.requestWithdraw`: every storage key outside the explicit write set
