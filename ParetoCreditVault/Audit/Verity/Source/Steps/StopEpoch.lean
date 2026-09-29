@@ -362,4 +362,52 @@ theorem stopEpoch_collect_full_success (ctx : Contracts.ExecutableCallContext)
     · obtain ⟨-, rfl⟩ := pure_success.mp h
       exact fun _ => rfl
 
+/-- The generated CDO funding hop preserves its own accounting frame. -/
+theorem stopEpoch_fundPending_frame (ctx : Contracts.ExecutableCallContext)
+    (strat tok : Address) (keep : Nat → Prop) (amount : Uint256) :
+    Hoare (cdoFrm strat tok keep)
+      (IdleCDOEpochVariant._strategyCollectWithdrawFunds ctx strat amount) := by
+  change Hoare (cdoFrm strat tok keep)
+    (Contract.hopCall strat (IdleCreditVault.collectWithdrawFunds ctx amount))
+  exact cdo_hop_strategy (fun x => StepsStrategy.collectWithdrawFunds_frame x ctx amount)
+
+/-- Full funding through the actual CDO-to-strategy hop clears the parked
+strategy liability and preserves every CDO scalar accounting slot. -/
+theorem stopEpoch_fundPending_success (ctx : Contracts.ExecutableCallContext)
+    (strat tok : Address) (keep : Nat → Prop) (s t : ContractState)
+    (hI : (cdoFrm strat tok keep).I s)
+    (h : IdleCDOEpochVariant._strategyCollectWithdrawFunds ctx strat
+      (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)) s =
+      ContractResult.success () t) :
+    t.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot) = 0 ∧
+      (cdoFrm strat tok keep).R s t ∧ (cdoFrm strat tok keep).I t := by
+  have hf := stopEpoch_fundPending_frame ctx strat tok keep _ s () t hI h
+  refine ⟨?_, hf⟩
+  change Contract.hopCall strat (IdleCreditVault.collectWithdrawFunds ctx
+    (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot))) s =
+      ContractResult.success () t at h
+  obtain ⟨post, hp, rfl⟩ := (hopCall_success hI.this_ne_strat).mp h
+  have hs := stopEpoch_collect_full_success ctx (s.enterHop s.thisAddress strat) post hp
+  rw [ContractState.exitHop_contractSlot_callee]
+  change post.readSlot IdleCreditVault.pendingWithdraws.slot = 0
+  rw [hs, ContractState.readSlot_writeSlot_same]
+
+set_option maxHeartbeats 2000000 in
+/-- The price calculation used during stop accounting preserves every CDO
+accounting slot, including its shutdown and fee flags. -/
+theorem stopEpoch_virtualPrice_frame (strat tok : Address) (keep : Nat → Prop)
+    (tranche : Address) (nav lastNAV lastTrancheNAV splitRatio : Uint256) :
+    Hoare (cdoFrm strat tok keep)
+      (IdleCDOEpochVariant._virtualPriceAux tranche nav lastNAV lastTrancheNAV splitRatio) := by
+  have hmul (a b : Verity.Core.Int256) : Hoare (cdoFrm strat tok keep)
+      (Verity.Stdlib.Math.mulPanic a b : Contract Verity.Core.Int256) :=
+    Hoare.stateless (fun _ _ _ h => (mulI_success.mp h).2)
+  have hdiv (a b : Verity.Core.Int256) : Hoare (cdoFrm strat tok keep)
+      (Verity.Stdlib.Math.divPanic a b : Contract Verity.Core.Int256) :=
+    Hoare.stateless (fun _ _ _ h => (divI_success h).2.2.2)
+  simp -zeta only [IdleCDOEpochVariant._virtualPriceAux, IdleCDOEpochVariant._trancheSupply,
+    IdleCDOEpochVariant._tranchePrice]
+  repeat' (first | apply_assumption | hoare_jp | hoare_step)
+  all_goals exact cdo_viewRet
+
 end ParetoCreditVault.Audit.Verity.Source.Steps

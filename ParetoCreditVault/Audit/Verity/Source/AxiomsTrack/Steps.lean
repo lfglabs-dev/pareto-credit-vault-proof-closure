@@ -30,6 +30,9 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.stopEpoch_transferFrom_slot_frame
 #print axioms Steps.stopEpoch_onlyCdo_state
 #print axioms Steps.stopEpoch_collect_full_success
+#print axioms Steps.stopEpoch_fundPending_frame
+#print axioms Steps.stopEpoch_fundPending_success
+#print axioms Steps.stopEpoch_virtualPrice_frame
 
 #print axioms StepsLinks.cdoWordField_read_withLinks
 #print axioms StepsLinks.prepareStop_noApr0_withLinks
