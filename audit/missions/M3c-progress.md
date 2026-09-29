@@ -65,13 +65,22 @@ and exact token balances passed the combined axiom-track build (exit 0,
 flags, pending-basis/principal resets, all other words, and caller addresses.
 All nine new dependency lists contain only permitted axioms.
 
+Loss-adjusted claim success/frame, local storage, last-request/recovery
+projections, and exact underlying balances passed the combined axiom-track
+build (exit 0, 1256 jobs), `/tmp/m3c-sol-loss-axioms.log`. All nine new axiom
+lists use only permitted axioms.
+
+Defaulted-instant composition candidate:
+`/tmp/m3c-defaulted-instant-check.lean` and corresponding `.log` on Spark.
+Its direct Lean check is running; not yet included in Claims.
+
 | entry point (generated) | already proved | missing |
 |---|---|---|
 | `claimWithdrawRequest` (strategy L746, dispatcher) | — | success + frame: returned amount is the sum of the branch amounts actually taken, receipts/reserve/flags per branch |
 | `_claimFundedWithdrawRequest` (L521) | `_claimFundedWithdrawRequest_success`, `_claimFundedWithdrawRequest_frame`, `_claimFundedWithdrawRequest_balances` | done (payout, receipts, burn, token movement, reserve/flag frame) |
 | `_claimPostDefaultWithdrawRequest` (L472) | `_claimPostDefaultWithdrawRequest_success/frame/local/receipt/reserve/balances` | done (exact payout, strategy burn, receipt cleared, reserve decrement, underlying balance movement; generated named constants in receipt/reserve projections) |
 | `_claimDefaultedWithdrawRequest` (L484) | `_claimDefaultedWithdrawRequest_success/local/frame/reserve/pending/balances` | done (epoch receipt clearing, pending basis reduction, share burn, price-scaled payout, exact reserve/token effects) |
-| `_claimLossAdjustedWithdrawRequest` (L502) | — | success + frame: loss-epoch claim cleared, burn, price-scaled funded payout |
+| `_claimLossAdjustedWithdrawRequest` (L502) | `_claimLossAdjustedWithdrawRequest_success/local/frame/lastRequest/recovery/balances` | done (zero-price/zero-basis branches, epoch receipt clearing, burn, scaled funded payout, protected reserve and exact token balances) |
 | `_clearWithdrawClaimForEpoch` (L434) | `_clearWithdrawClaimForEpoch_success/frame/addresses/epochReceipt/totalPrincipal` | done (exact amounts, every storage key, caller addresses, named receipt/principal projections) |
 | `claimInstantWithdrawRequest` (L790) | — | success + frame: instant request burned and funded, plus the defaulted-instant branch when both flags are set |
 | `_claimDefaultedInstantWithdrawRequest` (L553) | — | success + frame: per-epoch instant request, aggregate, pending instant, epoch claims, burn, price-scaled recovery payout |

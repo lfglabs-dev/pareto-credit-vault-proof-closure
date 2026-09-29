@@ -1462,4 +1462,166 @@ theorem _ensureDefaultRecoveryInitialized_frame {ctx : Contracts.ExecutableCallC
   rw [(_ensureDefaultRecoveryInitialized_success h).1]
   simp [recoveryInitializedWords,h231,h214,h211,h218]
 
+def lossEpoch (s : ContractState) (user : Address) : Uint256 := s.readMap 215 user
+def lossPrice (s : ContractState) (user : Address) : Uint256 := s.readMapUint 230 (lossEpoch s user)
+def lossBasis (s : ContractState) (user : Address) : Uint256 := epochClaimBasis s user (lossEpoch s user)
+def lossBurn (s : ContractState) (user : Address) : Uint256 := epochBurn s user (lossEpoch s user)
+def lossAmount (s : ContractState) (user : Address) : Uint256 :=
+  if lossPrice s user = 0 then 0 else if lossBasis s user = 0 then 0
+  else lossBasis s user * lossPrice s user / IdleCreditVault.RECOVERY_FULL
+
+def lossBurnWords (s : ContractState) (user : Address) (k : StorageKey) : Uint256 :=
+  if lossPrice s user = 0 then s.storageWords k
+  else if lossBasis s user = 0 then clearedWords s user (lossEpoch s user) false k
+  else if k = .slot 103 then EVM.Uint256.sub (s.readSlot 103) (lossBurn s user)
+  else if k = .map 101 user then EVM.Uint256.sub (s.readMap 101 user) (lossBurn s user)
+  else clearedWords s user (lossEpoch s user) false k
+
+def LossAdjustedClaimPost (s t : ContractState) (user : Address) (amount : Uint256) : Prop :=
+  amount = lossAmount s user ∧ ∃ m : ContractState,
+    (∀ k, m.storageWords k = lossBurnWords s user k) ∧
+    m.thisAddress = s.thisAddress ∧ m.sender = s.sender ∧ FundedPayment m t user amount
+
+theorem lossBasis_ne_zero {s : ContractState} {user : Address} {basis : Uint256}
+    (hc : basis = lossBasis s user) (h : ¬ (basis == 0) = true) : lossBasis s user ≠ 0 := by
+  rw [← hc]; simpa using h
+
+theorem lossPrice_ne_zero {s : ContractState} {user : Address}
+    (h : ¬ (lossPrice s user == 0) = true) : lossPrice s user ≠ 0 := by simpa using h
+
+set_option maxHeartbeats 4000000 in
+theorem _claimLossAdjustedWithdrawRequest_success {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimLossAdjustedWithdrawRequest ctx user s = ContractResult.success amount t) :
+    LossAdjustedClaimPost s t user amount := by
+  unfold LossAdjustedClaimPost
+  simp only [IdleCreditVault._claimLossAdjustedWithdrawRequest, bind_assoc_c, pure_bind_c] at h
+  claims_run
+  · refine ⟨?_, _, ?_, rfl, rfl, ⟨Or.inl ⟨rfl,rfl⟩, fun hn => absurd rfl hn⟩⟩
+    · simp_all [lossAmount,lossPrice,lossEpoch,IdleCreditVault.lastWithdrawRequest,
+        IdleCreditVault.lossRecoveryPriceByEpoch]
+    · intro k
+      simp_all [lossBurnWords,lossPrice,lossEpoch,IdleCreditVault.lastWithdrawRequest,
+        IdleCreditVault.lossRecoveryPriceByEpoch]
+  · have hc := _clearWithdrawClaimForEpoch_success (h := by assumption)
+    refine ⟨?_, _, ?_, hc.2.2.2.1, hc.2.2.2.2, ⟨Or.inl ⟨rfl,rfl⟩,fun hn => absurd rfl hn⟩⟩
+    · simp_all [lossAmount,lossBasis,lossPrice,lossEpoch,IdleCreditVault.lastWithdrawRequest,
+        IdleCreditVault.lossRecoveryPriceByEpoch]
+    · intro k
+      simp_all [lossBurnWords,lossBasis,lossPrice,lossEpoch,IdleCreditVault.lastWithdrawRequest,
+        IdleCreditVault.lossRecoveryPriceByEpoch]
+  · have hc := _clearWithdrawClaimForEpoch_success (h := by assumption)
+    have hn := lossBasis_ne_zero hc.1 (by assumption)
+    have hnp := lossPrice_ne_zero (by assumption)
+    simp only [lossBasis,lossEpoch,ContractState.readMap,ContractState.storageMap] at hn
+    simp only [lossPrice,lossEpoch,ContractState.readMapUint,ContractState.storageMapUint,
+      ContractState.readMap,ContractState.storageMap] at hnp
+    have hb := strategyBurn_success (h := by assumption)
+    have hp := _transferFundedClaim_post (h := by assumption)
+    have hpaid := hp (by
+      simpa [hb.2.2.1,hb.2.2.2.2,hc.2.2.1,hc.2.2.2.1,clearedWords,
+        ContractState.readAddrSlot,ContractState.storageAddr,IdleCreditVault.lastWithdrawRequest] using hSU)
+    refine ⟨?_, _, ?_, ?_, ?_, hpaid⟩
+    all_goals simp [hn,hnp,hc.1,hc.2.1,lossAmount,lossBasis,lossBurn,lossPrice,lossEpoch,
+      lossBurnWords,clearedWords,hb.2.2.1,hb.2.2.2.1,hb.2.2.2.2,
+      hc.2.2.1,hc.2.2.2.1,hc.2.2.2.2,
+      ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,
+      ContractState.readMapUint,ContractState.storageMapUint,
+      IdleCreditVault.lastWithdrawRequest,IdleCreditVault.lossRecoveryPriceByEpoch,IdleCreditVault.RECOVERY_FULL]
+    all_goals try intro k
+    all_goals try (split_ifs <;> simp_all [hn,hnp])
+theorem _claimLossAdjustedWithdrawRequest_local {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimLossAdjustedWithdrawRequest ctx user s = ContractResult.success amount t)
+    (k : StorageKey) (hplain : IsPlain k) :
+    t.storageWords k = lossBurnWords s user k := by
+  obtain ⟨_, m, hm, _, _, hp⟩ := _claimLossAdjustedWithdrawRequest_success hSU h
+  have he : t.storageWords k = m.storageWords k := by
+    rcases hp.1 with ⟨_, rfl⟩ | ⟨_, _, _, ht⟩
+    · rfl
+    · rcases hplain with hs | hn
+      · rw [hs]; exact ht.hslot _
+      · exact ht.hplain k hn
+  exact he.trans (hm k)
+
+def LossAdjustedKey (user : Address) (epoch : Uint256) (k : StorageKey) : Prop :=
+  k = .slot 103 ∨ k = .map 101 user ∨
+  k = .mapChain 226 [user.toNat, epoch.val] 0 ∨ k = .map 209 user ∨
+  k = .mapChain 219 [user.toNat] 0 ∨ k = .mapChain 219 [user.toNat] 1 ∨ k = .map 215 user
+
+theorem _claimLossAdjustedWithdrawRequest_frame {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimLossAdjustedWithdrawRequest ctx user s = ContractResult.success amount t)
+    (k : StorageKey) (hplain : IsPlain k) (hkeep : ¬ LossAdjustedKey user (lossEpoch s user) k) :
+    t.storageWords k = s.storageWords k := by
+  rw [_claimLossAdjustedWithdrawRequest_local hSU h k hplain]
+  simp only [LossAdjustedKey, not_or] at hkeep
+  obtain ⟨h103,h101,h226,h209,h0,h1,h215⟩ := hkeep
+  simp [lossBurnWords,clearedWords,h103,h101,h226,h209,h0,h1,h215]
+
+theorem _claimLossAdjustedWithdrawRequest_lastRequest {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimLossAdjustedWithdrawRequest ctx user s = ContractResult.success amount t) :
+    t.readMap IdleCreditVault.lastWithdrawRequest.slot user =
+      if lossPrice s user = 0 then s.readMap IdleCreditVault.lastWithdrawRequest.slot user
+      else if lossBasis s user = 0 then s.readMap IdleCreditVault.lastWithdrawRequest.slot user else 0 := by
+  unfold ContractState.readMap ContractState.storageMap
+  rw [_claimLossAdjustedWithdrawRequest_local hSU h _ (Or.inr rfl)]
+  simp [lossBurnWords,clearedWords,lossBasis,lossEpoch,IdleCreditVault.lastWithdrawRequest,
+    ContractState.readMap,ContractState.storageMap]
+
+theorem _claimLossAdjustedWithdrawRequest_recovery {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimLossAdjustedWithdrawRequest ctx user s = ContractResult.success amount t) :
+    t.readSlot IdleCreditVault.defaultRecoveryReserve.slot = s.readSlot IdleCreditVault.defaultRecoveryReserve.slot ∧
+    t.readSlot IdleCreditVault.defaultRecoveryPrice.slot = s.readSlot IdleCreditVault.defaultRecoveryPrice.slot ∧
+    t.readSlot IdleCreditVault.defaultRecoveryEpoch.slot = s.readSlot IdleCreditVault.defaultRecoveryEpoch.slot ∧
+    t.readSlot IdleCreditVault.defaultRecoveryFinalized.slot = s.readSlot IdleCreditVault.defaultRecoveryFinalized.slot ∧
+    t.readSlot IdleCreditVault.defaultInstantWithdrawsFinalized.slot = s.readSlot IdleCreditVault.defaultInstantWithdrawsFinalized.slot := by
+  unfold ContractState.readSlot ContractState.storage
+  repeat' constructor
+  all_goals apply _claimLossAdjustedWithdrawRequest_frame hSU h _ (Or.inl rfl)
+  all_goals simp [LossAdjustedKey,IdleCreditVault.defaultRecoveryReserve,
+    IdleCreditVault.defaultRecoveryPrice,IdleCreditVault.defaultRecoveryEpoch,
+    IdleCreditVault.defaultRecoveryFinalized,IdleCreditVault.defaultInstantWithdrawsFinalized]
+
+theorem lossAdjustedPost_balances {s t : ContractState} {user : Address} {amount : Uint256}
+    (hf : LossAdjustedClaimPost s t user amount) (a : Address) :
+    ubal t (s.readAddrSlot 204) a =
+      xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user amount a := by
+  obtain ⟨hamt, m, hm, ha, _, hp⟩ := hf
+  clear hamt
+  have hU : m.readAddrSlot 204 = s.readAddrSlot 204 := by
+    show wordToAddress (m.storageWords (.addr 204)) = wordToAddress (s.storageWords (.addr 204))
+    rw [hm]
+    simp [lossBurnWords, clearedWords]
+  have hbal : ∀ U a, ubal m U a = ubal s U a := by
+    intro U a
+    change m.storageWords (.scoped U.toNat (.map 0 a)) = s.storageWords (.scoped U.toNat (.map 0 a))
+    rw [hm]
+    simp [lossBurnWords, clearedWords]
+  rcases hp.1 with ⟨hz, rfl⟩ | ⟨_, _, _, ht⟩
+  · rw [hbal]
+    simp only [hz, xferMap]
+    have hsub : ∀ x : Uint256, EVM.Uint256.sub x 0 = x := fun x => Core.Uint256.sub_zero x
+    have hadd : ∀ x : Uint256, EVM.Uint256.add x 0 = x := fun x => Core.Uint256.add_zero x
+    split_ifs <;> simp_all only [hz, hsub, hadd]
+  · have he := ht.hbal a
+    simpa only [hU, ha, xferMap, hbal] using he
+
+theorem _claimLossAdjustedWithdrawRequest_balances {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimLossAdjustedWithdrawRequest ctx user s = ContractResult.success amount t)
+    (a : Address) :
+    ubal t (s.readAddrSlot 204) a =
+      xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user amount a :=
+  lossAdjustedPost_balances (_claimLossAdjustedWithdrawRequest_success hSU h) a
+
+
 end ParetoCreditVault.Audit.Verity.Source.Steps
