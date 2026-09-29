@@ -1,9 +1,25 @@
 # M3c progress
 
-Branch `m3c/steps-claims` at the fast-forward of `salvage/wip-m3c-2c7e677c`
-(`e1c3348`). The salvage tail of `finalizeDefaultRecovery_success` ended in
-`trace_state` and did not compile; it is dropped. Everything above it in
-`Source/Steps/Claims.lean` is kept.
+The requested salvage commit `5bf15af` was fast-forwarded onto
+`m3c/steps-claims` from `de48b80`. The pre-salvage prefix passed a direct
+Lean check on Spark (exit 0). The initial targeted build failed in
+`_clearWithdrawClaimForEpoch_success`: the zero branch retained an unresolved
+BEq-to-equality goal; the nonzero branch exceeded 4,000,000 heartbeats during
+`claims_to_pure`, followed by an indentation parse error at line 887.
+The uncompiled clearing success/frame pair is dropped as instructed.
+`contractIte_success`, `_withdrawClaimAmountsForEpoch_success`, and the
+pre-state amount/storage definitions are retained. The retained Claims targeted
+build passed on Spark (exit 0, 1245 jobs, Claims 52s), logged in
+`/tmp/m3c-sol-retained.log`.
+
+Build workspace: Spark `~/work/m3c-sol`, warm `.lake` copied from
+`~/work/m3c-grok`; `lake exe cache get` succeeded. Initial targeted log:
+`/tmp/m3c-sol-claims.log`; successful prefix log: `/tmp/m3c-sol-base.log`.
+These are not full-build receipts.
+
+Next: verify the retained salvage, merge `origin/main`, preserve both axiom
+track lists, and rename the old link-table `RefinesPareto` predicate to avoid
+colliding with main's executable-context `Steps.RefinesPareto`.
 
 | entry point (generated) | already proved | missing |
 |---|---|---|

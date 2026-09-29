@@ -67,4 +67,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 
 
 
+#print axioms Steps.contractIte_success
+#print axioms Steps._withdrawClaimAmountsForEpoch_success
+
 end ParetoCreditVault.Audit.Verity.Source
