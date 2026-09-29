@@ -113,7 +113,7 @@ theorem setMapping_nonMap {f : StorageSlot (Address → Verity.Core.Uint256)} {k
 def Untouched (k : StorageKey) : Prop := k ≠ .slot 2 ∧ ∀ n a, k ≠ .map n a
 
 theorem untouched_contractSlot (a m : Nat) : Untouched (.contractSlot a m) :=
-  ⟨fun h => by cases h, fun _ _ h => by cases h⟩
+  ⟨fun h => (by cases h), fun _ _ h => (by cases h)⟩
 
 /-- `Tokens.IdleCDOTranche._mint a n`: on success the `_totalSupply` word grows
 by exactly `n` (checked addition) and no other non-mapping key moves. -/
