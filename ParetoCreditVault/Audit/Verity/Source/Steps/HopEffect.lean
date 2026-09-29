@@ -42,6 +42,19 @@ def hopEffect (s : ContractState) (callee : Address) (f : ContractState → Cont
     ContractState :=
   withJ (s.exitHop (f (s.enterHop s.thisAddress callee)) s.thisAddress callee) s.events s.calls s.returndata
 
+theorem hopCall_effect' {α : Type} {callee : Address} {body : Contract α}
+    {f : ContractState → ContractState} {v : α} {s s' : ContractState}
+    (hne : s.thisAddress ≠ callee)
+    (hb : ∀ t w, body (s.enterHop s.thisAddress callee) = .success w t →
+      t = { f (s.enterHop s.thisAddress callee) with events := t.events, calls := t.calls, returndata := t.returndata })
+    (h : Contract.hopCall callee body s = .success v s') :
+    Jrnl (hopEffect s callee f) s' := by
+  obtain ⟨t, ht, rfl⟩ := (hopCall_success hne).mp h
+  have := hb _ _ ht
+  unfold Jrnl hopEffect
+  rw [this]
+  rfl
+
 theorem hopCall_effect {α : Type} {callee : Address} {body : Contract α}
     {f : ContractState → ContractState} {v : α} {s s' : ContractState}
     (hne : s.thisAddress ≠ callee)
