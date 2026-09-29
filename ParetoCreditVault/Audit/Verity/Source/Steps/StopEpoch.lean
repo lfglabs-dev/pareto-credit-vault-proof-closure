@@ -410,4 +410,66 @@ theorem stopEpoch_virtualPrice_frame (strat tok : Address) (keep : Nat → Prop)
   repeat' (first | apply_assumption | hoare_jp | hoare_step)
   all_goals exact cdo_viewRet
 
+/-- The managed-value read used for management fees preserves the CDO frame. -/
+theorem stopEpoch_managedValue_frame (ctx : Contracts.ExecutableCallContext)
+    (strat tok : Address) (keep : Nat → Prop) :
+    Hoare (cdoFrm strat tok keep) (IdleCDOEpochVariant._managedContractValue ctx) := by
+  simp -zeta only [IdleCDOEpochVariant._managedContractValue,
+    IdleCDOEpochVariant._contractTokenBalance]
+  repeat' hoare_step
+  all_goals exact cdo_withCallsRd
+
+/-- The active-NAV read used for performance fees preserves the CDO frame. -/
+theorem stopEpoch_contractValue_frame (ctx : Contracts.ExecutableCallContext)
+    (strat tok : Address) (keep : Nat → Prop) :
+    Hoare (cdoFrm strat tok keep) (IdleCDOEpochVariant.getContractValue ctx) := by
+  simp -zeta only [IdleCDOEpochVariant.getContractValue, IdleCDOEpochVariant._erc20BalanceOf]
+  repeat' hoare_step
+  all_goals exact cdo_withCallsRd
+
+/-- Exactly the CDO scalar slots outside the accounting routine's write set. -/
+def stopAccountingKeep (n : Nat) : Prop := n ∉
+  [IdleCDOEpochVariant.unclaimedFees.slot, IdleCDOEpochVariant.latestHarvestBlock.slot,
+   IdleCDOEpochVariant.lastNAVAA.slot, IdleCDOEpochVariant.lastNAVBB.slot,
+   IdleCDOEpochVariant.priceAA.slot, IdleCDOEpochVariant.priceBB.slot,
+   IdleCDOEpochVariant._paused.slot, IdleCDOEpochVariant.allowAAWithdrawRequest.slot,
+   IdleCDOEpochVariant.allowBBWithdrawRequest.slot, IdleCDOEpochVariant.skipDefaultCheck.slot]
+
+/-- Management-fee accrual preserves the accounting frame. -/
+theorem stopEpoch_accrue_frame (ctx : Contracts.ExecutableCallContext) (strat tok : Address) :
+    Hoare (cdoFrm strat tok stopAccountingKeep) (IdleCDOEpochVariant._accrueManagementFee ctx) := by
+  simp -zeta only [IdleCDOEpochVariant._accrueManagementFee]
+  repeat' (first
+    | exact stopEpoch_managedValue_frame _ _ _ _
+    | exact stopEpoch_calculateManagementFee_frame _ _ _ _ _
+    | hoare_step)
+  all_goals apply cdo_writeSlot <;> simp [stopAccountingKeep] <;> decide
+
+/-- The accounting shutdown branch changes only flags in the accounting write set. -/
+theorem stopEpoch_accountingShutdown_frame (strat tok : Address) (aa : Bool) :
+    Hoare (cdoFrm strat tok stopAccountingKeep) (IdleCDOEpochVariant._emergencyShutdown aa) := by
+  simp -zeta only [IdleCDOEpochVariant._emergencyShutdown, IdleCDOEpochVariant.paused,
+    IdleCDOEpochVariant._pause, IdleCDOEpochVariant._msgSender]
+  repeat' hoare_step
+  all_goals first
+    | exact cdo_withEvent
+    | (apply cdo_writeSlot <;> simp [stopAccountingKeep] <;> decide)
+
+set_option maxHeartbeats 2000000 in
+/-- Both successful accounting branches preserve all CDO scalar slots outside
+NAV, prices, accrued fees, harvest time, and shutdown flags. -/
+theorem stopEpoch_updateAccounting_frame (ctx : Contracts.ExecutableCallContext)
+    (strat tok : Address) :
+    Hoare (cdoFrm strat tok stopAccountingKeep) (IdleCDOEpochVariant._updateAccounting ctx) := by
+  simp -zeta only [IdleCDOEpochVariant._updateAccounting]
+  repeat' (first
+    | apply_assumption
+    | exact stopEpoch_accrue_frame _ _ _
+    | exact stopEpoch_contractValue_frame _ _ _ _
+    | exact stopEpoch_virtualPrice_frame _ _ _ _ _ _ _ _
+    | exact stopEpoch_accountingShutdown_frame _ _ _
+    | hoare_jp
+    | hoare_step)
+  all_goals apply cdo_writeSlot <;> simp [stopAccountingKeep] <;> decide
+
 end ParetoCreditVault.Audit.Verity.Source.Steps

@@ -148,4 +148,45 @@ theorem prepareStop_noApr0 {cdo strat tok : Address} {i : Uint256} {e e' : Contr
       e.storageWords (.contractSlot cdo.toNat Cdo.IdleCDOEpochVariant.pendingWithdrawFees.slot)) :=
   prepareStop_noApr0_withLinks Contracts.ExecutableCallContext.stub hne hcdo hfix h
 
+/-- A faithful single-address balance link returns the requested account's
+word from the runtime target's parked mapping world. -/
+theorem balanceField_read_withLinks (base : Contracts.ExecutableCallContext)
+    {cdo strat tok target : Address} {name : String} {fld : StorageSlot (Address → Uint256)}
+    {arg : Uint256} {inst : Contracts.ExternalResult Uint256}
+    (hinst : ∀ w : Uint256, inst.fromWords [w] = w)
+    (hl : Links.paretoLinks cdo strat tok name target =
+      some (Links.addrArgLink (fun account => getMapping fld account)))
+    {s t : ContractState} {v : Uint256} {sid : Nat} (hne : s.thisAddress ≠ target)
+    (h : @Contracts.externalStaticCallContractWordsTo Uint256 inst name target [arg]
+      (base.withLinks (Links.paretoLinks cdo strat tok)).adversary 1 sid s =
+      ContractResult.success v t) :
+    v = s.storageWords (.scoped target.toNat (.map fld.slot (Verity.Core.Address.ofNat arg.val))) := by
+  have hw : Verity.Core.Uint256.ofNat arg.val = arg := by
+    apply Verity.Core.Uint256.ext
+    simp only [Verity.Core.Uint256.val_ofNat]
+    exact Nat.mod_eq_of_lt arg.isLt
+  have hres : (base.withLinks (Links.paretoLinks cdo strat tok)).adversary.result
+      (Contracts.linkedCallSite name [arg] 1 .staticcall target.toNat 0 [] sid) s =
+      .success [(s.storageWords (.scoped target.toNat
+        (.map fld.slot (Verity.Core.Address.ofNat arg.val)))).val] := by
+    simp only [Contracts.ExecutableCallContext.withLinks_adversary,
+      Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withLinks,
+      Contracts.linkedCallSite, addr_ofNat_toNat, hl, List.map_cons, List.map_nil, hw]
+    change (match Contract.hopCallView target
+        (Links.addrArgLink (fun account => getMapping fld account)
+          [Verity.Core.Uint256.ofNat arg.val]) s with
+      | .success words _ =>
+          Compiler.CompilationModel.DenoteExternalCalls.ExternalCallResult.success
+            (words.map Verity.Core.Uint256.val)
+      | .revert _ _ =>
+          Compiler.CompilationModel.DenoteExternalCalls.ExternalCallResult.revert []) = _
+    rw [hw, Contract.hopCallView_of_ne _ _ _ hne]
+    rfl
+  have hv := staticCall_value _ _ _ _ _ _ _ _ _ _ hres h
+  rw [hv]
+  simp only [List.take, List.map, hinst]
+  apply Verity.Core.Uint256.ext
+  simp only [Verity.Core.Uint256.val_ofNat]
+  exact Nat.mod_eq_of_lt (s.storageWords _).isLt
+
 end ParetoCreditVault.Audit.Verity.Source.StepsLinks
