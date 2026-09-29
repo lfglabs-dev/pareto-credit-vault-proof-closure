@@ -583,4 +583,193 @@ theorem finalizeDefault_success {strat tok : Address} {ctx : Contracts.Executabl
     Cdo.IdleCDOEpochVariant.disableInstantWithdraw, Cdo.IdleCDOEpochVariant.epochDuration,
     Cdo.IdleCDOEpochVariant.epochEndDate]
 
+/-- Reserving recovery funds increments only the reserve, and requires both
+CDO authorization and an unfinalized recovery. -/
+theorem reserveDefaultRecovery_success {amount : Uint256} {s t : ContractState} {u : Unit}
+    (h : IdleCreditVault.reserveDefaultRecovery amount s = ContractResult.success u t) :
+    s.sender = s.readAddrSlot 205 ∧ s.readSlot 225 = 0 ∧
+    t = s.writeSlot 222 (s.readSlot 222 + amount) := by
+  simp only [IdleCreditVault.reserveDefaultRecovery, IdleCreditVault._onlyIdleCDO,
+    bind_assoc_c, pure_bind_c] at h
+  claims_run
+  obtain ⟨_, rfl⟩ := pure_success.mp hs
+  simp_all [IdleCreditVault.idleCDO, IdleCreditVault.defaultRecoveryFinalized,
+    IdleCreditVault.defaultRecoveryReserve]
+
+/-- Reserving funds preserves every other raw storage key and every external token balance. -/
+theorem reserveDefaultRecovery_frame {amount : Uint256} {s t : ContractState} {u : Unit}
+    (h : IdleCreditVault.reserveDefaultRecovery amount s = ContractResult.success u t)
+    (k : StorageKey) (hk : k ≠ .slot 222) : t.storageWords k = s.storageWords k := by
+  rw [(reserveDefaultRecovery_success h).2.2]
+  simp [ContractState.writeSlot, ContractState.withStorageWords, hk]
+
+/-- The prefunded instant reserve is the excess of epoch claims over unfunded
+pending instant withdrawals; a zero pending amount returns zero. -/
+def prefundedInstantReserve (s : ContractState) : Uint256 :=
+  if s.readSlot 212 = 0 then 0
+  else if s.readMapUint 229 (s.readSlot 216) > s.readSlot 212 then
+    s.readMapUint 229 (s.readSlot 216) - s.readSlot 212
+  else 0
+
+theorem _defaultPrefundedInstantReserve_success {s t : ContractState} {v : Uint256}
+    (h : IdleCreditVault._defaultPrefundedInstantReserve s = ContractResult.success v t) :
+    v = prefundedInstantReserve s ∧ t = s := by
+  simp only [IdleCreditVault._defaultPrefundedInstantReserve, bind_assoc_c, pure_bind_c] at h
+  claims_run
+  all_goals simp_all [prefundedInstantReserve, IdleCreditVault.pendingInstantWithdraws,
+    IdleCreditVault.instantWithdrawClaimsByEpoch, IdleCreditVault.epochNumber]
+
+theorem _defaultPrefundedInstantReserve_frame {s t : ContractState} {v : Uint256}
+    (h : IdleCreditVault._defaultPrefundedInstantReserve s = ContractResult.success v t) : t = s :=
+  (_defaultPrefundedInstantReserve_success h).2
+
+/-- Normal pending claims plus the full epoch instant-claim basis when an
+instant withdrawal remains pending. -/
+def pendingClaimBasis (s : ContractState) : Uint256 :=
+  if s.readSlot 212 ≠ 0 then s.readSlot 211 + s.readMapUint 229 (s.readSlot 216)
+  else s.readSlot 211
+
+theorem defaultPendingClaimBasis_success {s t : ContractState} {v : Uint256}
+    (h : IdleCreditVault.defaultPendingClaimBasis s = ContractResult.success v t) :
+    v = pendingClaimBasis s ∧ t = s := by
+  simp only [IdleCreditVault.defaultPendingClaimBasis, bind_assoc_c, pure_bind_c] at h
+  claims_run
+  all_goals simp_all [pendingClaimBasis, IdleCreditVault.pendingWithdraws,
+    IdleCreditVault.pendingInstantWithdraws, IdleCreditVault.instantWithdrawClaimsByEpoch,
+    IdleCreditVault.epochNumber]
+
+theorem defaultPendingClaimBasis_frame {s t : ContractState} {v : Uint256}
+    (h : IdleCreditVault.defaultPendingClaimBasis s = ContractResult.success v t) : t = s :=
+  (defaultPendingClaimBasis_success h).2
+
+/-- A deployment link table may add bindings but must preserve every Pareto
+binding. The fallback executable context is unrestricted. -/
+def RefinesPareto (C S U : Address) (links : Links.LinkTable) : Prop :=
+  ∀ name target body, Links.paretoLinks C S U name target = some body →
+    links name target = some body
+
+/-- A field read remains faithful under any fallback context and link-table
+extension that retains the selected generated field binding. -/
+theorem cdoWordField_refined {ctx : Contracts.ExecutableCallContext} {links : Links.LinkTable}
+    {C : Address} {name : String} {fld : StorageSlot Uint256}
+    {inst : Contracts.ExternalResult Uint256}
+    (hinst : ∀ w : Uint256, inst.fromWords [w] = w)
+    (hl : links name C = some (Links.wordFieldLink fld))
+    {s t : ContractState} {v : Uint256} {sid : Nat}
+    (h : @Contracts.externalStaticCallContractWordsTo Uint256 inst name C [].flatten
+      (ctx.withLinks links).adversary 1 sid s = ContractResult.success v t)
+    (hne : s.thisAddress ≠ C) :
+    v = s.storageWords (.contractSlot C.toNat fld.slot) := by
+  have hres : (ctx.withLinks links).adversary.result
+      (Contracts.linkedCallSite name [].flatten 1 .staticcall C.toNat 0 [] sid) s =
+      .success [(s.storageWords (.contractSlot C.toNat fld.slot)).val] := by
+    simp only [Contracts.ExecutableCallContext.withLinks_adversary,
+      Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withLinks,
+      Contracts.linkedCallSite, StepsLinks.addr_ofNat_toNat, hl]
+    rw [Contract.hopCallView_of_ne _ _ _ hne]
+    rfl
+  have hv := staticCall_value _ _ _ _ _ _ _ _ _ _ hres h
+  rw [hv]
+  simp only [List.take, List.map, hinst]
+  apply Core.Uint256.ext
+  simp only [Core.Uint256.val_ofNat]
+  exact Nat.mod_eq_of_lt (s.storageWords _).isLt
+
+/-- CDO words as visible from the strategy's parked external world. -/
+abbrev cdoWord (s : ContractState) (C : Address) (n : Nat) : Uint256 :=
+  s.storageWords (.contractSlot C.toNat n)
+
+/-- The active interest basis is expected interest minus pending fees and
+then the CDO fee on that difference, with a zero floor before subtraction. -/
+def activeInterestBasis (s : ContractState) (C : Address) : Uint256 :=
+  if cdoWord s C 289 ≤ cdoWord s C 294 then 0
+  else (cdoWord s C 289 - cdoWord s C 294) -
+    (cdoWord s C 289 - cdoWord s C 294) * cdoWord s C 227 / 100000
+
+theorem _defaultActiveInterestBasis_success {ctx : Contracts.ExecutableCallContext}
+    {links : Links.LinkTable} {C S U : Address} {s t : ContractState} {v : Uint256}
+    (hl : RefinesPareto C S U links) (hne : s.thisAddress ≠ C)
+    (h : IdleCreditVault._defaultActiveInterestBasis (ctx.withLinks links) C s =
+      ContractResult.success v t) : v = activeInterestBasis s C ∧ Frame s t := by
+  simp only [IdleCreditVault._defaultActiveInterestBasis,
+    IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoPendingWithdrawFees,
+    IdleCreditVault._cdoFee, bind_assoc_c, pure_bind_c] at h
+  peel interest s1 h1
+  have e1 := cdoWordField_refined (name := "IIdleCDOEpochVariant.expectedEpochInterest") (fld := Cdo.IdleCDOEpochVariant.expectedEpochInterest)
+    (fun _ => rfl) (hl _ _ _ (by simp [Links.paretoLinks, Links.cdoLinks])) h1 hne
+  subst interest
+  obtain ⟨c1, r1, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h1
+  peel fees s2 h2
+  have e2 := cdoWordField_refined (name := "IIdleCDOEpochVariant.pendingWithdrawFees") (fld := Cdo.IdleCDOEpochVariant.pendingWithdrawFees)
+    (fun _ => rfl) (hl _ _ _ (by simp [Links.paretoLinks, Links.cdoLinks])) h2 hne
+  subst fees
+  obtain ⟨c2, r2, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h2
+  claims_run
+  all_goals try (solve | (refine ⟨?_, ⟨_, _, rfl⟩⟩; simp_all [activeInterestBasis, cdoWord,
+    withCallsRd, Cdo.IdleCDOEpochVariant.expectedEpochInterest, Cdo.IdleCDOEpochVariant.pendingWithdrawFees]))
+  have ef := cdoWordField_refined (name := "IIdleCDOEpochVariant.fee") (fld := Cdo.IdleCDOEpochVariant.fee)
+    (fun _ => rfl) (hl _ _ _ (by simp [Links.paretoLinks, Links.cdoLinks])) hs hne
+  obtain ⟨cf, rf, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hs
+  constructor
+  · simp_all [activeInterestBasis, cdoWord, withCallsRd, Cdo.IdleCDOEpochVariant.fee,
+      Cdo.IdleCDOEpochVariant.expectedEpochInterest, Cdo.IdleCDOEpochVariant.pendingWithdrawFees,
+      IdleCreditVault.FULL_ALLOC]
+  · exact ⟨_, _, rfl⟩
+
+theorem _defaultActiveInterestBasis_frame {ctx : Contracts.ExecutableCallContext}
+    {links : Links.LinkTable} {C S U : Address} {s t : ContractState} {v : Uint256}
+    (hl : RefinesPareto C S U links) (hne : s.thisAddress ≠ C)
+    (h : IdleCreditVault._defaultActiveInterestBasis (ctx.withLinks links) C s =
+      ContractResult.success v t) : Frame s t :=
+  (_defaultActiveInterestBasis_success hl hne h).2
+
+/-- BB's recovery basis combines its share of active principal and the
+BB share of active interest. Degenerate NAV cases follow the source branches. -/
+def bbRecoveryBasis (s : ContractState) (C : Address) (balance interest : Uint256) : Uint256 :=
+  if cdoWord s C 223 = 0 ∨ balance + interest = 0 then 0
+  else if cdoWord s C 222 = 0 then balance + interest
+  else balance * cdoWord s C 223 / (cdoWord s C 222 + cdoWord s C 223) +
+    interest * (100000 - cdoWord s C 218) / 100000
+
+theorem _defaultBBBasis_success {ctx : Contracts.ExecutableCallContext}
+    {links : Links.LinkTable} {C S U : Address} {balance interest : Uint256}
+    {s t : ContractState} {v : Uint256}
+    (hl : RefinesPareto C S U links) (hne : s.thisAddress ≠ C)
+    (h : IdleCreditVault._defaultBBBasis (ctx.withLinks links) C balance interest s =
+      ContractResult.success v t) : v = bbRecoveryBasis s C balance interest ∧ Frame s t := by
+  simp only [IdleCreditVault._defaultBBBasis, IdleCreditVault._cdoLastNAVAA,
+    IdleCreditVault._cdoLastNAVBB, IdleCreditVault._cdoTrancheAPRSplitRatio,
+    bind_assoc_c, pure_bind_c] at h
+  peel aa s1 h1
+  have e1 := cdoWordField_refined (name := "IIdleCDOEpochVariant.lastNAVAA")
+    (fld := Cdo.IdleCDOEpochVariant.lastNAVAA) (fun _ => rfl)
+    (hl _ _ _ (by simp [Links.paretoLinks, Links.cdoLinks])) h1 hne
+  subst aa
+  obtain ⟨c1, r1, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h1
+  peel bb s2 h2
+  have e2 := cdoWordField_refined (name := "IIdleCDOEpochVariant.lastNAVBB")
+    (fld := Cdo.IdleCDOEpochVariant.lastNAVBB) (fun _ => rfl)
+    (hl _ _ _ (by simp [Links.paretoLinks, Links.cdoLinks])) h2 hne
+  subst bb
+  obtain ⟨c2, r2, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h2
+  claims_run
+  all_goals try (solve | (refine ⟨?_, ⟨_, _, rfl⟩⟩; simp_all [bbRecoveryBasis, cdoWord,
+    withCallsRd, Cdo.IdleCDOEpochVariant.lastNAVAA, Cdo.IdleCDOEpochVariant.lastNAVBB]))
+  have er := cdoWordField_refined (name := "IIdleCDOEpochVariant.trancheAPRSplitRatio")
+    (fld := Cdo.IdleCDOEpochVariant.trancheAPRSplitRatio) (fun _ => rfl)
+    (hl _ _ _ (by simp [Links.paretoLinks, Links.cdoLinks])) hs hne
+  obtain ⟨cr, rr, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hs
+  constructor
+  · simp_all [bbRecoveryBasis, cdoWord, withCallsRd, Cdo.IdleCDOEpochVariant.lastNAVAA,
+      Cdo.IdleCDOEpochVariant.lastNAVBB, Cdo.IdleCDOEpochVariant.trancheAPRSplitRatio,
+      IdleCreditVault.FULL_ALLOC]
+  · exact ⟨_, _, rfl⟩
+
+theorem _defaultBBBasis_frame {ctx : Contracts.ExecutableCallContext}
+    {links : Links.LinkTable} {C S U : Address} {balance interest : Uint256}
+    {s t : ContractState} {v : Uint256}
+    (hl : RefinesPareto C S U links) (hne : s.thisAddress ≠ C)
+    (h : IdleCreditVault._defaultBBBasis (ctx.withLinks links) C balance interest s =
+      ContractResult.success v t) : Frame s t := (_defaultBBBasis_success hl hne h).2
+
 end ParetoCreditVault.Audit.Verity.Source.Steps

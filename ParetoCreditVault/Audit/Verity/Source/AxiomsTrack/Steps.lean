@@ -50,4 +50,18 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.cdoInv_withCallsRd
 #print axioms Steps.finalizeDefault_success
 
+#print axioms Steps.reserveDefaultRecovery_success
+#print axioms Steps.reserveDefaultRecovery_frame
+#print axioms Steps._defaultPrefundedInstantReserve_success
+#print axioms Steps._defaultPrefundedInstantReserve_frame
+#print axioms Steps.defaultPendingClaimBasis_success
+#print axioms Steps.defaultPendingClaimBasis_frame
+
+#print axioms Steps.cdoWordField_refined
+#print axioms Steps._defaultActiveInterestBasis_success
+#print axioms Steps._defaultActiveInterestBasis_frame
+
+#print axioms Steps._defaultBBBasis_success
+#print axioms Steps._defaultBBBasis_frame
+
 end ParetoCreditVault.Audit.Verity.Source
