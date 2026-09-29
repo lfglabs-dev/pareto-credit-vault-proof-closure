@@ -58,23 +58,26 @@ use only `propext` and `Quot.sound`.
 build (exit 0, 1256 jobs), `/tmp/m3c-sol-mint-axioms.log`; its dependency list
 uses only `propext` and `Quot.sound`.
 
-Defaulted-claim success composition passed its standalone check (exit 0).
-Frame and per-channel projections are being checked in `/tmp/m3c-defaulted-check.lean`
-and `/tmp/m3c-defaulted-check.log` on Spark; not yet committed.
+Defaulted-claim success/frame, local storage, named reserve/pending projections,
+and exact token balances passed the combined axiom-track build (exit 0,
+1256 jobs), `/tmp/m3c-sol-defaulted-axioms.log`. The same build verifies
+`_ensureDefaultRecoveryInitialized_success/frame`: exact initialized/transfer
+flags, pending-basis/principal resets, all other words, and caller addresses.
+All nine new dependency lists contain only permitted axioms.
 
 | entry point (generated) | already proved | missing |
 |---|---|---|
 | `claimWithdrawRequest` (strategy L746, dispatcher) | — | success + frame: returned amount is the sum of the branch amounts actually taken, receipts/reserve/flags per branch |
 | `_claimFundedWithdrawRequest` (L521) | `_claimFundedWithdrawRequest_success`, `_claimFundedWithdrawRequest_frame`, `_claimFundedWithdrawRequest_balances` | done (payout, receipts, burn, token movement, reserve/flag frame) |
 | `_claimPostDefaultWithdrawRequest` (L472) | `_claimPostDefaultWithdrawRequest_success/frame/local/receipt/reserve/balances` | done (exact payout, strategy burn, receipt cleared, reserve decrement, underlying balance movement; generated named constants in receipt/reserve projections) |
-| `_claimDefaultedWithdrawRequest` (L484) | — | success + frame: claim cleared at `defaultRecoveryEpoch`, pending basis reduced, burn, price-scaled recovery payout |
+| `_claimDefaultedWithdrawRequest` (L484) | `_claimDefaultedWithdrawRequest_success/local/frame/reserve/pending/balances` | done (epoch receipt clearing, pending basis reduction, share burn, price-scaled payout, exact reserve/token effects) |
 | `_claimLossAdjustedWithdrawRequest` (L502) | — | success + frame: loss-epoch claim cleared, burn, price-scaled funded payout |
 | `_clearWithdrawClaimForEpoch` (L434) | `_clearWithdrawClaimForEpoch_success/frame/addresses/epochReceipt/totalPrincipal` | done (exact amounts, every storage key, caller addresses, named receipt/principal projections) |
 | `claimInstantWithdrawRequest` (L790) | — | success + frame: instant request burned and funded, plus the defaulted-instant branch when both flags are set |
 | `_claimDefaultedInstantWithdrawRequest` (L553) | — | success + frame: per-epoch instant request, aggregate, pending instant, epoch claims, burn, price-scaled recovery payout |
 | `finalizeDefault` (CDO L651) | `finalizeDefault_success`, `finalizeDefault_frame` | post-values of the CDO words the frame keeps; confirm against the generated body |
 | `reserveDefaultRecovery` (L990) | `reserveDefaultRecovery_success`, `reserveDefaultRecovery_frame` | done (reserve word) |
-| `finalizeDefaultRecovery` (L1002) | helpers: `strategyMint_success`, `_defaultActiveInterestBasis_success/frame`, `_defaultBBBasis_success/frame`, `_defaultPrefundedInstantReserve_success/frame`, `defaultPendingClaimBasis_success/frame`, `finalizeDefaultRecovery_wiring_frame` | initialization helper; composing theorem: recovery price, reserve, finalized flags, share adjustment, BB NAV, underlying collection |
+| `finalizeDefaultRecovery` (L1002) | helpers: `_ensureDefaultRecoveryInitialized_success/frame`, `strategyMint_success`, `_defaultActiveInterestBasis_success/frame`, `_defaultBBBasis_success/frame`, `_defaultPrefundedInstantReserve_success/frame`, `defaultPendingClaimBasis_success/frame`, `finalizeDefaultRecovery_wiring_frame` | composing theorem: recovery price, reserve, finalized flags, share adjustment, BB NAV, underlying collection |
 | `_defaultPrefundedInstantReserve` (L581) | `_defaultPrefundedInstantReserve_success/frame` | done |
 | `defaultPendingClaimBasis` (L634) | `defaultPendingClaimBasis_success/frame` | done |
 | `_defaultActiveInterestBasis` (L596) | `_defaultActiveInterestBasis_success/frame` | done |

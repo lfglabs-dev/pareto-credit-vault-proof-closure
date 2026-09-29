@@ -1271,4 +1271,195 @@ theorem strategyMint_success {user : Address} {amount : Uint256}
     apply Core.Uint256.ext
     simp [ho, EVM.Uint256.add, Core.Uint256.add, Nat.add_comm]
 
+def defaultedBasis (s : ContractState) (user : Address) : Uint256 :=
+  epochClaimBasis s user (s.readSlot 224)
+def defaultedBurn (s : ContractState) (user : Address) : Uint256 :=
+  epochBurn s user (s.readSlot 224)
+def defaultedAmount (s : ContractState) (user : Address) : Uint256 :=
+  if defaultedBasis s user = 0 then 0
+  else defaultedBasis s user * s.readSlot 223 / IdleCreditVault.RECOVERY_FULL
+
+def defaultedBurnWords (s : ContractState) (user : Address) (k : StorageKey) : Uint256 :=
+  if defaultedBasis s user = 0 then clearedWords s user (s.readSlot 224) true k
+  else if k = .slot 103 then EVM.Uint256.sub (s.readSlot 103) (defaultedBurn s user)
+  else if k = .map 101 user then EVM.Uint256.sub (s.readMap 101 user) (defaultedBurn s user)
+  else if k = .slot 211 then s.readSlot 211 - defaultedBasis s user
+  else clearedWords s user (s.readSlot 224) true k
+
+def DefaultedClaimPost (s t : ContractState) (user : Address) (amount : Uint256) : Prop :=
+  amount = defaultedAmount s user ∧ ∃ m : ContractState,
+    (∀ k, m.storageWords k = defaultedBurnWords s user k) ∧
+    m.thisAddress = s.thisAddress ∧ m.sender = s.sender ∧ RecoveryPayment m t user amount
+
+theorem defaultedBasis_ne_zero {s : ContractState} {user : Address} {basis : Uint256}
+    (hc : basis = defaultedBasis s user) (h : ¬ (basis == 0) = true) :
+    defaultedBasis s user ≠ 0 := by
+  rw [← hc]
+  simpa using h
+
+set_option maxHeartbeats 4000000 in
+theorem _claimDefaultedWithdrawRequest_success {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimDefaultedWithdrawRequest ctx user s = ContractResult.success amount t) :
+    DefaultedClaimPost s t user amount := by
+  unfold DefaultedClaimPost
+  simp only [IdleCreditVault._claimDefaultedWithdrawRequest, bind_assoc_c, pure_bind_c] at h
+  claims_run
+  all_goals have hc := _clearWithdrawClaimForEpoch_success (h := by assumption)
+  · refine ⟨?_, _, ?_, hc.2.2.2.1, hc.2.2.2.2, Or.inl ⟨rfl, rfl⟩⟩
+    · simp_all [defaultedAmount, defaultedBasis, IdleCreditVault.defaultRecoveryEpoch]
+    · intro k
+      simp_all [defaultedBurnWords, defaultedBasis, IdleCreditVault.defaultRecoveryEpoch]
+  · have hn := defaultedBasis_ne_zero hc.1 (by assumption)
+    simp only [defaultedBasis, ContractState.readSlot, ContractState.storage] at hn
+    have hb := strategyBurn_success (h := by assumption)
+    have hp := _transferDefaultRecovery_success (h := by assumption)
+    have hpaid := hp (by
+      simpa [hb.2.2.1, hb.2.2.2.2, hc.2.2.1, hc.2.2.2.1,
+        clearedWords, ContractState.readAddrSlot, ContractState.storageAddr,
+        ContractState.writeSlot, ContractState.withStorageWords,
+        IdleCreditVault.pendingWithdraws, IdleCreditVault.defaultRecoveryEpoch] using hSU)
+    refine ⟨?_, _, ?_, ?_, ?_, hpaid⟩
+    all_goals simp [hn, hc.1, hc.2.1, defaultedAmount, defaultedBasis, defaultedBurn,
+      defaultedBurnWords, clearedWords, hb.2.2.1, hb.2.2.2.1, hb.2.2.2.2,
+      hc.2.2.1, hc.2.2.2.1, hc.2.2.2.2,
+      ContractState.readSlot, ContractState.storage, ContractState.readMap,
+      ContractState.storageMap, ContractState.writeSlot, ContractState.withStorageWords,
+      IdleCreditVault.pendingWithdraws, IdleCreditVault.defaultRecoveryEpoch,
+      IdleCreditVault.defaultRecoveryPrice, IdleCreditVault.RECOVERY_FULL]
+    all_goals try intro k
+    all_goals try (split_ifs <;> simp_all [hn])
+theorem _claimDefaultedWithdrawRequest_local {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimDefaultedWithdrawRequest ctx user s = ContractResult.success amount t)
+    (k : StorageKey) (hplain : IsPlain k) :
+    t.storageWords k = if k = .slot 222 then s.readSlot 222 - amount
+      else defaultedBurnWords s user k := by
+  obtain ⟨_, m, hm, ha, hs, hp⟩ := _claimDefaultedWithdrawRequest_success hSU h
+  have hr : m.readSlot 222 = s.readSlot 222 := by
+    simp [ContractState.readSlot, ContractState.storage, hm, defaultedBurnWords, clearedWords]
+  rcases hp with ⟨hz, rfl⟩ | ⟨_, ht⟩
+  · by_cases hk : k = .slot 222
+    · subst k
+      simpa [hz, Core.Uint256.sub_zero, ContractState.readSlot, ContractState.storage] using hr
+    · simp [hk, hm]
+  · have he : t.storageWords k =
+        if k = .slot 222 then m.readSlot 222 - amount else m.storageWords k := by
+      rcases hplain with hk | hk
+      · rw [hk, ht.hslot]
+        simp [ContractState.writeSlot, ← hk]
+      · rw [ht.hplain k hk]
+        simp [ContractState.writeSlot]
+    rw [he, hr]
+    simp only [hm]
+
+def DefaultedKey (user : Address) (epoch : Uint256) (k : StorageKey) : Prop :=
+  k = .slot 103 ∨ k = .map 101 user ∨ k = .slot 211 ∨ k = .slot 222 ∨
+  k = .mapChain 226 [user.toNat, epoch.val] 0 ∨ k = .map 209 user ∨
+  k = .slot 218 ∨ k = .mapChain 219 [user.toNat] 0 ∨
+  k = .mapChain 219 [user.toNat] 1 ∨ k = .map 215 user
+
+theorem _claimDefaultedWithdrawRequest_frame {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimDefaultedWithdrawRequest ctx user s = ContractResult.success amount t)
+    (k : StorageKey) (hplain : IsPlain k)
+    (hkeep : ¬ DefaultedKey user (s.readSlot 224) k) :
+    t.storageWords k = s.storageWords k := by
+  rw [_claimDefaultedWithdrawRequest_local hSU h k hplain]
+  simp only [DefaultedKey, not_or] at hkeep
+  obtain ⟨h103,h101,h211,h222,h226,h209,h218,h0,h1,h215⟩ := hkeep
+  simp [defaultedBurnWords, clearedWords,h103,h101,h211,h222,h226,h209,h218,h0,h1,h215]
+
+theorem _claimDefaultedWithdrawRequest_reserve {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimDefaultedWithdrawRequest ctx user s = ContractResult.success amount t) :
+    t.readSlot IdleCreditVault.defaultRecoveryReserve.slot =
+      s.readSlot IdleCreditVault.defaultRecoveryReserve.slot - amount := by
+  unfold ContractState.readSlot ContractState.storage
+  rw [_claimDefaultedWithdrawRequest_local hSU h _ (Or.inl rfl)]
+  simp [IdleCreditVault.defaultRecoveryReserve, ContractState.readSlot, ContractState.storage]
+
+theorem _claimDefaultedWithdrawRequest_pending {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimDefaultedWithdrawRequest ctx user s = ContractResult.success amount t) :
+    t.readSlot IdleCreditVault.pendingWithdraws.slot =
+      s.readSlot IdleCreditVault.pendingWithdraws.slot - defaultedBasis s user := by
+  unfold ContractState.readSlot ContractState.storage
+  rw [_claimDefaultedWithdrawRequest_local hSU h _ (Or.inl rfl)]
+  simp [IdleCreditVault.pendingWithdraws, defaultedBurnWords, clearedWords,
+    ContractState.readSlot, ContractState.storage]
+  intro hz
+  simp [hz, Core.Uint256.sub_zero]
+
+theorem _claimDefaultedWithdrawRequest_balances {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimDefaultedWithdrawRequest ctx user s = ContractResult.success amount t)
+    (a : Address) :
+    ubal t (s.readAddrSlot 204) a =
+      xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user amount a := by
+  obtain ⟨_, m, hm, ha, hs, hp⟩ := _claimDefaultedWithdrawRequest_success hSU h
+  have hU : m.readAddrSlot 204 = s.readAddrSlot 204 := by
+    simp [ContractState.readAddrSlot, ContractState.storageAddr, hm, defaultedBurnWords, clearedWords]
+  have hbal : ∀ U a, ubal m U a = ubal s U a := by
+    intro U a
+    simp [ubal, hm, defaultedBurnWords, clearedWords]
+  rcases hp with ⟨hz, rfl⟩ | ⟨_, ht⟩
+  · rw [hbal]
+    have hsub : ∀ x : Uint256, EVM.Uint256.sub x 0 = x := fun x => Core.Uint256.sub_zero x
+    have hadd : ∀ x : Uint256, EVM.Uint256.add x 0 = x := fun x => Core.Uint256.add_zero x
+    simp only [hz, xferMap]
+    split_ifs <;> simp_all [hsub, hadd]
+  · simpa only [hU, ha, xferMap, ubal_writeSlot, hbal] using ht.hbal a
+
+
+def recoveryInitializedWords (s : ContractState) (k : StorageKey) : Uint256 :=
+  if s.readSlot 231 ≠ 0 then s.storageWords k
+  else if k = .slot 231 then 1
+  else if k = .slot 214 then 0
+  else if s.readSlot 211 ≠ 0 ∧ (k = .slot 211 ∨ k = .slot 218) then 0
+  else s.storageWords k
+
+set_option maxHeartbeats 2000000 in
+theorem _ensureDefaultRecoveryInitialized_success {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {u : Unit}
+    (h : IdleCreditVault._ensureDefaultRecoveryInitialized ctx s = ContractResult.success u t) :
+    (∀ k, t.storageWords k = recoveryInitializedWords s k) ∧
+    t.thisAddress = s.thisAddress ∧ t.sender = s.sender := by
+  simp only [IdleCreditVault._ensureDefaultRecoveryInitialized,
+    IdleCreditVault._cdoEpochEndDate, IdleCreditVault._cdoDefaulted,
+    bind_assoc_c, pure_bind_c] at h
+  claims_run
+  all_goals try (solve |
+    refine ⟨?_,rfl,rfl⟩
+    intro k
+    simp_all [recoveryInitializedWords,
+      IdleCreditVault.defaultRecoveryInitialized, IdleCreditVault.pendingWithdraws,
+      IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.canTransfer,
+      ContractState.writeSlot, ContractState.withStorageWords]
+    all_goals try (split_ifs <;> simp_all))
+  obtain ⟨c1,r1,rfl⟩ := staticCall_frame "IIdleCDOEpochVariant.epochEndDate" _ _ _ _ _ _ _ _ (by assumption)
+  obtain ⟨c2,r2,rfl⟩ := staticCall_frame "IIdleCDOEpochVariant.defaulted" _ _ _ _ _ _ _ _ (by assumption)
+  refine ⟨?_,rfl,rfl⟩
+  intro k
+  simp_all [recoveryInitializedWords, withCallsRd,
+    IdleCreditVault.defaultRecoveryInitialized, IdleCreditVault.pendingWithdraws,
+    IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.canTransfer,
+    ContractState.writeSlot, ContractState.withStorageWords]
+  all_goals try (split_ifs <;> simp_all)
+
+theorem _ensureDefaultRecoveryInitialized_frame {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {u : Unit}
+    (h : IdleCreditVault._ensureDefaultRecoveryInitialized ctx s = ContractResult.success u t)
+    (k : StorageKey) (h231 : k ≠ .slot 231) (h214 : k ≠ .slot 214)
+    (h211 : k ≠ .slot 211) (h218 : k ≠ .slot 218) :
+    t.storageWords k = s.storageWords k := by
+  rw [(_ensureDefaultRecoveryInitialized_success h).1]
+  simp [recoveryInitializedWords,h231,h214,h211,h218]
+
 end ParetoCreditVault.Audit.Verity.Source.Steps
