@@ -56,4 +56,16 @@ namespace ParetoCreditVault.Audit.Verity.Source
 
 #print axioms Steps.stopEpoch_accrue_success
 
+#print axioms Steps.stopEpoch_checkNotAllowed_success
+#print axioms Steps.stopEpoch_authorize_state
+
+#print axioms Steps.stopEpoch_mode_success
+#print axioms Steps.stopEpoch_entry_success
+
+#print axioms Steps.stopEpoch_pendingInstant_success
+
+#print axioms Steps.stopEpoch_overrideGuard_success
+
+#print axioms Steps.stopEpoch_closeGuard_success
+
 end ParetoCreditVault.Audit.Verity.Source

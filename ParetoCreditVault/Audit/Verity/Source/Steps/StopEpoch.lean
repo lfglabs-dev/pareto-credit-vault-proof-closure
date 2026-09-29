@@ -614,4 +614,169 @@ theorem stopEpoch_accrue_success (ctx : Contracts.ExecutableCallContext)
   rw [hn, hfee, he]
   rfl
 
+/-- The generated NotAllowed gate succeeds exactly when its condition is false. -/
+theorem stopEpoch_checkNotAllowed_success (b : Bool) (s t : ContractState)
+    (h : IdleCDOEpochVariant._checkNotAllowed b s = ContractResult.success () t) :
+    b = false ∧ t = s := by
+  cases b <;> simp [IdleCDOEpochVariant._checkNotAllowed, Verity.pure, Pure.pure,
+    Contracts.revertCustomError, Verity.require] at h ⊢
+  exact h.symm
+
+/-- Owner-or-manager authorization preserves the state except for returndata
+cleared by its generated view hop. -/
+theorem stopEpoch_authorize_state (s t : ContractState)
+    (h : IdleCDOEpochVariant._checkOnlyOwnerOrManager s = ContractResult.success () t) :
+    ∃ rd, t = { s with returndata := rd } := by
+  unfold IdleCDOEpochVariant._checkOnlyOwnerOrManager at h
+  peel sender s1 h1
+  obtain ⟨rfl, rfl⟩ := msgSender_inv h1
+  peel owner s2 h2
+  change getStorageAddr _ _ = _ at h2
+  obtain ⟨rfl, rfl⟩ := getStorageAddr_inv h2
+  split at h
+  · peel strategy s3 h3
+    obtain ⟨rfl, rfl⟩ := getStorageAddr_inv h3
+    peel manager s4 h4
+    simp only [IdleCDOEpochVariant._strategyManager, IdleCreditVault.manager,
+      Contract.hopCallView, getStorageAddr, Verity.bind, Bind.bind,
+      Verity.pure, Pure.pure] at h4
+    by_cases heq : s3.thisAddress = s3.readAddrSlot IdleCDOEpochVariant.strategy.slot <;>
+      simp [heq, ContractState.enterHop] at h4 <;>
+      obtain ⟨_, rfl⟩ := h4 <;>
+      obtain ⟨_, rfl⟩ := stopEpoch_checkNotAllowed_success _ _ _ h <;>
+      first | exact ⟨[], rfl⟩ | exact ⟨[], by rw [← heq]⟩
+  · obtain ⟨_, rfl⟩ := pure_success.mp h
+    exact ⟨_, rfl⟩
+
+/-- The programmable-mode guard is empty in the mission's non-programmable scope. -/
+theorem stopEpoch_mode_success (s : ContractState)
+    (hpb : s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0) :
+    IdleCDOEpochVariant._checkProgrammableBorrowerMode s = ContractResult.success () s := by
+  simp [IdleCDOEpochVariant._checkProgrammableBorrowerMode, getStorage,
+    Verity.bind, Bind.bind, Pure.pure, Verity.pure, hpb]
+
+/-- The stop-entry pending-instant read returns the parked strategy liability. -/
+theorem stopEpoch_pendingInstant_success (s t : ContractState) (v : Uint256)
+    (hne : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
+    (h : IdleCDOEpochVariant._pendingInstant s = ContractResult.success v t) :
+    v = s.storageWords (.contractSlot
+      (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat IdleCreditVault.pendingInstantWithdraws.slot) ∧
+      t = { s with returndata := [] } := by
+  simp only [IdleCDOEpochVariant._pendingInstant,
+    IdleCDOEpochVariant._strategyPendingInstantWithdraws, bind_assoc_c, pure_bind_c] at h
+  peel strategy s1 h1
+  obtain ⟨rfl, rfl⟩ := getStorageAddr_inv h1
+  peel pending post0 h2
+  obtain ⟨rfl, rfl⟩ := pure_success.mp h
+  obtain ⟨post, hp, rfl⟩ := (hopCallView_success hne).mp h2
+  change getStorage _ _ = _ at hp
+  obtain ⟨rfl, rfl⟩ := getStorage_inv hp
+  exact ⟨rfl, rfl⟩
+
+set_option maxRecDepth 10000 in
+/-- Every successful generated stop starts from a running epoch whose end
+has been reached, including the borrower-default catch outcome. -/
+theorem stopEpoch_entry_success (ctx : Contracts.ExecutableCallContext)
+    (apr interest loss : Uint256) (s t : ContractState)
+    (hpb : s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0)
+    (h : IdleCDOEpochVariant._stopEpoch ctx apr interest loss s = ContractResult.success () t) :
+    s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0 ∧
+      (s.readSlot IdleCDOEpochVariant.epochEndDate.slot).val ≤ s.blockTimestamp.val := by
+  unfold IdleCDOEpochVariant._stopEpoch at h
+  peel auth s1 h1
+  obtain ⟨rd, rfl⟩ := stopEpoch_authorize_state _ _ h1
+  peel mode s2 h2
+  rw [stopEpoch_mode_success { s with returndata := rd } hpb] at h2
+  cases h2
+  peel strategy s3 h3
+  obtain ⟨rfl, rfl⟩ := getStorageAddr_inv h3
+  peel pendingFees s4 h4
+  obtain ⟨rfl, rfl⟩ := getStorage_inv h4
+  peel running s5 h5
+  obtain ⟨rfl, rfl⟩ := getStorage_inv h5
+  peel now s6 h6
+  obtain ⟨rfl, rfl⟩ := blockTimestamp_inv h6
+  peel endDate s7 h7
+  obtain ⟨rfl, rfl⟩ := getStorage_inv h7
+  split at h
+  · exact absurd h revertCustomError_not_success
+  · rename_i hg
+    simp only [Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq, not_or] at hg
+    exact ⟨hg.1, Nat.le_of_not_lt hg.2⟩
+
+set_option maxRecDepth 10000 in
+/-- A successful override on the generated stop body enforces the source's
+fee lower bound and zero next APR, before any settlement or default outcome. -/
+theorem stopEpoch_overrideGuard_success (ctx : Contracts.ExecutableCallContext)
+    (apr interest loss : Uint256) (s t : ContractState)
+    (hpb : s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0)
+    (hne : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
+    (hi : interest > 1)
+    (h : IdleCDOEpochVariant._stopEpoch ctx apr interest loss s = ContractResult.success () t) :
+    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val ≤ interest.val ∧ apr = 0 := by
+  unfold IdleCDOEpochVariant._stopEpoch at h
+  peel auth s1 h1
+  obtain ⟨rd, rfl⟩ := stopEpoch_authorize_state _ _ h1
+  peel mode s2 h2
+  rw [stopEpoch_mode_success { s with returndata := rd } hpb] at h2
+  cases h2
+  peel strategy s3 h3
+  obtain ⟨rfl, rfl⟩ := getStorageAddr_inv h3
+  peel pendingFees s4 h4
+  obtain ⟨rfl, rfl⟩ := getStorage_inv h4
+  peel running s5 h5
+  obtain ⟨rfl, rfl⟩ := getStorage_inv h5
+  peel now s6 h6
+  obtain ⟨rfl, rfl⟩ := blockTimestamp_inv h6
+  peel endDate s7 h7
+  obtain ⟨rfl, rfl⟩ := getStorage_inv h7
+  split at h
+  · exact absurd h revertCustomError_not_success
+  · peel pending s8 h8
+    obtain ⟨_, rfl⟩ := stopEpoch_pendingInstant_success _ _ _ hne h8
+    peel gate s9 h9
+    obtain ⟨_, rfl⟩ := stopEpoch_checkNotAllowed_success _ _ _ h9
+    peel gate2 s10 h10
+    have hc := (stopEpoch_checkNotAllowed_success _ _ _ h10).1
+    simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not, bne_eq_false_iff_eq] at hc
+    exact ⟨Nat.le_of_not_lt hc.1, hc.2⟩
+
+set_option maxRecDepth 10000 in
+/-- The generated close sentinel forbids a simultaneous registered-loss input. -/
+theorem stopEpoch_closeGuard_success (ctx : Contracts.ExecutableCallContext)
+    (apr loss : Uint256) (s t : ContractState)
+    (hpb : s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0)
+    (hne : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
+    (h : IdleCDOEpochVariant._stopEpoch ctx apr 1 loss s = ContractResult.success () t) :
+    loss = 0 := by
+  unfold IdleCDOEpochVariant._stopEpoch at h
+  peel auth s1 h1
+  obtain ⟨rd, rfl⟩ := stopEpoch_authorize_state _ _ h1
+  peel mode s2 h2
+  rw [stopEpoch_mode_success { s with returndata := rd } hpb] at h2
+  cases h2
+  peel strategy s3 h3
+  obtain ⟨rfl, rfl⟩ := getStorageAddr_inv h3
+  peel pendingFees s4 h4
+  obtain ⟨rfl, rfl⟩ := getStorage_inv h4
+  peel running s5 h5
+  obtain ⟨rfl, rfl⟩ := getStorage_inv h5
+  peel now s6 h6
+  obtain ⟨rfl, rfl⟩ := blockTimestamp_inv h6
+  peel endDate s7 h7
+  obtain ⟨rfl, rfl⟩ := getStorage_inv h7
+  split at h
+  · exact absurd h revertCustomError_not_success
+  · peel pending s8 h8
+    obtain ⟨_, rfl⟩ := stopEpoch_pendingInstant_success _ _ _ hne h8
+    peel gate s9 h9
+    obtain ⟨_, rfl⟩ := stopEpoch_checkNotAllowed_success _ _ _ h9
+    simp -zeta only [show ¬ ((1 : Uint256) > 1) from fun hlt => Nat.lt_irrefl _ hlt,
+      if_false, beq_self_eq_true, if_true] at h
+    peel skip s10 h10
+    obtain ⟨_, rfl⟩ := pure_success.mp h10
+    peel gate2 s11 h11
+    have hc := (stopEpoch_checkNotAllowed_success _ _ _ h11).1
+    simpa only [bne_eq_false_iff_eq] using hc
+
 end ParetoCreditVault.Audit.Verity.Source.Steps
