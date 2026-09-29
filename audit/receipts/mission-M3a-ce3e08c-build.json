@@ -1,0 +1,237 @@
+{
+  "commit": "ce3e08c418d4bff80e8b3386122c979ea25d19de",
+  "command": [
+    "lake",
+    "build",
+    "ParetoCreditVault"
+  ],
+  "exit_code": 0,
+  "duration_s": 152.114,
+  "jobs": 1295,
+  "final_line": "Build completed successfully (1295 jobs).",
+  "sorry_warnings": 0,
+  "error_lines": 0,
+  "build_log_sha256": "b11d4add87161c7fd2a088d3075ba395683dfe598837d70aa65a5b938326d8ba",
+  "axiom_lines": 234,
+  "track_axiom_output": {
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_writeSlot_self": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_writeSlot_overwrite": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_frame_of_eq": [],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_sub_value": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_mul_value": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_div_value": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_struct_read": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_struct_write": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_add_value": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_getMappingN": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_setMappingN": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_readSlot": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_readMap": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_readMapUint": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_readMapChain": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_sender": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.instantRequestState_frame": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_event_readMap": [],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_readMap": [],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_event_readMapUint": [],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_readMapUint": [],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_event_readMapChain": [],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_readMapChain": [],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_map_readMap": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_map_readMapUint": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_map_readMapChain": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_slot_readMap": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_slot_readMapUint": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_event_slot": [],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_slot": [],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_event_map": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_map": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_event_uint": [],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_uint": [],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_event_chain": [],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_chain": [],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_sub_add": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_chain_readMapUint": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_uint_readSlot": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_writeSlot_keep": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_success": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.requestInstantWithdraw_success": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.requestInstantWithdraw_frame": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.settleApr0_success": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.requestWithdrawApr0_success": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.apr0Settled_event": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.apr0Settled_calls": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.apr0Request_event": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.apr0Request_calls": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_onlyCDO_state": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_hasRequest_state": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_endDate_frame": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.strategy_requestWithdraw_execution": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.apr0SettledState_frame": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.apr0RequestState_frame": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitializedState_frame": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.pareto_refines": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_linkedWord_read": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_thisAddress": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_readAddrSlot": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.request_endDate_value": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.strategy_requestWithdraw_success": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.strategy_requestWithdraw_frame": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.strategyMoveState_frame": [
+      "propext"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.normalWithdrawState_frame": [
+      "propext",
+      "Quot.sound"
+    ],
+    "ParetoCreditVault.Audit.Verity.Source.Steps.strategyWithdrawState_frame": [
+      "propext",
+      "Quot.sound"
+    ]
+  }
+}
