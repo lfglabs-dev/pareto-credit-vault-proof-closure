@@ -102,6 +102,16 @@ checked *unsigned* add). -/
 def reqAdjustment (X : ContractState) (strat : Address) (und : Uint256) (tr : Address) : Uint256 :=
   EVM.Uint256.add (X.readSlot adjustmentSlot) (Core.Int256.toUint256 (withdrawInterestDiff X strat und tr))
 
+/-- The checked unsigned add the generated model performs on the signed adjustment word does
+not wrap. (Solidity adds in `int256`; the generated model adds the two's-complement words with
+`addPanic` on `Uint256`, so it reverts whenever the words wrap around.) -/
+def reqAdjustmentChecked (X : ContractState) (strat : Address) (und : Uint256) (tr : Address) : Prop :=
+  Verity.Stdlib.Math.safeAdd (X.readSlot adjustmentSlot)
+    (Core.Int256.toUint256 (withdrawInterestDiff X strat und tr)) ≠ none
+
+@[simp] theorem reqAdjustmentChecked_withJ (X : ContractState) e c r a b tr :
+    reqAdjustmentChecked (withJ X e c r) a b tr = reqAdjustmentChecked X a b tr := rfl
+
 /-- The two scalar writes before the strategy request. -/
 def reqPreState (X : ContractState) (strat : Address) (und : Uint256) (tr : Address) : ContractState :=
   (X.writeSlot pendingWithdrawFeesSlot (reqPendingFees X strat und tr)).writeSlot adjustmentSlot
@@ -167,7 +177,8 @@ theorem reqNormal_success {ctx : Contracts.ExecutableCallContext} {strat tok aa 
       IdleCDOEpochVariant._strategyRequestWithdraw ctx strat net snd und
       IdleCDOEpochVariant._withdrawOps ctx amt und tr
       Pure.pure net : Contract Uint256) X = .success v t) :
-    v = reqNet X strat und tr ∧ Jrnl (reqNormalState X strat amt und tr) t := by
+    v = reqNet X strat und tr ∧ Jrnl (reqNormalState X strat amt und tr) t ∧
+      reqAdjustmentChecked X strat und tr := by
   subst hsnd
   peel dsc s1 hci
   obtain ⟨hciv, hcij⟩ := calcInterestWithdrawRequest_value href hw hci
@@ -184,7 +195,11 @@ theorem reqNormal_success {ctx : Contracts.ExecutableCallContext} {strat tok aa 
   peel _w s3 hst3
   obtain rfl := setStorage_inv hst3
   gget adj hadj
-  astepE an han
+  rw [bindM_success] at h
+  obtain ⟨an, _, hsAn, h⟩ := h
+  obtain ⟨hchk, rfl⟩ := addU_success.mp hsAn
+  have han := request_add_value hchk
+  clear hsAn
   peel _w2 s4 hst4
   obtain rfl := setStorage_inv hst4
   peel _r s5 hreq
@@ -218,11 +233,16 @@ theorem reqNormal_success {ctx : Contracts.ExecutableCallContext} {strat tok aa 
   obtain ⟨hv, ht⟩ := pure_success.mp h
   subst hv
   have hJ2 := withdrawOps_success (by simpa using htr) hwo
-  refine ⟨rfl, ?_⟩
-  rw [← ht]
-  rw [withdrawOpsState_withJ] at hJ2
-  unfold reqNormalState
-  exact hJ2.of_withJ
+  refine ⟨rfl, ?_, ?_⟩
+  · rw [← ht]
+    rw [withdrawOpsState_withJ] at hJ2
+    unfold reqNormalState
+    exact hJ2.of_withJ
+  · unfold reqAdjustmentChecked
+    rw [← hadj']
+    intro hnone
+    rw [hnone] at hchk
+    cases hchk
 
 
 theorem reqInstant_success {ctx : Contracts.ExecutableCallContext} {strat tok aa bb tr : Address}
@@ -294,7 +314,10 @@ theorem cdo_requestWithdraw_success {ctx : Contracts.ExecutableCallContext} {str
     (h : IdleCDOEpochVariant.requestWithdraw ctx amount tr s = .success v t) :
     (tr = aa ∨ tr = bb) ∧ withdrawAllowed s tr ∧
     v = requestWithdrawReturn s strat tok tr amount ∧
-    Jrnl (requestWithdrawState s strat tok tr amount) t := by
+    Jrnl (requestWithdrawState s strat tok tr amount) t ∧
+    (¬ instantTaken (epochPrelude s strat tok) strat →
+      reqAdjustmentChecked (epochPrelude s strat tok) strat
+        (reqUnderlyings (epochPrelude s strat tok) tr amount) tr) := by
   unfold IdleCDOEpochVariant.requestWithdraw at h
   peel _c1 s1 hc1
   obtain ⟨htr0, hs1⟩ := checkTranche_success hc1
@@ -443,7 +466,7 @@ theorem cdo_requestWithdraw_success {ctx : Contracts.ExecutableCallContext} {str
             exact hg'
           have hs2 := hres.2
           rw [reqInstantState_withJ] at hs2
-          refine ⟨htr, hg, ?_, ?_⟩
+          refine ⟨htr, hg, ?_, ?_, fun hh => absurd hI' hh⟩
           · unfold requestWithdrawReturn; dsimp only; rw [if_pos hI']; exact hres.1
           · unfold requestWithdrawState; dsimp only; rw [if_pos hI']; exact hs2.of_withJ
         · rw [if_neg hgt] at h
@@ -454,12 +477,15 @@ theorem cdo_requestWithdraw_success {ctx : Contracts.ExecutableCallContext} {str
             apply hgt
             rw [hlea', hthr, hcur', hdl']
             exact hh.2
-          have hs2 := hres.2
+          have hs2 := hres.2.1
           rw [reqNormalState_withJ] at hs2
-          refine ⟨htr, hg, ?_, ?_⟩
+          refine ⟨htr, hg, ?_, ?_, fun _ => ?_⟩
           · unfold requestWithdrawReturn; dsimp only; rw [if_neg hI']
             rw [hres.1]; simp only [reqNet_withJ]
           · unfold requestWithdrawState; dsimp only; rw [if_neg hI']; exact hs2.of_withJ
+          · have := hres.2.2
+            simp only [reqAdjustmentChecked_withJ] at this
+            exact this
       · rw [if_neg hI] at h
         peelu
         have hwU' := (hw.of_keep hkU).withJ' (e := e1) (c := c1) (r := r1)
@@ -469,11 +495,14 @@ theorem cdo_requestWithdraw_success {ctx : Contracts.ExecutableCallContext} {str
         have hI' : ¬ instantTaken (epochPrelude s cv tok) cv := by
           intro hh
           exact hI (hiev'.trans hh.1)
-        have hs2 := hres.2
+        have hs2 := hres.2.1
         rw [reqNormalState_withJ] at hs2
-        refine ⟨htr, hg, ?_, ?_⟩
+        refine ⟨htr, hg, ?_, ?_, fun _ => ?_⟩
         · unfold requestWithdrawReturn; dsimp only; rw [if_neg hI']
           rw [hres.1]; simp only [reqNet_withJ]
         · unfold requestWithdrawState; dsimp only; rw [if_neg hI']; exact hs2.of_withJ
+        · have := hres.2.2
+          simp only [reqAdjustmentChecked_withJ] at this
+          exact this
 
 end ParetoCreditVault.Audit.Verity.Source.Steps

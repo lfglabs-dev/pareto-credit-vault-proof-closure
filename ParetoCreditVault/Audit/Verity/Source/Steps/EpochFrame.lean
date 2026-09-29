@@ -222,7 +222,7 @@ theorem cdo_requestWithdraw_frame {ctx : Contracts.ExecutableCallContext} {strat
     ∀ k, ¬ OwnAlias s.thisAddress.toNat k → WfKey k → ¬ RequestW s strat tok tr k →
       t.storageWords k = s.storageWords k := by
   intro k hk hwf hn
-  rw [(cdo_requestWithdraw_success href hw hkey h).2.2.2.sw]
+  rw [(cdo_requestWithdraw_success href hw hkey h).2.2.2.1.sw]
   exact requestWithdrawState_frame amount hw k hk hwf hn
 
 end ParetoCreditVault.Audit.Verity.Source.Steps
