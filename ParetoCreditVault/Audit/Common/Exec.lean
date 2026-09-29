@@ -1,3 +1,4 @@
+import Lean
 import Contracts.Common
 import Verity.Proofs.Stdlib.Int256
 
@@ -580,6 +581,37 @@ theorem readAddrSlot_writeSlot (s : ContractState) (n m : Nat) (v : Uint256) :
     (s.writeSlot n v).readAddrSlot m = s.readAddrSlot m := by
   simp [ContractState.readAddrSlot, ContractState.storageAddr, ContractState.writeSlot]
 
+
+/-- Value of a successful static typed call whose adversary answers the site
+with `.success words`: the first `arity` words, decoded by the call site's
+`ExternalResult` instance (possibly a structure literal in generated code). -/
+theorem staticCall_value {α : Type} {inst : Contracts.ExternalResult α} (name : String)
+    (target : Address) (args : List Uint256)
+    (adv : Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel) (arity sid : Nat)
+    (s t : ContractState) (v : α) (words : List Nat)
+    (hres : adv.result (Contracts.linkedCallSite name args arity .staticcall target.toNat 0 [] sid) s =
+      .success words)
+    (h : @Contracts.externalStaticCallContractWordsTo α inst name target args adv arity sid s =
+      ContractResult.success v t) :
+    v = inst.fromWords ((words.take arity).map Verity.Core.Uint256.ofNat) := by
+  unfold Contracts.externalStaticCallContractWordsTo at h
+  simp only [Contract.run, Contracts.commonExternalCall_apply, hres] at h
+  split at h
+  · simp only [ContractResult.success.injEq] at h
+    exact h.1.symm
+  · cases h
+
+/-- A view hop running `getStorage fld` at a distinct target reads the
+target's parked word. -/
+theorem hopCallView_getStorage (target : Address) (fld : StorageSlot Uint256) (s : ContractState)
+    (hne : s.thisAddress ≠ target) :
+    Contract.hopCallView target (getStorage fld) s =
+      ContractResult.success (s.storageWords (.contractSlot target.toNat fld.slot))
+        (let e := s.enterHop s.thisAddress target
+         { s with returndata := e.returndata, calls := e.calls, events := e.events }) := by
+  rw [Contract.hopCallView_of_ne target _ s hne]
+  rfl
+
 /-! ## 5. Hop worlds -/
 
 /-- Parked (namespaced) keys of contracts OUTSIDE `A`: the keys a body running
@@ -1011,8 +1043,7 @@ theorem getMappingN' {β : Type} (f : StorageSlot β) (ks : List Contracts.Mappi
     Hoare F (Contracts.getMappingN f ks) :=
   stateless fun _ _ _ h => by simp only [Contracts.getMappingN, ContractResult.success.injEq] at h; exact h.2.symm
 
-/-- Any step whose successful post-state is a single mapping-chain write
-(nested mappings / struct members, symbolic `mapChain` channel). -/
+/-- Any step whose successful post-state is a single mapping-chain write. -/
 theorem writeMapChainAny {α : Type} {c : Contract α}
     (hc : ∀ s v t, c s = ContractResult.success v t → ∃ n ks o w, t = s.writeMapChain n ks o w)
     (h : ∀ s n ks o w, F.I s → F.R s (s.writeMapChain n ks o w) ∧ F.I (s.writeMapChain n ks o w)) :
@@ -1251,5 +1282,25 @@ macro "ka_close" : tactic =>
     simp [ContractState.writeSlot, ContractState.writeMap, ContractState.writeMap2,
       ContractState.writeMapUint, ContractState.writeAddrSlot, ContractState.writeMapChain,
       ContractState.withStorageWords, ParetoCreditVault.Audit.Common.Exec.Fixed, *]))
+
+section Meta
+open Lean Meta Elab Tactic
+
+/-- Unfold the let-bound local function at the head of the left-hand side of
+hypothesis `h` (`h : jp a₁ … aₙ s = r` with `jp := v` a local definition):
+replace it by `v a₁ … aₙ s`, beta-reduced. Other let-bound locals are kept. -/
+elab "unfold_head_let " h:ident : tactic => withMainContext do
+  let fvarId ← getFVarId h
+  let ty ← instantiateMVars (← fvarId.getType)
+  let some (_, lhs, rhs) := ty.eq? | throwError "unfold_head_let: not an equation"
+  let fn := lhs.getAppFn
+  unless fn.isFVar do throwError "unfold_head_let: head is not a local"
+  let some v ← fn.fvarId!.getValue? | throwError "unfold_head_let: head has no value"
+  let lhs' := (mkAppN v lhs.getAppArgs).headBeta
+  let ty' ← mkEq lhs' rhs
+  let mvarId ← (← getMainGoal).changeLocalDecl fvarId ty' (checkDefEq := false)
+  replaceMainGoal [mvarId]
+
+end Meta
 
 end ParetoCreditVault.Audit.Common.Exec
