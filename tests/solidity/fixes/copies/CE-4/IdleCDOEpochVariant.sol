@@ -725,6 +725,8 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
     // Do not mint claims at the saved price beyond the principal actually added.
     // Crediting more NAV alone would create an unbacked accounting gain.
     _minted = _checkpointMintLimit(_tranche, _amount, _minted);
+    // Never take a deposit for zero shares (the transfer above is reverted with it).
+    _checkNotAllowed(_minted == 0);
     _mintShares(_tranche, msg.sender, _minted, _amount);
 
     // update expected epoch interest

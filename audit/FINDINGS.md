@@ -119,12 +119,31 @@ maxMinted = max(floor((savedNAV + amount) * 1e18 / savedPrice) - supply, 0)
 minted = min(originalMinted, maxMinted)
 ```
 
+If the resulting `minted` is zero, the patched deposit reverts with the
+contract's existing `NotAllowed` idiom (`_checkNotAllowed(_minted == 0)`), so
+the transfer already pulled from the depositor is rolled back. This covers
+both the cap-to-zero branch (`maxSupply <= supply`, reachable only from an
+already overvalued checkpoint) and a dust deposit whose proposed shares floor
+to zero; the original code accepts the latter for zero shares.
+
 This treats AA and BB consistently, leaves the original mint/interest
 calculation unchanged when the checkpoint permits it, and removes both
 replayed reductions. **Product tradeoff:** in capped cases the new depositor
 receives fewer shares than the original promised prorated-interest formula;
 existing holders retain that value. This is a candidate for client review,
 not an assertion that both incompatible economic promises can be preserved.
+
+**User-visible slippage.** The cap depends on the saved NAV, saved price and
+supply at execution time, which the depositor cannot fix when signing. The
+shortfall versus the quoted formula is therefore a slippage effect borne by
+the depositor. When the cap binds and A-P1 held before the deposit, the
+shortfall is at most one share of rounding (`minted * savedPrice / 1e18 >=
+amount - savedPrice / 1e18 - 1`); larger deviations from the prorated quote
+arise when the uncapped formula would have over-minted (the junior-adjustment
+case). We recommend the client add a `minShares` (minimum shares out)
+parameter to `depositDuringEpoch`, or an equivalent router-level check, so
+depositors can bound this effect. The candidate patch deliberately does not
+change the function signature.
 To retain the original discounted-share entitlement, the protocol instead
 needs an explicitly backed receivable model and revised accounting (including
 settlement and default), or must accept and specify the price exception.
@@ -133,11 +152,23 @@ That broader change is not represented as a minimal fix here.
 **Patched-copy tests.** `fixes/Price1Fixed.t.sol`:
 `test_CE_4_fixed_roundingDepositPreservesPriceAA`,
 `test_CE_4_fixed_juniorAdjustmentPreservesPriceAA`,
-`testFuzz_CE_4_fixed_noPriceDrop` (1,000 runs), and
-`test_CE_4_fixed_normalAAAndBBDepositsMatchOriginal`. The last compares
-original and patched normal deposits, including shares, saved price, NAV,
-expected interest and successful settlement. These are bounded regression
-tests, not a new universal Lean invariant.
+`testFuzz_CE_4_fixed_noPriceDrop` (1,000 runs),
+`test_CE_4_fixed_normalAAAndBBDepositsMatchOriginal`,
+`test_CE_4_fixed_dustDepositRevertsInsteadOfZeroShares`, and
+`test_CE_4_fixed_capToZeroReverts`. Every deposit asserts `minted > 0`,
+`minted <= maxMinted`, and that the minted shares at the saved price are worth
+at least the prorated principal
+`amount * (remaining + buffer) / (duration + buffer)` up to
+`eps = savedPrice / 1e18 + 2 + amount / 1e12` (share and interest flooring
+plus the saved price's `< 1e-18` relative rounding); at epoch start this is
+`amount - eps`. The two replayed cases also assert the cap binds exactly and
+the one-share shortfall bound above. The normal-deposit test compares
+original and patched deposits, including shares, saved price, NAV, expected
+interest and successful settlement. The zero-share tests check that the
+patched copy reverts and leaves the depositor's balance, supply and NAV
+unchanged; the cap-to-zero state is forced synthetically (saved price
+written via storage), since it requires a pre-existing A-P1 violation. These
+are bounded regression tests, not a new universal Lean invariant.
 
 ## CE-APR-1 — Permitted setters change inputs of a running epoch
 

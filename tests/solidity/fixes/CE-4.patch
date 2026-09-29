@@ -1,16 +1,18 @@
 --- a/reference/solidity/contracts/IdleCDOEpochVariant.sol
 +++ b/reference/solidity/contracts/IdleCDOEpochVariant.sol
-@@ -722,6 +722,9 @@
+@@ -722,6 +722,11 @@
      // priceEnd = expectedFinal / _trancheTotSupply
      // so minted = (amount + trancheInterest) * _trancheTotSupply / expectedFinal
      _minted = (_amount + trancheInterest) * _trancheTotSupply / expectedFinal;
 +    // Do not mint claims at the saved price beyond the principal actually added.
 +    // Crediting more NAV alone would create an unbacked accounting gain.
 +    _minted = _checkpointMintLimit(_tranche, _amount, _minted);
++    // Never take a deposit for zero shares (the transfer above is reverted with it).
++    _checkNotAllowed(_minted == 0);
      _mintShares(_tranche, msg.sender, _minted, _amount);
  
      // update expected epoch interest
-@@ -730,6 +733,15 @@
+@@ -730,6 +735,15 @@
      IdleCreditVault(strategy).mintStrategyTokens(_amount);
      // transfer underlyings to the borrower
      _transferUnderlyings(_borrower(), _amount);
