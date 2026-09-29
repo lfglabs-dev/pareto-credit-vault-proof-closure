@@ -221,9 +221,24 @@ theorem supplyOf_writeSlot (s : ContractState) {n : Nat} (v : Verity.Core.Uint25
     (hn : n ≠ Tokens.IdleCDOTranche._totalSupply.slot) :
     supplyOf (s.writeSlot n v) t = supplyOf s t := by
   unfold supplyOf
-  split
-  · rw [ContractState.readSlot_writeSlot_other _ (Ne.symm hn)]
-  · simp [ContractState.writeSlot]
+  rw [show (s.writeSlot n v).thisAddress = s.thisAddress from rfl]
+  by_cases hc : s.thisAddress = t
+  · rw [if_pos hc, if_pos hc, ContractState.readSlot_writeSlot_other _ (Ne.symm hn)]
+  · rw [if_neg hc, if_neg hc]
+    simp [ContractState.writeSlot]
+
+theorem supplyOf_congr {x y : ContractState} (a : Address) (ht : y.thisAddress = x.thisAddress)
+    (hs : y.readSlot Tokens.IdleCDOTranche._totalSupply.slot =
+      x.readSlot Tokens.IdleCDOTranche._totalSupply.slot)
+    (hc : x.thisAddress ≠ a →
+      y.storageWords (.contractSlot a.toNat Tokens.IdleCDOTranche._totalSupply.slot) =
+        x.storageWords (.contractSlot a.toNat Tokens.IdleCDOTranche._totalSupply.slot)) :
+    supplyOf y a = supplyOf x a := by
+  unfold supplyOf
+  rw [ht]
+  by_cases h : x.thisAddress = a
+  · rw [if_pos h, if_pos h, hs]
+  · rw [if_neg h, if_neg h, hc h]
 
 theorem toInt_toInt256_of_lt (x : Verity.Core.Uint256) (hx : x.val < 2 ^ 255) :
     ((Verity.toInt256 x : Verity.Core.Int256) : Int) = (x.val : Int) := by
@@ -1537,11 +1552,9 @@ theorem hopCall_erc20_transfer_priceView (callee dst : Address) (amt : Verity.Co
         show wordToAddress (r.storageWords (.addr n)) = wordToAddress (s.storageWords (.addr n))
         rw [E _ (by intro m a; exact StorageKey.noConfusion)]
       · intro a
-        unfold supplyOf
-        split
-        · exact hsa _
-        · show r.storageWords _ = s.storageWords _
-          rw [E _ (by intro m a; exact StorageKey.noConfusion)]
+        refine supplyOf_congr a rfl (hsa _) (fun _ => ?_)
+        show r.storageWords _ = s.storageWords _
+        rw [E _ (by intro m a; exact StorageKey.noConfusion)]
     · exact absurd h (by simp)
   · split at h
     · rename_i r hr
@@ -1556,11 +1569,8 @@ theorem hopCall_erc20_transfer_priceView (callee dst : Address) (amt : Verity.Co
           E _ (by intro m a; exact StorageKey.noConfusion),
           ContractState.enterHop_scoped_caller _ _ _ _ rfl]
       · intro a
-        unfold supplyOf
-        split
-        · exact hsa _
-        · rename_i hta
-          by_cases hac : a = callee
+        refine supplyOf_congr a rfl (hsa _) (fun hta => ?_)
+        · by_cases hac : a = callee
           · subst hac
             rw [ContractState.exitHop_contractSlot_callee, E _ (by intro m a; exact StorageKey.noConfusion)]
             rfl
