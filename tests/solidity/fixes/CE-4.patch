@@ -1,0 +1,17 @@
+--- a/reference/solidity/contracts/IdleCDOEpochVariant.sol
++++ b/reference/solidity/contracts/IdleCDOEpochVariant.sol
+@@ -722,6 +722,14 @@
+     // priceEnd = expectedFinal / _trancheTotSupply
+     // so minted = (amount + trancheInterest) * _trancheTotSupply / expectedFinal
+     _minted = (_amount + trancheInterest) * _trancheTotSupply / expectedFinal;
++    // Do not mint claims at the saved price beyond the principal actually added.
++    // Crediting more NAV alone would create an unbacked accounting gain.
++    uint256 checkpointPrice = _tranchePrice(_tranche);
++    if (checkpointPrice != 0) {
++      uint256 maxSupply = (_lastSavedNAV(_tranche) + _amount) * ONE_TRANCHE_TOKEN / checkpointPrice;
++      uint256 maxMinted = maxSupply > _trancheTotSupply ? maxSupply - _trancheTotSupply : 0;
++      if (_minted > maxMinted) _minted = maxMinted;
++    }
+     _mintShares(_tranche, msg.sender, _minted, _amount);
+ 
+     // update expected epoch interest
