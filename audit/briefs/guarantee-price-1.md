@@ -270,7 +270,7 @@ source rejects are skipped rather than reported.
 | suite | domain | what it shows |
 |---|---|---|
 | `PriceInvariantsTest` | eight actions, `depositDuringEpoch` disabled | `invariant_AP1_withoutMidEpochDeposit`, `invariant_AP2_noUnregisteredNavDrop`, `invariant_AP3_feeBound` all hold |
-| `PriceMidEpochInvariantsTest` | all nine actions, mid-epoch deposits enabled | A-P2 and A-P3 still hold; A-P1 is not asserted here because CE-4 refutes it |
+| `PriceMidEpochInvariantsTest` | all nine actions, mid-epoch deposits enabled | A-P2 and A-P3 still hold; A-P1 is not asserted here because CE-4 refutes it. The campaign's `depositDuringEpoch` counter (55662 calls, 0 reverts, 0 discards in `tests/solidity/forge-test-run.log`) counts handler invocations (attempted calls), not successful deposits; per-run execution of the action is guaranteed only by the dedicated non-vacuity campaign (`afterInvariant` guard) |
 | `PriceMidEpochNonVacuityTest` | deposit actions only, inside one running epoch | up to ~500 consecutive mid-epoch deposits per run preserve A-P2/A-P3; `afterInvariant` requires every run to have executed at least one `depositDuringEpoch` |
 | `PriceCE4FuzzTest` | bounded four-parameter search | CE-4 for **every** input in the stated range, not one witness |
 
