@@ -779,4 +779,154 @@ theorem stopEpoch_closeGuard_success (ctx : Contracts.ExecutableCallContext)
     have hc := (stopEpoch_checkNotAllowed_success _ _ _ h11).1
     simpa only [bne_eq_false_iff_eq] using hc
 
+/-- A successful duration update writes exactly the requested epoch parameters,
+with only authorization returndata bookkeeping in addition. -/
+theorem stopEpoch_setEpochParams_success (duration buffer : Uint256) (s t : ContractState)
+    (h : IdleCDOEpochVariant.setEpochParams duration buffer s = ContractResult.success () t) :
+    ∃ rd, t = ({ s with returndata := rd }.writeSlot IdleCDOEpochVariant.epochDuration.slot duration
+      |>.writeSlot IdleCDOEpochVariant.bufferPeriod.slot buffer) := by
+  unfold IdleCDOEpochVariant.setEpochParams at h
+  peel auth s1 h1
+  obtain ⟨rd, rfl⟩ := stopEpoch_authorize_state _ _ h1
+  peel defaulted s2 h2
+  obtain ⟨rfl, rfl⟩ := getStorage_inv h2
+  peel running s3 h3
+  obtain ⟨rfl, rfl⟩ := getStorage_inv h3
+  peel current s4 h4
+  obtain ⟨rfl, rfl⟩ := getStorage_inv h4
+  peel gate s5 h5
+  obtain ⟨_, rfl⟩ := stopEpoch_checkNotAllowed_success _ _ _ h5
+  peel writeDuration s6 h6
+  have ht := setStorage_inv h6
+  subst s6
+  have ht := setStorage_inv h
+  subst t
+  exact ⟨rd, rfl⟩
+
+/-- A successful duration update keeps the caller's wiring invariant. -/
+theorem stopEpoch_setEpochParams_frame (strat tok : Address) (keep : Nat → Prop)
+    (duration buffer : Uint256)
+    (hd : ¬ keep IdleCDOEpochVariant.epochDuration.slot)
+    (hb : ¬ keep IdleCDOEpochVariant.bufferPeriod.slot) :
+    Hoare (cdoFrm strat tok keep) (IdleCDOEpochVariant.setEpochParams duration buffer) := by
+  intro s v t hI h
+  obtain ⟨rd, rfl⟩ := stopEpoch_setEpochParams_success _ _ _ _ h
+  have hzero := cdo_withCallsRd s s.calls rd hI
+  have hI0 : (cdoFrm strat tok keep).I { s with returndata := rd } := hzero.2
+  have hfirst := cdo_writeSlot IdleCDOEpochVariant.epochDuration.slot duration hd (by decide)
+    { s with returndata := rd } hI0
+  have hsecond := cdo_writeSlot IdleCDOEpochVariant.bufferPeriod.slot buffer hb (by decide)
+    ({ s with returndata := rd }.writeSlot IdleCDOEpochVariant.epochDuration.slot duration) hfirst.2
+  exact ⟨(cdoFrm strat tok keep).trans hzero.1
+    ((cdoFrm strat tok keep).trans hfirst.1 hsecond.1), hsecond.2⟩
+
+/-- Exact composition of the generated duration wrapper. A close/default
+outcome is unchanged; otherwise the requested duration is installed before
+the generated scaled-APR update. -/
+theorem stopEpoch_duration_success (ctx : Contracts.ExecutableCallContext)
+    (apr interest duration loss : Uint256) (s t : ContractState)
+    (h : IdleCDOEpochVariant.stopEpochWithDuration ctx apr interest duration loss s =
+      ContractResult.success () t) :
+    ∃ u, IdleCDOEpochVariant._stopEpoch ctx apr interest loss s = ContractResult.success () u ∧
+      ((¬ (interest ≠ 1 ∧ u.readSlot IdleCDOEpochVariant.defaulted.slot = 0)) ∧ t = u ∨
+       (interest ≠ 1 ∧ u.readSlot IdleCDOEpochVariant.defaulted.slot = 0) ∧
+        ∃ rd, IdleCDOEpochVariant._setScaledApr ctx apr
+          ({ u with returndata := rd }.writeSlot IdleCDOEpochVariant.epochDuration.slot duration
+            |>.writeSlot IdleCDOEpochVariant.bufferPeriod.slot
+              (u.readSlot IdleCDOEpochVariant.bufferPeriod.slot)) = ContractResult.success () t) := by
+  unfold IdleCDOEpochVariant.stopEpochWithDuration at h
+  peel stopped u hu
+  refine ⟨u, hu, ?_⟩
+  peel defaulted u1 h1
+  obtain ⟨rfl, rfl⟩ := getStorage_inv h1
+  split at h
+  · rename_i hg
+    peel buffer u2 h2
+    obtain ⟨rfl, rfl⟩ := getStorage_inv h2
+    peel params u3 h3
+    obtain ⟨rd, rfl⟩ := stopEpoch_setEpochParams_success _ _ _ _ h3
+    peel scaled u4 h4
+    change (Verity.pure () : Contract Unit) _ = _ at h
+    obtain ⟨_, rfl⟩ := pure_success.mp h
+    refine Or.inr ⟨?_, rd, h4⟩
+    simpa only [Bool.and_eq_true, bne_iff_ne, beq_iff_eq] using hg
+  · rename_i hg
+    peel skipped u2 h2
+    obtain ⟨_, rfl⟩ := pure_success.mp h2
+    change (Verity.pure () : Contract Unit) _ = _ at h
+    obtain ⟨_, rfl⟩ := pure_success.mp h
+    refine Or.inl ⟨?_, rfl⟩
+    simpa only [Bool.and_eq_true, bne_iff_ne, beq_iff_eq] using hg
+
+/-- Duration wrapping preserves any stop frame that permits the two epoch
+parameter writes. This composes with each path-specific stop frame. -/
+theorem stopEpoch_duration_frame (ctx : Contracts.ExecutableCallContext)
+    (strat tok : Address) (keep : Nat → Prop) (apr interest duration loss : Uint256)
+    (hd : ¬ keep IdleCDOEpochVariant.epochDuration.slot)
+    (hb : ¬ keep IdleCDOEpochVariant.bufferPeriod.slot)
+    (hstop : Hoare (cdoFrm strat tok keep) (IdleCDOEpochVariant._stopEpoch ctx apr interest loss)) :
+    Hoare (cdoFrm strat tok keep)
+      (IdleCDOEpochVariant.stopEpochWithDuration ctx apr interest duration loss) := by
+  intro s v t hI h
+  obtain ⟨u, hu, halt | hupdate⟩ := stopEpoch_duration_success ctx apr interest duration loss s t h
+  · obtain ⟨_, rfl⟩ := halt
+    exact hstop s () _ hI hu
+  · have hs := hstop s () u hI hu
+    obtain ⟨_, rd, hscaled⟩ := hupdate
+    have hzero := cdo_withCallsRd u u.calls rd hs.2
+    have hfirst := cdo_writeSlot IdleCDOEpochVariant.epochDuration.slot duration hd (by decide)
+      { u with returndata := rd } hzero.2
+    have hsecond := cdo_writeSlot IdleCDOEpochVariant.bufferPeriod.slot
+      (u.readSlot IdleCDOEpochVariant.bufferPeriod.slot) hb (by decide)
+      ({ u with returndata := rd }.writeSlot IdleCDOEpochVariant.epochDuration.slot duration) hfirst.2
+    have ha := stopEpoch_setScaledApr_frame ctx strat tok keep apr _ () t hsecond.2 hscaled
+    exact ⟨(cdoFrm strat tok keep).trans hs.1
+      ((cdoFrm strat tok keep).trans hzero.1 ((cdoFrm strat tok keep).trans hfirst.1
+        ((cdoFrm strat tok keep).trans hsecond.1 ha.1))), ha.2⟩
+
+/-- On a non-close, non-default outcome, the duration wrapper's final epoch
+parameters and parked strategy APR are explicit in the stop result. -/
+theorem stopEpoch_duration_post (ctx : Contracts.ExecutableCallContext)
+    (strat tok : Address) (apr interest duration loss : Uint256) (s u t : ContractState)
+    (hstop : IdleCDOEpochVariant._stopEpoch ctx apr interest loss s = ContractResult.success () u)
+    (hI : CdoInv strat tok u)
+    (hactive : interest ≠ 1 ∧ u.readSlot IdleCDOEpochVariant.defaulted.slot = 0)
+    (h : IdleCDOEpochVariant.stopEpochWithDuration ctx apr interest duration loss s =
+      ContractResult.success () t) :
+    t.readSlot IdleCDOEpochVariant.epochDuration.slot = duration ∧
+    t.readSlot IdleCDOEpochVariant.bufferPeriod.slot = u.readSlot IdleCDOEpochVariant.bufferPeriod.slot ∧
+    t.storageWords (.contractSlot strat.toNat IdleCreditVault.unscaledApr.slot) = apr ∧
+    (t.storageWords (.contractSlot strat.toNat IdleCreditVault.lastApr.slot)).val =
+      (if duration = 0 then apr.val else apr.val *
+        (duration.val + (u.readSlot IdleCDOEpochVariant.bufferPeriod.slot).val) / duration.val) := by
+  obtain ⟨u', hu, halt | hupdate⟩ := stopEpoch_duration_success ctx apr interest duration loss s t h
+  · rw [hstop] at hu
+    cases hu
+    exact (halt.1 hactive).elim
+  · rw [hstop] at hu
+    cases hu
+    obtain ⟨_, rd, hscaled⟩ := hupdate
+    let w := ({ u with returndata := rd }.writeSlot IdleCDOEpochVariant.epochDuration.slot duration
+      |>.writeSlot IdleCDOEpochVariant.bufferPeriod.slot (u.readSlot IdleCDOEpochVariant.bufferPeriod.slot))
+    change IdleCDOEpochVariant._setScaledApr ctx apr w = ContractResult.success () t at hscaled
+    have hzero := cdo_withCallsRd (strat := strat) (tok := tok) (keep := fun _ => False)
+      u u.calls rd hI
+    have hfirst := cdo_writeSlot IdleCDOEpochVariant.epochDuration.slot duration (by simp) (by decide)
+      { u with returndata := rd } hzero.2
+    have hsecond := cdo_writeSlot IdleCDOEpochVariant.bufferPeriod.slot
+      (u.readSlot IdleCDOEpochVariant.bufferPeriod.slot) (by simp) (by decide)
+      ({ u with returndata := rd }.writeSlot IdleCDOEpochVariant.epochDuration.slot duration) hfirst.2
+    have hf := stopEpoch_setScaledApr_frame ctx strat tok (fun _ => True) apr w () t hsecond.2 hscaled
+    have hv := stopEpoch_setScaledApr_success ctx strat tok apr w t hsecond.2 hscaled
+    have hd : w.readSlot IdleCDOEpochVariant.epochDuration.slot = duration := by
+      dsimp only [w]
+      rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_same]
+    have hb : w.readSlot IdleCDOEpochVariant.bufferPeriod.slot =
+        u.readSlot IdleCDOEpochVariant.bufferPeriod.slot := by
+      dsimp only [w]
+      rw [ContractState.readSlot_writeSlot_same]
+    refine ⟨(hf.1.keep_eq _ (Or.inl trivial)).trans hd,
+      (hf.1.keep_eq _ (Or.inl trivial)).trans hb, hv.1, ?_⟩
+    simpa only [hd, hb] using hv.2
+
 end ParetoCreditVault.Audit.Verity.Source.Steps
