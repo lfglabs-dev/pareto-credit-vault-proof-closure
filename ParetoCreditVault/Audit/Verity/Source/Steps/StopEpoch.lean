@@ -472,4 +472,146 @@ theorem stopEpoch_updateAccounting_frame (ctx : Contracts.ExecutableCallContext)
     | hoare_step)
   all_goals apply cdo_writeSlot <;> simp [stopAccountingKeep] <;> decide
 
+/-- A generated balance query reads exactly the linked token mapping. -/
+theorem stopEpoch_balance_success (base : Contracts.ExecutableCallContext)
+    {cdo strat tok target account : Address} {fld : StorageSlot (Address → Uint256)}
+    (hl : Links.paretoLinks cdo strat tok "IERC20Upgradeable.balanceOf" target =
+      some (Links.addrArgLink (fun a => getMapping fld a)))
+    {s t : ContractState} {v : Uint256} (hne : s.thisAddress ≠ target)
+    (h : IdleCDOEpochVariant._erc20BalanceOf
+      (base.withLinks (Links.paretoLinks cdo strat tok)) target account s =
+      ContractResult.success v t) :
+    v = s.storageWords (.scoped target.toNat (.map fld.slot account)) := by
+  unfold IdleCDOEpochVariant._erc20BalanceOf at h
+  peel bal s1 h1
+  obtain ⟨rfl, rfl⟩ := pure_success.mp h
+  have hv := StepsLinks.balanceField_read_withLinks base (fun w => rfl) hl hne h1
+  have ha : account.toNat < Verity.Core.Uint256.modulus :=
+    Nat.lt_trans account.isLt (by decide)
+  simpa [Contracts.ExternalArg.toWords, Nat.mod_eq_of_lt ha, StepsLinks.addr_ofNat_toNat] using hv
+
+/-- The generated contract-balance helper queries the executing CDO address. -/
+theorem stopEpoch_contractBalance_success (base : Contracts.ExecutableCallContext)
+    {cdo strat tok target : Address} {fld : StorageSlot (Address → Uint256)}
+    (hl : Links.paretoLinks cdo strat tok "IERC20Upgradeable.balanceOf" target =
+      some (Links.addrArgLink (fun a => getMapping fld a)))
+    {s t : ContractState} {v : Uint256} (hne : s.thisAddress ≠ target)
+    (h : IdleCDOEpochVariant._contractTokenBalance
+      (base.withLinks (Links.paretoLinks cdo strat tok)) target s =
+      ContractResult.success v t) :
+    v = s.storageWords (.scoped target.toNat (.map fld.slot s.thisAddress)) := by
+  unfold IdleCDOEpochVariant._contractTokenBalance at h
+  peel self s1 h1
+  obtain ⟨rfl, rfl⟩ := contractAddress_inv h1
+  exact stopEpoch_balance_success base hl hne h
+
+/-- A generated contract-balance read changes only call bookkeeping. -/
+theorem stopEpoch_contractBalance_state (ctx : Contracts.ExecutableCallContext)
+    (target : Address) {s t : ContractState} {v : Uint256}
+    (h : IdleCDOEpochVariant._contractTokenBalance ctx target s =
+      ContractResult.success v t) :
+    ∃ calls rd, t = withCallsRd s calls rd := by
+  unfold IdleCDOEpochVariant._contractTokenBalance at h
+  peel self s1 h1
+  obtain ⟨rfl, rfl⟩ := contractAddress_inv h1
+  peel bal s2 h2
+  obtain ⟨rfl, rfl⟩ := pure_success.mp h
+  exact staticCall_frame _ _ _ _ _ _ _ _ _ h2
+
+/-- Managed NAV is the linked strategy-token balance less unclaimed fees,
+with the generated zero floor. -/
+theorem stopEpoch_managedValue_success (base : Contracts.ExecutableCallContext)
+    {cdo strat tok : Address} {fld : StorageSlot (Address → Uint256)}
+    {s t : ContractState} {v : Uint256}
+    (hl : Links.paretoLinks cdo strat tok "IERC20Upgradeable.balanceOf"
+      (s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot) =
+      some (Links.addrArgLink (fun a => getMapping fld a)))
+    (hne : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot)
+    (h : IdleCDOEpochVariant._managedContractValue
+      (base.withLinks (Links.paretoLinks cdo strat tok)) s =
+      ContractResult.success v t) :
+    v.val = (s.storageWords (.scoped
+      (s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot).toNat
+      (.map fld.slot s.thisAddress))).val -
+      (s.readSlot IdleCDOEpochVariant.unclaimedFees.slot).val := by
+  unfold IdleCDOEpochVariant._managedContractValue at h
+  peel token s1 h1
+  obtain ⟨rfl, rfl⟩ := getStorageAddr_inv h1
+  peel balance s2 h2
+  have hv := stopEpoch_contractBalance_success base hl hne h2
+  obtain ⟨calls, rd, rfl⟩ := stopEpoch_contractBalance_state _ _ h2
+  peel fees s3 h3
+  obtain ⟨rfl, rfl⟩ := getStorage_inv h3
+  simp only [withCallsRd_readSlot] at h
+  subst balance
+  split at h
+  · peel net s4 h4
+    obtain ⟨hs, rfl⟩ := subU_success.mp h4
+    obtain ⟨rfl, rfl⟩ := pure_success.mp h
+    exact (safeSubU_some hs).2
+  · rename_i hle
+    obtain ⟨rfl, rfl⟩ := pure_success.mp h
+    change 0 = _
+    exact (Nat.sub_eq_zero_of_le (Nat.le_of_not_lt hle)).symm
+
+/-- Managed NAV evaluation changes only external-call bookkeeping. -/
+theorem stopEpoch_managedValue_state (ctx : Contracts.ExecutableCallContext)
+    {s t : ContractState} {v : Uint256}
+    (h : IdleCDOEpochVariant._managedContractValue ctx s = ContractResult.success v t) :
+    ∃ calls rd, t = withCallsRd s calls rd := by
+  unfold IdleCDOEpochVariant._managedContractValue at h
+  peel token s1 h1
+  obtain ⟨rfl, rfl⟩ := getStorageAddr_inv h1
+  peel balance s2 h2
+  obtain ⟨calls, rd, rfl⟩ := stopEpoch_contractBalance_state _ _ h2
+  peel fees s3 h3
+  obtain ⟨rfl, rfl⟩ := getStorage_inv h3
+  split at h
+  · peel net s4 h4
+    obtain ⟨_, rfl⟩ := subU_success.mp h4
+    obtain ⟨rfl, rfl⟩ := pure_success.mp h
+    exact ⟨calls, rd, rfl⟩
+  · obtain ⟨rfl, rfl⟩ := pure_success.mp h
+    exact ⟨calls, rd, rfl⟩
+
+/-- Fee accrual exposes the generated NAV read, exact fee arithmetic, and
+both written slots; everything else differs only by call bookkeeping. -/
+theorem stopEpoch_accrue_success (ctx : Contracts.ExecutableCallContext)
+    {s t : ContractState}
+    (h : IdleCDOEpochVariant._accrueManagementFee ctx s = ContractResult.success () t) :
+    ∃ (nav newFees : Uint256) (u : ContractState), ∃ calls rd,
+      IdleCDOEpochVariant._managedContractValue ctx s = ContractResult.success nav u ∧
+      newFees.val = (s.readSlot IdleCDOEpochVariant.unclaimedFees.slot).val +
+        nav.val * (s.readSlot IdleCDOEpochVariant.managementFee.slot).val *
+          (s.blockTimestamp.val - (s.readSlot IdleCDOEpochVariant.latestHarvestBlock.slot).val) /
+          3153600000000 ∧
+      t = ((withCallsRd s calls rd).writeSlot IdleCDOEpochVariant.unclaimedFees.slot newFees
+        |>.writeSlot IdleCDOEpochVariant.latestHarvestBlock.slot s.blockTimestamp) := by
+  unfold IdleCDOEpochVariant._accrueManagementFee at h
+  peel nav s1 h1
+  have hnav := h1
+  obtain ⟨calls, rd, rfl⟩ := stopEpoch_managedValue_state ctx h1
+  peel now s2 h2
+  obtain ⟨rfl, rfl⟩ := blockTimestamp_inv h2
+  peel last s3 h3
+  obtain ⟨rfl, rfl⟩ := getStorage_inv h3
+  peel elapsed s4 h4
+  obtain ⟨helapsed, rfl⟩ := subU_success.mp h4
+  have he := (safeSubU_some helapsed).2
+  peel accrued s5 h5
+  obtain ⟨rfl, hfee⟩ := stopEpoch_calculateManagementFee_success _ _ _ _ _ h5
+  peel fees s6 h6
+  obtain ⟨rfl, rfl⟩ := getStorage_inv h6
+  peel newFees s7 h7
+  obtain ⟨hnew, rfl⟩ := addU_success.mp h7
+  have hn := (safeAddU_some hnew).1
+  peel writeFees s8 h8
+  have ht := setStorage_inv h8
+  subst s8
+  have ht := setStorage_inv h
+  subst t
+  refine ⟨nav, newFees, withCallsRd s calls rd, calls, rd, hnav, ?_, rfl⟩
+  rw [hn, hfee, he]
+  rfl
+
 end ParetoCreditVault.Audit.Verity.Source.Steps

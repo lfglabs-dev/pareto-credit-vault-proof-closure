@@ -44,4 +44,16 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms StepsLinks.cdoWordField_read_withLinks
 #print axioms StepsLinks.prepareStop_noApr0_withLinks
 
+#print axioms Steps.stopEpoch_balance_success
+
+#print axioms Steps.stopEpoch_contractBalance_success
+
+#print axioms Steps.stopEpoch_contractBalance_state
+
+#print axioms Steps.stopEpoch_managedValue_success
+
+#print axioms Steps.stopEpoch_managedValue_state
+
+#print axioms Steps.stopEpoch_accrue_success
+
 end ParetoCreditVault.Audit.Verity.Source
