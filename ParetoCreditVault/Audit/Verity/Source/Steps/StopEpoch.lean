@@ -1516,6 +1516,7 @@ theorem stopEpoch_prepare_rate_success (ctx : Contracts.ExecutableCallContext)
   have hpne : IdleCreditVault.pendingWithdraws.slot ≠ IdleCreditVault.apr0TotalPrincipal.slot := by decide
   have hepne : IdleCreditVault.epochNumber.slot ≠ IdleCreditVault.pendingWithdraws.slot := by decide
   have heane : IdleCreditVault.epochNumber.slot ≠ IdleCreditVault.apr0TotalPrincipal.slot := by decide
+  have hscale : (1000000000000000000 : Uint256).val = 1000000000000000000 := by decide
   simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0,
     IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
     IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee,
@@ -1543,7 +1544,7 @@ theorem stopEpoch_prepare_rate_success (ctx : Contracts.ExecutableCallContext)
     obtain ⟨rfl, rfl⟩ := pure_success.mp h
     simp_all [withCallsRd_readSlot, ContractState.readSlot_writeSlot_other,
       ContractState.readSlot_writeSlot_same, ContractState.readMapUint_writeMapUint_same,
-      hmapSlot, hslotRate, hcallsRate, hpne, hepne, heane, ← hzero, beq_iff_eq]
+      hmapSlot, hslotRate, hcallsRate, hpne, hepne, heane, hscale, ← hzero, beq_iff_eq]
   all_goals omega
 
 end ParetoCreditVault.Audit.Verity.Source.Steps
