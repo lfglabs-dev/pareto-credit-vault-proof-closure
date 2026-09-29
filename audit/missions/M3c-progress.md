@@ -19,7 +19,17 @@ These are not full-build receipts.
 
 Merged `origin/main` with both axiom-track lists preserved. The old
 link-table predicate is renamed `RefinesParetoLinks`; main's executable-context
-`Steps.RefinesPareto` retains its name. Combined axiom-track build pending.
+`Steps.RefinesPareto` retains its name. Combined axiom-track build passed on Spark (exit 0, 1256 jobs),
+`/tmp/m3c-sol-merged-axioms.log`. Merge pushed as `8c290e1`. The returned
+axiom-output tail uses only the permitted axioms; complete log retrieval
+for an exhaustive audit remains pending.
+
+A recovery-transfer helper candidate is in `/tmp/m3c-recovery-helper.lean`
+(on the local mission workspace and Spark); it is not yet included in the
+track. Its remote direct Lean check was launched and has not returned. New
+SSH connections and a Tailscale ping subsequently timed out. Preserve the
+existing check and inspect `/tmp/m3c-recovery-helper.log` after connectivity
+returns; do not infer failure or restart from an observation timeout.
 
 | entry point (generated) | already proved | missing |
 |---|---|---|
