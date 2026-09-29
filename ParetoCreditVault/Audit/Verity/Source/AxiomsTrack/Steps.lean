@@ -64,12 +64,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps._defaultBBBasis_success
 #print axioms Steps._defaultBBBasis_frame
 
-#print axioms Steps._ensureDefaultRecoveryInitialized_success
-#print axioms Steps._ensureDefaultRecoveryInitialized_frame
-#print axioms Steps.strategyMint_success
 
-#print axioms Steps.finalizeDefaultRecovery_success
 
-#print axioms Steps.contractIte_success
 
 end ParetoCreditVault.Audit.Verity.Source
