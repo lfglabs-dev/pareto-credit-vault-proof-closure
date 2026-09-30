@@ -246,3 +246,13 @@ Receipt `audit/receipts/mission-M8-12cc0fe-build.json` contains all 50 new
 theorem axiom reports, verified against the track entries with permitted
 axioms only and no error lines or sorry warnings. This supersedes the
 2b04003 build for the later-request additions.
+
+`generated_cash_stop_final_apr0` now composes PR #18's final cash value
+corollary: the final strategy bucket is zero and the rate at the original
+epoch equals the rate recorded by preparation. Accrual and the actual token
+funding hop preserve those channels. `Episode.cash_final_witness` supplies
+all nine premises, including the full `StopInv` bundle and a genuinely
+successful generated borrower pull for every journal.
+`Episode.timed_trace` explicitly states generated start/request/stop/settle
+successes and strictly increasing timestamps. Spark track build passes
+(1377 jobs); all nine added theorem audits use permitted axioms only.

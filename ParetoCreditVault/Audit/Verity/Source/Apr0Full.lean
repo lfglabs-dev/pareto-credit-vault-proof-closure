@@ -1,6 +1,8 @@
 import ParetoCreditVault.Audit.Verity.Source.Steps.Apr0Frame
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Values
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Ready
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopCashFinalValues
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintFinalValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness
 import ParetoCreditVault.Audit.Verity.Source.Steps.Claims
 import ParetoCreditVault.Audit.Spec.Predicates
@@ -297,6 +299,90 @@ theorem generated_claim_basis_distinct {ctx : Contracts.ExecutableCallContext}
   have ha := (_claimFundedWithdrawRequest_world hSU hcall).1
   exact ⟨ha, ha ▸ funded_amount_ne_burn s u hi⟩
 
+open ParetoCreditVault.Audit.Common.Exec
+open ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport
+open ParetoCreditVault.Audit.Verity.Source.Cdo
+open ParetoCreditVault.Audit.Verity.Source.StepsCdo (stratTok)
+
+/-- Borrower funding cannot touch a strategy scalar, even across the token hop. -/
+theorem funding_strategy_slot (s : ContractState) (strat src dst : Address) (amount : Uint256)
+    (hne : s.thisAddress ≠ strat) (n : Nat) :
+    strategySlot (underlyingsFromState s src dst amount) strat n = strategySlot s strat n := by
+  unfold underlyingsFromState strategySlot
+  split
+  · rfl
+  · apply hopEffect_sw (.contractSlot strat.toNat n)
+      (by simp [OwnAlias, natne hne.symm]) trivial
+    by_cases hc : strat.toNat = (s.readAddrSlot tokenAddrSlot).toNat
+    all_goals simp only [toInner, hc, if_true, if_false]
+    all_goals apply erc20TransferFromState_sw <;> simp
+
+/-- The token funding hop also preserves all strategy epoch rates. -/
+theorem funding_strategy_rate (s : ContractState) (strat src dst : Address) (amount ep : Uint256)
+    (hne : s.thisAddress ≠ strat) :
+    strategyRate (underlyingsFromState s src dst amount) strat ep = strategyRate s strat ep := by
+  unfold underlyingsFromState strategyRate
+  split
+  · rfl
+  · apply hopEffect_sw (.scoped strat.toNat (.mapUint IdleCreditVault.apr0RateByEpoch.slot ep))
+      (by simp [OwnAlias, natne hne.symm]) (by simp [HopKey, StorageKey.isPlainNonSlot])
+    by_cases hc : strat.toNat = (s.readAddrSlot tokenAddrSlot).toNat
+    all_goals simp only [toInner, hc, if_true, if_false]
+    all_goals apply erc20TransferFromState_sw <;> simp
+
+/-- APR0 preparation has closed the bucket before accrual and borrower funding. -/
+theorem apr0_prefix_bucket (s : ContractState) (strat tok : Address) :
+    strategySlot (stopApr0PrefixState s strat tok) strat 218 = 0 := by
+  unfold stopApr0PrefixState stopAccrualState managementAccruedState
+  simp only [writeSlot_strategySlot]
+  unfold stopApr0PreparationState stopPrepareApr0HopState
+  rw [hop_strategySlot]
+  exact preparation_bucket_cleared _ _ _ _ _
+
+/-- Accrual preserves the rate written during APR0 preparation. -/
+theorem apr0_prefix_rate (s : ContractState) (strat tok : Address) (ep : Uint256) :
+    strategyRate (stopApr0PrefixState s strat tok) strat ep =
+    strategyRate (stopApr0PreparationState s strat tok) strat ep := by
+  unfold stopApr0PrefixState stopAccrualState managementAccruedState
+  simp only [writeSlot_strategyRate]
+
+/-- The final APR0 cash state keeps the closed bucket and the preparation's
+request-epoch rate, using PR #18's generated final-state value corollary. -/
+theorem generated_cash_stop_final_apr0 {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {apr : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0)
+    (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
+    (hReady : StopApr0CashPullReady ctx s strat tok)
+    (hcall : IdleCDOEpochVariant._stopEpoch ctx apr 0 0 s = .success () t) :
+    strategySlot t strat 218 = 0 ∧
+    strategyRate t strat (strategySlot s strat 216) =
+      strategyRate (stopApr0PreparationState s strat tok) strat (strategySlot s strat 216) := by
+  have h := (stopEpoch_apr0_cash_values href hI hST hC hUT hP hM hReady hcall).2
+  dsimp only [CashStrategyEndValues] at h
+  have hn : (stopApr0PrefixState s strat tok).thisAddress ≠ strat := by
+    rw [(keep_stopApr0Prefix hI).this_eq]
+    exact hI.base.this_ne_strat
+  have hslot (amount : Uint256) :
+      strategySlot (stopPullState (stopApr0PrefixState s strat tok) strat amount) strat 218 = 0 := by
+    unfold stopPullState
+    dsimp only
+    change strategySlot (underlyingsFromState _ _ _ amount) strat 218 = 0
+    rw [funding_strategy_slot _ _ _ _ _ (by exact hn)]
+    exact apr0_prefix_bucket s strat tok
+  have hrate (amount ep : Uint256) :
+      strategyRate (stopPullState (stopApr0PrefixState s strat tok) strat amount) strat ep =
+      strategyRate (stopApr0PreparationState s strat tok) strat ep := by
+    unfold stopPullState
+    dsimp only
+    change strategyRate (underlyingsFromState _ _ _ amount) strat ep = _
+    rw [funding_strategy_rate _ _ _ _ _ _ (by exact hn)]
+    exact apr0_prefix_rate s strat tok ep
+  exact ⟨h.2.2.2.1.trans (hslot _), h.2.2.2.2.trans (hrate _ _)⟩
+
 namespace Episode
 open ParetoCreditVault.Audit.Common.Exec
 open ParetoCreditVault.Audit.Verity.Source.Cdo
@@ -506,6 +592,55 @@ theorem later_request_witness :
 theorem later_request_observations :
     principal laterRequested 9 = 50 ∧ requestEpoch laterRequested 9 = 2 ∧
     settledPrincipal laterRequested 9 = 100 ∧ settledInterest laterRequested 9 = 90 := by decide +kernel
+
+
+/-- Stop invariant and every wiring/scope component at the actual requested,
+time-advanced input of the cash stop. -/
+theorem cash_stopInv : StopInv stratAddr tokAddr aaAddr beforeStop where
+  base := {
+    strat_eq := by decide +kernel
+    tok_eq := by decide +kernel
+    this_ne_strat := by decide +kernel
+    this_ne_tok := by decide +kernel
+    tok_ne_strat := by decide +kernel
+    wired := ⟨by decide +kernel, by decide +kernel⟩
+    pb0 := by decide +kernel }
+  aa_eq := by decide +kernel
+  this_ne_aa := by decide +kernel
+  aa_ne_strat := by decide +kernel
+
+/-- The borrower pull is genuinely successful for every journal in the
+summary premise; the responder runs the generated ERC20 transferFrom. -/
+theorem cash_pullReady : StopApr0CashPullReady ctx beforeStop stratAddr tokAddr := by
+  intro e c r
+  exact ⟨_, rfl⟩
+
+/-- Every premise of the final cash-stop theorem is met by the timed episode. -/
+theorem cash_final_witness :
+    RefinesPareto ctx beforeStop.thisAddress stratAddr tokAddr ∧
+    StopInv stratAddr tokAddr aaAddr beforeStop ∧
+    beforeStop.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = stratAddr ∧
+    stratTok beforeStop stratAddr IdleCreditVault.idleCDO.slot = beforeStop.thisAddress ∧
+    stratAddr ≠ stratTok beforeStop stratAddr IdleCreditVault.underlyingToken.slot ∧
+    beforeStop.storageWords (.contractSlot stratAddr.toNat IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0 ∧
+    beforeStop.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0 ∧
+    StopApr0CashPullReady ctx beforeStop stratAddr tokAddr ∧
+    IdleCDOEpochVariant._stopEpoch ctx 0 0 0 beforeStop = .success () finished :=
+  ⟨pareto_refines cdoAddr stratAddr tokAddr, cash_stopInv, by decide +kernel,
+    by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
+    cash_pullReady, stop_run⟩
+
+/-- Complete generated non-vacuity episode, with genuine increasing time
+steps between start/request and request/stop. -/
+theorem timed_trace :
+    IdleCDOEpochVariant.startEpoch ctx initial = .success () started ∧
+    started.blockTimestamp < beforeRequest.blockTimestamp ∧
+    IdleCDOEpochVariant._strategyRequestWithdraw ctx stratAddr 100 (9 : Address) 100 beforeRequest = .success () requested ∧
+    requested.blockTimestamp < beforeStop.blockTimestamp ∧
+    IdleCDOEpochVariant._stopEpoch ctx 0 0 0 beforeStop = .success () finished ∧
+    IdleCreditVault._settleApr0 (9 : Address) beforeSettle = .success () settled :=
+  ⟨runStage_success start_check, by decide +kernel, runStage_success request_check,
+    by decide +kernel, stop_run, runStage_success settle_check⟩
 
 end Episode
 end ParetoCreditVault.Audit.Verity.Source.Apr0Full

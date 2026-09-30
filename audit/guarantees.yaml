@@ -137,6 +137,7 @@
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.full_domain_rounding",
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.full_domain_residue",
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_preparation_closes",
+        "ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_cash_stop_final_apr0",
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_empty_preparation_preserves_rates",
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_claim_basis_distinct",
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.episode_observations",
@@ -148,7 +149,7 @@
       "open_obligations": [
         "Establishment and preservation of current-epoch open-principal bucket equality (OpenAPR0Accounting in PR #17; not an A-DEPLOY-1 assumption)",
         "Arbitrary generated allocation bound using that proved bucket invariant, and non-future stamp reachability",
-        "APR0 combined with override, close, or loss; minted APR0 trace and final-state composition",
+        "APR0 combined with override, close, or loss; minted APR0 trace and minted final-state composition",
         "Independent full clause review",
         "Canonical execution and actual-source differential coverage",
         "Foundational-only transitive trust inspection",

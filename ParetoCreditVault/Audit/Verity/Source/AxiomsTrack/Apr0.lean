@@ -64,3 +64,12 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.later_request_check
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.later_request_witness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.later_request_observations
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.funding_strategy_slot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.funding_strategy_rate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.apr0_prefix_bucket
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.apr0_prefix_rate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_cash_stop_final_apr0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.cash_stopInv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.cash_pullReady
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.cash_final_witness
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.timed_trace
