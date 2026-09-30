@@ -1,3 +1,7 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopScopeCarry
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopStrategySlots
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopModeStages
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopCashEndValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopFinalSlots
@@ -1477,3 +1481,45 @@ end ParetoCreditVault.Audit.Verity.Source
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.cashTail_finish_other
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.cashTail_cdo_values
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.stopS0_interest0_factor
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.stopS1_interest0_factor
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.stopS2_interest0_factor
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.stopS3_interest0_of_pull
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.hop_strategySlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.writeSlot_strategySlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.flags_strategySlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.setApr_unscaled
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.setApr_scaled
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.setApr_other
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.deposit_other
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.finish_unscaled
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.finish_scaled
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.finish_other
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness.entry_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness.preparation_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness.accrual_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness.pulled_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness.funding_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness.accounting_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness.netted_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness.finish_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness.finished_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness.accrual_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness.run
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness.stopInv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness.pullReady
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness.summary
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.underlying_strategySlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.transferFee_strategySlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.accounting_strategySlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.cashAccounting_strategySlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.collectFull_pending
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.collectHop_pending
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.pull_readSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.pull_stopInv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.collectFull_other
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.collectHop_other
