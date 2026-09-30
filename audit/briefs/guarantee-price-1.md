@@ -351,3 +351,41 @@ its 32 MiB archive limit.
 | 31 | `ParetoCreditVault` (clean clone, Verity main merge `3e08b8dc`) | `decf48a` | manual Spark run `~/work/pareto-main-3e08b8dc-decf48a`, runner pid 2672147, lake pid 2672781 | 0 (2088 s, 1267 jobs, 17/17 `#check_contract`, 0 `sorry`, 67 axiom lines `propext`/`Quot.sound`/`Classical.choice` only) | `spark-main-3e08b8dc-build.json` |
 | 32 | `ParetoCreditVault` (clean clone, Verity main merge `3e08b8dc`; `Source/Price1Proof`, revised PRICE-1 under A-P1/A-P2/A-P3) | `66a829c` | manual Spark run `~/work/pareto-price1-66a829c`, runner pid 2796506, lake pid 2797165 | 0 (2258 s, 1269 jobs, 17/17 `#check_contract`, 0 `sorry`, 0 errors, 72 axiom lines `propext`/`Quot.sound`/`Classical.choice` only) | `spark-price1-66a829c-build.json` |
 | 33 | `ParetoCreditVault` (clean clone of the pushed commit, full tracked `.cache/`, no source substitution; A-P2 scoping split + public `updateAccounting` composite) | `8d5f327` | manual Spark run `~/work/pareto-ap2-clean`, runner pid 2936914, lake pid 2937642, 2026-09-25T07:09:53Z-07:46:03Z | 0 (2102 s, 1269 jobs, 17/17 `#check_contract`, 0 `sorry`, 0 errors, 79 axiom lines `propext`/`Quot.sound`/`Classical.choice` only; no `sorryAx`/`ofReduceBool`/`nativeDecide`; epoch variant 1276 s, strategy 452 s, CDO 235 s, `Price1Proof` 22 s; `build.log` sha256 `ced891d9…`) | `spark-ap2-scope-8d5f327-build.json` |
+
+## M4 partial invariant evidence (2026-09-30)
+
+`Source/Invariant.lean` observes the real parked tranche supply. The wiring
+bridges `deployment_cdoWired` and `deployment_cdoFrm` discharge the merged
+step summaries' deployment predicates. `depositDuringEpoch_preserves_deployment`
+preserves CDO/strategy/token addresses and tranche minters. Six
+`*_preserves_fee` theorems preserve the performance-fee bound for both variants'
+AA/BB deposits, the CDO withdrawal request and the mid-epoch deposit. The
+strategy request frame corollaries preserve every parked CDO/tranche scalar
+and address word. These statements use the merged summaries only, with
+`RefinesPareto`, `CdoWired` and the keyring scope restriction where required.
+They do **not** establish the full M4 receipt-accounting invariant.
+
+`depositDuringEpoch_can_break_AP1` is a kernel witness of a successful generated
+mid-epoch deposit from a coherent nonempty AA checkpoint to an incoherent one.
+The witness has real tranche supply, refining call context and deployment
+wiring. It does not assert reachability from deployment; the Solidity replay
+in `tests/solidity/Price1DepositDuringEpoch.t.sol` remains the episode replay.
+
+`requestWithdraw_can_empty_AA` is a separate kernel witness: a successful
+withdrawal burns all AA shares at a previously coherent nonempty checkpoint.
+Consequently the nonemptiness conjunct in the existing PRICE-1 domain cannot
+be preserved by every withdrawal. This is a domain obstruction, not a
+counterexample to preservation of the checkpoint inequality. Empty BB at an
+AA-only deployment likewise prevents asserting nonemptiness for both tranches
+at initialization. No invariant statement has been weakened to hide this.
+
+Open: the full `Inv` definition with precise unfunded-receipt sums, its
+initialization proof (no initialize summary is merged), checkpoint and receipt
+preservation for the merged entry points, and composition over episodes.
+Funding can clear pending totals without clearing per-user claim mappings,
+so summing all unclaimed receipts is not the required pending-total identity.
+The composed stop frame and claims/default summaries are also still required;
+no no-depositDuringEpoch episode theorem is claimed. A-P1 remains an assumption.
+G28 still limits fidelity: generated CDO requestWithdraw can revert on
+executions which succeed in Solidity; preservation on generated successful
+executions is sound but does not cover those extra Solidity executions.

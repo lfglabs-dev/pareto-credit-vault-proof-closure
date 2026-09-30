@@ -251,6 +251,50 @@ theorem depositDuringEpoch_preserves_fee {ctx : Contracts.ExecutableCallContext}
   rw [he]
   exact hfee
 
+/-- Strategy requests frame every parked contract scalar: in particular
+CDO prices/fee/NAV and real tranche supplies. Receipt accounting lives in
+the active strategy world and is not claimed by these frame corollaries. -/
+theorem requestInstantWithdraw_parked_word (ctx : Contracts.ExecutableCallContext)
+    (amount : Uint256) (user a : Address) (n : Nat)
+    {s t : ContractState} {v : Unit}
+    (h : (IdleCreditVault.requestInstantWithdraw ctx amount user).run s = .success v t) :
+    t.storageWords (.contractSlot a.toNat n) = s.storageWords (.contractSlot a.toNat n) := by
+  exact Steps.requestInstantWithdraw_frame ctx amount user h _ (by simp [Steps.InstantRequestWrites])
+
+/-- Strategy instant requests preserve all parked deployment-address words. -/
+theorem requestInstantWithdraw_parked_addr (ctx : Contracts.ExecutableCallContext)
+    (amount : Uint256) (user a : Address) (n : Nat)
+    {s t : ContractState} {v : Unit}
+    (h : (IdleCreditVault.requestInstantWithdraw ctx amount user).run s = .success v t) :
+    parkedAddr t a n = parkedAddr s a n := by
+  unfold parkedAddr
+  apply congrArg wordToAddress
+  exact Steps.requestInstantWithdraw_frame ctx amount user h _ (by simp [Steps.InstantRequestWrites])
+
+/-- The normal strategy request also frames all parked CDO/tranche scalars. -/
+theorem strategy_requestWithdraw_parked_word {ctx : Contracts.ExecutableCallContext}
+    {cdo strat tok : Address} (href : Steps.RefinesPareto ctx cdo strat tok)
+    (amount : Uint256) (user : Address) (principal : Uint256) (a : Address) (n : Nat)
+    {s t : ContractState} {v : Unit}
+    (hcaller : s.sender = cdo) (hne : s.thisAddress ≠ cdo)
+    (h : (IdleCreditVault.requestWithdraw ctx amount user principal).run s = .success v t) :
+    t.storageWords (.contractSlot a.toNat n) = s.storageWords (.contractSlot a.toNat n) := by
+  exact Steps.strategy_requestWithdraw_frame href amount user principal hcaller hne h _
+    (by simp [Steps.StrategyRequestWrites])
+
+/-- The normal strategy request preserves every parked address word. -/
+theorem strategy_requestWithdraw_parked_addr {ctx : Contracts.ExecutableCallContext}
+    {cdo strat tok : Address} (href : Steps.RefinesPareto ctx cdo strat tok)
+    (amount : Uint256) (user : Address) (principal : Uint256) (a : Address) (n : Nat)
+    {s t : ContractState} {v : Unit}
+    (hcaller : s.sender = cdo) (hne : s.thisAddress ≠ cdo)
+    (h : (IdleCreditVault.requestWithdraw ctx amount user principal).run s = .success v t) :
+    parkedAddr t a n = parkedAddr s a n := by
+  unfold parkedAddr
+  apply congrArg wordToAddress
+  exact Steps.strategy_requestWithdraw_frame href amount user principal hcaller hne h _
+    (by simp [Steps.StrategyRequestWrites])
+
 /-! CE-4 witness: the deposit receives interest-bearing shares against a
 checkpoint whose expected-interest word is zero. This uses the merged
 post-state summary and kernel evaluation, never a replacement program. -/
@@ -304,5 +348,51 @@ theorem depositDuringEpoch_can_break_AP1 :
   apply CE4.summary_breaks_checkpoint
   rw [hJ] at hc
   exact hc
+
+/-! Nonemptiness obstruction for the literal A-P1 predicate. A successful
+withdrawal can burn the last tranche share; coherence and nonemptiness are
+therefore different preservation obligations. -/
+namespace EmptyAA
+open Steps Steps.Witness
+set_option maxRecDepth 8192
+set_option maxHeartbeats 8000000
+
+def before : ContractState :=
+  let s := epochDD.writeContractSlot aa.toNat 2 1000000000000000000000
+  Links.writeKey s (.scoped aa.toNat (.map 0 user)) 1000000000000000000000
+
+theorem before_wired : CdoWired strat tok aa bb before :=
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
+   by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
+   by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+
+theorem before_checkpoint : Checkpoint before aa priceAASlot lastNAVAASlot := by
+  unfold Checkpoint
+  decide +kernel
+
+def succeeds : Bool := okB ((IdleCDOEpochVariant.requestWithdraw ctx 1000000000000000000000 aa).run before)
+theorem succeeds_true : succeeds = true := by decide +kernel
+
+theorem summary_empty :
+    (Price1Proof.supplyOf (requestWithdrawState before strat tok aa 1000000000000000000000) aa).val = 0 := by
+  decide +kernel
+end EmptyAA
+
+/-- A successful generated withdrawal may empty a previously coherent AA
+tranche. The nonemptiness half of A-P1 cannot be an unconditional invariant. -/
+theorem requestWithdraw_can_empty_AA :
+    ∃ s t v, Checkpoint s Steps.Witness.aa Steps.priceAASlot Steps.lastNAVAASlot ∧
+      Steps.RefinesPareto Steps.Witness.ctx s.thisAddress Steps.Witness.strat Steps.Witness.tok ∧
+      Steps.CdoWired Steps.Witness.strat Steps.Witness.tok Steps.Witness.aa Steps.Witness.bb s ∧
+      IdleCDOEpochVariant.requestWithdraw Steps.Witness.ctx 1000000000000000000000 Steps.Witness.aa s = .success v t ∧
+      (Price1Proof.supplyOf t Steps.Witness.aa).val = 0 := by
+  obtain ⟨v, t, hrun⟩ := Steps.Witness.ok_of_okB EmptyAA.succeeds_true
+  have h := ParetoCreditVault.Audit.Common.Exec.run_success_iff.mp hrun
+  have href := Steps.pareto_refines Steps.Witness.cdo Steps.Witness.strat Steps.Witness.tok
+  have hkey : EmptyAA.before.readAddrSlot Steps.keyringSlot = (0 : Address) := by decide +kernel
+  have hj := (Steps.cdo_requestWithdraw_success href EmptyAA.before_wired hkey h).2.2.2.1
+  refine ⟨EmptyAA.before, t, v, EmptyAA.before_checkpoint, href, EmptyAA.before_wired, h, ?_⟩
+  rw [hj]
+  exact EmptyAA.summary_empty
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant
