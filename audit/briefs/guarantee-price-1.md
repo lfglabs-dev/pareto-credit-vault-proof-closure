@@ -510,3 +510,109 @@ revised ledger predicate; no such repair is silently assumed here.
 The stale 34-theorem receipt `mission-M4-f28e0c6-build.json` is removed.
 The merged part-1 40-theorem receipt `mission-M4-5c4474c-build.json` remains
 historical evidence; part 2 has its own exact-commit full-build receipt.
+
+
+## M4 part 3: corrected deployment predicate and preservation progress
+
+The PR #17 controller corrections supersede the original part-3 recovery
+specification. `DeployState` requires the strategy flag 231 to be nonzero;
+terminal `epochEndDate = 0` states are allowed. Strategy initialize sets the
+flag at Solidity L147; EpochVariant additional initialization sets the end
+date to timestamp minus five days at L75. False-flag upgraded legacy proxies
+are excluded, with client confirmation pending in A-DEPLOY-1. No initializer
+is transcribed in this mission.
+
+`OpenAPR0Accounting` sums only principal whose principalEpoch equals the
+current epochNumber. Older principal settles lazily after stop-time aggregate
+reset. This accounting identity and `NoOrphanReceipts` are proof obligations
+in `Inv'`, outside the deployment assumption. `LegacyReset.excluded_only_by_flag`
+checks the reviewer's coherent principal/pending/share state and shows the
+zero flag alone excludes its actual generated reset. The prior finalization
+refutation was a specification artifact and is removed; the positive
+`TerminalStateWitness` permits closing the epoch and retains the flag.
+
+`strategy_requestWithdraw_preserves_DeployState` and
+`strategy_requestInstantWithdraw_preserves_DeployState` universally prove
+all corrected deployment components around enterHop/exitHop. Their public
+hypotheses are the input DeployState and actual generated successful request.
+The token lemmas prove full-address-domain Nat conservation for strategy
+mint/burn and underlying transfer/transferFrom. Successful checked minting
+supplies the required supply bound, and aggregate consistency supplies the
+recipient no-wrap bound. Zero/MAX allowances survive successful transferFrom,
+including aliased roles. Full deployment preservation also covers strategy
+deposit, mint/burn, both claims, both fund collections, default recovery,
+APR0 stop preparation, reserve accumulation and sendInterestAndDeposits.
+Both CDO claim wrappers compose that preservation around the actual generated
+strategy call. Their public hypotheses are only the input DeployState and
+generated success. Normal collection uses the merged generated-body CPS
+equality to split the proof, with every segment kernel checked. CDO accounting
+and token-transfer helpers preserve all deployment components. The complete CDO finalizeDefault also preserves DeployState, including
+its successful terminal epochEndDate zero state. EpochVariant accounting,
+pause, skim, and scaled-APR composition are checked explicitly against the
+generated child body. Both variants of CDO depositAA/depositBB also preserve
+full DeployState from input DeployState and actual successful generated
+execution. These proofs compose the liquidity-sink/user tranche mints,
+underlying transferFrom, NAV/split-ratio updates and strategy deposit, plus
+EpochVariant donation skimming. Tranche aliases with underlying or strategy
+are handled by the affected token-world conservation proof. No separation
+assumption is added. The full deployment proofs handle the generated
+credential check's read-only state frame, so they do not require A-M3a-1 or
+responder refinement. The older ledger/checkpoint component summaries retain
+their stated assumptions. `cdo_depositDuringEpoch_preserves_DeployState`
+also composes the generated epoch-interest/fee allocation and strategy mint.
+Its only public hypotheses are DeployState and generated success; tranche
+validity follows from the entry's successful check. This deployment result
+retains the A-P1 counterexample and does not establish remaining InvD fields.
+`cdo_requestWithdraw_preserves_DeployState` now covers the complete generated
+normal/instant CDO request paths, deriving tranche validity from successful
+execution and composing the actual strategy request, tranche burn, fees and
+NAV/split-ratio updates. Its only public hypotheses are input DeployState
+and generated success; G28 still limits the generated-success coverage.
+`cdo_stopEpoch_preserves_DeployState` and
+`cdo_stopEpochWithDuration_preserves_DeployState` now prove full deployment
+preservation by the complete generated entries for arbitrary APR, interest,
+duration and loss inputs. The proof composes actual APR0 preparation, loss
+preview/collection, strategy mint/burn/deposit, underlying and fee transfers,
+fee-share minting, accounting, closing updates, self-call and default rollback.
+The zero programmable-borrower flag follows from input DeployState. Neither
+borrower readiness nor a successful-funding-path premise is added. The same
+full-entry deployment statements cover unsummarized argument combinations.
+InvD closure remains open/refuted as the PR table records.
+
+`ReceiptAlias.before_InvD` is a coherent pre-state with the CDO holding one
+billion strategy shares and an instant receipt of one billion. All corrected
+deployment fields, current-epoch APR0 accounting, receipt backing, instant
+epoch sum, checkpoint/empty-supply conditions, fee and reserve bounds hold.
+The generated CDO-gated strategy instant request for another billion shares
+to that same CDO succeeds. Its sequential burn/mint restores the CDO balance
+to one billion while the receipt increases to two billion. The post-state
+still satisfies DeployState (`ReceiptAlias.after_deployState`), but fails
+NoOrphanReceipts and InvD. `strategy_requestInstantWithdraw_can_break_InvD`
+checks the complete existential statement on the generated body.
+
+This refutes all-state preservation of the current InvD candidate for that
+strategy entry point; it does not establish that an external end user can
+make the CDO issue this call or that the entire pre-state is reachable from
+initialize. No recipient or caller restriction is added. It is a ledger
+closure obstruction, separate from the removed finalization artifact.
+
+Controller review (PR #17): the pre-state is unreachable in the Solidity
+source. The only strategy request calls are in
+`IdleCDOEpochVariant.requestWithdraw` (L765, L788) and pass the CDO's own
+`msg.sender`; the CDO never calls its own `requestWithdraw` (its only `this.`
+calls are `sendFundsToBorrower`/`getFundsFromBorrower`), and strategy share
+transfers are CDO-only (L939). So the CDO is never `_user` and never holds a
+receipt. This is a flaw in the InvD statement (NoOrphanReceipts quantifies
+over the CDO, whose shares back tranche NAV, not receipts), not a protocol
+finding. Planned fix: add `CdoNoReceipts` (receipt basis of the CDO = 0) to
+`Inv'`, state strategy-level preservation under `user != CDO`, and discharge
+it at the CDO level from `msgSender != thisAddress` for `requestWithdraw`.
+Pending-funding identities and full closure for the remaining merged entries
+remain open. No PRICE-1/A-P1 status is upgraded.
+
+`invD_strategyInstant_preservation_impossible` also negates the exact
+universally quantified pre-InvD/success/post-InvD proposition. It follows
+from the generated-body receipt-alias witness; no reachability or exploit
+claim is added. Thus full all-state InvD preservation cannot be claimed
+for the current candidate, even though full DeployState preservation now
+covers every merged entry in the table.

@@ -179,6 +179,67 @@
       "status": "explicit; universal journal readiness is a hypothesis"
     },
     {
+      "id": "A-DEPLOY-1",
+      "title": "Initialized deployment state with coherent token worlds and deployed allowances",
+      "statement": "Invariant.DeployState s contains DeploymentWiring; A-TOK-1 for underlying (balances 0, totalSupply 2) and strategy (balances 101, totalSupply 103); RecoveryInitialized (strategy defaultRecoveryInitialized != 0); and DeploymentAllowances (CDO-to-strategy MAX_UINT256 approval on underlying and strategy token, strategy-to-CDO underlying approval zero). The strategy gate's configured CDO is DeploymentWiring.cdo.strat_cdo; a user's CDO caller address is unrestricted. APR0 current-epoch accounting and NoOrphanReceipts belong to Inv' and are proof obligations, not assumptions. No initializer is added.",
+      "classification": "named deployment-state assumption; to be discharged by the initialize transcription",
+      "producer": "closure M4 part 3; corrected controller review of PR #17",
+      "status": "corrected predicate; full deployment preservation proved for strategy requests, deposit, mint/burn, claims, fund collections and default recovery, and both variants of CDO depositAA/depositBB and depositDuringEpoch, both CDO claim entry points, requestWithdraw, finalizeDefault, and complete stopEpoch/stopEpochWithDuration; combined InvD preservation fails for strategy requestInstantWithdraw only on an unreachable CDO-as-recipient state (ReceiptAlias: the CDO never calls its own requestWithdraw and strategy request callers pass the CDO's msg.sender, so the CDO cannot be _user); this is a flaw in the InvD statement, not a protocol finding - fix: add CdoNoReceipts (receipt basis of the CDO = 0) to Inv' and a user != CDO premise; initialization transcription deferred",
+      "components": [
+        "A-TOK-1",
+        "RecoveryInitialized",
+        "DeploymentAllowances",
+        "configured strategy CDO gate"
+      ],
+      "evidence": [
+        "CE4Deployed.before_deployState",
+        "TokenOverflowCE.before_not_deployState",
+        "ReserveCE.before_not_deployState",
+        "RequestResetCE.before_not_deployState",
+        "depositDuringEpoch_can_break_AP1_under_DeployState",
+        "LegacyReset.excluded_only_by_flag",
+        "LegacyReset.succeeds",
+        "LegacyReset.reset_observations",
+        "LegacyReset.before_inv'",
+        "invD_nonvacuous",
+        "strategy_requestWithdraw_preserves_DeployState",
+        "strategy_requestInstantWithdraw_preserves_DeployState",
+        "strategy_deposit_preserves_DeployState",
+        "mintStrategyTokens_preserves_DeployState",
+        "burnStrategyTokens_preserves_DeployState",
+        "strategy_claimWithdrawRequest_preserves_DeployState",
+        "strategy_claimInstantWithdrawRequest_preserves_DeployState",
+        "cdo_claimWithdrawRequest_preserves_DeployState",
+        "cdo_claimInstantWithdrawRequest_preserves_DeployState",
+        "strategy_collectWithdrawFunds_preserves_DeployState",
+        "strategy_collectInstantWithdrawFunds_preserves_DeployState",
+        "strategy_finalizeDefaultRecovery_preserves_DeployState",
+        "strategy_prepareStopEpochWithApr0_preserves_DeployState",
+        "strategy_reserveDefaultRecovery_preserves_DeployState",
+        "strategy_sendInterestAndDeposits_preserves_DeployState",
+        "cdo_finalizeDefault_preserves_DeployState",
+        "cdo_depositAA_preserves_DeployState",
+        "cdo_depositBB_preserves_DeployState",
+        "cdo_epochDepositAA_preserves_DeployState",
+        "cdo_epochDepositBB_preserves_DeployState",
+        "cdo_depositDuringEpoch_preserves_DeployState",
+        "cdo_requestWithdraw_preserves_DeployState",
+        "cdo_stopEpoch_preserves_DeployState",
+        "cdo_stopEpochWithDuration_preserves_DeployState"
+      ],
+      "initialization_note": "Pinned Solidity IdleCreditVault.initialize L147 sets defaultRecoveryInitialized true. EpochVariant._additionalInit L75 sets epochEndDate to block.timestamp minus five days, nonzero on the deployment timestamp domain. Terminal states may have epochEndDate zero; A-DEPLOY-1 imposes no epochEndDate constraint.",
+      "legacy_proxy_scope": "The recovery flag component excludes upgraded legacy proxies whose added flag defaults to false. This is the selected scope for this proof; client confirmation remains pending. The mission does not initialize or migrate those proxies.",
+      "scope_note": "The RecoveryInitialized component (defaultRecoveryInitialized != 0) excludes upgraded legacy proxies whose flag is still false (LegacyReset: the lazy migration zeroes apr0TotalPrincipal on a closed vault with pending principal). Sound for fresh deployments (initialize sets the flag at L147; never cleared, proved). Whether audited vaults are fresh deployments or upgraded legacy proxies is pending client confirmation."
+    },
+    {
+      "id": "A-TOK-1",
+      "title": "Underlying and strategy token balance consistency",
+      "statement": "Invariant.TokenConsistency s token balancesSlot supplySlot (field-for-field identical to Recovery1Full.TokenConsistency used by the RECOVERY-1 old-funded backing clause; a Lean equivalence lemma or shared definition is a pending cleanup): the Nat sum of all balances over Fin (2^160) is at most the generated totalSupply, and totalSupply is less than 2^256. Underlying ERC20 uses slots 0/2; strategy ERC20Upgradeable uses slots 101/103. Component of A-DEPLOY-1; its preservation by every merged CDO and strategy entry point is proved as part of DeployState preservation (PR #17). TokenOverflowCE.before_not_tokenConsistency excludes the ordinary-deposit overflow witness. The original CE4.before also violates the component; CE4Deployed repairs its underlying totalSupply and deployment approvals, satisfies both token components, and still witnesses A-P1 failure.",
+      "classification": "named token-state consistency assumption (component of A-DEPLOY-1); preservation proved with DeployState; establishment at deployment open (MI, PR #21)",
+      "producer": "closure M4 part 3 (PR #17, Source/Invariant.lean) and M7-2 (PR #13, Source/Recovery1Full.lean); deduplicated at #17 merge",
+      "status": "explicit predicate, witness exclusions and entry-point preservation (within DeployState) proved; establishment from initialize open"
+    },
+    {
       "id": "A-M4-Ledger",
       "title": "Part-2 candidate receipt-ledger precondition",
       "statement": "Invariant.ReceiptAccounting: normal aggregate 209 equals the Nat sum of 226 over epochs per user; instant epoch total 229 equals the Nat sum of 228 over all users per epoch; APR-zero principal total 218 equals the Nat sum of user principal 219/offset 0. This is an explicit pre-state field of the candidate Inv, not a proved reachable-episode invariant. Five deposit receipt-frame theorems preserve it. RequestResetCE and the three *_request*_can_break_Inv witnesses refute unconditional request closure on legacy states; generated funded normal claims clear 209 without clearing historical 226, so the predicate must be revisited with M3c. FundingCE.no_whole_unfunded_predicate refutes pendingInstantWithdraws as a sum of selected whole receipts after partial funding.",
@@ -191,14 +252,6 @@
       "statement": "Invariant.ReserveBound: the strategy recovery reserve is no greater than its real underlying ERC-20 balance. This is an explicit pre-state field of Inv, not a proved deployment or episode invariant. depositDuringEpoch_can_break_InvWithoutCheckpoint refutes preservation even with every other Inv field. Four ordinary-deposit *_can_break_Inv witnesses additionally show that listed fields do not exclude inconsistent ERC-20 states with unchecked balance overflow. No caller, allowance, token-conservation or initialization restriction is added to the target.",
       "classification": "candidate state precondition; closure refuted, no reachability assertion",
       "producer": "closure M4 part 2 (Source/Invariant.lean); controller decision 2026-09-30"
-    },
-    {
-      "id": "A-TOK-1",
-      "title": "Underlying and strategy token balance consistency",
-      "statement": "Recovery1Full.TokenConsistency s token balancesSlot supplySlot: the Nat sum of all balances over Fin (2^160) is at most the generated totalSupply, and totalSupply is less than 2^256 (underlying ERC20 slots 0/2; strategy ERC20Upgradeable slots 101/103). Used by the RECOVERY-1 old-funded backing clause. Component of the deployment-state assumption A-DEPLOY-1, which is defined and registered by PR #17 (M4-3); when #17 merges, this local definition is to be unified with (or proved equal to) Invariant.TokenConsistency and this entry deduplicated.",
-      "classification": "named token-state consistency assumption (component of A-DEPLOY-1); establishment by deployment and preservation open",
-      "producer": "closure M7-2 (PR #13, Source/Recovery1Full.lean)",
-      "status": "explicit predicate and witness exclusions proved; entry-point closure not claimed"
     },
     {
       "id": "A-M5-1",
