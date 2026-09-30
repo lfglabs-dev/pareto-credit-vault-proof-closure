@@ -112,7 +112,11 @@ the patched Solidity.
 
 Targeted Spark builds: `lake build
 ParetoCreditVault.Audit.Verity.Source.AxiomsTrack.Interest`, exit 0, 1336 jobs.
-Full-library build receipt will be added here after verification. Historical
+Full-library gate: clean Spark checkout `0437e02`, `lake exe cache get &&
+lake build ParetoCreditVault`, exit 0, 1431 jobs, 8.466 seconds with the warm
+M3b2 cache. Receipt: `audit/receipts/mission-M5-0437e02-build.json`; log SHA256
+`99b3c1615a7832963c6e9337a1ab23f106eb0b22e8d796aa8c1372d339380f49`. No sorry warnings or error lines;
+all 40 new theorem axiom entries are foundational only. Historical
 builds below concern the earlier arithmetic/start slice; they do not substitute
 for the M5 full-library gate.
 
