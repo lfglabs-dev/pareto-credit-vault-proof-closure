@@ -2192,4 +2192,251 @@ theorem claimWithdrawRequest_balances {ctx : Contracts.ExecutableCallContext}
     simpa only [wl.1,wl.2.2 204,wd.1,wd.2.2 204,bL] using fundedPost_balances hf a
 
 
+def instantFundedWords (s : ContractState) (user : Address) (k : StorageKey) : Uint256 :=
+  if k = .slot 103 then s.readSlot 103 - s.readMap 210 user
+  else if k = .map 101 user then s.readMap 101 user - s.readMap 210 user
+  else if k = .map 210 user then 0 else s.storageWords k
+
+def InstantFundedPost (s t : ContractState) (user : Address) : Prop :=
+  ∃ m : ContractState, (∀ k, m.storageWords k = instantFundedWords s user k) ∧
+    m.thisAddress = s.thisAddress ∧ m.sender = s.sender ∧
+    FundedPayment m t user (s.readMap 210 user)
+
+def InstantClaimPost (s t : ContractState) (user : Address) : Prop :=
+  s.sender = s.readAddrSlot IdleCreditVault.idleCDO.slot ∧
+  ∃ d : ContractState,
+    ((s.readSlot 225 ≠ 0 ∧ s.readSlot 1225001 ≠ 0 ∧
+      ∃ basis, DefaultInstantClaimPost s d user basis) ∨
+      ((s.readSlot 225 = 0 ∨ s.readSlot 1225001 = 0) ∧ d = s)) ∧
+    InstantFundedPost d t user
+
+theorem mapState_wiring (s : ContractState) (n : Nat) (user : Address) (v : Uint256) :
+    WiringFrame s (mapState s n user v) := by
+  refine ⟨rfl,rfl,?_⟩
+  intro k
+  simp [mapState,ContractState.writeMap,ContractState.readAddrSlot,ContractState.storageAddr]
+
+theorem strategyBurn_wiring {user : Address} {amount : Uint256}
+    {s t : ContractState} {u : Unit}
+    (h : IdleCreditVault._burn user amount s = ContractResult.success u t) : WiringFrame s t := by
+  obtain ⟨_,_,ha,hs,hw⟩ := strategyBurn_success h
+  refine ⟨ha,hs,?_⟩
+  intro n
+  simp [ContractState.readAddrSlot,ContractState.storageAddr,hw]
+
+set_option maxHeartbeats 4000000 in
+theorem claimInstantWithdrawRequest_success {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {u : Unit} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.claimInstantWithdrawRequest ctx user s = ContractResult.success u t) :
+    InstantClaimPost s t user := by
+  unfold InstantClaimPost
+  simp only [IdleCreditVault.claimInstantWithdrawRequest,bind_assoc_c,pure_bind_c] at h
+  claims_run
+  all_goals
+    have ho := _onlyIdleCDO_success (h := by assumption)
+    obtain ⟨hauth,rfl⟩ := ho
+    have hb := strategyBurn_success (h := by assumption)
+    have wb := strategyBurn_wiring (h := by assumption)
+    have hp0 := _transferFundedClaim_post (h := by assumption)
+    refine ⟨hauth,?_⟩
+  · have hd := _claimDefaultedInstantWithdrawRequest_success hSU (h := by assumption)
+    have wd := defaultInstantClaimPost_wiring hd
+    have wm := WiringFrame.trans wb (mapState_wiring _ IdleCreditVault.instantWithdrawsRequests.slot user 0)
+    have wa := WiringFrame.trans wd wm
+    have hp := hp0 (by simpa only [wa.1,wa.2.2 204] using hSU)
+    refine ⟨_,Or.inl ⟨?_,?_,_,hd⟩,?_⟩
+    · simp_all [IdleCreditVault.defaultRecoveryFinalized]
+    · simp_all [IdleCreditVault.defaultInstantWithdrawsFinalized]
+    · obtain ⟨hn,hbal,ha,hs,hw⟩ := hb
+      have he : ∃ m : ContractState, m = _ ∧ FundedPayment m _ user _ := ⟨_,rfl,hp⟩
+      obtain ⟨m,hm,hpay⟩ := he
+      refine ⟨m,?_,?_,?_,?_⟩
+      all_goals simp [hm,ContractState.writeMap,hw,instantFundedWords,ha,hs,
+        ContractState.readMap,ContractState.storageMap,mapState,IdleCreditVault.instantWithdrawsRequests] at *
+      all_goals try assumption
+      all_goals try (intro k; split_ifs <;> simp_all <;> try rfl)
+  · have wa := WiringFrame.trans wb (mapState_wiring _ IdleCreditVault.instantWithdrawsRequests.slot user 0)
+    have hp := hp0 (by simpa only [wa.1,wa.2.2 204] using hSU)
+    refine ⟨_,Or.inr ⟨?_,rfl⟩,?_⟩
+    · simp_all [IdleCreditVault.defaultRecoveryFinalized,
+        IdleCreditVault.defaultInstantWithdrawsFinalized]
+      tauto
+    · obtain ⟨hn,hbal,ha,hs,hw⟩ := hb
+      have he : ∃ m : ContractState, m = _ ∧ FundedPayment m _ user _ := ⟨_,rfl,hp⟩
+      obtain ⟨m,hm,hpay⟩ := he
+      refine ⟨m,?_,?_,?_,?_⟩
+      all_goals simp [hm,ContractState.writeMap,hw,instantFundedWords,ha,hs,
+        ContractState.readMap,ContractState.storageMap,mapState,IdleCreditVault.instantWithdrawsRequests] at *
+      all_goals try assumption
+      all_goals try (intro k; split_ifs <;> simp_all <;> try rfl)
+theorem defaultInstantClaimPost_local {user : Address} {basis : Uint256} {s t : ContractState}
+    (hf : DefaultInstantClaimPost s t user basis)
+    (k : StorageKey) (hplain : IsPlain k) :
+    t.storageWords k = if k = .slot 222 then s.readSlot 222 - defaultInstantPayout s user
+      else defaultInstantBurnWords s user k := by
+  obtain ⟨_, m, hm, ha, hs, hp⟩ := hf
+  have hr : m.readSlot 222 = s.readSlot 222 := by
+    simp [ContractState.readSlot, ContractState.storage, hm, defaultInstantBurnWords, clearedWords]
+  rcases hp with ⟨hz, rfl⟩ | ⟨_, ht⟩
+  · by_cases hk : k = .slot 222
+    · subst k
+      simpa [hz, Core.Uint256.sub_zero, ContractState.readSlot, ContractState.storage] using hr
+    · simp [hk, hm]
+  · have he : t.storageWords k =
+        if k = .slot 222 then m.readSlot 222 - defaultInstantPayout s user else m.storageWords k := by
+      rcases hplain with hk | hk
+      · rw [hk, ht.hslot]
+        simp [ContractState.writeSlot, ← hk]
+      · rw [ht.hplain k hk]
+        simp [ContractState.writeSlot]
+    rw [he, hr]
+    simp only [hm]
+
+theorem defaultInstantClaimPost_frame {user : Address} {basis : Uint256} {s t : ContractState}
+    (hf : DefaultInstantClaimPost s t user basis)
+    (k : StorageKey) (hplain : IsPlain k) (hkeep : ¬ DefaultInstantKey user (s.readSlot 224) k) :
+    t.storageWords k = s.storageWords k := by
+  rw [defaultInstantClaimPost_local hf k hplain]
+  simp only [DefaultInstantKey,not_or] at hkeep
+  obtain ⟨h103,h101,h222,h228,h210,h212,h229⟩ := hkeep
+  simp [defaultInstantBurnWords,h103,h101,h222,h228,h210,h212,h229]
+
+theorem defaultInstantClaimPost_balances {user : Address} {basis : Uint256} {s t : ContractState}
+    (hf : DefaultInstantClaimPost s t user basis)
+    (a : Address) :
+    ubal t (s.readAddrSlot 204) a =
+      xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user (defaultInstantPayout s user) a := by
+  obtain ⟨_, m, hm, ha, hs, hp⟩ := hf
+  have hU : m.readAddrSlot 204 = s.readAddrSlot 204 := by
+    simp [ContractState.readAddrSlot, ContractState.storageAddr, hm, defaultInstantBurnWords]
+  have hbal : ∀ U a, ubal m U a = ubal s U a := by
+    intro U a
+    simp [ubal, hm, defaultInstantBurnWords]
+  rcases hp with ⟨hz, rfl⟩ | ⟨_, ht⟩
+  · rw [hbal]
+    have hsub : ∀ x : Uint256, EVM.Uint256.sub x 0 = x := fun x => Core.Uint256.sub_zero x
+    have hadd : ∀ x : Uint256, EVM.Uint256.add x 0 = x := fun x => Core.Uint256.add_zero x
+    simp only [hz, xferMap]
+    split_ifs <;> simp_all [hsub, hadd]
+  · simpa only [hU, ha, xferMap, ubal_writeSlot, hbal] using ht.hbal a
+
+theorem instantFundedPost_local {s t : ContractState} {user : Address}
+    (hf : InstantFundedPost s t user) (k : StorageKey) (hplain : IsPlain k) :
+    t.storageWords k = instantFundedWords s user k := by
+  obtain ⟨m,hm,_,_,hp⟩ := hf
+  have he : t.storageWords k = m.storageWords k := by
+    rcases hp.1 with ⟨_,rfl⟩ | ⟨_,_,_,ht⟩
+    · rfl
+    · rcases hplain with hk | hk
+      · rw [hk]; exact ht.hslot _
+      · exact ht.hplain k hk
+  exact he.trans (hm k)
+
+theorem instantFundedPost_wiring {s t : ContractState} {user : Address}
+    (hf : InstantFundedPost s t user) : WiringFrame s t := by
+  obtain ⟨m,hm,ha,hs,hp⟩ := hf
+  apply WiringFrame.trans (m := m) ?_ (fundedPayment_wiring hp)
+  refine ⟨ha,hs,?_⟩
+  intro n
+  simp [ContractState.readAddrSlot,ContractState.storageAddr,hm,instantFundedWords]
+
+theorem claimInstantWithdrawRequest_frame {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {u : Unit} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.claimInstantWithdrawRequest ctx user s = ContractResult.success u t)
+    (k : StorageKey) (hplain : IsPlain k)
+    (hkeep : ∀ epoch, ¬ DefaultInstantKey user epoch k) :
+    t.storageWords k = s.storageWords k := by
+  obtain ⟨_,d,hd,hf⟩ := claimInstantWithdrawRequest_success hSU h
+  have he : t.storageWords k = d.storageWords k := by
+    rw [instantFundedPost_local hf k hplain]
+    have hk := hkeep 0
+    simp only [DefaultInstantKey,not_or] at hk
+    simp [instantFundedWords,hk.1,hk.2.1,hk.2.2.2.2.1]
+  apply he.trans
+  rcases hd with ⟨_,_,basis,hd⟩ | ⟨_,rfl⟩
+  · exact defaultInstantClaimPost_frame hd k hplain (hkeep _)
+  · rfl
+
+theorem claimInstantWithdrawRequest_receipt {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {u : Unit} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.claimInstantWithdrawRequest ctx user s = ContractResult.success u t) :
+    t.readMap IdleCreditVault.instantWithdrawsRequests.slot user = 0 := by
+  obtain ⟨_,d,_,hf⟩ := claimInstantWithdrawRequest_success hSU h
+  unfold ContractState.readMap ContractState.storageMap
+  rw [instantFundedPost_local hf _ (Or.inr rfl)]
+  simp [instantFundedWords,IdleCreditVault.instantWithdrawsRequests]
+
+theorem instantFundedPost_balances {s t : ContractState} {user : Address}
+    (hf : InstantFundedPost s t user) (a : Address) :
+    ubal t (s.readAddrSlot 204) a =
+      xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user (s.readMap 210 user) a := by
+  obtain ⟨m, hm, ha, _, hp⟩ := hf
+  have hU : m.readAddrSlot 204 = s.readAddrSlot 204 := by
+    show wordToAddress (m.storageWords (.addr 204)) = wordToAddress (s.storageWords (.addr 204))
+    rw [hm]
+    simp [instantFundedWords]
+  have hbal : ∀ U a, ubal m U a = ubal s U a := by
+    intro U a
+    change m.storageWords (.scoped U.toNat (.map 0 a)) = s.storageWords (.scoped U.toNat (.map 0 a))
+    rw [hm]
+    simp [instantFundedWords]
+  rcases hp.1 with ⟨hz, rfl⟩ | ⟨_, _, _, ht⟩
+  · rw [hbal]
+    simp only [hz, xferMap]
+    have hsub : ∀ x : Uint256, EVM.Uint256.sub x 0 = x := fun x => Core.Uint256.sub_zero x
+    have hadd : ∀ x : Uint256, EVM.Uint256.add x 0 = x := fun x => Core.Uint256.add_zero x
+    split_ifs <;> simp_all only [hz, hsub, hadd]
+  · have he := ht.hbal a
+    simpa only [hU, ha, xferMap, hbal] using he
+
+def instantRecoveryPayout (s : ContractState) (user : Address) : Uint256 :=
+  if s.readSlot 225 ≠ 0 ∧ s.readSlot 1225001 ≠ 0 then defaultInstantPayout s user else 0
+
+theorem claimInstantWithdrawRequest_reserve {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {u : Unit} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.claimInstantWithdrawRequest ctx user s = ContractResult.success u t) :
+    t.readSlot IdleCreditVault.defaultRecoveryReserve.slot =
+      s.readSlot IdleCreditVault.defaultRecoveryReserve.slot - instantRecoveryPayout s user := by
+  obtain ⟨_,d,hd,hf⟩ := claimInstantWithdrawRequest_success hSU h
+  have he : t.readSlot 222 = d.readSlot 222 := by
+    unfold ContractState.readSlot ContractState.storage
+    rw [instantFundedPost_local hf _ (Or.inl rfl)]
+    simp [instantFundedWords]
+  change t.readSlot 222 = s.readSlot 222 - instantRecoveryPayout s user
+  rw [he]
+  rcases hd with ⟨h225,hflag,basis,hd⟩ | ⟨hflag,rfl⟩
+  · have hr := defaultInstantClaimPost_local hd (.slot 222) (Or.inl rfl)
+    simp only [instantRecoveryPayout]
+    rw [if_pos (And.intro h225 hflag)]
+    simpa [ContractState.readSlot,ContractState.storage] using hr
+  · rcases hflag with hz | hz <;> simp [instantRecoveryPayout,hz,Core.Uint256.sub_zero]
+
+theorem claimInstantWithdrawRequest_balances {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {u : Unit} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.claimInstantWithdrawRequest ctx user s = ContractResult.success u t) :
+    ∃ funded : Uint256, ∀ a,
+      ubal t (s.readAddrSlot 204) a =
+        xferMap (xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user
+          (instantRecoveryPayout s user)) s.thisAddress user funded a := by
+  obtain ⟨_,d,hd,hf⟩ := claimInstantWithdrawRequest_success hSU h
+  have wd : WiringFrame s d := by
+    rcases hd with ⟨_,_,basis,hd⟩ | ⟨_,rfl⟩
+    · exact defaultInstantClaimPost_wiring hd
+    · exact ⟨rfl,rfl,fun _ => rfl⟩
+  have bd : ubal d (s.readAddrSlot 204) =
+      xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user (instantRecoveryPayout s user) := by
+    funext a
+    rcases hd with ⟨h225,hflag,basis,hd⟩ | ⟨hflag,rfl⟩
+    · simpa [instantRecoveryPayout,h225,hflag] using defaultInstantClaimPost_balances hd a
+    · rcases hflag with hz | hz <;> simp [instantRecoveryPayout,hz,xferMap_zero]
+  refine ⟨d.readMap 210 user,?_⟩
+  intro a
+  simpa only [wd.1,wd.2.2 204,bd] using instantFundedPost_balances hf a
+
+
 end ParetoCreditVault.Audit.Verity.Source.Steps

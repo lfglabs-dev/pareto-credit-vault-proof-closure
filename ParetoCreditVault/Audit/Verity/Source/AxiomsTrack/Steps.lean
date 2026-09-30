@@ -222,4 +222,18 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.xferMap_zero
 #print axioms Steps.claimWithdrawRequest_balances
 
+#print axioms Steps.mapState_wiring
+#print axioms Steps.strategyBurn_wiring
+#print axioms Steps.claimInstantWithdrawRequest_success
+#print axioms Steps.defaultInstantClaimPost_local
+#print axioms Steps.defaultInstantClaimPost_frame
+#print axioms Steps.defaultInstantClaimPost_balances
+#print axioms Steps.instantFundedPost_local
+#print axioms Steps.instantFundedPost_wiring
+#print axioms Steps.claimInstantWithdrawRequest_frame
+#print axioms Steps.claimInstantWithdrawRequest_receipt
+#print axioms Steps.instantFundedPost_balances
+#print axioms Steps.claimInstantWithdrawRequest_reserve
+#print axioms Steps.claimInstantWithdrawRequest_balances
+
 end ParetoCreditVault.Audit.Verity.Source

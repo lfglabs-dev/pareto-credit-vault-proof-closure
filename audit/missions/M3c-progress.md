@@ -101,3 +101,5 @@ Working order: `_clearWithdrawClaimForEpoch`, then the three claim branches,
 then the two dispatchers, then `finalizeDefaultRecovery`.
 
 Normal withdrawal dispatcher: generated success and frame composition now proved, with a named balance projection showing each recovery/loss/funded transfer and the returned checked sum. Standalone Spark Lean check and combined axiom-track build passed (exit 0, 1256 jobs), `/tmp/m3c-sol-withdraw-axioms.log`; all 21 new theorem dependency lists contain only permitted axioms.
+
+Instant dispatcher: success/frame, named instant-request zero and reserve-decrement projections, and two-stage token movement passed standalone Lean on Spark. Combined axiom-track build passed (exit 0, 1256 jobs), `/tmp/m3c-sol-instant-axioms.log`; all 13 new theorem dependency lists contain only permitted axioms.
