@@ -1,0 +1,379 @@
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:19:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_writeSlot_self' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:20:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_writeSlot_overwrite' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:21:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_frame_of_eq' does not depend on any axioms
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:22:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_sub_value' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:23:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_mul_value' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:24:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_div_value' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:25:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_struct_read' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:26:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_struct_write' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:27:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_add_value' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:28:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_getMappingN' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:29:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_setMappingN' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:30:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_readSlot' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:31:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_readMap' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:32:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_readMapUint' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:33:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_readMapChain' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:34:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_sender' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:35:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.instantRequestState_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:36:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_event_readMap' does not depend on any axioms
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:37:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_readMap' does not depend on any axioms
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:38:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_event_readMapUint' does not depend on any axioms
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:39:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_readMapUint' does not depend on any axioms
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:40:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_event_readMapChain' does not depend on any axioms
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:41:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_readMapChain' does not depend on any axioms
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:42:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_map_readMap' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:43:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_map_readMapUint' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:44:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_map_readMapChain' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:45:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_slot_readMap' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:46:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_slot_readMapUint' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:47:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_event_slot' does not depend on any axioms
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:48:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_slot' does not depend on any axioms
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:49:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_event_map' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:50:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_map' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:51:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_event_uint' does not depend on any axioms
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:52:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_uint' does not depend on any axioms
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:53:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_event_chain' does not depend on any axioms
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:54:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_chain' does not depend on any axioms
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:55:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_sub_add' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:56:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_chain_readMapUint' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:57:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_uint_readSlot' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:58:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_writeSlot_keep' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:59:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:60:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.requestInstantWithdraw_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:61:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.requestInstantWithdraw_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:62:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.settleApr0_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:63:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.requestWithdrawApr0_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:64:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.apr0Settled_event' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:65:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.apr0Settled_calls' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:66:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.apr0Request_event' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:67:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.apr0Request_calls' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:68:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_onlyCDO_state' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:69:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_hasRequest_state' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:70:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_endDate_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:71:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.strategy_requestWithdraw_execution' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:72:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.apr0SettledState_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:73:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.apr0RequestState_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:74:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.requestInitializedState_frame' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:75:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.pareto_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:76:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_linkedWord_read' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:77:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_thisAddress' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:78:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_readAddrSlot' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:79:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.request_endDate_value' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:80:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.strategy_requestWithdraw_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:81:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.strategy_requestWithdraw_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:82:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.strategyMoveState_frame' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:83:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.normalWithdrawState_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:84:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.strategyWithdrawState_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:85:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_resolveInterest_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:86:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_resolveInterest_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:87:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_setApr_success' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:88:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_setAprsWithBuffer_success' depends on axioms: [propext,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:89:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_setScaledApr_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:90:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_setScaledApr_success' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:91:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_calculateManagementFee_success' depends on axioms: [propext,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:92:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_calculateManagementFee_frame' depends on axioms: [propext,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:93:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_feeReceiverAmount_success' depends on axioms: [propext,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:94:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_feeReceiverAmount_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:95:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_preview_noLoss_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:96:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_preview_noLoss_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:97:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_prepare_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:98:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_prepare_noApr0_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:99:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_transferFrom_slot_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:100:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_onlyCdo_state' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:101:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_collect_full_success' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:102:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_fundPending_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:103:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_fundPending_success' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:104:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_virtualPrice_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:105:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_managedValue_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:106:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_contractValue_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:107:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_accrue_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:108:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_accountingShutdown_frame' depends on axioms: [propext,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:109:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_updateAccounting_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:112:0: 'ParetoCreditVault.Audit.Verity.Source.StepsLinks.balanceField_read_withLinks' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:113:0: 'ParetoCreditVault.Audit.Verity.Source.StepsLinks.cdoWordField_read_withLinks' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:114:0: 'ParetoCreditVault.Audit.Verity.Source.StepsLinks.prepareStop_noApr0_withLinks' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:116:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_balance_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:118:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_contractBalance_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:120:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_contractBalance_state' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:122:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_managedValue_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:124:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_managedValue_state' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:126:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_accrue_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:128:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_checkNotAllowed_success' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:129:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_authorize_state' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:131:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_mode_success' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:132:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_entry_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:134:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_pendingInstant_success' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:136:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_overrideGuard_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:138:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_closeGuard_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:140:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_setEpochParams_success' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:141:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_setEpochParams_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:143:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_duration_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:144:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_duration_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:146:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_duration_post' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:148:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_settleApr0_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:149:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_settleApr0_noPrincipal_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:150:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_settleApr0_notMature_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:152:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_settleApr0_zeroRate_success' depends on axioms: [propext,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:154:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_settleApr0_withRate_success' depends on axioms: [propext,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:156:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_settleApr0_mature_success' depends on axioms: [propext,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:157:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_settleApr0_slot_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:159:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_prepare_principalCleared_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:161:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_prepare_principalCleared_hop' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:164:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_prepare_slot_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:166:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_prepare_zeroExpected_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:168:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_prepare_zeroExpected_hop' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:170:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_prepare_override_conservation' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:172:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_prepare_interest_conservation' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:174:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_prepare_rate_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:177:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.cdoFrm_mono' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:178:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.plainOnly_keyAgree' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:179:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.plain_writeSlot' does not depend on any axioms
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:180:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.plain_mapState' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:181:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.plain_withEvent' does not depend on any axioms
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:182:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.tranche_mint_plain' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:183:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopInv_of_rel' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:184:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_step_of_rel' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:185:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_of_cdo' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:186:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_writeSlot' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:187:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_withEvent' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:188:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_withCallsRd' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:189:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_viewRet' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:190:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_hop_strategy' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:191:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_hop_token' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:192:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_hop_tranche' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:193:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_selfCall' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:194:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_bind_pb0' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:195:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_bind_pb0_skip' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:196:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopKeep_le_accounting' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:197:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_checkNotAllowed_frame' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:198:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_authorize_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:199:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_mode_frame' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:200:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_pendingInstant_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:201:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_beforeStop_frame' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:202:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_stratPending_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:203:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_stratUnscaled_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:204:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_stratMaxApr_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:205:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_stratBorrower_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:206:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_borrower_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:207:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_preview_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:208:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_contractTokenBalance_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:209:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_owner_frame' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:210:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_ite_false' does not depend on any axioms
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:211:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_calcInterestWithApr_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:212:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_transferUnderlyings_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:213:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_transferUnderlyingsFrom_frame' depends on axioms: [propext,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:214:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_transferFeeUnderlyings_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:215:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_skim_frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:216:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_getFunds_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:217:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_mintShares_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:218:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_tranchePrice_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:219:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_virtualPriceView_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:220:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_virtualBalance_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:221:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_instantBalance_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:222:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_getAARatio_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:223:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_updateSplitRatio_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:224:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_mintSharesAtCurrPrice_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:225:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_accrue_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:226:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_updateAccounting_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:227:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_forceUpdateAccounting_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:228:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_unpause_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:229:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_handleDefault_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:230:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_prepare_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:231:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_collect_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:232:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_mintStrategy_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:233:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_burnStrategy_frame' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:234:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stop_stratDeposit_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:235:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_duration_frame_stop' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:238:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.channelSlots_kept' depends on axioms: [propext, Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:239:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.updateAccounting_channels_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:240:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.updateAccounting_wiring_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:241:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.accrue_channels_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:242:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.forceUpdateAccounting_lossBounds_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:245:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_running' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:246:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_ended' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:247:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_pb0' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:248:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_stratWired' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:249:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_cdoInv' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:250:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_auth' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:251:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_pendingInstant' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:252:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_prepare' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:253:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_accounting' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:254:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_mode' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:255:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_beforeStop' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:256:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_skim' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:257:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_resolve' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:258:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_pendingWithdraws' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:259:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_accrue' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:260:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_preview' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:261:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_pull' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:262:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_collect' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:263:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_fee' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:264:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_deposit' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:265:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_unscaled' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:266:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_setApr' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:267:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_unpause' depends on axioms: [propext]
+info: ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Steps.lean:268:0: 'ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_stopInv' depends on axioms: [propext]
+Build completed successfully (1299 jobs).
+EXIT=0
+DURATION=54

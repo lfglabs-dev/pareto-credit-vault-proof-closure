@@ -25,14 +25,14 @@ theorem addr_ofNat_toNat (a : Address) : Verity.Core.Address.ofNat a.toNat = a :
 
 /-- A strategy-side read of a CDO `uint256` public field through the faithful
 responder returns the CDO's parked word. -/
-theorem cdoWordField_read {cdo strat tok : Address} {name : String} {fld : StorageSlot Uint256}
+theorem cdoWordField_read_withLinks (base : Contracts.ExecutableCallContext) {cdo strat tok : Address} {name : String} {fld : StorageSlot Uint256}
     {inst : Contracts.ExternalResult Uint256} (hinst : ∀ w : Uint256, inst.fromWords [w] = w)
     (hl : Links.paretoLinks cdo strat tok name cdo = some (Links.wordFieldLink fld))
     {e e' : ContractState} {v : Uint256} {sid : Nat} (hne : e.thisAddress ≠ cdo)
     (h : @Contracts.externalStaticCallContractWordsTo Uint256 inst name cdo [].flatten
-      (Links.paretoCtx cdo strat tok).adversary 1 sid e = ContractResult.success v e') :
+      (base.withLinks (Links.paretoLinks cdo strat tok)).adversary 1 sid e = ContractResult.success v e') :
     v = e.storageWords (.contractSlot cdo.toNat fld.slot) := by
-  have hres : (Links.paretoCtx cdo strat tok).adversary.result
+  have hres : (base.withLinks (Links.paretoLinks cdo strat tok)).adversary.result
       (Contracts.linkedCallSite name [].flatten 1 .staticcall cdo.toNat 0 [] sid) e =
       .success [(e.storageWords (.contractSlot cdo.toNat fld.slot)).val] := by
     simp only [Links.paretoCtx, Contracts.ExecutableCallContext.withLinks_adversary,
@@ -47,13 +47,22 @@ theorem cdoWordField_read {cdo strat tok : Address} {name : String} {fld : Stora
   simp only [Verity.Core.Uint256.val_ofNat]
   exact Nat.mod_eq_of_lt (e.storageWords _).isLt
 
+theorem cdoWordField_read {cdo strat tok : Address} {name : String} {fld : StorageSlot Uint256}
+    {inst : Contracts.ExternalResult Uint256} (hinst : ∀ w : Uint256, inst.fromWords [w] = w)
+    (hl : Links.paretoLinks cdo strat tok name cdo = some (Links.wordFieldLink fld))
+    {e e' : ContractState} {v : Uint256} {sid : Nat} (hne : e.thisAddress ≠ cdo)
+    (h : @Contracts.externalStaticCallContractWordsTo Uint256 inst name cdo [].flatten
+      (Links.paretoCtx cdo strat tok).adversary 1 sid e = ContractResult.success v e') :
+    v = e.storageWords (.contractSlot cdo.toNat fld.slot) :=
+  cdoWordField_read_withLinks Contracts.ExecutableCallContext.stub hinst hl hne h
+
 open ParetoCreditVault.Audit.Verity.Source.Strategy in
-theorem prepareStop_noApr0 {cdo strat tok : Address} {i : Uint256} {e e' : ContractState}
+theorem prepareStop_noApr0_withLinks (base : Contracts.ExecutableCallContext) {cdo strat tok : Address} {i : Uint256} {e e' : ContractState}
     {v : Uint256 × Uint256}
     (hne : e.thisAddress ≠ cdo) (hcdo : e.readAddrSlot IdleCreditVault.idleCDO.slot = cdo)
     (hfix : e.readSlot IdleCreditVault.unscaledApr.slot ≠ 0 ∨
       e.readSlot IdleCreditVault.apr0TotalPrincipal.slot = 0)
-    (h : IdleCreditVault.prepareStopEpochWithApr0 (Links.paretoCtx cdo strat tok) i e =
+    (h : IdleCreditVault.prepareStopEpochWithApr0 (base.withLinks (Links.paretoLinks cdo strat tok)) i e =
       ContractResult.success v e') :
     e.readSlot IdleCreditVault.apr0TotalPrincipal.slot = 0 ∧ e'.storageWords = e.storageWords ∧
     v = ((if i > 1 then i else e.storageWords (.contractSlot cdo.toNat Cdo.IdleCDOEpochVariant.expectedEpochInterest.slot)),
@@ -73,7 +82,7 @@ theorem prepareStop_noApr0 {cdo strat tok : Address} {i : Uint256} {e e' : Contr
   obtain ⟨rfl, e⟩ := getStorageAddr_inv h3; subst s3
   rw [hcdo] at h
   peel pf s4 h4
-  have epf := cdoWordField_read (strat := strat) (tok := tok) (fld := Cdo.IdleCDOEpochVariant.pendingWithdrawFees) (fun w => rfl) (by simp [Links.paretoLinks, Links.cdoLinks]) hne h4
+  have epf := cdoWordField_read_withLinks base (strat := strat) (tok := tok) (fld := Cdo.IdleCDOEpochVariant.pendingWithdrawFees) (fun w => rfl) (by simp [Links.paretoLinks, Links.cdoLinks]) hne h4
   obtain ⟨c4, r4, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h4
   peel tvl s5 h5
   obtain ⟨c5, r5, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h5
@@ -102,7 +111,7 @@ theorem prepareStop_noApr0 {cdo strat tok : Address} {i : Uint256} {e e' : Contr
   · rw [if_neg hi] at h
     peel ex s6 h6
     have hne' : (withCallsRd (withCallsRd e c4 r4) c5 r5).thisAddress ≠ cdo := hne
-    have eex := cdoWordField_read (strat := strat) (tok := tok) (fld := Cdo.IdleCDOEpochVariant.expectedEpochInterest) (fun w => rfl)
+    have eex := cdoWordField_read_withLinks base (strat := strat) (tok := tok) (fld := Cdo.IdleCDOEpochVariant.expectedEpochInterest) (fun w => rfl)
       (Links.paretoLinks_expectedEpochInterest cdo strat tok) hne' h6
     obtain ⟨c6, r6, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h6
     subst eex
@@ -125,5 +134,59 @@ theorem prepareStop_noApr0 {cdo strat tok : Address} {i : Uint256} {e e' : Contr
         rcases hfix with h' | h'
         · exact h' hu
         · exact hp h'
+
+open ParetoCreditVault.Audit.Verity.Source.Strategy in
+theorem prepareStop_noApr0 {cdo strat tok : Address} {i : Uint256} {e e' : ContractState}
+    {v : Uint256 × Uint256}
+    (hne : e.thisAddress ≠ cdo) (hcdo : e.readAddrSlot IdleCreditVault.idleCDO.slot = cdo)
+    (hfix : e.readSlot IdleCreditVault.unscaledApr.slot ≠ 0 ∨
+      e.readSlot IdleCreditVault.apr0TotalPrincipal.slot = 0)
+    (h : IdleCreditVault.prepareStopEpochWithApr0 (Links.paretoCtx cdo strat tok) i e =
+      ContractResult.success v e') :
+    e.readSlot IdleCreditVault.apr0TotalPrincipal.slot = 0 ∧ e'.storageWords = e.storageWords ∧
+    v = ((if i > 1 then i else e.storageWords (.contractSlot cdo.toNat Cdo.IdleCDOEpochVariant.expectedEpochInterest.slot)),
+      e.storageWords (.contractSlot cdo.toNat Cdo.IdleCDOEpochVariant.pendingWithdrawFees.slot)) :=
+  prepareStop_noApr0_withLinks Contracts.ExecutableCallContext.stub hne hcdo hfix h
+
+/-- A faithful single-address balance link returns the requested account's
+word from the runtime target's parked mapping world. -/
+theorem balanceField_read_withLinks (base : Contracts.ExecutableCallContext)
+    {cdo strat tok target : Address} {name : String} {fld : StorageSlot (Address → Uint256)}
+    {arg : Uint256} {inst : Contracts.ExternalResult Uint256}
+    (hinst : ∀ w : Uint256, inst.fromWords [w] = w)
+    (hl : Links.paretoLinks cdo strat tok name target =
+      some (Links.addrArgLink (fun account => getMapping fld account)))
+    {s t : ContractState} {v : Uint256} {sid : Nat} (hne : s.thisAddress ≠ target)
+    (h : @Contracts.externalStaticCallContractWordsTo Uint256 inst name target [arg]
+      (base.withLinks (Links.paretoLinks cdo strat tok)).adversary 1 sid s =
+      ContractResult.success v t) :
+    v = s.storageWords (.scoped target.toNat (.map fld.slot (Verity.Core.Address.ofNat arg.val))) := by
+  have hw : Verity.Core.Uint256.ofNat arg.val = arg := by
+    apply Verity.Core.Uint256.ext
+    simp only [Verity.Core.Uint256.val_ofNat]
+    exact Nat.mod_eq_of_lt arg.isLt
+  have hres : (base.withLinks (Links.paretoLinks cdo strat tok)).adversary.result
+      (Contracts.linkedCallSite name [arg] 1 .staticcall target.toNat 0 [] sid) s =
+      .success [(s.storageWords (.scoped target.toNat
+        (.map fld.slot (Verity.Core.Address.ofNat arg.val)))).val] := by
+    simp only [Contracts.ExecutableCallContext.withLinks_adversary,
+      Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withLinks,
+      Contracts.linkedCallSite, addr_ofNat_toNat, hl, List.map_cons, List.map_nil, hw]
+    change (match Contract.hopCallView target
+        (Links.addrArgLink (fun account => getMapping fld account)
+          [Verity.Core.Uint256.ofNat arg.val]) s with
+      | .success words _ =>
+          Compiler.CompilationModel.DenoteExternalCalls.ExternalCallResult.success
+            (words.map Verity.Core.Uint256.val)
+      | .revert _ _ =>
+          Compiler.CompilationModel.DenoteExternalCalls.ExternalCallResult.revert []) = _
+    rw [hw, Contract.hopCallView_of_ne _ _ _ hne]
+    rfl
+  have hv := staticCall_value _ _ _ _ _ _ _ _ _ _ hres h
+  rw [hv]
+  simp only [List.take, List.map, hinst]
+  apply Verity.Core.Uint256.ext
+  simp only [Verity.Core.Uint256.val_ofNat]
+  exact Nat.mod_eq_of_lt (s.storageWords _).isLt
 
 end ParetoCreditVault.Audit.Verity.Source.StepsLinks
