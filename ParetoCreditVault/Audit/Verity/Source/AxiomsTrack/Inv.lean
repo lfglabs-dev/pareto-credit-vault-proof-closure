@@ -150,4 +150,26 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Invariant.CE4Deployed.before_inv
 #print axioms Invariant.depositDuringEpoch_can_break_AP1_with_consistent_tokens
 
+#print axioms Invariant.noOrphanReceipts_of_zero
+#print axioms Invariant.CE4Deployed.before_deployState
+#print axioms Invariant.TokenOverflowCE.before_not_deployState
+#print axioms Invariant.ReserveCE.before_not_deployState
+#print axioms Invariant.RequestResetCE.before_not_deployState
+#print axioms Invariant.RecoveryCloseCE.succeeds_true
+#print axioms Invariant.RecoveryCloseCE.succeeds
+#print axioms Invariant.RecoveryCloseCE.before_recovery
+#print axioms Invariant.RecoveryCloseCE.after_initialized_closed
+#print axioms Invariant.RecoveryCloseCE.after_not_recovery
+#print axioms Invariant.RecoveryCloseCE.parked_words
+#print axioms Invariant.RecoveryCloseCE.before_deployment
+#print axioms Invariant.RecoveryCloseCE.underlying_consistent
+#print axioms Invariant.RecoveryCloseCE.strategy_consistent
+#print axioms Invariant.RecoveryCloseCE.before_receipts_zero
+#print axioms Invariant.RecoveryCloseCE.before_deployState
+#print axioms Invariant.RecoveryCloseCE.before_inv
+#print axioms Invariant.finalizeDefault_can_break_DeployState
+
+#print axioms Invariant.depositDuringEpoch_can_break_AP1_under_DeployState
+#print axioms Invariant.deployState_not_inductive
+
 end ParetoCreditVault.Audit.Verity.Source

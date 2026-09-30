@@ -179,9 +179,20 @@
       "status": "explicit; universal journal readiness is a hypothesis"
     },
     {
+      "id": "A-DEPLOY-1",
+      "title": "Deployment-state candidate with literal recovery/epoch condition",
+      "statement": "Invariant.DeployState s contains DeploymentWiring; A-TOK-1 for underlying (balances 0, totalSupply 2) and strategy (balances 101, totalSupply 103); RecoveryStateConsistency (initialized strategy recovery implies CDO epochEndDate != 0, APR0 total 218 equals the full-address Nat sum of principal 219/offset 0, and no current claim lacks its strategy-share burn basis); DeploymentAllowances (CDO-to-strategy MAX_UINT256 approval on underlying and strategy token, strategy-to-CDO underlying approval zero). NoOrphanReceipts sums normal 209, instant 210, post-default 227, open principal 219/0 and settled principal 219/2 per user and bounds them by strategy-token balance 101. Historical epoch words 226/228 and settled interest 219/3 are not share burn bases. The strategy gate's configured CDO is DeploymentWiring.cdo.strat_cdo; a user's CDO caller address is unrestricted. No initializer is added.",
+      "classification": "named deployment-state assumption; to be discharged by the initialize transcription",
+      "producer": "closure M4 part 3; literal controller specification",
+      "status": "candidate formally defined; full preservation refuted by finalizeDefault_can_break_DeployState from a pre-state satisfying DeployState and Inv; cannot be claimed inductive or discharged by initialization as stated",
+      "components": ["A-TOK-1", "RecoveryEpochConsistency", "full-address APR0 principal identity", "NoOrphanReceipts", "DeploymentAllowances", "configured strategy CDO gate"],
+      "evidence": ["CE4Deployed.before_deployState", "TokenOverflowCE.before_not_deployState", "ReserveCE.before_not_deployState", "RequestResetCE.before_not_deployState", "depositDuringEpoch_can_break_AP1_under_DeployState", "finalizeDefault_can_break_DeployState", "deployState_not_inductive"],
+      "initialization_conflict": "Pinned Solidity IdleCreditVault.initialize sets defaultRecoveryInitialized true, while closed epochs have epochEndDate zero; the generated lazy initializer also sets the flag in a closed epoch. The initialize transcription is deferred, and this entry makes no establishment claim."
+    },
+    {
       "id": "A-TOK-1",
       "title": "Underlying and strategy token balance consistency",
-      "statement": "Invariant.TokenConsistency s token balancesSlot supplySlot: the Nat sum of all balances over Fin (2^160) is at most the generated totalSupply, and totalSupply is less than 2^256. Underlying ERC20 uses slots 0/2; strategy ERC20Upgradeable uses slots 101/103. This is a proposed component of A-DEPLOY-1, not yet an inductive deployment assumption. TokenOverflowCE.before_not_tokenConsistency excludes the ordinary-deposit overflow witness. The original CE4.before also violates the component; CE4Deployed repairs its underlying totalSupply and deployment approvals, satisfies both token components, and still witnesses A-P1 failure.",
+      "statement": "Invariant.TokenConsistency s token balancesSlot supplySlot: the Nat sum of all balances over Fin (2^160) is at most the generated totalSupply, and totalSupply is less than 2^256. Underlying ERC20 uses slots 0/2; strategy ERC20Upgradeable uses slots 101/103. This is an explicit component of the candidate A-DEPLOY-1; inductive preservation is not claimed. TokenOverflowCE.before_not_tokenConsistency excludes the ordinary-deposit overflow witness. The original CE4.before also violates the component; CE4Deployed repairs its underlying totalSupply and deployment approvals, satisfies both token components, and still witnesses A-P1 failure.",
       "classification": "named token-state consistency assumption; deployment and preservation obligations open",
       "producer": "closure M4 part 3; requested A-DEPLOY-1 token component",
       "status": "explicit predicate and witness exclusions proved; entry-point closure not claimed"

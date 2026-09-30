@@ -1544,8 +1544,8 @@ theorem TokenOverflowCE.before_not_tokenConsistency :
   rw [hbal, hsupply] at hb
   omega
 
-/-- Literal recovery/epoch implication requested for A-DEPLOY-1. Kept
-separate from DeployState until the source inconsistency is resolved. -/
+/-- Literal recovery/epoch implication requested for A-DEPLOY-1. The
+DeployState candidate below retains it; preservation is refuted. -/
 def RecoveryEpochConsistency (s : ContractState) : Prop :=
   s.storageWords (.contractSlot (strategyOf s).toNat
     IdleCreditVault.defaultRecoveryInitialized.slot) ≠ 0 →
@@ -1761,5 +1761,246 @@ theorem depositDuringEpoch_can_break_AP1_with_consistent_tokens :
     CE4Deployed.before_recoveryEpochConsistency, href, hkey, h, ?_, ?_⟩
   · rw [hJ]; exact CE4Deployed.summary_violation.1
   · rw [hJ]; exact CE4Deployed.summary_violation.2
+
+/-- Strategy shares backing currently claimable principal. Historical epoch
+buckets 226/228 are excluded: ordinary funded claims leave those words in
+storage. Settled interest is excluded because it is paid without burning
+shares; the burn basis is normal + instant + post-default + APR0 principal
+(open and settled), as in the generated claim paths. -/
+def receiptShareBasis (s : ContractState) (u : Address) : Nat :=
+  (s.storageWords (.scoped (strategyOf s).toNat (.map 209 u))).val +
+  (s.storageWords (.scoped (strategyOf s).toNat (.map 210 u))).val +
+  (s.storageWords (.scoped (strategyOf s).toNat (.map 227 u))).val +
+  (s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] 0))).val +
+  (s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] 2))).val
+
+/-- No current claim lacks the strategy shares required by its burn path. -/
+def NoOrphanReceipts (s : ContractState) : Prop :=
+  ∀ u : Address, receiptShareBasis s u ≤
+    (s.storageWords (.scoped (strategyOf s).toNat (.map ERC20Upgradeable._balances.slot u))).val
+
+structure RecoveryStateConsistency (s : ContractState) : Prop where
+  epoch : RecoveryEpochConsistency s
+  apr0 : (s.storageWords (.contractSlot (strategyOf s).toNat 218)).val =
+    ∑ u : Fin (2 ^ 160),
+      (s.storageWords (.scoped (strategyOf s).toNat
+        (.mapChain 219 [(Core.Address.ofNat u.val).toNat] 0))).val
+  no_orphans : NoOrphanReceipts s
+
+/-- The CDO approves both the underlying and strategy token to the strategy
+for MAX_UINT256 during deployment. The strategy does not approve the CDO to
+spend its underlying. No depositor's allowance is constrained. -/
+structure DeploymentAllowances (s : ContractState) : Prop where
+  underlying_to_strategy :
+    s.storageWords (.scoped (tokenOf s).toNat
+      (.map2 Tokens.ERC20._allowances.slot s.thisAddress (strategyOf s))) = Tokens.ERC20.MAX_UINT256
+  shares_to_strategy :
+    s.storageWords (.scoped (strategyOf s).toNat
+      (.map2 ERC20Upgradeable._allowances.slot s.thisAddress (strategyOf s))) = ERC20Upgradeable.MAX_UINT256
+  no_reverse_underlying :
+    s.storageWords (.scoped (tokenOf s).toNat
+      (.map2 Tokens.ERC20._allowances.slot (strategyOf s) s.thisAddress)) = 0
+
+/-- A-DEPLOY-1, retaining the requested recovery/epoch implication literally.
+The strategy's CDO gate is configured by deployment.cdo.strat_cdo; this is
+an address fact, not a restriction on arbitrary users calling the CDO.
+Preservation is a separate obligation and is refuted below for finalization.
+Initialization is deliberately not transcribed in this mission. -/
+structure DeployState (s : ContractState) : Prop where
+  deployment : DeploymentWiring s
+  underlying : TokenConsistency s (tokenOf s)
+    Tokens.ERC20._balances.slot Tokens.ERC20._totalSupply.slot
+  strategy : TokenConsistency s (strategyOf s)
+    ERC20Upgradeable._balances.slot ERC20Upgradeable._totalSupply.slot
+  recovery : RecoveryStateConsistency s
+  allowances : DeploymentAllowances s
+
+set_option maxRecDepth 8192 in
+theorem noOrphanReceipts_of_zero {s : ContractState} (h : ReceiptWordsZero s) : NoOrphanReceipts s := by
+  intro u
+  obtain ⟨hn, hi, hp, ha, hs, _⟩ := h.1 u
+  unfold receiptShareBasis
+  rw [hn, hi, hp, ha, hs]
+  change 0 ≤ _
+  exact Nat.zero_le _
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem CE4Deployed.before_deployState : DeployState CE4Deployed.before := by
+  refine ⟨CE4Deployed.before_deployment, CE4Deployed.underlying_consistent,
+    CE4Deployed.strategy_consistent, ?_, ?_⟩
+  · exact ⟨CE4Deployed.before_recoveryEpochConsistency, CE4Deployed.before_inv.receipts.apr0,
+      noOrphanReceipts_of_zero CE4Deployed.before_receipts_zero⟩
+  · constructor <;> decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem TokenOverflowCE.before_not_deployState : ¬ DeployState TokenOverflowCE.before := by
+  intro h
+  exact TokenOverflowCE.before_not_tokenConsistency h.underlying
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem ReserveCE.before_not_deployState : ¬ DeployState ReserveCE.before := by
+  intro h
+  have hz := h.allowances.no_reverse_underlying
+  have hp : ReserveCE.before.storageWords (.scoped (tokenOf ReserveCE.before).toNat
+      (.map2 Tokens.ERC20._allowances.slot (strategyOf ReserveCE.before) ReserveCE.before.thisAddress)) =
+      1000000 := by decide +kernel
+  rw [hp] at hz
+  have hn : (1000000 : Uint256) ≠ 0 := by decide +kernel
+  exact hn hz
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem RequestResetCE.before_not_deployState : ¬ DeployState RequestResetCE.before := by
+  intro h
+  have hb := h.recovery.no_orphans Steps.Witness.user
+  have hp : receiptShareBasis RequestResetCE.before Steps.Witness.user = 200 := by decide +kernel
+  have hz : (RequestResetCE.before.storageWords (.scoped (strategyOf RequestResetCE.before).toNat
+      (.map ERC20Upgradeable._balances.slot Steps.Witness.user))).val = 0 := by decide +kernel
+  rw [hp, hz] at hb
+  omega
+
+namespace RecoveryCloseCE
+open Steps Steps.Witness
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+
+/-- A defaulted CE-4 deployment with the owner as caller. No receipt or
+reserve is introduced; token supplies and deployment approvals stay coherent. -/
+def before : ContractState :=
+  (CE4Deployed.before.writeAddrSlot IdleCDOEpochVariant._owner.slot user).writeSlot
+    IdleCDOEpochVariant.defaulted.slot 1
+
+def result := (IdleCDOEpochVariant.finalizeDefault ctx 0 (0 : Address)).run before
+
+def after : ContractState := match result with
+  | .success _ t => t
+  | .revert _ t => t
+
+theorem succeeds_true : okB result = true := by decide +kernel
+
+theorem succeeds : result = .success () after := by
+  obtain ⟨v, t, h⟩ := ok_of_okB succeeds_true
+  cases v
+  simp [after, h]
+
+theorem before_recovery : RecoveryEpochConsistency before := by
+  intro _
+  decide +kernel
+
+theorem after_initialized_closed :
+    after.storageWords (.contractSlot strat.toNat IdleCreditVault.defaultRecoveryInitialized.slot) = 1 ∧
+    after.readSlot IdleCDOEpochVariant.epochEndDate.slot = 0 ∧ strategyOf after = strat := by
+  decide +kernel
+
+theorem after_not_recovery : ¬ RecoveryEpochConsistency after := by
+  intro h
+  have hi := after_initialized_closed
+  apply h
+  · rw [hi.2.2, hi.1]
+    decide +kernel
+  · exact hi.2.1
+
+theorem parked_words (a : Nat) (k : StorageKey) :
+    before.storageWords (.scoped a k) = CE4Deployed.before.storageWords (.scoped a k) := by
+  simp [before, ContractState.writeSlot, ContractState.writeAddrSlot]
+
+theorem before_deployment : DeploymentWiring before := by
+  constructor
+  · constructor <;> decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+theorem underlying_consistent :
+    TokenConsistency before tok Tokens.ERC20._balances.slot Tokens.ERC20._totalSupply.slot := by
+  constructor
+  · have hSupply : before.storageWords (.contractSlot tok.toNat Tokens.ERC20._totalSupply.slot) =
+        CE4Deployed.before.storageWords (.contractSlot tok.toNat Tokens.ERC20._totalSupply.slot) := by decide +kernel
+    simpa only [parked_words, hSupply] using CE4Deployed.underlying_consistent.balances_le_supply
+  · exact (before.storageWords (.contractSlot tok.toNat Tokens.ERC20._totalSupply.slot)).isLt
+
+theorem strategy_consistent :
+    TokenConsistency before strat ERC20Upgradeable._balances.slot ERC20Upgradeable._totalSupply.slot := by
+  constructor
+  · have hSupply : before.storageWords (.contractSlot strat.toNat ERC20Upgradeable._totalSupply.slot) =
+        CE4Deployed.before.storageWords (.contractSlot strat.toNat ERC20Upgradeable._totalSupply.slot) := by decide +kernel
+    simpa only [parked_words, hSupply] using CE4Deployed.strategy_consistent.balances_le_supply
+  · exact (before.storageWords (.contractSlot strat.toNat ERC20Upgradeable._totalSupply.slot)).isLt
+
+theorem before_receipts_zero : ReceiptWordsZero before := by
+  have hn : strategyOf before = strat := by decide +kernel
+  have ho : strategyOf CE4Deployed.before = strat := CE4Deployed.before_wired.strat_eq
+  simpa only [ReceiptWordsZero, hn, ho, parked_words] using CE4Deployed.before_receipts_zero
+
+theorem before_deployState : DeployState before := by
+  refine ⟨before_deployment, underlying_consistent, strategy_consistent, ?_, ?_⟩
+  · exact ⟨before_recovery,
+      (receiptAccounting_of_zero before_receipts_zero (by decide +kernel)).apr0,
+      noOrphanReceipts_of_zero before_receipts_zero⟩
+  · constructor <;> decide +kernel
+
+theorem before_inv : Inv before := by
+  constructor
+  · exact before_deployment
+  · right; unfold Checkpoint; decide +kernel
+  · left; decide +kernel
+  · unfold FeeBound; decide +kernel
+  · exact receiptAccounting_of_zero before_receipts_zero (by decide +kernel)
+  · unfold ReserveBound; decide +kernel
+
+end RecoveryCloseCE
+
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 8000000 in
+/-- The requested A-DEPLOY-1 predicate is not preserved by merged generated
+finalizeDefault: zero recovered funds close the epoch and leave initialized
+recovery. The pre-state satisfies every DeployState and part-2 Inv field. -/
+theorem finalizeDefault_can_break_DeployState :
+    ∃ s t, DeployState s ∧ Inv s ∧
+      Steps.RefinesPareto Steps.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
+      IdleCDOEpochVariant.finalizeDefault Steps.Witness.ctx 0 (0 : Address) s = .success () t ∧
+      ¬ DeployState t := by
+  refine ⟨RecoveryCloseCE.before, RecoveryCloseCE.after, RecoveryCloseCE.before_deployState,
+    RecoveryCloseCE.before_inv,
+    Steps.pareto_refines Steps.Witness.cdo Steps.Witness.strat Steps.Witness.tok,
+    ParetoCreditVault.Audit.Common.Exec.run_success_iff.mp RecoveryCloseCE.succeeds, ?_⟩
+  intro h
+  exact RecoveryCloseCE.after_not_recovery h.recovery.epoch
+
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 8000000 in
+/-- CE-4 remains a genuine A-P1 counterexample under A-DEPLOY-1. -/
+theorem depositDuringEpoch_can_break_AP1_under_DeployState :
+    ∃ s t v, DeployState s ∧ Inv s ∧
+      Steps.RefinesPareto Steps.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
+      s.readAddrSlot Steps.keyringSlot = (0 : Address) ∧
+      IdleCDOEpochVariant.depositDuringEpoch Steps.Witness.ctx 1000000 Steps.Witness.aa s = .success v t ∧
+      0 < (Price1Proof.supplyOf t Steps.Witness.aa).val ∧
+      (t.readSlot Steps.lastNAVAASlot).val * 10 ^ 18 <
+        (t.readSlot Steps.priceAASlot).val * (Price1Proof.supplyOf t Steps.Witness.aa).val := by
+  obtain ⟨v, t, hrun⟩ := Steps.Witness.ok_of_okB CE4Deployed.succeeds_true
+  have h := ParetoCreditVault.Audit.Common.Exec.run_success_iff.mp hrun
+  have href := Steps.pareto_refines Steps.Witness.cdo Steps.Witness.strat Steps.Witness.tok
+  have hkey : CE4Deployed.before.readAddrSlot Steps.keyringSlot = (0 : Address) := by decide +kernel
+  have hJ := (Steps.depositDuringEpoch_success href CE4Deployed.before_wired hkey h).2.2.2.2
+  refine ⟨CE4Deployed.before, t, v, CE4Deployed.before_deployState, CE4Deployed.before_inv,
+    href, hkey, h, ?_, ?_⟩
+  · rw [hJ]; exact CE4Deployed.summary_violation.1
+  · rw [hJ]; exact CE4Deployed.summary_violation.2
+
+/-- Exact blocking goal: even successful generated default finalization,
+with the faithful deployment context, cannot preserve the literal A-DEPLOY-1. -/
+theorem deployState_not_inductive :
+    ¬ (∀ (s t : ContractState), DeployState s → Inv s →
+      Steps.RefinesPareto Steps.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) →
+      IdleCDOEpochVariant.finalizeDefault Steps.Witness.ctx 0 (0 : Address) s = .success () t →
+      DeployState t) := by
+  intro hp
+  obtain ⟨s, t, hd, hi, href, hrun, hn⟩ := finalizeDefault_can_break_DeployState
+  exact hn (hp s t hd hi href hrun)
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant
