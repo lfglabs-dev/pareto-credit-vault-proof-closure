@@ -472,4 +472,169 @@ theorem bb_basis_with_split (s : ContractState) (C : Address) (balance interest 
       interest * (100000 - cdoWord s C 218) / 100000 := by
   simp [bbRecoveryBasis,hbb,hactive,haa]
 
+theorem successful_total_basis_sum {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {source : Address} {recovered nav : Uint256}
+    (href : RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204))
+    (hne : s.thisAddress ≠ s.readAddrSlot 205)
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = ContractResult.success nav t) :
+    (((recoverySnapshot s).readMap 101 (s.readAddrSlot 205) +
+      activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)) +
+      pendingClaimBasis (recoverySnapshot s)).val =
+      ((recoverySnapshot s).readMap 101 (s.readAddrSlot 205)).val +
+      (activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)).val +
+      (pendingClaimBasis (recoverySnapshot s)).val := by
+  simp only [IdleCreditVault.finalizeDefaultRecovery,bind_assoc_c,pure_bind_c] at h
+  peel auth a ha
+  obtain ⟨hcaller,rfl⟩ := _onlyIdleCDO_success ha
+  peel initialized i hi
+  have hinit := _ensureDefaultRecoveryInitialized_success hi
+  peel cdo j hcdo
+  obtain ⟨rfl,rfl⟩ := getStorageAddr_inv hcdo
+  peel finalized j hfinalized
+  obtain ⟨rfl,rfl⟩ := getStorage_inv hfinalized
+  have hh := contractIte_success h
+  clear h
+  obtain ⟨hg,h⟩ | ⟨hg,h⟩ := hh
+  · peel bad j hbad
+    exact absurd hbad revertCustomError_not_success
+  · peel defaulted j2 hd
+    simp only [IdleCreditVault._cdoDefaulted,bind_assoc_c,pure_bind_c] at hd
+    rw [bindM_success] at hd
+    obtain ⟨b,j3,hread,hpure⟩ := hd
+    obtain ⟨rfl,rfl⟩ := pure_success.mp hpure
+    obtain ⟨cs,rs,rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hread
+    have hh := contractIte_success h
+    clear h
+    obtain ⟨hb,h⟩ | ⟨hb,h⟩ := hh
+    · peel bad j3 hbad
+      exact absurd hbad revertCustomError_not_success
+    · have hh := contractIte_success h
+      clear h
+      obtain ⟨hsource,h⟩ | ⟨hsource,h⟩ := hh
+      · peel bad j3 hbad
+        exact absurd hbad revertCustomError_not_success
+      · peel activeBalance j3 hbal
+        obtain ⟨rfl,rfl⟩ := getMapping_inv hbal
+        peel activeInterest j3 hinterest
+        have wi := recoveryInitialized_wiring hinit
+        have hr : RefinesPareto ctx (j.readAddrSlot 205) j.thisAddress (j.readAddrSlot 204) := by
+          simpa only [wi.1,wi.2.2 205,wi.2.2 204] using href
+        have hneJ : j.thisAddress ≠ j.readAddrSlot 205 := by
+          simpa only [wi.1,wi.2.2 205] using hne
+        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd j cs rs) hr hneJ hinterest
+        obtain ⟨rfl,cI,rI,rfl⟩ := heI
+        peel activeBasis j3 hactive
+        obtain ⟨haddActive,rfl⟩ := addU_success.mp hactive
+        have haNat := (safeAddU_some haddActive).1
+        obtain rfl := checkedAdd_value haddActive
+        peel bbBasis j3 hbb
+        have heBB := _defaultBBBasis_refined_success
+          (s := withCallsRd (withCallsRd j cs rs) cI rI) hr hneJ hbb
+        obtain ⟨rfl,cB,rB,rfl⟩ := heBB
+        peel pending j3 hpending
+        obtain ⟨rfl,rfl⟩ := defaultPendingClaimBasis_success hpending
+        peel total j3 htotal
+        obtain ⟨haddTotal,rfl⟩ := addU_success.mp htotal
+        have htNat := (safeAddU_some haddTotal).1
+        obtain rfl := checkedAdd_value haddTotal
+        have hh := contractIte_success h
+        clear h
+        obtain ⟨hzero,h⟩ | ⟨hzero,h⟩ := hh
+        · peel bad j3 hbad
+          exact absurd hbad revertCustomError_not_success
+        · rw [haNat] at htNat
+          have wi := recoveryInitialized_wiring hinit
+          have he := funext hinit.1
+          simp only [pendingClaimBasis_journal,activeInterestBasis_journal,
+            claimJournal_readMap,withCallsRd_readSlot,IdleCreditVault._balances,
+            IdleCreditVault.idleCDO,wi.2.2 205] at htNat
+          simpa [activeInterestBasis,pendingClaimBasis,cdoWord,recoverySnapshot,
+            ContractState.readMap,ContractState.storageMap,ContractState.readSlot,
+            ContractState.storage,ContractState.readMapUint,ContractState.storageMapUint,he] using htNat
+
+theorem successful_reserve_sum {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {source : Address} {recovered nav : Uint256}
+    (href : RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204))
+    (hne : s.thisAddress ≠ s.readAddrSlot 205)
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = ContractResult.success nav t) :
+    (finalRecoveryReserve (recoverySnapshot s) recovered).val =
+      recovered.val + (prefundedInstantReserve (recoverySnapshot s)).val +
+      ((recoverySnapshot s).readSlot 222).val := by
+  simp only [IdleCreditVault.finalizeDefaultRecovery,bind_assoc_c,pure_bind_c] at h
+  peel auth a ha
+  obtain ⟨hcaller,rfl⟩ := _onlyIdleCDO_success ha
+  peel initialized i hi
+  have hinit := _ensureDefaultRecoveryInitialized_success hi
+  peel cdo j hcdo
+  obtain ⟨rfl,rfl⟩ := getStorageAddr_inv hcdo
+  peel finalized j hfinalized
+  obtain ⟨rfl,rfl⟩ := getStorage_inv hfinalized
+  have hh := contractIte_success h
+  clear h
+  obtain ⟨hg,h⟩ | ⟨hg,h⟩ := hh
+  · peel bad j hbad
+    exact absurd hbad revertCustomError_not_success
+  · peel defaulted j2 hd
+    simp only [IdleCreditVault._cdoDefaulted,bind_assoc_c,pure_bind_c] at hd
+    rw [bindM_success] at hd
+    obtain ⟨b,j3,hread,hpure⟩ := hd
+    obtain ⟨rfl,rfl⟩ := pure_success.mp hpure
+    obtain ⟨cs,rs,rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hread
+    have hh := contractIte_success h
+    clear h
+    obtain ⟨hb,h⟩ | ⟨hb,h⟩ := hh
+    · peel bad j3 hbad
+      exact absurd hbad revertCustomError_not_success
+    · have hh := contractIte_success h
+      clear h
+      obtain ⟨hsource,h⟩ | ⟨hsource,h⟩ := hh
+      · peel bad j3 hbad
+        exact absurd hbad revertCustomError_not_success
+      · peel activeBalance j3 hbal
+        obtain ⟨rfl,rfl⟩ := getMapping_inv hbal
+        peel activeInterest j3 hinterest
+        have wi := recoveryInitialized_wiring hinit
+        have hr : RefinesPareto ctx (j.readAddrSlot 205) j.thisAddress (j.readAddrSlot 204) := by
+          simpa only [wi.1,wi.2.2 205,wi.2.2 204] using href
+        have hneJ : j.thisAddress ≠ j.readAddrSlot 205 := by
+          simpa only [wi.1,wi.2.2 205] using hne
+        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd j cs rs) hr hneJ hinterest
+        obtain ⟨rfl,cI,rI,rfl⟩ := heI
+        peel activeBasis j3 hactive
+        claims_prim hactive
+        peel bbBasis j3 hbb
+        have heBB := _defaultBBBasis_refined_success
+          (s := withCallsRd (withCallsRd j cs rs) cI rI) hr hneJ hbb
+        obtain ⟨rfl,cB,rB,rfl⟩ := heBB
+        peel pending j3 hpending
+        obtain ⟨rfl,rfl⟩ := defaultPendingClaimBasis_success hpending
+        peel total j3 htotal
+        claims_prim htotal
+        have hh := contractIte_success h
+        clear h
+        obtain ⟨hzero,h⟩ | ⟨hzero,h⟩ := hh
+        · peel bad j3 hbad
+          exact absurd hbad revertCustomError_not_success
+        · peel prefunded j3 hprefunded
+          obtain ⟨rfl,rfl⟩ := _defaultPrefundedInstantReserve_success hprefunded
+          peel held j3 hheld
+          obtain ⟨rfl,rfl⟩ := getStorage_inv hheld
+          peel partialReserve j3 hpartial
+          obtain ⟨hpAdd,rfl⟩ := addU_success.mp hpartial
+          have hpNat := (safeAddU_some hpAdd).1
+          obtain rfl := checkedAdd_value hpAdd
+          peel reserve j3 hreserve
+          obtain ⟨hrAdd,rfl⟩ := addU_success.mp hreserve
+          have hrNat := (safeAddU_some hrAdd).1
+          obtain rfl := checkedAdd_value hrAdd
+          rw [hpNat] at hrNat
+          have he := funext hinit.1
+          simp only [prefundedInstantReserve_journal,withCallsRd_readSlot] at hrNat
+          simpa [finalRecoveryReserve,prefundedInstantReserve,recoverySnapshot,
+            ContractState.readSlot,ContractState.storage,ContractState.readMapUint,
+            ContractState.storageMapUint,IdleCreditVault.defaultRecoveryReserve,he,
+            EVM.Uint256.add,Core.Uint256.add,Nat.add_comm] using hrNat
+
 end ParetoCreditVault.Audit.Verity.Source.Recovery1Full

@@ -140,3 +140,43 @@ witnesses on `propext`; `finalize_twice_reverts` on `propext` /
 |---|--------|----------------|-----------|------|---------|
 | 23 | `ParetoCreditVault` (first attempt; `one_time_finalization_w1` decided the predicate def) | `65f3819` (RECOVERY-1) | `e2cf9946` | 1 (`RecoveryArithmetic` `Decidable` synthesis over the `OneTimeDefaultFinalization` def; INTEREST-1 build-16 class) | `dgx-source-lib-build-65f3819-failed.json` |
 | 24 | `ParetoCreditVault` (full library incl. `Spec/RecoveryArithmetic`, `Source/Recovery1`) | `d1bd2ef` | `0bd63358` | 0 (05:57:56Z-06:38:51Z; 1267 jobs; CDO 236 s, strategy 442 s, epoch variant 1090 s; `Source/Recovery1` 1.0 s; 17/17 `#check_contract`; RecoveryArithmetic axiom-free; kernel witnesses `propext`(/`Classical.choice`/`Quot.sound` for `finalize_twice_reverts`); mission b04d2e08, durable job aedeb7bb, runner pid 2725715) | `dgx-source-lib-build-d1bd2ef.json` |
+
+## M7 progress on merged M3c (branch m7/recovery)
+
+`Source/Recovery1Full.lean` lifts the merged success summaries to arbitrary
+successful generated calls under `RefinesPareto` and distinct strategy/CDO
+and strategy/token addresses. Local wrappers extract missing success gates
+and checked arithmetic facts; `Steps/Claims.lean` is unchanged.
+
+Proved: actual CDO default, initially clear finalized flag, impossibility of a
+second successful call, nonzero source for nonzero external recovery,
+positive total basis, checked recovery-price multiplication, natural-number
+floor multiplier, and both independent predicates instantiated with actual
+pre/post flags and recorded price. Active NAV and BB NAV use that recorded
+price; the BB basis uses the saved NAVs and `trancheAPRSplitRatio`. Zero,
+true subprecision (`R0*1e18<T`), below-par, par, and above-par regimes are
+covered for successful calls. Above-par gives at least par; integer flooring
+can erase a small excess. Waived fees retain positive net interest.
+
+The natural-number total-basis sum contains active gross balance, applicable
+interest, and the pending basis once each. The pending basis reads normal
+pending withdrawals plus the full current instant bucket only when instant
+withdrawals remain pending; prefunding is the positive excess of that bucket
+over pending instant withdrawals. Funded/APR0 receipt words in maps 209,
+227, 228 and every mapChain-219 offset remain unchanged on finalization.
+
+Channel correction: in this exact generated model, the instant bucket at
+slot 229 is read by `getMappingUint` / `readMapUint`, hence `StorageKey.mapUint`.
+`mapChain` is a distinct channel used for mapping-struct receipts (such as
+APR0 at slot 219). No alias from mapChain-229 to mapUint-229 is assumed or
+proved. The requested mapChain instant coverage therefore needs an explicit
+model/source channel reconciliation; it is not established by these lemmas.
+
+The natural-number reserve sum also contains external recovery, partial
+instant prefunding and the held reserve once each, without wraparound.
+
+Still being completed: expanded natural-number pending sums,
+aggregate receipt-to-bucket consistency and old-funded cash-backing coverage,
+full build receipt and PR. RECOVERY-1 remains OPEN. Targeted Spark module and
+Recovery axiom-track builds pass; all listed new theorems use only propext,
+Classical.choice and Quot.sound. This is not a full-library build receipt.

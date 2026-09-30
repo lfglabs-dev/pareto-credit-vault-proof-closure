@@ -43,3 +43,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.active_interest_fee_waived
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.bb_basis_with_split
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_total_basis_sum
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_reserve_sum
