@@ -136,6 +136,11 @@ The PR is a draft under the common mission rule for an obligation blocked
 for more than two hours. The full build receipt and axiom transcript are
 committed in `audit/receipts/`.
 
-Latest validation will be recorded in the receipt for the final source commit.
-All 300 MI theorems have axiom-audit entries; the full Spark build and standalone
-track audit must pass before the receipt is committed.
+Latest validation: source commit `7ba673058aa18d305bb43cfd24256facb36080a3`,
+`lake exe cache get && lake build ParetoCreditVault` exit 0 on the Spark,
+1,469 jobs in 10 seconds using its existing independent build cache. The
+419-file tracked non-cache source manifest was verified. No errors or sorry
+warnings. All 300 MI theorems and all 773 standalone axiom-track reports use
+only `propext`, `Classical.choice`, `Quot.sound`, or no axioms.
+Receipt: `audit/receipts/mission-MI-7ba6730-build.json`; full axiom transcript:
+`audit/receipts/mission-MI-7ba6730-axioms.txt`.
