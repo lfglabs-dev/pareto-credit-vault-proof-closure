@@ -223,3 +223,43 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Invariant.finalizeDefault_preserves_recoveryInitialized
 
 end ParetoCreditVault.Audit.Verity.Source
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.safeAdd_lt
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_mint_checked
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.address_of_index
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.address_eq_index
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.active_balance_le_supply
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyMint_balances
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_mint_preserves_activeTokenConsistency
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.xferMap_balanceSum
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.erc20_transfer_preserves_activeTokenConsistency
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.erc20_transferFrom_preserves_activeTokenConsistency
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.erc20_transferFrom_preserves_extreme_allowance
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_burn_preserves_activeTokenConsistency
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tokenConsistency_enterHop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tokenConsistency_exitHop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.hopCall_preserves_tokenConsistency
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tokenHop_xfer_preserves_tokenConsistency
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.safeTransfer_preserves_tokenConsistency
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.safeTransferFrom_preserves_tokenConsistency
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tokenHop_preserves_activeTokenConsistency
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.extreme_allowance_after_spend
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.safeTransfer_preserves_allowance
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.safeTransferFrom_preserves_extreme_allowance
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.activeTokenConsistency_of_storage
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.activeStrategyTokenFrm_writeSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.activeStrategyTokenFrm_mapState
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.activeStrategyTokenFrm_writeMapChain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.activeStrategyTokenFrm_writeMapUint
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.activeStrategyTokenFrm_withCallsRd
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.activeStrategyTokenFrm_mint
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.activeStrategyTokenFrm_burn
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestInstantWithdraw_preserves_activeTokenConsistency
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestWithdraw_preserves_activeTokenConsistency
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestInstantWithdraw_protected
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestWithdraw_protected
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyRequestFrame_ownWorld
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyRequestFrame_addrKeep
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deployState_of_strategyRequest_exit
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestInstantWithdraw_preserves_DeployState
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestWithdraw_preserves_DeployState

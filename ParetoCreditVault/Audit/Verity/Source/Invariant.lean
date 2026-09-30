@@ -2579,6 +2579,634 @@ theorem finalizeDefault_preserves_recoveryInitialized {ctx : Contracts.Executabl
   rw [hT.strat_eq]
   exact cdoFinalizePost_initialized hi.deployment.cdo.ne_strat hp
 
+open ParetoCreditVault.Audit.Common.Exec
+
+theorem safeAdd_lt {a b v : Uint256} (h : Stdlib.Math.safeAdd a b = some v) :
+    a.val + b.val < Core.Uint256.modulus := by
+  unfold Stdlib.Math.safeAdd at h
+  dsimp only at h
+  split at h
+  · contradiction
+  · have hm : Stdlib.Math.MAX_UINT256 + 1 = Core.Uint256.modulus := by decide +kernel
+    change ¬ a.val + b.val > Stdlib.Math.MAX_UINT256 at ‹¬ _›
+    omega
+
+theorem strategy_mint_checked {a : Address} {amount : Uint256} {s t : ContractState} {v : Unit}
+    (h : IdleCreditVault._mint a amount s = .success v t) :
+    (s.readSlot 103).val + amount.val < Core.Uint256.modulus := by
+  simp only [IdleCreditVault._mint, IdleCreditVault._beforeTokenTransfer,
+    IdleCreditVault._afterTokenTransfer, Contracts.emit, bind_assoc_c, pure_bind_c] at h
+  peel authorized s1 hAuth
+  obtain ⟨_, rfl⟩ := require_inv hAuth
+  peel supply s2 hSupply
+  obtain ⟨rfl, rfl⟩ := getStorage_inv hSupply
+  peel newSupply s3 hAdd
+  obtain ⟨hAdd, rfl⟩ := addU_success.mp hAdd
+  exact safeAdd_lt hAdd
+
+/-- A-TOK-1 observed in active token coordinates during a generated hop. -/
+structure ActiveTokenConsistency (s : ContractState) (balancesSlot supplySlot : Nat) : Prop where
+  balances_le_supply :
+    (∑ u : Fin (2 ^ 160), (s.readMap balancesSlot (Core.Address.ofNat u.val)).val) ≤
+      (s.readSlot supplySlot).val
+  supply_lt_word : (s.readSlot supplySlot).val < 2 ^ 256
+
+def addressIndex (a : Address) : Fin (2 ^ 160) := ⟨a.toNat, a.isLt⟩
+
+theorem address_of_index (a : Address) : Core.Address.ofNat (addressIndex a).val = a := by
+  apply Core.Address.ext
+  exact Nat.mod_eq_of_lt a.isLt
+
+theorem address_eq_index (u : Fin (2 ^ 160)) (a : Address) :
+    Core.Address.ofNat u.val = a ↔ u = addressIndex a := by
+  constructor
+  · intro h
+    apply Fin.ext
+    have hv := congrArg Core.Address.toNat h
+    change u.val % (2 ^ 160) = a.toNat at hv
+    rw [Nat.mod_eq_of_lt u.isLt] at hv
+    exact hv
+  · intro h
+    subst u
+    exact address_of_index a
+
+theorem active_balance_le_supply {s : ContractState} {balancesSlot supplySlot : Nat}
+    (hi : ActiveTokenConsistency s balancesSlot supplySlot) (a : Address) :
+    (s.readMap balancesSlot a).val ≤ (s.readSlot supplySlot).val := by
+  have hs := Finset.single_le_sum (s := Finset.univ)
+    (f := fun u : Fin (2 ^ 160) => (s.readMap balancesSlot (Core.Address.ofNat u.val)).val)
+    (fun _ _ => Nat.zero_le _) (Finset.mem_univ (addressIndex a))
+  simpa only [address_of_index] using hs.trans hi.balances_le_supply
+
+theorem strategyMint_balances {s : ContractState} {a : Address} {amount : Uint256}
+    (hi : ActiveTokenConsistency s 101 103)
+    (hm : (s.readSlot 103).val + amount.val < Core.Uint256.modulus)
+    (u : Fin (2 ^ 160)) :
+    ((Steps.strategyMint s a amount).readMap 101 (Core.Address.ofNat u.val)).val =
+      Function.update (fun v : Fin (2 ^ 160) => (s.readMap 101 (Core.Address.ofNat v.val)).val)
+        (addressIndex a) ((s.readMap 101 a).val + amount.val) u := by
+  have hn : (s.readMap 101 a).val + amount.val < Core.Uint256.modulus := by
+    have hb := active_balance_le_supply hi a
+    omega
+  by_cases hu : u = addressIndex a
+  · subst u
+    simp [Steps.strategyMint, mapState, ContractState.readMap, ContractState.storageMap,
+      ContractState.writeSlot, ContractState.writeMap, address_of_index]
+    exact Core.Uint256.addNoWrap hn
+  · have haddr : Core.Address.ofNat u.val ≠ a := fun h => hu ((address_eq_index u a).mp h)
+    simp [Steps.strategyMint, mapState, ContractState.readMap, ContractState.storageMap,
+      ContractState.writeSlot, ContractState.writeMap, Function.update_of_ne hu, haddr]
+
+theorem strategy_mint_preserves_activeTokenConsistency {s t : ContractState}
+    {a : Address} {amount : Uint256} {v : Unit}
+    (hi : ActiveTokenConsistency s 101 103)
+    (h : IdleCreditVault._mint a amount s = .success v t) : ActiveTokenConsistency t 101 103 := by
+  have hm := strategy_mint_checked h
+  have hj := Steps.strategy_mint_success h
+  rw [hj]
+  constructor
+  · change (∑ u : Fin (2 ^ 160),
+      ((Steps.strategyMint s a amount).readMap 101 (Core.Address.ofNat u.val)).val) ≤
+      ((Steps.strategyMint s a amount).readSlot 103).val
+    have hSupply : ((Steps.strategyMint s a amount).readSlot 103).val =
+        (s.readSlot 103).val + amount.val := by
+      simpa [Steps.strategyMint, ContractState.readSlot_writeSlot_same] using Core.Uint256.addNoWrap hm
+    rw [hSupply]
+    simp_rw [strategyMint_balances hi hm]
+    have hs := balanceSum_update_delta
+      (fun u : Fin (2 ^ 160) => (s.readMap 101 (Core.Address.ofNat u.val)).val)
+      (addressIndex a) ((s.readMap 101 a).val + amount.val)
+    simp only [address_of_index] at hs
+    have hb := hi.balances_le_supply
+    omega
+  · exact ((Steps.strategyMint s a amount).readSlot 103).isLt
+
+/-- The generated sequential transfer map conserves the full Nat balance
+sum under A-TOK-1 and its actual source-balance guard. No recipient bound
+is assumed: it follows from the finite-domain sum budget. -/
+theorem xferMap_balanceSum (m : Address → Uint256) (src dst : Address) (amount : Uint256)
+    (supply : Nat) (hi : (∑ u : Fin (2 ^ 160), (m (Core.Address.ofNat u.val)).val) ≤ supply)
+    (hS : supply < Core.Uint256.modulus) (hb : amount.val ≤ (m src).val) :
+    (∑ u : Fin (2 ^ 160), (ClaimCore.xferMap m src dst amount (Core.Address.ofNat u.val)).val) =
+      ∑ u : Fin (2 ^ 160), (m (Core.Address.ofNat u.val)).val := by
+  let f : Fin (2 ^ 160) → Nat := fun u => (m (Core.Address.ofNat u.val)).val
+  let debited := Function.update f (addressIndex src) (f (addressIndex src) - amount.val)
+  have hb' : amount.val ≤ f (addressIndex src) := by simpa [f, address_of_index] using hb
+  have hs := balanceSum_update_delta f (addressIndex src) (f (addressIndex src) - amount.val)
+  have hsum : (∑ u, debited u) + amount.val = ∑ u, f u := by
+    dsimp only [debited]
+    omega
+  have hdst := Finset.single_le_sum (s := Finset.univ) (f := debited)
+    (fun _ _ => Nat.zero_le _) (Finset.mem_univ (addressIndex dst))
+  have hwrap : debited (addressIndex dst) + amount.val < Core.Uint256.modulus := by
+    change (∑ u, f u) ≤ supply at hi
+    omega
+  have hdebit : (if dst = src then EVM.Uint256.sub (m src) amount else m dst).val =
+      debited (addressIndex dst) := by
+    by_cases hd : dst = src
+    · subst dst
+      simpa [debited, f, address_of_index] using Core.Uint256.subNoWrap hb
+    · have hidx : addressIndex dst ≠ addressIndex src := by
+        intro he
+        apply hd
+        have hv := congrArg (fun u : Fin (2 ^ 160) => Core.Address.ofNat u.val) he
+        simpa only [address_of_index] using hv
+      simp [hd, debited, Function.update_of_ne hidx, f, address_of_index]
+  have hpost (u : Fin (2 ^ 160)) :
+      (ClaimCore.xferMap m src dst amount (Core.Address.ofNat u.val)).val =
+        Function.update debited (addressIndex dst) (debited (addressIndex dst) + amount.val) u := by
+    by_cases hd : u = addressIndex dst
+    · subst u
+      have hw := Core.Uint256.addNoWrap
+        (a := if dst = src then EVM.Uint256.sub (m src) amount else m dst) (b := amount)
+        (by rw [hdebit]; exact hwrap)
+      rw [hdebit] at hw
+      simpa [address_of_index, ClaimCore.xferMap, Function.update] using hw
+    · have hda : Core.Address.ofNat u.val ≠ dst := fun h => hd ((address_eq_index u dst).mp h)
+      by_cases hf : u = addressIndex src
+      · subst u
+        have hsd : src ≠ dst := by simpa only [address_of_index] using hda
+        simpa [ClaimCore.xferMap, address_of_index, hsd, debited, Function.update_of_ne hd, f] using
+          Core.Uint256.subNoWrap hb
+      · have hfa : Core.Address.ofNat u.val ≠ src := fun h => hf ((address_eq_index u src).mp h)
+        simp [ClaimCore.xferMap, hda, hfa, Function.update_of_ne hd,
+          debited, Function.update_of_ne hf, f]
+  simp_rw [hpost]
+  exact balanceSum_move f (addressIndex src) (addressIndex dst) amount.val hb'
+
+/-- Active underlying-token A-TOK-1 is preserved by every successful
+ERC20.transfer on the generated standard token model. -/
+theorem erc20_transfer_preserves_activeTokenConsistency {s t : ContractState}
+    {dst : Address} {amount : Uint256} {v : Bool}
+    (hi : ActiveTokenConsistency s 0 2)
+    (h : Tokens.ERC20.transfer dst amount s = .success v t) : ActiveTokenConsistency t 0 2 := by
+  obtain ⟨hb, _, _, _, _, _, hk, _, hbal⟩ := ClaimCore.erc20_transfer_spec h
+  have hs : t.readSlot 2 = s.readSlot 2 := hk (.slot 2) ⟨fun _ => by simp, fun _ _ => by simp⟩
+  constructor
+  · change (∑ u : Fin (2 ^ 160), (t.storageWords (.map 0 (Core.Address.ofNat u.val))).val) ≤ _
+    simp_rw [hbal]
+    rw [xferMap_balanceSum (ClaimCore.tbal s) s.sender dst amount (s.readSlot 2).val
+      hi.balances_le_supply hi.supply_lt_word (by simpa only [Core.Uint256.le_def] using hb)]
+    rw [hs]
+    exact hi.balances_le_supply
+  · exact (t.readSlot 2).isLt
+
+/-- Active underlying-token A-TOK-1 is preserved by every successful
+ERC20.transferFrom, with its actual balance and allowance guards. -/
+theorem erc20_transferFrom_preserves_activeTokenConsistency {s t : ContractState}
+    {src dst : Address} {amount : Uint256} {v : Bool}
+    (hi : ActiveTokenConsistency s 0 2)
+    (h : Tokens.ERC20.transferFrom src dst amount s = .success v t) : ActiveTokenConsistency t 0 2 := by
+  obtain ⟨hb, _, _, _, _, _, _, hk, _, hbal⟩ := ClaimCore.erc20_transferFrom_spec h
+  have hs : t.readSlot 2 = s.readSlot 2 := hk (.slot 2) ⟨fun _ => by simp, fun _ _ => by simp⟩
+  constructor
+  · change (∑ u : Fin (2 ^ 160), (t.storageWords (.map 0 (Core.Address.ofNat u.val))).val) ≤ _
+    simp_rw [hbal]
+    rw [xferMap_balanceSum (ClaimCore.tbal s) src dst amount (s.readSlot 2).val
+      hi.balances_le_supply hi.supply_lt_word (by simpa only [Core.Uint256.le_def] using hb)]
+    rw [hs]
+    exact hi.balances_le_supply
+  · exact (t.readSlot 2).isLt
+
+/-- Successful transferFrom preserves every pre-existing zero or unlimited
+allowance. In the zero case an alias with the spent allowance forces amount
+zero by the generated guard; address separation is not assumed. -/
+theorem erc20_transferFrom_preserves_extreme_allowance {s t : ContractState}
+    {src dst owner spender : Address} {amount value : Uint256} {v : Bool}
+    (hext : value = 0 ∨ value = Tokens.ERC20.MAX_UINT256)
+    (hi : ClaimCore.tallow s owner spender = value)
+    (h : Tokens.ERC20.transferFrom src dst amount s = .success v t) :
+    ClaimCore.tallow t owner spender = value := by
+  have hp := ClaimCore.erc20_transferFrom_spec h
+  rw [hp.2.2.2.2.2.2.2.2.1 owner spender]
+  split
+  · rename_i hw
+    obtain ⟨rfl, rfl, hne⟩ := hw
+    rcases hext with hz | hmax
+    · have ha := hp.2.2.2.2.1 hne
+      have hamt : amount = 0 := Core.Uint256.ext (by
+        rw [hi, hz] at ha
+        change amount.val ≤ 0 at ha
+        have hzval : (0 : Uint256).val = 0 := by decide +kernel
+        rw [hzval]
+        omega)
+      subst amount
+      rw [hi, hz]
+      rfl
+    · exact False.elim (hne (hi.trans hmax))
+  · exact hi
+
+
+/-- Every generated strategy burn preserves A-TOK-1. The source balance
+guard comes from success; aggregate consistency supplies the supply bound. -/
+theorem strategy_burn_preserves_activeTokenConsistency {s t : ContractState}
+    {user : Address} {amount : Uint256} {v : Unit}
+    (hi : ActiveTokenConsistency s 101 103)
+    (h : IdleCreditVault._burn user amount s = .success v t) : ActiveTokenConsistency t 101 103 := by
+  obtain ⟨_, hb, _, _, hk⟩ := Steps.strategyBurn_success h
+  have hbNat : amount.val ≤ (s.readMap 101 user).val := by
+    simpa only [Core.Uint256.le_def] using hb
+  have hsNat : amount.val ≤ (s.readSlot 103).val := hbNat.trans (active_balance_le_supply hi user)
+  have hSupply : (t.readSlot 103).val = (s.readSlot 103).val - amount.val := by
+    change (t.storageWords (.slot 103)).val = _
+    rw [hk]
+    simpa using Core.Uint256.subNoWrap hsNat
+  have hbal (u : Fin (2 ^ 160)) :
+      (t.readMap 101 (Core.Address.ofNat u.val)).val =
+        Function.update (fun a : Fin (2 ^ 160) => (s.readMap 101 (Core.Address.ofNat a.val)).val)
+          (addressIndex user) ((s.readMap 101 user).val - amount.val) u := by
+    change (t.storageWords (.map 101 (Core.Address.ofNat u.val))).val = _
+    rw [hk]
+    by_cases hu : u = addressIndex user
+    · subst u
+      simpa [Function.update, address_of_index] using Core.Uint256.subNoWrap hbNat
+    · have haddr : Core.Address.ofNat u.val ≠ user := fun h => hu ((address_eq_index u user).mp h)
+      simp [haddr, Function.update_of_ne hu]
+      rfl
+  constructor
+  · rw [hSupply]
+    simp_rw [hbal]
+    have hs := balanceSum_update_delta
+      (fun u : Fin (2 ^ 160) => (s.readMap 101 (Core.Address.ofNat u.val)).val)
+      (addressIndex user) ((s.readMap 101 user).val - amount.val)
+    simp only [address_of_index] at hs
+    have hbudget := hi.balances_le_supply
+    omega
+  · exact (t.readSlot 103).isLt
+
+theorem tokenConsistency_enterHop {s : ContractState} {caller target : Address}
+    {balancesSlot supplySlot : Nat} (hi : TokenConsistency s target balancesSlot supplySlot) :
+    ActiveTokenConsistency (s.enterHop caller target) balancesSlot supplySlot := by
+  constructor
+  · change (∑ u : Fin (2 ^ 160),
+        ((s.enterHop caller target).storageWords (.map balancesSlot (Core.Address.ofNat u.val))).val) ≤
+      ((s.enterHop caller target).storageWords (.slot supplySlot)).val
+    have hbal (u : Fin (2 ^ 160)) := ClaimCore.enterHop_plainNonSlot s caller target
+      (.map balancesSlot (Core.Address.ofNat u.val)) rfl
+    simp_rw [hbal]
+    rw [ClaimCore.enterHop_slot]
+    exact hi.balances_le_supply
+  · exact ((s.enterHop caller target).readSlot supplySlot).isLt
+
+theorem tokenConsistency_exitHop {s t : ContractState} {caller target : Address}
+    {balancesSlot supplySlot : Nat} (hne : caller.toNat ≠ target.toNat)
+    (hi : ActiveTokenConsistency t balancesSlot supplySlot) :
+    TokenConsistency (s.exitHop t caller target) target balancesSlot supplySlot := by
+  constructor
+  · have hbal (u : Fin (2 ^ 160)) := ClaimCore.exitHop_scoped_callee s t caller target hne
+      (.map balancesSlot (Core.Address.ofNat u.val)) rfl
+    simp_rw [hbal]
+    rw [ClaimCore.exitHop_contractSlot_callee s t caller target hne]
+    exact hi.balances_le_supply
+  · exact ((s.exitHop t caller target).storageWords (.contractSlot target.toNat supplySlot)).isLt
+
+/-- Commit an actual successful callee conservation result back into its
+parked token world. This transports A-TOK-1 across the generated hop. -/
+theorem hopCall_preserves_tokenConsistency {α : Type} {s t : ContractState}
+    {target : Address} {balancesSlot supplySlot : Nat} {body : Contract α} {v : α}
+    (hne : s.thisAddress.toNat ≠ target.toNat)
+    (hi : TokenConsistency s target balancesSlot supplySlot)
+    (hbody : ∀ a b w, ActiveTokenConsistency a balancesSlot supplySlot →
+      body a = .success w b → ActiveTokenConsistency b balancesSlot supplySlot)
+    (h : Contract.hopCall target body s = .success v t) :
+    TokenConsistency t target balancesSlot supplySlot := by
+  obtain ⟨b, hb, rfl⟩ := (hopCall_success (ClaimCore.ne_of_toNat_ne hne)).mp h
+  exact tokenConsistency_exitHop hne (hbody _ _ _ (tokenConsistency_enterHop hi) hb)
+
+/-- A standard-token transfer hop conserves its parked full-domain sum. -/
+theorem tokenHop_xfer_preserves_tokenConsistency {s t : ContractState}
+    {token src dst : Address} {amount : Uint256} {allow' : Address → Address → Uint256}
+    (hi : TokenConsistency s token 0 2)
+    (hb : amount ≤ ClaimCore.ubal s token src)
+    (hh : ClaimCore.TokenHop s t token
+      (ClaimCore.xferMap (ClaimCore.ubal s token) src dst amount) allow') :
+    TokenConsistency t token 0 2 := by
+  constructor
+  · change (∑ u : Fin (2 ^ 160), (ClaimCore.ubal t token (Core.Address.ofNat u.val)).val) ≤ _
+    simp_rw [hh.hbal]
+    rw [xferMap_balanceSum (ClaimCore.ubal s token) src dst amount
+      (s.storageWords (.contractSlot token.toNat 2)).val hi.balances_le_supply
+      hi.supply_lt_word (by simpa only [Core.Uint256.le_def] using hb)]
+    rw [hh.htc]
+    exact hi.balances_le_supply
+  · exact (t.storageWords (.contractSlot token.toNat 2)).isLt
+
+theorem safeTransfer_preserves_tokenConsistency {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {token dst : Address} {amount : Uint256} {v : Unit}
+    (hne : s.thisAddress.toNat ≠ token.toNat) (hi : TokenConsistency s token 0 2)
+    (h : IdleCreditVault._safeTransfer ctx token dst amount s = .success v t) :
+    TokenConsistency t token 0 2 := by
+  obtain ⟨hb, _, hh⟩ := ClaimCore.safeTransfer_spec hne h
+  exact tokenHop_xfer_preserves_tokenConsistency hi hb hh
+
+theorem safeTransferFrom_preserves_tokenConsistency {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {token src dst : Address} {amount : Uint256} {v : Unit}
+    (hne : s.thisAddress.toNat ≠ token.toNat) (hi : TokenConsistency s token 0 2)
+    (h : IdleCreditVault._safeTransferFrom ctx token src dst amount s = .success v t) :
+    TokenConsistency t token 0 2 := by
+  obtain ⟨hb, _, _, _, hh⟩ := ClaimCore.safeTransferFrom_spec hne h
+  exact tokenHop_xfer_preserves_tokenConsistency hi hb hh
+
+theorem tokenHop_preserves_activeTokenConsistency {s t : ContractState}
+    {token : Address} {bal' : Address → Uint256} {allow' : Address → Address → Uint256}
+    {balancesSlot supplySlot : Nat} (hi : ActiveTokenConsistency s balancesSlot supplySlot)
+    (hh : ClaimCore.TokenHop s t token bal' allow') :
+    ActiveTokenConsistency t balancesSlot supplySlot := by
+  constructor
+  · change (∑ u : Fin (2 ^ 160), (t.storageWords (.map balancesSlot (Core.Address.ofNat u.val))).val) ≤ _
+    have hbal (u : Fin (2 ^ 160)) := hh.hplain (.map balancesSlot (Core.Address.ofNat u.val)) rfl
+    simp_rw [hbal]
+    rw [show t.readSlot supplySlot = s.readSlot supplySlot from hh.hslot supplySlot]
+    exact hi.balances_le_supply
+  · exact (t.readSlot supplySlot).isLt
+
+
+theorem extreme_allowance_after_spend (allowance : Address → Address → Uint256)
+    (src spender owner target : Address) (amount value : Uint256)
+    (hext : value = 0 ∨ value = Tokens.ERC20.MAX_UINT256)
+    (hi : allowance owner target = value)
+    (hg : allowance src spender ≠ Tokens.ERC20.MAX_UINT256 → amount ≤ allowance src spender) :
+    (if owner = src ∧ target = spender ∧ allowance src spender ≠ Tokens.ERC20.MAX_UINT256
+      then EVM.Uint256.sub (allowance src spender) amount else allowance owner target) = value := by
+  split
+  · rename_i hw
+    obtain ⟨rfl, rfl, hne⟩ := hw
+    rcases hext with hz | hmax
+    · have ha := hg hne
+      have hamt : amount = 0 := Core.Uint256.ext (by
+        rw [hi, hz] at ha
+        change amount.val ≤ 0 at ha
+        have hzval : (0 : Uint256).val = 0 := by decide +kernel
+        rw [hzval]
+        omega)
+      subst amount
+      rw [hi, hz]
+      rfl
+    · exact False.elim (hne (hi.trans hmax))
+  · exact hi
+
+theorem safeTransfer_preserves_allowance {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {token dst owner spender : Address}
+    {amount : Uint256} {v : Unit} (hne : s.thisAddress.toNat ≠ token.toNat)
+    (h : IdleCreditVault._safeTransfer ctx token dst amount s = .success v t) :
+    ClaimCore.uallow t token owner spender = ClaimCore.uallow s token owner spender := by
+  exact (ClaimCore.safeTransfer_spec hne h).2.2.hallow owner spender
+
+theorem safeTransferFrom_preserves_extreme_allowance {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {token src dst owner spender : Address}
+    {amount value : Uint256} {v : Unit}
+    (hne : s.thisAddress.toNat ≠ token.toNat)
+    (hext : value = 0 ∨ value = Tokens.ERC20.MAX_UINT256)
+    (hi : ClaimCore.uallow s token owner spender = value)
+    (h : IdleCreditVault._safeTransferFrom ctx token src dst amount s = .success v t) :
+    ClaimCore.uallow t token owner spender = value := by
+  obtain ⟨_, _, _, hg, hh⟩ := ClaimCore.safeTransferFrom_spec hne h
+  rw [hh.hallow]
+  exact extreme_allowance_after_spend _ _ _ _ _ _ _ hext hi hg
+
+
+theorem activeTokenConsistency_of_storage {s t : ContractState} {b n : Nat}
+    (hi : ActiveTokenConsistency s b n)
+    (hslot : t.readSlot n = s.readSlot n)
+    (hbal : ∀ a, t.readMap b a = s.readMap b a) : ActiveTokenConsistency t b n := by
+  constructor
+  · simp_rw [hbal]
+    rw [hslot]
+    exact hi.balances_le_supply
+  · exact (t.readSlot n).isLt
+
+def activeStrategyTokenFrm : Frm where
+  R := fun _ _ => True
+  I := fun s => ActiveTokenConsistency s 101 103
+  refl := fun _ => trivial
+  trans := fun _ _ => trivial
+
+theorem activeStrategyTokenFrm_writeSlot (n : Nat) (v : Uint256) (hne : n ≠ 103) :
+    ∀ s, activeStrategyTokenFrm.I s → activeStrategyTokenFrm.R s (s.writeSlot n v) ∧
+      activeStrategyTokenFrm.I (s.writeSlot n v) := by
+  intro s hi
+  refine ⟨trivial, activeTokenConsistency_of_storage hi ?_ ?_⟩
+  · exact ContractState.readSlot_writeSlot_other s (Ne.symm hne) v
+  · intro a
+    simp [ContractState.readMap, ContractState.storageMap, ContractState.writeSlot]
+
+theorem activeStrategyTokenFrm_mapState (n : Nat) (a : Address) (v : Uint256) (hne : n ≠ 101) :
+    ∀ s, activeStrategyTokenFrm.I s → activeStrategyTokenFrm.R s (mapState s n a v) ∧
+      activeStrategyTokenFrm.I (mapState s n a v) := by
+  intro s hi
+  refine ⟨trivial, activeTokenConsistency_of_storage hi (mapState_readSlot s n a v 103) ?_⟩
+  intro u
+  simp [ContractState.readMap, ContractState.storageMap, mapState, ContractState.writeMap, Ne.symm hne]
+
+theorem activeStrategyTokenFrm_writeMapChain :
+    ∀ s n ks o w, activeStrategyTokenFrm.I s →
+      activeStrategyTokenFrm.R s (s.writeMapChain n ks o w) ∧
+      activeStrategyTokenFrm.I (s.writeMapChain n ks o w) := by
+  intro s n ks o w hi
+  refine ⟨trivial, activeTokenConsistency_of_storage hi ?_ ?_⟩
+  · simp [ContractState.readSlot, ContractState.storage, ContractState.writeMapChain]
+  · intro a; simp [ContractState.readMap, ContractState.storageMap, ContractState.writeMapChain]
+
+theorem activeStrategyTokenFrm_writeMapUint (n : Nat) (k v : Uint256) :
+    ∀ s, activeStrategyTokenFrm.I s → activeStrategyTokenFrm.R s (s.writeMapUint n k v) ∧
+      activeStrategyTokenFrm.I (s.writeMapUint n k v) := by
+  intro s hi
+  refine ⟨trivial, activeTokenConsistency_of_storage hi ?_ ?_⟩
+  · simp [ContractState.readSlot, ContractState.storage, ContractState.writeMapUint]
+  · intro a; simp [ContractState.readMap, ContractState.storageMap, ContractState.writeMapUint]
+
+theorem activeStrategyTokenFrm_withCallsRd :
+    ∀ s c r, activeStrategyTokenFrm.I s → activeStrategyTokenFrm.R s (withCallsRd s c r) ∧
+      activeStrategyTokenFrm.I (withCallsRd s c r) := by
+  intro s c r hi
+  exact ⟨trivial, activeTokenConsistency_of_storage hi rfl (fun _ => rfl)⟩
+
+theorem activeStrategyTokenFrm_mint (a : Address) (amount : Uint256) :
+    Hoare activeStrategyTokenFrm (IdleCreditVault._mint a amount) := by
+  intro s v t hi h
+  exact ⟨trivial, strategy_mint_preserves_activeTokenConsistency hi h⟩
+
+theorem activeStrategyTokenFrm_burn (a : Address) (amount : Uint256) :
+    Hoare activeStrategyTokenFrm (IdleCreditVault._burn a amount) := by
+  intro s v t hi h
+  exact ⟨trivial, strategy_burn_preserves_activeTokenConsistency hi h⟩
+
+theorem strategy_requestInstantWithdraw_preserves_activeTokenConsistency (ctx : Contracts.ExecutableCallContext) (amount : Uint256) (user : Address) :
+    Hoare activeStrategyTokenFrm (IdleCreditVault.requestInstantWithdraw ctx amount user) := by
+  simp only [IdleCreditVault.requestInstantWithdraw, IdleCreditVault._onlyIdleCDO,
+    IdleCreditVault._ensureDefaultRecoveryInitialized, IdleCreditVault._cdoEpochEndDate,
+    IdleCreditVault._cdoDefaulted]
+  repeat' (first | exact activeStrategyTokenFrm_mint _ _ | exact activeStrategyTokenFrm_burn _ _ | hoare_step)
+  all_goals first
+    | exact activeStrategyTokenFrm_writeSlot _ _ (by decide +kernel)
+    | exact activeStrategyTokenFrm_mapState _ _ _ (by decide +kernel)
+    | exact activeStrategyTokenFrm_writeMapChain
+    | exact activeStrategyTokenFrm_writeMapUint _ _ _
+    | exact activeStrategyTokenFrm_withCallsRd
+
+theorem strategy_requestWithdraw_preserves_activeTokenConsistency (ctx : Contracts.ExecutableCallContext) (amount principal : Uint256) (user : Address) :
+    Hoare activeStrategyTokenFrm (IdleCreditVault.requestWithdraw ctx amount user principal) := by
+  simp -zeta only [IdleCreditVault.requestWithdraw, IdleCreditVault._onlyIdleCDO,
+    IdleCreditVault._ensureDefaultRecoveryInitialized, IdleCreditVault._cdoEpochEndDate,
+    IdleCreditVault._cdoDefaulted, IdleCreditVault._hasWithdrawRequest,
+    IdleCreditVault._requestWithdrawApr0, IdleCreditVault._settleApr0,
+    IdleCreditVault.structMember, IdleCreditVault.setStructMember]
+  repeat' (first | apply_assumption | exact activeStrategyTokenFrm_mint _ _ |
+    exact activeStrategyTokenFrm_burn _ _ | hoare_jp | hoare_step)
+  all_goals first
+    | exact activeStrategyTokenFrm_writeSlot _ _ (by decide +kernel)
+    | exact activeStrategyTokenFrm_mapState _ _ _ (by decide +kernel)
+    | exact activeStrategyTokenFrm_writeMapChain
+    | exact activeStrategyTokenFrm_writeMapUint _ _ _
+    | exact activeStrategyTokenFrm_withCallsRd
+
+
+/-- Strategy requests modify own scalar/receipt/balance words, preserving
+parked worlds, address wiring and allowance words. -/
+def StrategyRequestProtected : StorageKey → Prop
+  | .contractSlot _ _ => True
+  | .scoped _ _ => True
+  | .addr _ => True
+  | .map2 _ _ _ => True
+  | _ => False
+
+structure StrategyRequestFrame (s t : ContractState) : Prop where
+  this_eq : t.thisAddress = s.thisAddress
+  sender_eq : t.sender = s.sender
+  keys : ∀ k, StrategyRequestProtected k → t.storageWords k = s.storageWords k
+
+def strategyRequestFrm : Frm where
+  R := StrategyRequestFrame
+  I := fun _ => True
+  refl := fun _ => ⟨rfl, rfl, fun _ _ => rfl⟩
+  trans := fun h1 h2 => ⟨h2.this_eq.trans h1.this_eq, h2.sender_eq.trans h1.sender_eq,
+    fun k hk => (h2.keys k hk).trans (h1.keys k hk)⟩
+
+set_option hygiene false in
+macro "strategyRequestFrame_side" : tactic => `(tactic|
+  (all_goals (intros; refine ⟨⟨rfl, rfl, fun k hk => ?_⟩, trivial⟩)
+   all_goals (cases k <;> simp [StrategyRequestProtected] at hk <;>
+     simp [ContractState.writeSlot, ContractState.writeMap, ContractState.writeMapUint,
+       ContractState.writeMapChain, mapState, withEvent, withCallsRd])))
+
+theorem strategy_requestInstantWithdraw_protected (ctx : Contracts.ExecutableCallContext)
+    (amount : Uint256) (user : Address) :
+    Hoare strategyRequestFrm (IdleCreditVault.requestInstantWithdraw ctx amount user) := by
+  simp only [IdleCreditVault.requestInstantWithdraw, IdleCreditVault._onlyIdleCDO,
+    IdleCreditVault._ensureDefaultRecoveryInitialized, IdleCreditVault._cdoEpochEndDate,
+    IdleCreditVault._cdoDefaulted, IdleCreditVault._burn, IdleCreditVault._mint,
+    IdleCreditVault._beforeTokenTransfer, IdleCreditVault._afterTokenTransfer]
+  repeat' hoare_step
+  strategyRequestFrame_side
+
+theorem strategy_requestWithdraw_protected (ctx : Contracts.ExecutableCallContext)
+    (amount principal : Uint256) (user : Address) :
+    Hoare strategyRequestFrm (IdleCreditVault.requestWithdraw ctx amount user principal) := by
+  simp -zeta only [IdleCreditVault.requestWithdraw, IdleCreditVault._onlyIdleCDO,
+    IdleCreditVault._ensureDefaultRecoveryInitialized, IdleCreditVault._cdoEpochEndDate,
+    IdleCreditVault._cdoDefaulted, IdleCreditVault._hasWithdrawRequest,
+    IdleCreditVault._requestWithdrawApr0, IdleCreditVault._settleApr0,
+    IdleCreditVault.structMember, IdleCreditVault.setStructMember,
+    IdleCreditVault._burn, IdleCreditVault._mint,
+    IdleCreditVault._beforeTokenTransfer, IdleCreditVault._afterTokenTransfer]
+  repeat' (first | apply_assumption | hoare_jp | hoare_step)
+  strategyRequestFrame_side
+
+theorem strategyRequestFrame_ownWorld {s t : ContractState} (h : StrategyRequestFrame s t) :
+    ClaimCore.OwnWorld s t := ⟨fun c n => h.keys (.contractSlot c n) trivial,
+      fun c k => h.keys (.scoped c k) trivial⟩
+
+theorem strategyRequestFrame_addrKeep {s t : ContractState} (h : StrategyRequestFrame s t) :
+    Steps.AddrKeep s t := by
+  refine ⟨h.this_eq, h.sender_eq, fun k hk => h.keys k ?_⟩
+  cases k <;> simp [Steps.IsAddrKey] at hk <;> simp [StrategyRequestProtected]
+
+/-- The complete corrected deployment predicate survives any request with
+its actual token-conservation, flag and generated storage-frame results. -/
+theorem deployState_of_strategyRequest_exit {s t : ContractState}
+    (hi : DeployState s)
+    (hf : StrategyRequestFrame (s.enterHop s.thisAddress (strategyOf s)) t)
+    (ht : ActiveTokenConsistency t 101 103) (hflag : t.readSlot 231 ≠ 0) :
+    DeployState (s.exitHop t s.thisAddress (strategyOf s)) := by
+  let e := s.exitHop t s.thisAddress (strategyOf s)
+  have hne := Steps.natne hi.deployment.cdo.ne_strat
+  have hw := strategyRequestFrame_ownWorld hf
+  have hcdo (k : StorageKey) (hp : k.isPlainNonSlot = true) : e.storageWords k = s.storageWords k :=
+    ClaimCore.exitHop_plainNonSlot s t _ _ hne hw k hp
+  have hslot (n : Nat) : e.readSlot n = s.readSlot n :=
+    ClaimCore.exitHop_slot s t _ _ hne hw n
+  have hst : strategyOf e = strategyOf s := congrArg wordToAddress (hcdo (.addr 212) rfl)
+  have htok : tokenOf e = tokenOf s := congrArg wordToAddress (hcdo (.addr IdleCDOEpochVariant.token.slot) rfl)
+  have ha : Steps.AddrKeep s e := by
+    have hh := Steps.AddrKeep.hop (f := fun _ => t) hne (strategyRequestFrame_addrKeep hf)
+    exact ⟨rfl, rfl, hh.keys⟩
+  refine ⟨deployment_of_keep hi.deployment ha (hslot _), ?_, ?_, ?_, ?_⟩
+  · rw [htok]
+    have hct (n : Nat) := ClaimCore.exitHop_contractSlot_other s t s.thisAddress (strategyOf s)
+      hne hw (tokenOf s).toNat (Steps.natne hi.deployment.cdo.ne_tok.symm)
+      (Steps.natne hi.deployment.cdo.strat_ne_tok.symm) n
+    have hcb (a : Address) := ClaimCore.exitHop_scoped_other s t s.thisAddress (strategyOf s)
+      hne hw (tokenOf s).toNat (Steps.natne hi.deployment.cdo.ne_tok.symm)
+      (Steps.natne hi.deployment.cdo.strat_ne_tok.symm) (.map 0 a)
+    constructor
+    · change (∑ u : Fin (2 ^ 160), (e.storageWords (.scoped (tokenOf s).toNat
+        (.map 0 (Core.Address.ofNat u.val)))).val) ≤
+        (e.storageWords (.contractSlot (tokenOf s).toNat 2)).val
+      have hbal (u : Fin (2 ^ 160)) : e.storageWords (.scoped (tokenOf s).toNat
+          (.map 0 (Core.Address.ofNat u.val))) = s.storageWords (.scoped (tokenOf s).toNat
+          (.map 0 (Core.Address.ofNat u.val))) := hcb (Core.Address.ofNat u.val)
+      simp_rw [hbal]
+      rw [hct 2]
+      exact hi.underlying.balances_le_supply
+    · exact (e.storageWords (.contractSlot (tokenOf s).toNat 2)).isLt
+  · rw [hst]
+    exact tokenConsistency_exitHop hne ht
+  · unfold RecoveryInitialized
+    rw [hst, ClaimCore.exitHop_contractSlot_callee s t _ _ hne]
+    exact hflag
+  · have hethis : e.thisAddress = s.thisAddress := rfl
+    constructor
+    · rw [htok, hst, hethis]
+      rw [ClaimCore.exitHop_scoped_other s t _ _ hne hw (tokenOf s).toNat
+        (Steps.natne hi.deployment.cdo.ne_tok.symm)
+        (Steps.natne hi.deployment.cdo.strat_ne_tok.symm)]
+      exact hi.allowances.underlying_to_strategy
+    · rw [hst, hethis, ClaimCore.exitHop_scoped_callee s t _ _ hne _ rfl]
+      rw [hf.keys (.map2 ERC20Upgradeable._allowances.slot s.thisAddress (strategyOf s)) trivial,
+        ClaimCore.enterHop_plainNonSlot s s.thisAddress (strategyOf s)
+          (.map2 ERC20Upgradeable._allowances.slot s.thisAddress (strategyOf s)) rfl]
+      exact hi.allowances.shares_to_strategy
+    · rw [htok, hst, hethis]
+      rw [ClaimCore.exitHop_scoped_other s t _ _ hne hw (tokenOf s).toNat
+        (Steps.natne hi.deployment.cdo.ne_tok.symm)
+        (Steps.natne hi.deployment.cdo.strat_ne_tok.symm)]
+      exact hi.allowances.no_reverse_underlying
+
+theorem strategy_requestInstantWithdraw_preserves_DeployState {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {user : Address} {v : Unit}
+    (hi : DeployState s)
+    (h : IdleCreditVault.requestInstantWithdraw ctx amount user
+      (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+    DeployState (s.exitHop t s.thisAddress (strategyOf s)) := by
+  have ht := (strategy_requestInstantWithdraw_preserves_activeTokenConsistency ctx amount user)
+    _ _ _ (tokenConsistency_enterHop hi.strategy) h
+  have hf := (strategy_requestInstantWithdraw_protected ctx amount user) _ _ _ trivial h
+  exact deployState_of_strategyRequest_exit hi hf.1 ht.2
+    (requestInstantWithdraw_preserves_initialized ctx amount user (run_success_iff.mpr h))
+
+theorem strategy_requestWithdraw_preserves_DeployState {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {amount principal : Uint256} {user : Address} {v : Unit}
+    (hi : DeployState s)
+    (h : IdleCreditVault.requestWithdraw ctx amount user principal
+      (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+    DeployState (s.exitHop t s.thisAddress (strategyOf s)) := by
+  have ht := (strategy_requestWithdraw_preserves_activeTokenConsistency ctx amount principal user)
+    _ _ _ (tokenConsistency_enterHop hi.strategy) h
+  have hf := (strategy_requestWithdraw_protected ctx amount principal user) _ _ _ trivial h
+  exact deployState_of_strategyRequest_exit hi hf.1 ht.2
+    (strategy_requestWithdraw_preserves_initialized ctx amount user principal (run_success_iff.mpr h))
+
+
 end DeploymentClosure
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant
