@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopCloseEntry
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopCloseSettlement
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopCloseFunding
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopCloseFinish
@@ -926,5 +927,11 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.keep_stopCloseFunding
 #print axioms Steps.keep_stopCloseSettlement
 #print axioms Steps.stopS5_close_success
+
+#print axioms Steps.stopS0_close_success
+#print axioms Steps.stopS2_close_noLoss_success
+#print axioms Steps.stopS1_close_success
+#print axioms Steps.stopCloseBorrowed_withJ
+#print axioms Steps.stopEpoch_close_prefix_success
 
 end ParetoCreditVault.Audit.Verity.Source
