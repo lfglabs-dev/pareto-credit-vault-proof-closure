@@ -231,8 +231,8 @@
       "initialization_evidence_MI": {
         "full_deployment": "OPEN: no universal fresh-state run -> DeployState or initial InvD theorem is claimed",
         "strategy_prefix_recovery_and_gate": "PROVED: Initialization.strategy_setup_recovery_and_gate for every successful generated strategy initializer plus owner gate transaction",
-        "strategy_prefix_token_consistency": "PROVED: Deployment.strategy_setup_tokenConsistency from Fresh global storage over the full address domain; preservation through CDO initialization remains OPEN",
-        "full_run_concrete_witness": "PROVED: Deployment.Witness.succeeds_true, after_wiring, after_addresses, after_recovery_initialized, after_allowances; this is a concrete witness, not universal deployment establishment",
+        "full_run_token_consistency": "discharged by Deployment.run_tokenConsistency for every successful full generated deployment using Links.initializationCtx from Fresh global storage; both sums range over Fin (2^160)",
+        "full_run_concrete_witness": "PROVED: Deployment.Witness.succeeds_true and after_deployState; after_emptyAA, after_emptyBB, after_fee and after_reserve also hold. Universal full DeployState and initial receipt-accounting establishment remain OPEN",
         "metadata": "OPEN G29: _concat and metadata creation/storage are unsupported at the unchanged Verity pin; issue lfglabs-dev/verity#2465"
       },
       "legacy_proxy_scope": "The recovery flag component excludes upgraded legacy proxies whose added flag defaults to false. This is the selected scope for this proof; client confirmation remains pending. The mission does not initialize or migrate those proxies.",
@@ -244,7 +244,8 @@
       "statement": "Invariant.TokenConsistency s token balancesSlot supplySlot (field-for-field identical to Recovery1Full.TokenConsistency used by the RECOVERY-1 old-funded backing clause; a Lean equivalence lemma or shared definition is a pending cleanup): the Nat sum of all balances over Fin (2^160) is at most the generated totalSupply, and totalSupply is less than 2^256. Underlying ERC20 uses slots 0/2; strategy ERC20Upgradeable uses slots 101/103. Component of A-DEPLOY-1; its preservation by every merged CDO and strategy entry point is proved as part of DeployState preservation (PR #17). TokenOverflowCE.before_not_tokenConsistency excludes the ordinary-deposit overflow witness. The original CE4.before also violates the component; CE4Deployed repairs its underlying totalSupply and deployment approvals, satisfies both token components, and still witnesses A-P1 failure.",
       "classification": "named token-state consistency assumption (component of A-DEPLOY-1); preservation proved with DeployState; establishment at deployment open (MI, PR #21)",
       "producer": "closure M4 part 3 (PR #17, Source/Invariant.lean) and M7-2 (PR #13, Source/Recovery1Full.lean); deduplicated at #17 merge",
-      "status": "explicit predicate, witness exclusions and entry-point preservation (within DeployState) proved; establishment from initialize open"
+      "status": "explicit predicate, witness exclusions and entry-point preservation (within DeployState) proved; establishment from initialize open",
+      "initialization_establishment_MI": "discharged by Deployment.run_tokenConsistency for both token worlds after every successful full generated deployment in Links.initializationCtx from Fresh global storage; full address domain Fin (2^160), kernel-checked"
     },
     {
       "id": "A-M4-Ledger",
