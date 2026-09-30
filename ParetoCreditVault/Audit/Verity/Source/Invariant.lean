@@ -103,6 +103,7 @@ theorem before_wired : CdoWired strat tok aa bb before :=
    by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 theorem before_checkpoint : Checkpoint before aa priceAASlot lastNAVAASlot := by
+  unfold Checkpoint
   decide +kernel
 
 def succeeds : Bool := okB ((IdleCDOEpochVariant.depositDuringEpoch ctx 1000000 aa).run before)
@@ -111,6 +112,7 @@ theorem succeeds_true : succeeds = true := by decide +kernel
 
 theorem summary_breaks_checkpoint :
     ¬ Checkpoint (ddState before strat tok aa 1000000) aa priceAASlot lastNAVAASlot := by
+  unfold Checkpoint
   decide +kernel
 
 end CE4
@@ -127,7 +129,7 @@ theorem depositDuringEpoch_can_break_AP1 :
   obtain ⟨v, t, hrun⟩ := Steps.Witness.ok_of_okB CE4.succeeds_true
   have h := ParetoCreditVault.Audit.Common.Exec.run_success_iff.mp hrun
   have href := Steps.pareto_refines Steps.Witness.cdo Steps.Witness.strat Steps.Witness.tok
-  have hkey : CE4.before.readAddrSlot Steps.keyringSlot = Steps.zeroAddress := by decide +kernel
+  have hkey : CE4.before.readAddrSlot Steps.keyringSlot = (0 : Address) := by decide +kernel
   have hJ := (Steps.depositDuringEpoch_success href CE4.before_wired hkey h).2.2.2.2
   refine ⟨CE4.before, t, v, href, CE4.before_wired, CE4.before_checkpoint, h, ?_⟩
   intro hc
