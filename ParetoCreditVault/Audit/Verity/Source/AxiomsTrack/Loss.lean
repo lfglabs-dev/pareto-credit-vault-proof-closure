@@ -291,3 +291,87 @@ end ParetoCreditVault.Audit.Verity.Source
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.receiptsNonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.receiptsNonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.accounting_bbFirst
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.cash_waterfall
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.mint_waterfall
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.entry_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.preparation_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.accrual_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.pulled_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.funding_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.accounting_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.netted_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.finish_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.finished_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.accrual_pb0
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.run
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.stopInv
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.pullReady
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.bases
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.negativeAccounting
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.composedHypotheses
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.entry_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.preparation_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.accrual_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.pulled_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.funding_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.accounting_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.netted_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.finish_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.finished_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.accrual_pb0
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.run
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.stopInv
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.pullReady
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.bases
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.negativeAccounting
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.composedHypotheses
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.supplies
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.waterfallEnabled
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeWitness.waterfallNonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.supplies
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.waterfallEnabled
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.NegativeMintWitness.waterfallNonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.DualWitness.supplies_zero
