@@ -221,3 +221,10 @@ preparation summary to preserve all epoch rates; its five hypotheses are
 satisfied by `Episode.empty_preparation_witness` after the same stop.
 Spark track build exits 0 (1350 jobs). Final cash/minted value composition
 and arbitrary-state ghost/stored-bucket closure remain OPEN.
+
+Full Spark build of source commit `2b040038ce101f321817dfc1bd33dc4effc3a254`
+passes: `lake exe cache get && lake build ParetoCreditVault 2>&1 | tee build.log`,
+exit 0, 1455 jobs (3.149 s with warm artifacts), no error lines or sorry
+warnings. Receipt `audit/receipts/mission-M8-2b04003-build.json` contains all
+45 new theorem axiom reports, checked against all 45 theorem declarations
+and track entries. Only propext/Classical.choice/Quot.sound occur.
