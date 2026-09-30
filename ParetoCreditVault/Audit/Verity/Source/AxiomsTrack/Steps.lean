@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Entry
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Hop
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Ready
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Read
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Allocate
@@ -989,5 +991,18 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.apr0AllocationState_withJ
 #print axioms Steps.apr0Ready_success
 #print axioms Steps.apr0Prepare_principal_success
+
+#print axioms Steps.stopHop_back_readAddrSlot
+#print axioms Steps.stopPrepareApr0Hop_success
+#print axioms Steps.apr0PreparationState_withJ
+#print axioms Steps.stopPrepareApr0HopState_withJ
+#print axioms Steps.stopPrepareApr0HopValues_withJ
+#print axioms Steps.keep_apr0MapUint
+#print axioms Steps.keep_apr0Commit
+#print axioms Steps.keep_stopPrepareApr0Hop
+#print axioms Steps.apr0Commit_ownWorld
+#print axioms Steps.stopPrepareApr0Hop_readSlot
+
+#print axioms Steps.stopS1_apr0_cash_success
 
 end ParetoCreditVault.Audit.Verity.Source
