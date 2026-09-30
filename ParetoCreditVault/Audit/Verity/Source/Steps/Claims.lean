@@ -2439,4 +2439,137 @@ theorem claimInstantWithdrawRequest_balances {ctx : Contracts.ExecutableCallCont
   simpa only [wd.1,wd.2.2 204,bd] using instantFundedPost_balances hf a
 
 
+theorem cdo_claimWithdrawRequest_success {ctx : Contracts.ExecutableCallContext}
+    {strat tok : Address} {s t : ContractState} {u : Unit}
+    (hI : (StepsCdo.cdoFrm strat tok (fun _ => True)).I s)
+    (hSU : strat.toNat ≠ (StepsCdo.stratTok s strat 204).toNat)
+    (h : Cdo.IdleCDOEpochVariant.claimWithdrawRequest ctx s = ContractResult.success u t) :
+    ∃ amount q, WithdrawClaimPost (s.enterHop s.thisAddress strat) q s.sender amount ∧
+      t = s.exitHop q s.thisAddress strat := by
+  simp only [Cdo.IdleCDOEpochVariant.claimWithdrawRequest,
+    Cdo.IdleCDOEpochVariant._strategyClaimWithdrawRequest,bind_assoc_c,pure_bind_c] at h
+  peel target s1 h1
+  obtain ⟨rfl,rfl⟩ := getStorageAddr_inv h1
+  peel sender s2 h2
+  obtain ⟨rfl,rfl⟩ := msgSender_inv h2
+  peel amount s3 h3
+  obtain ⟨_,rfl⟩ := pure_success.mp h
+  have h := h3
+  rw [hI.strat_eq] at h
+  obtain ⟨q,hq,rfl⟩ := (hopCall_success hI.this_ne_strat).mp h
+  refine ⟨_,q,claimWithdrawRequest_success ?_ hq,rfl⟩
+  simpa [ContractState.enterHop,ContractState.switchSlotWorld,ContractState.withStorageWords,
+    ContractState.readAddrSlot,ContractState.storageAddr,StepsCdo.stratTok] using hSU
+
+theorem cdo_claimInstantWithdrawRequest_success {ctx : Contracts.ExecutableCallContext}
+    {strat tok : Address} {s t : ContractState} {u : Unit}
+    (hI : (StepsCdo.cdoFrm strat tok (fun _ => True)).I s)
+    (hSU : strat.toNat ≠ (StepsCdo.stratTok s strat 204).toNat)
+    (h : Cdo.IdleCDOEpochVariant.claimInstantWithdrawRequest ctx s = ContractResult.success u t) :
+    s.readSlot Cdo.IdleCDOEpochVariant.allowInstantWithdraw.slot ≠ 0 ∧
+    ∃ q, InstantClaimPost (s.enterHop s.thisAddress strat) q s.sender ∧
+      t = s.exitHop q s.thisAddress strat := by
+  simp only [Cdo.IdleCDOEpochVariant.claimInstantWithdrawRequest,
+    Cdo.IdleCDOEpochVariant._strategyClaimInstantWithdrawRequest,
+    Cdo.IdleCDOEpochVariant._checkNotAllowed,bind_assoc_c,pure_bind_c] at h
+  claims_run
+  obtain ⟨_,rfl⟩ := pure_success.mp hs
+  refine ⟨by simp_all,?_⟩
+  rw [hI.strat_eq] at h
+  obtain ⟨q,hq,rfl⟩ := (hopCall_success hI.this_ne_strat).mp h
+  refine ⟨q,claimInstantWithdrawRequest_success ?_ hq,rfl⟩
+  simpa [ContractState.enterHop,ContractState.switchSlotWorld,ContractState.withStorageWords,
+    ContractState.readAddrSlot,ContractState.storageAddr,StepsCdo.stratTok] using hSU
+theorem claimViewRet_wiring (x : Address) (s t : ContractState)
+    (hI : (StepsStrategy.stratFrm x).I s) :
+    (StepsStrategy.stratFrm x).R s (viewRet s t) ∧ (StepsStrategy.stratFrm x).I (viewRet s t) :=
+  StepsStrategy.stratFrm_of (fun _ _ => rfl) rfl (fun _ => rfl) hI
+
+set_option maxHeartbeats 4000000 in
+theorem claimWithdrawRequest_wiring_frame (x : Address) (ctx : Contracts.ExecutableCallContext) (user : Address) :
+    Hoare (StepsStrategy.stratFrm x) (IdleCreditVault.claimWithdrawRequest ctx user) := by
+  simp -zeta only [IdleCreditVault.claimWithdrawRequest, IdleCreditVault._onlyIdleCDO,
+    IdleCreditVault._claimFundedWithdrawRequest,IdleCreditVault._claimPostDefaultWithdrawRequest,
+    IdleCreditVault._claimDefaultedWithdrawRequest,IdleCreditVault._claimLossAdjustedWithdrawRequest,
+    IdleCreditVault._claimDefaultedInstantWithdrawRequest,IdleCreditVault._clearWithdrawClaimForEpoch,
+    IdleCreditVault._withdrawClaimAmountsForEpoch,IdleCreditVault._transferDefaultRecovery,
+    IdleCreditVault._transferFundedClaim,IdleCreditVault._settleApr0, IdleCreditVault.structMember,
+    IdleCreditVault.setStructMember, IdleCreditVault._cdoEpochEndDate,IdleCreditVault._burn,IdleCreditVault._safeTransfer,
+    IdleCreditVault._erc20BalanceOf,IdleCreditVault._beforeTokenTransfer,
+    IdleCreditVault._afterTokenTransfer]
+  repeat' (first | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | (apply StepsStrategy.hop_mapOnly (StepsStrategy.erc20_transfer_mapOnly _ _); apply StepsStrategy.utok_ne; assumption)
+    | strat_hop
+    | exact StepsStrategy.stratFrm_writeSlot _ _ _
+    | exact StepsStrategy.stratFrm_writeMapUint _ _ _ _
+    | exact StepsStrategy.stratFrm_writeMap2 _ _ _ _ _
+    | exact StepsStrategy.stratFrm_mapState _ _ _ _
+    | exact StepsStrategy.stratFrm_withEvent _
+    | exact StepsStrategy.stratFrm_withCallsRd _
+    | exact StepsStrategy.stratFrm_writeMapChain _
+    | exact claimViewRet_wiring _
+
+set_option maxHeartbeats 4000000 in
+theorem claimInstantWithdrawRequest_wiring_frame (x : Address) (ctx : Contracts.ExecutableCallContext) (user : Address) :
+    Hoare (StepsStrategy.stratFrm x) (IdleCreditVault.claimInstantWithdrawRequest ctx user) := by
+  simp -zeta only [IdleCreditVault.claimInstantWithdrawRequest, IdleCreditVault._onlyIdleCDO,
+    IdleCreditVault._claimFundedWithdrawRequest,IdleCreditVault._claimPostDefaultWithdrawRequest,
+    IdleCreditVault._claimDefaultedWithdrawRequest,IdleCreditVault._claimLossAdjustedWithdrawRequest,
+    IdleCreditVault._claimDefaultedInstantWithdrawRequest,IdleCreditVault._clearWithdrawClaimForEpoch,
+    IdleCreditVault._withdrawClaimAmountsForEpoch,IdleCreditVault._transferDefaultRecovery,
+    IdleCreditVault._transferFundedClaim,IdleCreditVault._settleApr0, IdleCreditVault.structMember,
+    IdleCreditVault.setStructMember, IdleCreditVault._cdoEpochEndDate,IdleCreditVault._burn,IdleCreditVault._safeTransfer,
+    IdleCreditVault._erc20BalanceOf,IdleCreditVault._beforeTokenTransfer,
+    IdleCreditVault._afterTokenTransfer]
+  repeat' (first | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | (apply StepsStrategy.hop_mapOnly (StepsStrategy.erc20_transfer_mapOnly _ _); apply StepsStrategy.utok_ne; assumption)
+    | strat_hop
+    | exact StepsStrategy.stratFrm_writeSlot _ _ _
+    | exact StepsStrategy.stratFrm_writeMapUint _ _ _ _
+    | exact StepsStrategy.stratFrm_writeMap2 _ _ _ _ _
+    | exact StepsStrategy.stratFrm_mapState _ _ _ _
+    | exact StepsStrategy.stratFrm_withEvent _
+    | exact StepsStrategy.stratFrm_withCallsRd _
+    | exact StepsStrategy.stratFrm_writeMapChain _
+    | exact claimViewRet_wiring _
+
+theorem cdo_claimWithdrawRequest_frame (strat tok : Address) (ctx : Contracts.ExecutableCallContext) :
+    Hoare (StepsCdo.cdoFrm strat tok (fun _ => True))
+      (Cdo.IdleCDOEpochVariant.claimWithdrawRequest ctx) := by
+  simp -zeta only [Cdo.IdleCDOEpochVariant.claimWithdrawRequest,
+    Cdo.IdleCDOEpochVariant._strategyClaimWithdrawRequest,Cdo.IdleCDOEpochVariant._checkNotAllowed]
+  repeat' hoare_step
+  obtain ⟨s,hI,he⟩ := (by assumption : ∃ s,
+    (StepsCdo.cdoFrm strat tok (fun _ => True)).I s ∧ _ = s.readAddrSlot StepsCdo.strategySlot)
+  rw [he,hI.strat_eq]
+  exact StepsCdo.cdo_hop_strategy (fun x => claimWithdrawRequest_wiring_frame x ctx _)
+
+theorem cdo_claimInstantWithdrawRequest_frame (strat tok : Address) (ctx : Contracts.ExecutableCallContext) :
+    Hoare (StepsCdo.cdoFrm strat tok (fun _ => True))
+      (Cdo.IdleCDOEpochVariant.claimInstantWithdrawRequest ctx) := by
+  simp -zeta only [Cdo.IdleCDOEpochVariant.claimInstantWithdrawRequest,
+    Cdo.IdleCDOEpochVariant._strategyClaimInstantWithdrawRequest,Cdo.IdleCDOEpochVariant._checkNotAllowed]
+  repeat' hoare_step
+  obtain ⟨s,hI,he⟩ := (by assumption : ∃ s,
+    (StepsCdo.cdoFrm strat tok (fun _ => True)).I s ∧ _ = s.readAddrSlot StepsCdo.strategySlot)
+  rw [he,hI.strat_eq]
+  exact StepsCdo.cdo_hop_strategy (fun x => claimInstantWithdrawRequest_wiring_frame x ctx _)
+
+theorem cdo_claimInstantWithdrawRequest_receipt {ctx : Contracts.ExecutableCallContext}
+    {strat tok : Address} {s t : ContractState} {u : Unit}
+    (hI : (StepsCdo.cdoFrm strat tok (fun _ => True)).I s)
+    (hSU : strat.toNat ≠ (StepsCdo.stratTok s strat 204).toNat)
+    (h : Cdo.IdleCDOEpochVariant.claimInstantWithdrawRequest ctx s = ContractResult.success u t) :
+    t.storageWords (.scoped strat.toNat
+      (.map IdleCreditVault.instantWithdrawsRequests.slot s.sender)) = 0 := by
+  obtain ⟨_,q,hq,rfl⟩ := cdo_claimInstantWithdrawRequest_success hI hSU h
+  rw [exitHop_scoped_callee s q s.thisAddress strat
+    (fun he => hI.this_ne_strat (Core.Address.toNat_injective _ _ he)) _ rfl]
+  obtain ⟨_,d,_,hf⟩ := hq
+  rw [instantFundedPost_local hf _ (Or.inr rfl)]
+  simp [instantFundedWords,IdleCreditVault.instantWithdrawsRequests]
+
+
 end ParetoCreditVault.Audit.Verity.Source.Steps

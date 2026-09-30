@@ -81,13 +81,13 @@ active-interest / BB-basis lemmas using main's executable-context
 
 | entry point (generated) | already proved | missing |
 |---|---|---|
-| `claimWithdrawRequest` (strategy L746, dispatcher) | — | success + frame: returned amount is the sum of the branch amounts actually taken, receipts/reserve/flags per branch |
+| `claimWithdrawRequest` (strategy L746, dispatcher) | `claimWithdrawRequest_success/frame/balances` | done (precise branch summaries, checked returned sum, staged token movements) |
 | `_claimFundedWithdrawRequest` (L521) | `_claimFundedWithdrawRequest_success`, `_claimFundedWithdrawRequest_frame`, `_claimFundedWithdrawRequest_balances` | done (payout, receipts, burn, token movement, reserve/flag frame) |
 | `_claimPostDefaultWithdrawRequest` (L472) | `_claimPostDefaultWithdrawRequest_success/frame/local/receipt/reserve/balances` | done (exact payout, strategy burn, receipt cleared, reserve decrement, underlying balance movement; generated named constants in receipt/reserve projections) |
 | `_claimDefaultedWithdrawRequest` (L484) | `_claimDefaultedWithdrawRequest_success/local/frame/reserve/pending/balances` | done (epoch receipt clearing, pending basis reduction, share burn, price-scaled payout, exact reserve/token effects) |
 | `_claimLossAdjustedWithdrawRequest` (L502) | `_claimLossAdjustedWithdrawRequest_success/local/frame/lastRequest/recovery/balances` | done (zero-price/zero-basis branches, epoch receipt clearing, burn, scaled funded payout, protected reserve and exact token balances) |
 | `_clearWithdrawClaimForEpoch` (L434) | `_clearWithdrawClaimForEpoch_success/frame/addresses/epochReceipt/totalPrincipal` | done (exact amounts, every storage key, caller addresses, named receipt/principal projections) |
-| `claimInstantWithdrawRequest` (L790) | — | success + frame: instant request burned and funded, plus the defaulted-instant branch when both flags are set |
+| `claimInstantWithdrawRequest` (L790) | `claimInstantWithdrawRequest_success/frame/receipt/reserve/balances` | done (default recovery branch and funded tail, named receipt/reserve effects, token movements) |
 | `_claimDefaultedInstantWithdrawRequest` (L553) | `_claimDefaultedInstantWithdrawRequest_success/local/frame/epochReceipt/reserve/pending/epochClaims/balances` | done (returned claim basis, scaled payout, exact receipts/burn/saturating pending/epoch claims/reserve/token effects) |
 | `finalizeDefault` (CDO L651) | `finalizeDefault_success`, `finalizeDefault_frame` | post-values of the CDO words the frame keeps; confirm against the generated body |
 | `reserveDefaultRecovery` (L990) | `reserveDefaultRecovery_success`, `reserveDefaultRecovery_frame` | done (reserve word) |
@@ -103,3 +103,5 @@ then the two dispatchers, then `finalizeDefaultRecovery`.
 Normal withdrawal dispatcher: generated success and frame composition now proved, with a named balance projection showing each recovery/loss/funded transfer and the returned checked sum. Standalone Spark Lean check and combined axiom-track build passed (exit 0, 1256 jobs), `/tmp/m3c-sol-withdraw-axioms.log`; all 21 new theorem dependency lists contain only permitted axioms.
 
 Instant dispatcher: success/frame, named instant-request zero and reserve-decrement projections, and two-stage token movement passed standalone Lean on Spark. Combined axiom-track build passed (exit 0, 1256 jobs), `/tmp/m3c-sol-instant-axioms.log`; all 13 new theorem dependency lists contain only permitted axioms.
+
+CDO wrappers: `cdo_claimWithdrawRequest_success/frame`, `cdo_claimInstantWithdrawRequest_success/frame/receipt`, and supporting strategy wiring frames passed standalone Lean on Spark. Success fixes the inherited explicit strategy summary and the exact hop commit; the frames preserve every CDO scalar accounting slot. Success uses CDO wiring plus the strategy/underlying separation needed by token-hop accounting. Combined axiom audit build passed (exit 0, 1256 jobs), `/tmp/m3c-sol-cdo-axioms.log`; all eight new theorem dependency lists contain only permitted axioms.

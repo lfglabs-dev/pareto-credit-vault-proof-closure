@@ -236,4 +236,13 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.claimInstantWithdrawRequest_reserve
 #print axioms Steps.claimInstantWithdrawRequest_balances
 
+#print axioms Steps.cdo_claimWithdrawRequest_success
+#print axioms Steps.cdo_claimInstantWithdrawRequest_success
+#print axioms Steps.claimViewRet_wiring
+#print axioms Steps.claimWithdrawRequest_wiring_frame
+#print axioms Steps.claimInstantWithdrawRequest_wiring_frame
+#print axioms Steps.cdo_claimWithdrawRequest_frame
+#print axioms Steps.cdo_claimInstantWithdrawRequest_frame
+#print axioms Steps.cdo_claimInstantWithdrawRequest_receipt
+
 end ParetoCreditVault.Audit.Verity.Source
