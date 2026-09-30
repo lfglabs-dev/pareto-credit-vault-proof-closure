@@ -283,3 +283,22 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deployState_of_underlyingHop
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_safeTransfer_preserves_DeployState
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_safeTransferFrom_preserves_DeployState
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deployState_of_parkedKeep
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_of
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_writeSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_mapState
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_withCallsRd
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_withEvent
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_safeTransfer
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_safeTransferFrom
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_transferUnderlyingsFrom
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_transferUnderlyings
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_viewRet
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_mulI
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_divI
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_accrueManagementFee
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_getContractValue
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_virtualPriceAux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_updateAccounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_forceUpdateAccounting
