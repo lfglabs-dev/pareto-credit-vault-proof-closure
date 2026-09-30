@@ -2,6 +2,7 @@ import ParetoCreditVault.Audit.Verity.Source.ClaimCore
 import ParetoCreditVault.Audit.Verity.Source.StepsLinks
 import ParetoCreditVault.Audit.Verity.Source.Fidelity
 import ParetoCreditVault.Audit.Verity.Source.StepsCdo
+import ParetoCreditVault.Audit.Verity.Source.Steps.RequestLinks
 
 /-!
 M3c: success summaries and frames for the generated claims/default bodies.
@@ -1622,6 +1623,274 @@ theorem _claimLossAdjustedWithdrawRequest_balances {ctx : Contracts.ExecutableCa
     ubal t (s.readAddrSlot 204) a =
       xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user amount a :=
   lossAdjustedPost_balances (_claimLossAdjustedWithdrawRequest_success hSU h) a
+
+
+def defaultInstantBasis (s : ContractState) (user : Address) : Uint256 :=
+  s.storageWords (.mapChain 228 [user.toNat,(s.readSlot 224).val] 0)
+def defaultInstantPayout (s : ContractState) (user : Address) : Uint256 :=
+  if defaultInstantBasis s user = 0 then 0
+  else defaultInstantBasis s user * s.readSlot 223 / IdleCreditVault.RECOVERY_FULL
+
+def defaultInstantBurnWords (s : ContractState) (user : Address) (k : StorageKey) : Uint256 :=
+  if defaultInstantBasis s user = 0 then s.storageWords k
+  else if k = .slot 103 then EVM.Uint256.sub (s.readSlot 103) (defaultInstantBasis s user)
+  else if k = .map 101 user then EVM.Uint256.sub (s.readMap 101 user) (defaultInstantBasis s user)
+  else if k = .mapChain 228 [user.toNat,(s.readSlot 224).val] 0 then 0
+  else if k = .map 210 user then s.readMap 210 user - defaultInstantBasis s user
+  else if k = .slot 212 then
+    if s.readSlot 212 ≤ defaultInstantBasis s user then 0 else s.readSlot 212 - defaultInstantBasis s user
+  else if k = .mapUint 229 (s.readSlot 224) then s.readMapUint 229 (s.readSlot 224) - defaultInstantBasis s user
+  else s.storageWords k
+
+def DefaultInstantClaimPost (s t : ContractState) (user : Address) (basis : Uint256) : Prop :=
+  basis = defaultInstantBasis s user ∧ ∃ m : ContractState,
+    (∀ k, m.storageWords k = defaultInstantBurnWords s user k) ∧
+    m.thisAddress = s.thisAddress ∧ m.sender = s.sender ∧
+    RecoveryPayment m t user (defaultInstantPayout s user)
+
+set_option maxHeartbeats 4000000 in
+theorem _claimDefaultedInstantWithdrawRequest_success {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {basis : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimDefaultedInstantWithdrawRequest ctx user s = ContractResult.success basis t) :
+    DefaultInstantClaimPost s t user basis := by
+  unfold DefaultInstantClaimPost
+  simp only [IdleCreditVault._claimDefaultedInstantWithdrawRequest,bind_assoc_c,pure_bind_c] at h
+  claims_run
+  all_goals try (solve |
+    refine ⟨rfl,_,?_,rfl,rfl,Or.inl ⟨?_,rfl⟩⟩
+    all_goals simp_all [defaultInstantBurnWords,defaultInstantPayout,defaultInstantBasis,
+      IdleCreditVault.instantWithdrawsRequestsByEpoch,IdleCreditVault.defaultRecoveryEpoch,
+      ContractState.readMapChain,ContractState.storageMapChain])
+  all_goals
+    have hb := strategyBurn_success (h := by assumption)
+    have hp := _transferDefaultRecovery_success (h := by assumption)
+    have hpaid := hp (by
+      simpa [hb.2.2.1,hb.2.2.2.2,ContractState.readAddrSlot,ContractState.storageAddr,
+        ContractState.writeSlot,ContractState.writeMap,ContractState.writeMapChain,
+        ContractState.writeMapUint,ContractState.withStorageWords,mapState,
+        IdleCreditVault.instantWithdrawsRequestsByEpoch,IdleCreditVault.instantWithdrawsRequests,
+        IdleCreditVault.pendingInstantWithdraws,IdleCreditVault.instantWithdrawClaimsByEpoch] using hSU)
+    have hstep : ∃ m : ContractState, m = _ ∧ RecoveryPayment m _ user _ :=
+      ⟨_,rfl,hpaid⟩
+    obtain ⟨m,hm,hpm⟩ := hstep
+    refine ⟨rfl,m,?_,?_,?_,?_⟩
+    all_goals simp [hm,hb.2.2.1,hb.2.2.2.1,hb.2.2.2.2,defaultInstantBurnWords,
+      defaultInstantPayout,defaultInstantBasis,RecoveryPayment,
+      ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,
+      ContractState.readMapChain,ContractState.storageMapChain,ContractState.readMapUint,ContractState.storageMapUint,
+      ContractState.writeSlot,ContractState.writeMap,ContractState.writeMapChain,
+      ContractState.writeMapUint,ContractState.withStorageWords,mapState,
+      IdleCreditVault.instantWithdrawsRequestsByEpoch,IdleCreditVault.instantWithdrawsRequests,
+      IdleCreditVault.pendingInstantWithdraws,IdleCreditVault.instantWithdrawClaimsByEpoch,
+      IdleCreditVault.defaultRecoveryEpoch,IdleCreditVault.defaultRecoveryPrice,IdleCreditVault.RECOVERY_FULL] at *
+    all_goals try intro k
+    all_goals try (split_ifs <;> simp_all)
+    all_goals try (first | rfl | omega)
+theorem _claimDefaultedInstantWithdrawRequest_local {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {basis : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimDefaultedInstantWithdrawRequest ctx user s = ContractResult.success basis t)
+    (k : StorageKey) (hplain : IsPlain k) :
+    t.storageWords k = if k = .slot 222 then s.readSlot 222 - defaultInstantPayout s user
+      else defaultInstantBurnWords s user k := by
+  obtain ⟨_, m, hm, ha, hs, hp⟩ := _claimDefaultedInstantWithdrawRequest_success hSU h
+  have hr : m.readSlot 222 = s.readSlot 222 := by
+    simp [ContractState.readSlot, ContractState.storage, hm, defaultInstantBurnWords, clearedWords]
+  rcases hp with ⟨hz, rfl⟩ | ⟨_, ht⟩
+  · by_cases hk : k = .slot 222
+    · subst k
+      simpa [hz, Core.Uint256.sub_zero, ContractState.readSlot, ContractState.storage] using hr
+    · simp [hk, hm]
+  · have he : t.storageWords k =
+        if k = .slot 222 then m.readSlot 222 - defaultInstantPayout s user else m.storageWords k := by
+      rcases hplain with hk | hk
+      · rw [hk, ht.hslot]
+        simp [ContractState.writeSlot, ← hk]
+      · rw [ht.hplain k hk]
+        simp [ContractState.writeSlot]
+    rw [he, hr]
+    simp only [hm]
+
+def DefaultInstantKey (user : Address) (epoch : Uint256) (k : StorageKey) : Prop :=
+  k = .slot 103 ∨ k = .map 101 user ∨ k = .slot 222 ∨
+  k = .mapChain 228 [user.toNat,epoch.val] 0 ∨ k = .map 210 user ∨
+  k = .slot 212 ∨ k = .mapUint 229 epoch
+
+theorem _claimDefaultedInstantWithdrawRequest_frame {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {basis : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimDefaultedInstantWithdrawRequest ctx user s = ContractResult.success basis t)
+    (k : StorageKey) (hplain : IsPlain k) (hkeep : ¬ DefaultInstantKey user (s.readSlot 224) k) :
+    t.storageWords k = s.storageWords k := by
+  rw [_claimDefaultedInstantWithdrawRequest_local hSU h k hplain]
+  simp only [DefaultInstantKey,not_or] at hkeep
+  obtain ⟨h103,h101,h222,h228,h210,h212,h229⟩ := hkeep
+  simp [defaultInstantBurnWords,h103,h101,h222,h228,h210,h212,h229]
+
+theorem _claimDefaultedInstantWithdrawRequest_epochReceipt {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {basis : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimDefaultedInstantWithdrawRequest ctx user s = ContractResult.success basis t) :
+    t.readMapChain IdleCreditVault.instantWithdrawsRequestsByEpoch.slot
+      [user.toNat,(s.readSlot IdleCreditVault.defaultRecoveryEpoch.slot).val] 0 = 0 := by
+  unfold ContractState.readMapChain ContractState.storageMapChain
+  rw [_claimDefaultedInstantWithdrawRequest_local hSU h _ (Or.inr rfl)]
+  simp [defaultInstantBurnWords,IdleCreditVault.instantWithdrawsRequestsByEpoch,
+    IdleCreditVault.defaultRecoveryEpoch]
+  intro hz
+  simpa [defaultInstantBasis] using hz
+
+theorem _claimDefaultedInstantWithdrawRequest_reserve {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {basis : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimDefaultedInstantWithdrawRequest ctx user s = ContractResult.success basis t) :
+    t.readSlot IdleCreditVault.defaultRecoveryReserve.slot =
+      s.readSlot IdleCreditVault.defaultRecoveryReserve.slot - defaultInstantPayout s user := by
+  unfold ContractState.readSlot ContractState.storage
+  rw [_claimDefaultedInstantWithdrawRequest_local hSU h _ (Or.inl rfl)]
+  simp [IdleCreditVault.defaultRecoveryReserve,ContractState.readSlot,ContractState.storage]
+
+theorem _claimDefaultedInstantWithdrawRequest_pending {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {basis : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimDefaultedInstantWithdrawRequest ctx user s = ContractResult.success basis t) :
+    t.readSlot IdleCreditVault.pendingInstantWithdraws.slot =
+      if defaultInstantBasis s user = 0 then s.readSlot IdleCreditVault.pendingInstantWithdraws.slot
+      else if s.readSlot IdleCreditVault.pendingInstantWithdraws.slot ≤ defaultInstantBasis s user then 0
+      else s.readSlot IdleCreditVault.pendingInstantWithdraws.slot - defaultInstantBasis s user := by
+  unfold ContractState.readSlot ContractState.storage
+  rw [_claimDefaultedInstantWithdrawRequest_local hSU h _ (Or.inl rfl)]
+  simp [defaultInstantBurnWords,IdleCreditVault.pendingInstantWithdraws,
+    ContractState.readSlot,ContractState.storage]
+
+theorem _claimDefaultedInstantWithdrawRequest_epochClaims {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {basis : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimDefaultedInstantWithdrawRequest ctx user s = ContractResult.success basis t) :
+    t.readMapUint IdleCreditVault.instantWithdrawClaimsByEpoch.slot
+      (s.readSlot IdleCreditVault.defaultRecoveryEpoch.slot) =
+      if defaultInstantBasis s user = 0 then s.readMapUint IdleCreditVault.instantWithdrawClaimsByEpoch.slot
+        (s.readSlot IdleCreditVault.defaultRecoveryEpoch.slot)
+      else s.readMapUint IdleCreditVault.instantWithdrawClaimsByEpoch.slot
+        (s.readSlot IdleCreditVault.defaultRecoveryEpoch.slot) - defaultInstantBasis s user := by
+  unfold ContractState.readMapUint ContractState.storageMapUint
+  rw [_claimDefaultedInstantWithdrawRequest_local hSU h _ (Or.inr rfl)]
+  simp [defaultInstantBurnWords,IdleCreditVault.instantWithdrawClaimsByEpoch,
+    IdleCreditVault.defaultRecoveryEpoch,ContractState.readMapUint,ContractState.storageMapUint]
+
+theorem _claimDefaultedInstantWithdrawRequest_balances {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {basis : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimDefaultedInstantWithdrawRequest ctx user s = ContractResult.success basis t)
+    (a : Address) :
+    ubal t (s.readAddrSlot 204) a =
+      xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user (defaultInstantPayout s user) a := by
+  obtain ⟨_, m, hm, ha, hs, hp⟩ := _claimDefaultedInstantWithdrawRequest_success hSU h
+  have hU : m.readAddrSlot 204 = s.readAddrSlot 204 := by
+    simp [ContractState.readAddrSlot, ContractState.storageAddr, hm, defaultInstantBurnWords]
+  have hbal : ∀ U a, ubal m U a = ubal s U a := by
+    intro U a
+    simp [ubal, hm, defaultInstantBurnWords]
+  rcases hp with ⟨hz, rfl⟩ | ⟨_, ht⟩
+  · rw [hbal]
+    have hsub : ∀ x : Uint256, EVM.Uint256.sub x 0 = x := fun x => Core.Uint256.sub_zero x
+    have hadd : ∀ x : Uint256, EVM.Uint256.add x 0 = x := fun x => Core.Uint256.add_zero x
+    simp only [hz, xferMap]
+    split_ifs <;> simp_all [hsub, hadd]
+  · simpa only [hU, ha, xferMap, ubal_writeSlot, hbal] using ht.hbal a
+
+
+
+theorem cdoWordField_refinedCtx {ctx : Contracts.ExecutableCallContext} {C S U : Address}
+    {name : String} {fld : StorageSlot Uint256} {inst : Contracts.ExternalResult Uint256}
+    (hinst : ∀ w : Uint256, inst.fromWords [w] = w)
+    (hl : Links.paretoLinks C S U name C = some (Links.wordFieldLink fld))
+    (href : RefinesPareto ctx C S U)
+    {s t : ContractState} {v : Uint256} {sid : Nat}
+    (h : @Contracts.externalStaticCallContractWordsTo Uint256 inst name C [].flatten
+      ctx.adversary 1 sid s = ContractResult.success v t) (hne : s.thisAddress ≠ C) :
+    v = s.storageWords (.contractSlot C.toNat fld.slot) :=
+  request_linkedWord_read href hinst hl hne h
+
+theorem _defaultActiveInterestBasis_refined_success {ctx : Contracts.ExecutableCallContext}
+    {C S U : Address} {s t : ContractState} {v : Uint256}
+    (hl : RefinesPareto ctx C S U) (hne : s.thisAddress ≠ C)
+    (h : IdleCreditVault._defaultActiveInterestBasis ctx C s =
+      ContractResult.success v t) : v = activeInterestBasis s C ∧ Frame s t := by
+  simp only [IdleCreditVault._defaultActiveInterestBasis,
+    IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoPendingWithdrawFees,
+    IdleCreditVault._cdoFee, bind_assoc_c, pure_bind_c] at h
+  peel interest s1 h1
+  have e1 := cdoWordField_refinedCtx (name := "IIdleCDOEpochVariant.expectedEpochInterest") (fld := Cdo.IdleCDOEpochVariant.expectedEpochInterest)
+    (fun _ => rfl) (by simp [Links.paretoLinks, Links.cdoLinks]) hl h1 hne
+  subst interest
+  obtain ⟨c1, r1, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h1
+  peel fees s2 h2
+  have e2 := cdoWordField_refinedCtx (name := "IIdleCDOEpochVariant.pendingWithdrawFees") (fld := Cdo.IdleCDOEpochVariant.pendingWithdrawFees)
+    (fun _ => rfl) (by simp [Links.paretoLinks, Links.cdoLinks]) hl h2 hne
+  subst fees
+  obtain ⟨c2, r2, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h2
+  claims_run
+  all_goals try (solve | (refine ⟨?_, ⟨_, _, rfl⟩⟩; simp_all [activeInterestBasis, cdoWord,
+    withCallsRd, Cdo.IdleCDOEpochVariant.expectedEpochInterest, Cdo.IdleCDOEpochVariant.pendingWithdrawFees]))
+  have ef := cdoWordField_refinedCtx (name := "IIdleCDOEpochVariant.fee") (fld := Cdo.IdleCDOEpochVariant.fee)
+    (fun _ => rfl) (by simp [Links.paretoLinks, Links.cdoLinks]) hl hs hne
+  obtain ⟨cf, rf, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hs
+  constructor
+  · simp_all [activeInterestBasis, cdoWord, withCallsRd, Cdo.IdleCDOEpochVariant.fee,
+      Cdo.IdleCDOEpochVariant.expectedEpochInterest, Cdo.IdleCDOEpochVariant.pendingWithdrawFees,
+      IdleCreditVault.FULL_ALLOC]
+  · exact ⟨_, _, rfl⟩
+
+theorem _defaultActiveInterestBasis_refined_frame {ctx : Contracts.ExecutableCallContext}
+    {C S U : Address} {s t : ContractState} {v : Uint256}
+    (hl : RefinesPareto ctx C S U) (hne : s.thisAddress ≠ C)
+    (h : IdleCreditVault._defaultActiveInterestBasis ctx C s =
+      ContractResult.success v t) : Frame s t :=
+  (_defaultActiveInterestBasis_refined_success hl hne h).2
+
+theorem _defaultBBBasis_refined_success {ctx : Contracts.ExecutableCallContext}
+    {C S U : Address} {balance interest : Uint256}
+    {s t : ContractState} {v : Uint256}
+    (hl : RefinesPareto ctx C S U) (hne : s.thisAddress ≠ C)
+    (h : IdleCreditVault._defaultBBBasis ctx C balance interest s =
+      ContractResult.success v t) : v = bbRecoveryBasis s C balance interest ∧ Frame s t := by
+  simp only [IdleCreditVault._defaultBBBasis, IdleCreditVault._cdoLastNAVAA,
+    IdleCreditVault._cdoLastNAVBB, IdleCreditVault._cdoTrancheAPRSplitRatio,
+    bind_assoc_c, pure_bind_c] at h
+  peel aa s1 h1
+  have e1 := cdoWordField_refinedCtx (name := "IIdleCDOEpochVariant.lastNAVAA")
+    (fld := Cdo.IdleCDOEpochVariant.lastNAVAA) (fun _ => rfl)
+    (by simp [Links.paretoLinks, Links.cdoLinks]) hl h1 hne
+  subst aa
+  obtain ⟨c1, r1, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h1
+  peel bb s2 h2
+  have e2 := cdoWordField_refinedCtx (name := "IIdleCDOEpochVariant.lastNAVBB")
+    (fld := Cdo.IdleCDOEpochVariant.lastNAVBB) (fun _ => rfl)
+    (by simp [Links.paretoLinks, Links.cdoLinks]) hl h2 hne
+  subst bb
+  obtain ⟨c2, r2, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h2
+  claims_run
+  all_goals try (solve | (refine ⟨?_, ⟨_, _, rfl⟩⟩; simp_all [bbRecoveryBasis, cdoWord,
+    withCallsRd, Cdo.IdleCDOEpochVariant.lastNAVAA, Cdo.IdleCDOEpochVariant.lastNAVBB]))
+  have er := cdoWordField_refinedCtx (name := "IIdleCDOEpochVariant.trancheAPRSplitRatio")
+    (fld := Cdo.IdleCDOEpochVariant.trancheAPRSplitRatio) (fun _ => rfl)
+    (by simp [Links.paretoLinks, Links.cdoLinks]) hl hs hne
+  obtain ⟨cr, rr, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hs
+  constructor
+  · simp_all [bbRecoveryBasis, cdoWord, withCallsRd, Cdo.IdleCDOEpochVariant.lastNAVAA,
+      Cdo.IdleCDOEpochVariant.lastNAVBB, Cdo.IdleCDOEpochVariant.trancheAPRSplitRatio,
+      IdleCreditVault.FULL_ALLOC]
+  · exact ⟨_, _, rfl⟩
+
+theorem _defaultBBBasis_refined_frame {ctx : Contracts.ExecutableCallContext}
+    {C S U : Address} {balance interest : Uint256}
+    {s t : ContractState} {v : Uint256}
+    (hl : RefinesPareto ctx C S U) (hne : s.thisAddress ≠ C)
+    (h : IdleCreditVault._defaultBBBasis ctx C balance interest s =
+      ContractResult.success v t) : Frame s t := (_defaultBBBasis_refined_success hl hne h).2
+
 
 
 end ParetoCreditVault.Audit.Verity.Source.Steps

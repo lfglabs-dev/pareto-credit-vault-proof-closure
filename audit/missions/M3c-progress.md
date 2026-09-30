@@ -70,9 +70,14 @@ projections, and exact underlying balances passed the combined axiom-track
 build (exit 0, 1256 jobs), `/tmp/m3c-sol-loss-axioms.log`. All nine new axiom
 lists use only permitted axioms.
 
-Defaulted-instant composition candidate:
-`/tmp/m3c-defaulted-instant-check.lean` and corresponding `.log` on Spark.
-Its direct Lean check is running; not yet included in Claims.
+Defaulted-instant success/frame and six local/channel projections passed the
+combined axiom-track build (exit 0, 1256 jobs),
+`/tmp/m3c-sol-defaulted-instant-axioms.log`. Returned basis is distinguished
+from the price-scaled underlying payout; per-epoch receipt, aggregate,
+pending instant, epoch claims, share burn, reserve, and token effects are
+fixed by the pre-state. The same build checks five faithful-context read /
+active-interest / BB-basis lemmas using main's executable-context
+`Steps.RefinesPareto`. All 13 new dependency lists use only permitted axioms.
 
 | entry point (generated) | already proved | missing |
 |---|---|---|
@@ -83,7 +88,7 @@ Its direct Lean check is running; not yet included in Claims.
 | `_claimLossAdjustedWithdrawRequest` (L502) | `_claimLossAdjustedWithdrawRequest_success/local/frame/lastRequest/recovery/balances` | done (zero-price/zero-basis branches, epoch receipt clearing, burn, scaled funded payout, protected reserve and exact token balances) |
 | `_clearWithdrawClaimForEpoch` (L434) | `_clearWithdrawClaimForEpoch_success/frame/addresses/epochReceipt/totalPrincipal` | done (exact amounts, every storage key, caller addresses, named receipt/principal projections) |
 | `claimInstantWithdrawRequest` (L790) | — | success + frame: instant request burned and funded, plus the defaulted-instant branch when both flags are set |
-| `_claimDefaultedInstantWithdrawRequest` (L553) | — | success + frame: per-epoch instant request, aggregate, pending instant, epoch claims, burn, price-scaled recovery payout |
+| `_claimDefaultedInstantWithdrawRequest` (L553) | `_claimDefaultedInstantWithdrawRequest_success/local/frame/epochReceipt/reserve/pending/epochClaims/balances` | done (returned claim basis, scaled payout, exact receipts/burn/saturating pending/epoch claims/reserve/token effects) |
 | `finalizeDefault` (CDO L651) | `finalizeDefault_success`, `finalizeDefault_frame` | post-values of the CDO words the frame keeps; confirm against the generated body |
 | `reserveDefaultRecovery` (L990) | `reserveDefaultRecovery_success`, `reserveDefaultRecovery_frame` | done (reserve word) |
 | `finalizeDefaultRecovery` (L1002) | helpers: `_ensureDefaultRecoveryInitialized_success/frame`, `strategyMint_success`, `_defaultActiveInterestBasis_success/frame`, `_defaultBBBasis_success/frame`, `_defaultPrefundedInstantReserve_success/frame`, `defaultPendingClaimBasis_success/frame`, `finalizeDefaultRecovery_wiring_frame` | composing theorem: recovery price, reserve, finalized flags, share adjustment, BB NAV, underlying collection |

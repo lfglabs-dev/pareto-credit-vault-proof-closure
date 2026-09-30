@@ -185,4 +185,19 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.lossAdjustedPost_balances
 #print axioms Steps._claimLossAdjustedWithdrawRequest_balances
 
+#print axioms Steps._claimDefaultedInstantWithdrawRequest_success
+#print axioms Steps._claimDefaultedInstantWithdrawRequest_local
+#print axioms Steps._claimDefaultedInstantWithdrawRequest_frame
+#print axioms Steps._claimDefaultedInstantWithdrawRequest_epochReceipt
+#print axioms Steps._claimDefaultedInstantWithdrawRequest_reserve
+#print axioms Steps._claimDefaultedInstantWithdrawRequest_pending
+#print axioms Steps._claimDefaultedInstantWithdrawRequest_epochClaims
+#print axioms Steps._claimDefaultedInstantWithdrawRequest_balances
+
+#print axioms Steps.cdoWordField_refinedCtx
+#print axioms Steps._defaultActiveInterestBasis_refined_success
+#print axioms Steps._defaultActiveInterestBasis_refined_frame
+#print axioms Steps._defaultBBBasis_refined_success
+#print axioms Steps._defaultBBBasis_refined_frame
+
 end ParetoCreditVault.Audit.Verity.Source
