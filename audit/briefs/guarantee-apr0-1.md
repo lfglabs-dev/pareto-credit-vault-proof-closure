@@ -270,3 +270,17 @@ principal receipt mint and settles as principal 50 / interest 50 at rate 1e18.
 timestamps. Spark track build passes (1390 jobs), with 19 added theorem
 audits on permitted axioms only. APR0 cash and minted final-state
 composition are now proved; unsummarized APR0 + override/close/loss remains OPEN.
+
+`generated_other_request_preserves_account` proves every account word is
+unchanged by a successful request from another address, using mapChain
+framing and kernel Address.ext, not a hash-injectivity premise.
+`generated_empty_settlement_no_credit` proves settlement of cleared
+principal is a no-op at every epoch/rate. `LaterEpoch` runs a second actual
+generated start -> tick -> zero request -> tick -> stop -> settle episode
+from the first settled world. EpochNumber reaches 3 at timestamp 24, while
+the original principal/interest stays 100/90 and epoch 1's rate stays 9e17.
+`LaterEpoch.no_credit_witness` supplies all premises of the empty-settlement
+result. The zero request is explicit; no positive later request or new
+allocation is claimed for this second episode. The separate positive later
+request witness records 50 in epoch 2. Spark track build passes (1390 jobs),
+with all 19 new theorem axiom reports permitted.
