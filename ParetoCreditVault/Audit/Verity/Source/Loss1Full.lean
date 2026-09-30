@@ -42,6 +42,19 @@ def normalReceiptSum (s : ContractState) (epoch : Uint256) : Nat :=
     (s.readMapChain IdleCreditVault.withdrawsRequestsByEpoch.slot
       [(Core.Address.ofNat u.val).toNat, epoch.val] 0).val
 
+/-- Normal receipt bucket in the parked strategy world of a CDO prestate. -/
+def entryNormalReceiptSum (s : ContractState) (strat : Address) (epoch : Uint256) : Nat :=
+  ∑ u : Fin (2 ^ 160),
+    (s.storageWords (.scoped strat.toNat
+      (.mapChain IdleCreditVault.withdrawsRequestsByEpoch.slot
+        [(Core.Address.ofNat u.val).toNat, epoch.val] 0))).val
+
+/-- Parked-world ghost receipts are exactly the real mapping channel after
+entering the strategy, not an independent ghost allocation. -/
+theorem entryReceiptSum_channel (s : ContractState) (strat : Address) (epoch : Uint256) :
+    entryNormalReceiptSum s strat epoch = normalReceiptSum (s.enterHop s.thisAddress strat) epoch := by
+  rfl
+
 /-- The distinct instant receipt channel, with the same full-domain convention. -/
 def instantReceiptSum (s : ContractState) (epoch : Uint256) : Nat :=
   ∑ u : Fin (2 ^ 160),
@@ -383,6 +396,37 @@ theorem collection_zeroPrice_case :
 theorem cashRemainder_nonzero :
     (stopLossPreviewValue (stopNormalCashPrefixState state stratAddr tokAddr) stratAddr tokAddr 20).2 ≠ 0 := by
   rw [bases.2.2]
+  decide +kernel
+
+/-- The existing stop witness does not assert ledger coherence: its receipt
+words are zero although its pending scalar is nonzero. This observation is
+not a claim that the state is reachable from deployment. -/
+theorem entryReceipt_zero (u : Address) (epoch : Uint256) :
+    state.storageWords (.scoped stratAddr.toNat
+      (.mapChain IdleCreditVault.withdrawsRequestsByEpoch.slot [u.toNat, epoch.val] 0)) = 0 := by
+  have hs : stratAddr.toNat = 3 := by decide +kernel
+  have ht : tokAddr.toNat = 4 := by decide +kernel
+  have hc : cdoAddr.toNat = 7 := by decide +kernel
+  have ha : aaAddr.toNat = 5 := by decide +kernel
+  simp [StopRegisteredLossWitness.state, fundedState, stopState, word,
+    Links.writeScopedAddr, Links.writeKey, ContractState.writeContractSlot,
+    ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
+    Verity.defaultState, IdleCreditVault.withdrawsRequestsByEpoch, hs, ht, hc, ha]
+
+/-- This full-domain sum is proved zero symbolically, without enumeration. -/
+theorem entryReceiptSum_zero (epoch : Uint256) : entryNormalReceiptSum state stratAddr epoch = 0 := by
+  unfold entryNormalReceiptSum
+  apply Finset.sum_eq_zero
+  intro u _
+  rw [entryReceipt_zero]
+  rfl
+
+/-- The merged successful-stop hypotheses alone cannot establish Q equals
+the real full-domain receipt bucket. Reachable ledger coherence is a separate
+obligation; this witness remains a successful generated nonzero loss stop. -/
+theorem entryLedger_mismatch (epoch : Uint256) :
+    (pendingBasis state stratAddr tokAddr).val ≠ entryNormalReceiptSum state stratAddr epoch := by
+  rw [bases.2.1, entryReceiptSum_zero]
   decide +kernel
 
 end Witness

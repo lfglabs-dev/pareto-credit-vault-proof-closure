@@ -97,3 +97,11 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.mint_repricing
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.remainder_nonzero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.entryReceipt_zero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.entryReceiptSum_zero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.entryLedger_mismatch
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.entryReceiptSum_channel

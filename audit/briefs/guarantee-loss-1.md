@@ -219,3 +219,31 @@ All 42 new Loss-track theorem audits contain only the allowed axioms.
 Receipt: `audit/receipts/mission-M6-b6457af-build.json`, including the complete
 Loss axiom transcript and build-log SHA256. This receipt certifies the current
 partial proof set; it does not close the remaining semantic obligations.
+
+### Ledger linkage obstruction under the raw stop-summary premises
+
+`Witness.entryReceipt_zero` and `entryReceiptSum_zero` prove every normal
+receipt word and the full-address-domain ghost sum are zero in the existing
+successful L=20, A=181, Q=20 cash-stop witness. `entryLedger_mismatch` proves
+Q is unequal to that sum for every epoch. Together with
+`Witness.composedHypotheses`, this is a kernel counterexample to deriving the
+ledger equality from the merged stop premises alone. It is not a reachable
+protocol counterexample: deployment reachability or an inductively established
+open-receipt accounting invariant has not been proved for this state.
+`entryReceiptSum_channel` identifies this parked-world sum with the actual
+strategy mapChain view; there is no independent ghost allocation.
+
+Exact remaining ledger goal: establish pendingWithdraws as the appropriate
+open normal receipt sum (with lazy APR0 principal and already-funded buckets
+classified correctly) from the permitted deployment/reachable-state facts,
+and transport it through the successful generated stop. A-DEPLOY-1 is the
+permitted deployment assumption; no substitute ledger assumption is introduced.
+
+Exact remaining allocation goal: extract from successful registered-loss
+preview the checked addition/multiplication bounds, loss rejection guard and
+subtraction bounds, then prove Spec.ExplicitLossAllocation over Nat for the
+actual A/Q and returned funding/active remainder. The merged value summary
+alone does not expose those bounds; the generated body is not re-derived here.
+
+The ledger-obstruction targeted Spark build exited 0 (1363 jobs); all 46
+new theorem audits list only propext, Classical.choice and Quot.sound.
