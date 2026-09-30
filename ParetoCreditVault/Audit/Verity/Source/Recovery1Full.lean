@@ -385,4 +385,35 @@ theorem successful_spec_instantiations {ctx : Contracts.ExecutableCallContext}
   · simp only [ParetoCreditVault.Audit.Spec.RecoveryMultiplier, hn, if_false]
     exact congrArg some hm.2.symm
 
+theorem successful_recovery_regimes {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {source : Address} {recovered nav : Uint256}
+    (href : RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204))
+    (hne : s.thisAddress ≠ s.readAddrSlot 205)
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = ContractResult.success nav t) :
+    let T := ((recoverySnapshot s).readMap 101 (s.readAddrSlot 205) +
+      activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)) +
+      pendingClaimBasis (recoverySnapshot s)
+    let R := finalRecoveryReserve (recoverySnapshot s) recovered
+    (R.val = 0 → (t.readSlot 223).val = 0) ∧
+    (R.val * 1000000000000000000 < T.val → (t.readSlot 223).val = 0) ∧
+    (R.val < T.val → (t.readSlot 223).val < 1000000000000000000) ∧
+    (R.val = T.val → (t.readSlot 223).val = 1000000000000000000) ∧
+    (T.val ≤ R.val → 1000000000000000000 ≤ (t.readSlot 223).val) := by
+  dsimp only
+  have hm := successful_natural_multiplier href hne hSU h
+  rw [hm.2]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro hz; simp [hz]
+  · intro hs; exact Nat.div_eq_of_lt hs
+  · intro hs
+    apply (Nat.div_lt_iff_lt_mul hm.1).2
+    simpa [Nat.mul_comm] using Nat.mul_lt_mul_of_pos_right hs (by decide : 0 < 1000000000000000000)
+  · intro hp
+    rw [hp]
+    exact Nat.mul_div_cancel_left _ hm.1
+  · intro ha
+    apply (Nat.le_div_iff_mul_le hm.1).2
+    simpa [Nat.mul_comm] using Nat.mul_le_mul_right 1000000000000000000 ha
+
 end ParetoCreditVault.Audit.Verity.Source.Recovery1Full

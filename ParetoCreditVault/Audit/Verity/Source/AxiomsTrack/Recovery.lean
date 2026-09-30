@@ -33,3 +33,5 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_natural_multiplier
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_spec_instantiations
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_recovery_regimes
