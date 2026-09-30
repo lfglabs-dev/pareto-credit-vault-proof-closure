@@ -48,7 +48,7 @@ Conventions are those of `IdleCDOCreditVault.lean`. Additional deviations
   token, which A4 excludes from the analysed episode.
 * `_transfer` overrides the ERC-20 hook and inlines `super._transfer` (no
   `super`); `decimals()` needs a `uint8` narrowing cast that the DSL lacks and
-  is not translated; `_concat`, `initialize` (strings, A1) and the array-returning
+  is not translated; `_concat` (strings, G29) and the array-returning
   `getRewardTokens`/`redeemRewards` stubs are not translated.
 * `initialize` now transcribes the numeric/address projection and fresh proxy
   initializer bookkeeping. Its borrowerName argument is retained; the existing

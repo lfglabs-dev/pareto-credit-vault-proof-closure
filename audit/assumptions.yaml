@@ -17,7 +17,7 @@
       "title": "Well-formed initialized checkpoint",
       "statement": "The analysed episode starts from a checkpoint where the strategy recovery accounting is initialized (defaultRecoveryInitialized = true), adaptive yield split is off (isAYSActive = false), the vault is the base epoch variant (not prefunded, not programmable), no epoch is running, the saved tranche price is at most NAV per share, and every aggregate (pendingWithdraws, pendingInstantWithdraws, apr0TotalPrincipal, instantWithdrawClaimsByEpoch) equals the sum of its per-user mapping entries.",
       "classification": "checkpoint invariant",
-      "producer": "client answer 3 (upgrade of all live vaults except Bastion) and initialization code not in the analysed domain",
+      "producer": "client answer 3 (upgrade of all live vaults except Bastion) ; initialization code is transcribed since PR #21 (fresh deployments), but live vaults are upgraded legacy proxies, whose post-upgrade checkpoint is not derived from initialize",
       "status": "named; concrete predicate still OPEN"
     },
     {

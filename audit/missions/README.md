@@ -72,3 +72,4 @@ the controller reviews and merges.
 | M7 | `M7-recovery.md` | M3c |
 | M8 | `M8-apr0.md` | M3b |
 | M9 | `M9-claim.md` | M3c, M4 |
+| MI | `MI-initialize-progress.md` (PR #21) | M4 part 3 |
