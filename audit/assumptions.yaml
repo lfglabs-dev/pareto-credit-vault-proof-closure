@@ -105,6 +105,14 @@
       "classification": "named execution-path hypothesis (non-default normal cash stop)",
       "producer": "closure M3b-2; Source/Steps/StopNormal.lean StopNormalCashPullReady and stopEpoch_normal_cash_success",
       "status": "explicit; separate generated end-to-end concrete witness in Steps.StopWitness.stopState_normal_run"
+    },
+    {
+      "id": "A-M3b2-2",
+      "title": "Successful borrower pull on the normal minted-interest stop path",
+      "statement": "Steps.stopEpoch_normal_minted_success assumes StopNormalMintPullReady: for every journal override of the exact normal preparation/accrual pre-pull state, the generated selfCall(getFundsFromBorrower(0 + pendingWithdraws)) succeeds. Gross interest is minted as strategy tokens, so it is excluded from this borrower pull. This selects the non-default CALL continuation. The theorem selects interest argument zero, loss argument zero, nonzero isInterestMinted and zero APR0 principal; these are explicit path conditions. Readiness for every journal override is not inferred from successful _stopEpoch execution, because the borrower-default catch handler can also return success.",
+      "classification": "named execution-path hypothesis (non-default normal minted-interest stop)",
+      "producer": "closure M3b-2; Source/Steps/StopMintNormal.lean StopNormalMintPullReady and stopEpoch_normal_minted_success",
+      "status": "explicit; universal journal readiness is a hypothesis"
     }
   ],
   "compiler_facts": {

@@ -1,3 +1,6 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintNormal
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintPrefix
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintCompose
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintAccounting
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintFees
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintFinish
@@ -875,5 +878,30 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.stopMintFeePaymentState_withJ
 #print axioms Steps.stopS6_minted_factor
 #print axioms Steps.stopMintAccounting_success
+
+#print axioms Steps.keep_stopMintFeeShares
+#print axioms Steps.keep_stopMintFeePayment
+#print axioms Steps.keep_stopMintAccounting
+#print axioms Steps.stopMintAccounting_frame
+#print axioms Steps.stopMintAccountingState_withJ
+#print axioms Steps.stopS6_minted_success
+#print axioms Steps.keep_stopCollectFullHop
+#print axioms Steps.keep_stopMintInterest
+#print axioms Steps.keep_stopMintFunding
+#print axioms Steps.stopMintFunding_frame
+#print axioms Steps.stopCollectFullHopState_withJ
+#print axioms Steps.stopMintFundingState_withJ
+#print axioms Steps.stopMintAccountingFinishState_withJ
+#print axioms Steps.stopS5_minted_success
+#print axioms Steps.stopS1_normal_minted_success
+#print axioms Steps.stopS2_minted_noLoss_success
+#print axioms Steps.stopEpoch_normal_minted_prefix_success
+
+#print axioms Steps.stopMintTailState_withJ
+#print axioms Steps.stopS4_minted_pull_success
+#print axioms Steps.stopS3_minted_pb0_success
+#print axioms Steps.stopS3_minted_success
+#print axioms Steps.stopPulledMintState_withJ
+#print axioms Steps.stopEpoch_normal_minted_success
 
 end ParetoCreditVault.Audit.Verity.Source
