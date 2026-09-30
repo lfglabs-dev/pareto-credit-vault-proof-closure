@@ -263,3 +263,18 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deployState_of_strategyRequest_exit
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestInstantWithdraw_preserves_DeployState
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestWithdraw_preserves_DeployState
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.second_succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.observations
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.after_no_orphans_fails
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.before_deployState
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.before_no_orphans
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.before_open_principal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.before_instant_epochs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.before_inv'
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.before_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.actual_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.after_deployState
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.after_not_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestInstantWithdraw_can_break_InvD
