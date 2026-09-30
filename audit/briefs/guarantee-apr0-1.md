@@ -256,3 +256,17 @@ successful generated borrower pull for every journal.
 `Episode.timed_trace` explicitly states generated start/request/stop/settle
 successes and strictly increasing timestamps. Spark track build passes
 (1377 jobs); all nine added theorem audits use permitted axioms only.
+
+`generated_minted_stop_final_apr0` now uses PR #18's final minted value
+corollary to close the bucket and preserve the preparation rate to the final
+state. `MintEpisode.final_witness` satisfies every premise. Its full timed
+start -> tick -> request -> tick -> stop -> settle episode requests principal
+50; preparation allocates APR0 net 50 and leaves active interest 50.
+The generated minted funding stage actually mints active-interest receipts:
+strategy supply moves from 100 to 150. APR0 interest stays outside the
+principal receipt mint and settles as principal 50 / interest 50 at rate 1e18.
+`MintEpisode.observations` checks these values and the final cleared bucket;
+`MintEpisode.timed_trace` records all generated successes and increasing
+timestamps. Spark track build passes (1390 jobs), with 19 added theorem
+audits on permitted axioms only. APR0 cash and minted final-state
+composition are now proved; unsummarized APR0 + override/close/loss remains OPEN.

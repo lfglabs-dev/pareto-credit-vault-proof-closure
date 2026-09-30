@@ -3,6 +3,7 @@ import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Values
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Ready
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopCashFinalValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintFinalValues
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopModeStages
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness
 import ParetoCreditVault.Audit.Verity.Source.Steps.Claims
 import ParetoCreditVault.Audit.Spec.Predicates
@@ -383,6 +384,44 @@ theorem generated_cash_stop_final_apr0 {ctx : Contracts.ExecutableCallContext}
     exact apr0_prefix_rate s strat tok ep
   exact ⟨h.2.2.2.1.trans (hslot _), h.2.2.2.2.trans (hrate _ _)⟩
 
+/-- The final APR0 minted state keeps the closed bucket and the preparation's
+request-epoch rate, using PR #18's generated final-state value corollary. -/
+theorem generated_minted_stop_final_apr0 {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {apr : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0)
+    (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0)
+    (hReady : StopApr0MintPullReady ctx s strat tok)
+    (hcall : IdleCDOEpochVariant._stopEpoch ctx apr 0 0 s = .success () t) :
+    strategySlot t strat 218 = 0 ∧
+    strategyRate t strat (strategySlot s strat 216) =
+      strategyRate (stopApr0PreparationState s strat tok) strat (strategySlot s strat 216) := by
+  have h := stopEpoch_apr0_minted_values href hI hST hC hUT hP hM hReady hcall
+  dsimp only [MintEndValues] at h
+  rcases h with ⟨_, _, _, _, _, _, _, _, _, _, hBucket, hRate⟩
+  have hn : (stopApr0PrefixState s strat tok).thisAddress ≠ strat := by
+    rw [(keep_stopApr0Prefix hI).this_eq]
+    exact hI.base.this_ne_strat
+  have hslot (amount : Uint256) :
+      strategySlot (stopPullState (stopApr0PrefixState s strat tok) strat amount) strat 218 = 0 := by
+    unfold stopPullState
+    dsimp only
+    change strategySlot (underlyingsFromState _ _ _ amount) strat 218 = 0
+    rw [funding_strategy_slot _ _ _ _ _ (by exact hn)]
+    exact apr0_prefix_bucket s strat tok
+  have hrate (amount ep : Uint256) :
+      strategyRate (stopPullState (stopApr0PrefixState s strat tok) strat amount) strat ep =
+      strategyRate (stopApr0PreparationState s strat tok) strat ep := by
+    unfold stopPullState
+    dsimp only
+    change strategyRate (underlyingsFromState _ _ _ amount) strat ep = _
+    rw [funding_strategy_rate _ _ _ _ _ _ (by exact hn)]
+    exact apr0_prefix_rate s strat tok ep
+  exact ⟨hBucket.trans (hslot _), hRate.trans (hrate _ _)⟩
+
 namespace Episode
 open ParetoCreditVault.Audit.Common.Exec
 open ParetoCreditVault.Audit.Verity.Source.Cdo
@@ -643,4 +682,117 @@ theorem timed_trace :
     by decide +kernel, stop_run, runStage_success settle_check⟩
 
 end Episode
+
+namespace MintEpisode
+set_option maxRecDepth 30000
+set_option maxHeartbeats 12000000
+set_option Elab.async false
+open ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness
+
+abbrev ctx := Episode.ctx
+def initial := (Episode.initial.writeSlot IdleCDOEpochVariant.isInterestMinted.slot 1).writeSlot IdleCDOEpochVariant.fee.slot 0
+def started := runStagePost (IdleCDOEpochVariant.startEpoch ctx) initial
+def beforeRequest := Episode.tick started 2
+def requested := runStagePost (IdleCDOEpochVariant._strategyRequestWithdraw ctx stratAddr 50 (9 : Address) 50) beforeRequest
+def beforeStop := Episode.tick requested 12
+def entry := runStagePost stopNormalEntry beforeStop
+def preparation := runStagePost (stopNormalPreparation ctx stratAddr) entry
+def accrual := runStagePost (interest0Accrual ctx stratAddr 0 50 0) preparation
+def pulled := runStagePost (stopNormalPull ctx 0 100) accrual
+def funding := runStagePost (stopMintFunding ctx stratAddr 100 0 50) pulled
+def accounting := runStagePost (stopMintAccounting ctx) funding
+def netted := runStagePost (stopMintNet 50 0) accounting
+def finished := runStagePost (stopFinishWithDeposit ctx 0 stratAddr 50 0 0 50 0) netted
+
+theorem start_check : runStageCheck (IdleCDOEpochVariant.startEpoch ctx) () initial = true := by decide +kernel
+theorem request_check : runStageCheck (IdleCDOEpochVariant._strategyRequestWithdraw ctx stratAddr 50 (9 : Address) 50) () beforeRequest = true := by decide +kernel
+theorem entry_check : runStageCheck stopNormalEntry stratAddr beforeStop = true := by decide +kernel
+theorem preparation_check : runStageCheck (stopNormalPreparation ctx stratAddr) (⟨0, 50, 0, 100, true⟩ : StopPreparationPacket) entry = true := by decide +kernel
+theorem accrual_check : runStageCheck (interest0Accrual ctx stratAddr 0 50 0) (100, 0) preparation = true := by decide +kernel
+theorem pulled_check : runStageCheck (stopNormalPull ctx 0 100) () accrual = true := by decide +kernel
+theorem funding_check : runStageCheck (stopMintFunding ctx stratAddr 100 0 50) () pulled = true := by decide +kernel
+theorem accounting_check : runStageCheck (stopMintAccounting ctx) 0 funding = true := by decide +kernel
+theorem netted_check : runStageCheck (stopMintNet 50 0) 50 accounting = true := by decide +kernel
+theorem finished_check : runStageCheck (stopFinishWithDeposit ctx 0 stratAddr 50 0 0 50 0) () netted = true := by decide +kernel
+
+theorem accrual_pb0 : accrual.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0 := by decide +kernel
+
+/-- Generated APR0 minted stop with a live active-interest strategy mint. -/
+theorem stop_run : IdleCDOEpochVariant._stopEpoch ctx 0 0 0 beforeStop = .success () finished := by
+  rw [stopEpoch_segments, stopS0_interest0_factor]
+  apply bindM_success.mpr
+  refine ⟨stratAddr, entry, runStage_success entry_check, ?_⟩
+  rw [stopS1_interest0_factor]
+  apply bindM_success.mpr
+  refine ⟨⟨0, 50, 0, 100, true⟩, preparation, runStage_success preparation_check, ?_⟩
+  dsimp only
+  rw [stopS2_interest0_factor]
+  apply bindM_success.mpr
+  refine ⟨(100, 0), accrual, runStage_success accrual_check, ?_⟩
+  dsimp only
+  apply stopS3_interest0_of_pull accrual_pb0 (runStage_success pulled_check)
+  rw [stopS5_loss_minted_factor]
+  apply bindM_success.mpr
+  refine ⟨(), funding, runStage_success funding_check, ?_⟩
+  rw [stopS6_loss_minted_factor]
+  apply bindM_success.mpr
+  refine ⟨0, accounting, runStage_success accounting_check, ?_⟩
+  rw [stopS7_minted_factor]
+  apply bindM_success.mpr
+  exact ⟨50, netted, runStage_success netted_check, runStage_success finished_check⟩
+
+def beforeSettle := finished.enterHop cdoAddr stratAddr
+def settled := runStagePost (IdleCreditVault._settleApr0 (9 : Address)) beforeSettle
+
+theorem settle_check : runStageCheck (IdleCreditVault._settleApr0 (9 : Address)) () beforeSettle = true := by decide +kernel
+
+theorem stopInv : StopInv stratAddr tokAddr aaAddr beforeStop where
+  base := {
+    strat_eq := by decide +kernel
+    tok_eq := by decide +kernel
+    this_ne_strat := by decide +kernel
+    this_ne_tok := by decide +kernel
+    tok_ne_strat := by decide +kernel
+    wired := ⟨by decide +kernel, by decide +kernel⟩
+    pb0 := by decide +kernel }
+  aa_eq := by decide +kernel
+  this_ne_aa := by decide +kernel
+  aa_ne_strat := by decide +kernel
+
+theorem pullReady : StopApr0MintPullReady ctx beforeStop stratAddr tokAddr := by
+  intro e c r
+  exact ⟨_, rfl⟩
+
+theorem final_witness :
+    RefinesPareto ctx beforeStop.thisAddress stratAddr tokAddr ∧
+    StopInv stratAddr tokAddr aaAddr beforeStop ∧
+    beforeStop.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = stratAddr ∧
+    stratTok beforeStop stratAddr IdleCreditVault.idleCDO.slot = beforeStop.thisAddress ∧
+    stratAddr ≠ stratTok beforeStop stratAddr IdleCreditVault.underlyingToken.slot ∧
+    beforeStop.storageWords (.contractSlot stratAddr.toNat IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0 ∧
+    beforeStop.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0 ∧
+    StopApr0MintPullReady ctx beforeStop stratAddr tokAddr ∧
+    IdleCDOEpochVariant._stopEpoch ctx 0 0 0 beforeStop = .success () finished :=
+  ⟨pareto_refines cdoAddr stratAddr tokAddr, stopInv, by decide +kernel,
+    by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
+    pullReady, stop_run⟩
+
+theorem observations :
+    initial.blockTimestamp = 1 ∧ beforeRequest.blockTimestamp = 2 ∧ beforeStop.blockTimestamp = 12 ∧
+    strategySlot beforeStop stratAddr 218 = 50 ∧ strategySlot finished stratAddr 218 = 0 ∧
+    strategySlot beforeStop stratAddr 103 = 100 ∧ strategySlot finished stratAddr 103 = 150 ∧
+    strategyRate finished stratAddr 1 = 1000000000000000000 ∧
+    settledPrincipal settled 9 = 50 ∧ settledInterest settled 9 = 50 ∧ principal settled 9 = 0 := by decide +kernel
+
+theorem timed_trace :
+    IdleCDOEpochVariant.startEpoch ctx initial = .success () started ∧
+    started.blockTimestamp < beforeRequest.blockTimestamp ∧
+    IdleCDOEpochVariant._strategyRequestWithdraw ctx stratAddr 50 (9 : Address) 50 beforeRequest = .success () requested ∧
+    requested.blockTimestamp < beforeStop.blockTimestamp ∧
+    IdleCDOEpochVariant._stopEpoch ctx 0 0 0 beforeStop = .success () finished ∧
+    IdleCreditVault._settleApr0 (9 : Address) beforeSettle = .success () settled :=
+  ⟨runStage_success start_check, by decide +kernel, runStage_success request_check,
+    by decide +kernel, stop_run, runStage_success settle_check⟩
+
+end MintEpisode
 end ParetoCreditVault.Audit.Verity.Source.Apr0Full
