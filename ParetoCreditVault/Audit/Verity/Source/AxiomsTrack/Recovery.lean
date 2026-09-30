@@ -39,3 +39,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_active_common_multiplier
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_preserves_claim_receipts
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.active_interest_fee_waived
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.bb_basis_with_split

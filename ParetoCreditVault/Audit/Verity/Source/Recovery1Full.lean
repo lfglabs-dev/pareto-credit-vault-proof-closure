@@ -454,4 +454,22 @@ theorem successful_preserves_claim_receipts {ctx : Contracts.ExecutableCallConte
     exact finalizeDefaultRecovery_frame href hne hSU h _ (Or.inr rfl)
       (by simp [RecoveryFinalKey])
 
+/-- Waiving the CDO fee leaves the full positive net interest in the basis. -/
+theorem active_interest_fee_waived (s : ContractState) (C : Address)
+    (hfee : cdoWord s C 227 = 0) :
+    activeInterestBasis s C =
+      if cdoWord s C 289 ≤ cdoWord s C 294 then 0
+      else cdoWord s C 289 - cdoWord s C 294 := by
+  simp [activeInterestBasis,hfee,Core.Uint256.mul_zero,Core.Uint256.sub_zero,
+    EVM.Uint256.mul,Core.Uint256.div,Core.Uint256.ofNat]
+
+/-- BB principal and interest use the source's saved NAV and APR split. -/
+theorem bb_basis_with_split (s : ContractState) (C : Address) (balance interest : Uint256)
+    (hbb : cdoWord s C 223 ≠ 0) (hactive : balance + interest ≠ 0)
+    (haa : cdoWord s C 222 ≠ 0) :
+    bbRecoveryBasis s C balance interest =
+      balance * cdoWord s C 223 / (cdoWord s C 222 + cdoWord s C 223) +
+      interest * (100000 - cdoWord s C 218) / 100000 := by
+  simp [bbRecoveryBasis,hbb,hactive,haa]
+
 end ParetoCreditVault.Audit.Verity.Source.Recovery1Full
