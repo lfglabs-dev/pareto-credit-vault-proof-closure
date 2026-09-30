@@ -180,3 +180,26 @@ aggregate receipt-to-bucket consistency and old-funded cash-backing coverage,
 full build receipt and PR. RECOVERY-1 remains OPEN. Targeted Spark module and
 Recovery axiom-track builds pass; all listed new theorems use only propext,
 Classical.choice and Quot.sound. This is not a full-library build receipt.
+
+## M7 finding: arbitrary-state incoming cash overflow
+
+`Recovery1Full.BackingOverflowWitness.generated_backing_overflow` kernel-checks
+the entire generated finalizeDefaultRecovery path under the faithful Pareto
+context. Initial active basis is one, interest and pending basis are zero,
+external recovery is one, and there is a preserved postDefaultRequests receipt
+of one. Underlying cash at the strategy is MAX_UINT256 and the recovery source
+has one token with unlimited allowance. Finalization succeeds, records the par
+multiplier, returns BB NAV zero, and leaves the receipt at one while cash wraps
+to zero. `before_cash_and_receipt` checks the initial cash, receipt and wiring.
+
+The pinned OpenZeppelin ERC20 `_transfer` uses unchecked recipient addition
+and relies on the global sum-of-balances/totalSupply invariant to prevent this
+case. That token reachability invariant is absent from the all-state wiring
+hypotheses. This is an admissibility finding, not a reachable-token exploit.
+No unconditional old-funded cash-backing theorem is claimed.
+
+Forge replay: `tests/solidity/M7RecoveryBackingOverflow.t.sol`, command
+`forge test --match-contract M7RecoveryBackingOverflowTest` on Spark: one passed,
+zero failed. It uses the pinned vault through its proxy, faithful zero-interest
+CDO views, and the pinned underlying ERC20; vm.store explicitly injects the
+inconsistent token balance. The test does not claim to reach it by public calls.

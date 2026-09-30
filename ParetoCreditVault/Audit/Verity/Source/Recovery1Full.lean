@@ -637,4 +637,48 @@ theorem successful_reserve_sum {ctx : Contracts.ExecutableCallContext}
             ContractState.storageMapUint,IdleCreditVault.defaultRecoveryReserve,he,
             EVM.Uint256.add,Core.Uint256.add,Nat.add_comm] using hrNat
 
+namespace BackingOverflowWitness
+open ParetoCreditVault.Audit.Verity.Source.ClaimCore
+
+def strategy : Address := 3
+def cdo : Address := 7
+def token : Address := 4
+def recoverySource : Address := 5
+
+def before : ContractState :=
+  let s := { Verity.defaultState with thisAddress := strategy, sender := cdo }
+  let s := s.writeAddrSlot 205 cdo
+  let s := s.writeAddrSlot 204 token
+  let s := s.writeSlot 231 1
+  let s := s.writeMap 101 cdo 1
+  let s := s.writeMap 227 (9 : Address) 1
+  let s := s.writeContractSlot cdo.toNat Cdo.IdleCDOEpochVariant.defaulted.slot 1
+  let s := Links.writeKey s (.scoped token.toNat (.map 0 strategy)) Tokens.ERC20.MAX_UINT256
+  let s := Links.writeKey s (.scoped token.toNat (.map 0 recoverySource)) 1
+  Links.writeKey s (.scoped token.toNat (.map2 1 recoverySource strategy)) Tokens.ERC20.MAX_UINT256
+
+def result : ContractResult Uint256 :=
+  IdleCreditVault.finalizeDefaultRecovery (Links.paretoCtx cdo strategy token) 1 recoverySource before
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+/-- Kernel computation of the full generated path: a successful finalization
+can wrap incoming token cash to zero in an arbitrary token state. This does
+not claim the token state is reachable from an ERC20 deployment. -/
+theorem generated_backing_overflow :
+    (match result with
+    | .success nav t => nav == 0 &&
+        ubal t token strategy == 0 && t.readMap 227 (9 : Address) == 1
+    | .revert _ _ => false) = true := by
+  decide +kernel
+
+theorem before_cash_and_receipt :
+    before.readMap 227 (9 : Address) = 1 ∧
+    ubal before token strategy = Tokens.ERC20.MAX_UINT256 ∧
+    before.readAddrSlot 205 = cdo ∧ before.readAddrSlot 204 = token ∧
+    before.thisAddress = strategy ∧ before.sender = cdo := by
+  decide +kernel
+
+end BackingOverflowWitness
+
 end ParetoCreditVault.Audit.Verity.Source.Recovery1Full

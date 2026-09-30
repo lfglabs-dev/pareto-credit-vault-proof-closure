@@ -47,3 +47,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_total_basis_sum
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_reserve_sum
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.BackingOverflowWitness.generated_backing_overflow
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.BackingOverflowWitness.before_cash_and_receipt
