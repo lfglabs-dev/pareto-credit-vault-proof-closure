@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Ready
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Read
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Allocate
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Commit
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Segments
@@ -979,5 +981,13 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.apr0CommitState_withJ
 
 #print axioms Steps.apr0Allocate_success
+
+#print axioms Steps.contractValue_tokenCtx_eq
+#print axioms Steps.apr0CdoTvl_value
+
+#print axioms Steps.apr0Entry_ready
+#print axioms Steps.apr0AllocationState_withJ
+#print axioms Steps.apr0Ready_success
+#print axioms Steps.apr0Prepare_principal_success
 
 end ParetoCreditVault.Audit.Verity.Source

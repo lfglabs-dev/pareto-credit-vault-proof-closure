@@ -137,6 +137,14 @@
       "classification": "named execution-path hypothesis (non-default minted-interest override stop)",
       "producer": "closure M3b-2; Source/Steps/StopOverrideMint.lean StopOverrideMintPullReady and stopEpoch_override_minted_success",
       "status": "explicit; universal journal readiness is a hypothesis"
+    },
+    {
+      "id": "A-M3b2-6",
+      "title": "Nonzero APR0 principal selects the allocation preparation path",
+      "statement": "Steps.apr0Prepare_principal_success selects strategy apr0TotalPrincipal != 0. This is the explicit branch predicate for the allocation path, complementary to stopPrepare_principal0_success; it is not asserted for every stop. No hypothesis substitutes the allocation values or the linked CDO contract value. Successful generated execution supplies the checked-arithmetic and unscaled-APR guard requirements. Remaining hypotheses are deployment context and address wiring facts.",
+      "classification": "explicit execution-path predicate (APR0 principal allocation)",
+      "producer": "closure M3b-2; Source/Steps/StopApr0Ready.lean apr0Prepare_principal_success",
+      "status": "explicit branch selection; preparation summary, composed stop summary still in progress"
     }
   ],
   "compiler_facts": {
