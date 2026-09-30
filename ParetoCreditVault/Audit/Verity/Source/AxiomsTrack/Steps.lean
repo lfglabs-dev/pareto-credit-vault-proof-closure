@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossForce
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossBurn
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossPreview
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossBasis
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Mint
@@ -1039,5 +1041,12 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.lossPreview_value
 #print axioms Steps.lossPreviewValue_withJ
 #print axioms Steps.stopLossPreview_success
+
+#print axioms Steps.strategy_burnStrategyTokens_success
+#print axioms Steps.stopLossBurn_success
+#print axioms Steps.strategyBurn_withJ
+#print axioms Steps.stopLossBurnState_withJ
+
+#print axioms Steps.stopForce_success
 
 end ParetoCreditVault.Audit.Verity.Source
