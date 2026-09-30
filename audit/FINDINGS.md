@@ -254,14 +254,17 @@ prevent underpayment. `_interest == 1` is a separate close-pool sentinel.
 all committed interest through an otherwise permitted call. The issue is
 independent of whether a mid-epoch APR setter was used.
 
-**Lean evidence and limit.** No CE-INTEREST-2-specific Lean counterexample
-exists in this tree. Related declarations are
-`ParetoCreditVault.Audit.Verity.Source.Interest1Start.startEpoch_expectedEpochInterest`
-(`Source/Interest1Start.lean`, start-side record) and
-`ParetoCreditVault.Audit.Verity.Source.StepsLinks.prepareStop_noApr0`
-(`Source/StepsLinks.lean`, successful no-APR0 strategy preparation returns
-the explicit override when `i > 1`). Neither proves the complete stop-epoch
-counterexample or validates the patched Solidity.
+**Lean evidence.** `Source/Interest1Stop.lean`:
+`Interest1Stop.interest2_override_refuted` is a kernel-checked witness on the
+complete generated `_stopEpoch`, with faithful strategy/token links. The
+pre-state has nonzero principal (1,000,000), nonzero fixed APR, and recorded
+expected interest 1,000,000 satisfying `Spec.CorrectEpochInterest`. Setting
+next APR to zero and supplying override 2 succeeds, records
+`lastEpochInterest = 2 < 1,000,000`, and leaves `defaulted = 0`.
+`interest2Check_true` checks the entire execution; no hand-written stop body
+or project axiom is used. This validates the original-model counterexample,
+not the patched Solidity. The commitment is instantiated on the witness
+pre-state; this witness does not replay a preceding `startEpoch`.
 
 **Forge replay.** `Interest2Override.t.sol`:
 `test_CE_INTEREST_2_overrideBelowCommittedInterest` and

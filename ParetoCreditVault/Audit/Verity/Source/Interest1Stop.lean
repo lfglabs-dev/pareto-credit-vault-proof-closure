@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.Witnesses
 import ParetoCreditVault.Audit.Verity.Source.Interest1Start
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopNormal
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintNormal
@@ -151,5 +152,66 @@ theorem stopEpoch_override_interest {ctx : Contracts.ExecutableCallContext}
   change (stopOverridePrefixState s strat tok interest).thisAddress ≠ strat
   rw [(keep_stopOverridePrefix interest hI).this_eq]
   exact hI.base.this_ne_strat
+
+/-- A nonzero, fixed-APR closing epoch: principal 1e6, committed interest 1e6,
+zero fees, and a funded/approved borrower. The two-unit override is privileged. -/
+def interest2State : ContractState :=
+  let s := Witness.cdoBase
+  let s := s.writeAddrSlot IdleCDOEpochVariant._owner.slot Witness.user
+  let s := s.writeSlot IdleCDOEpochVariant.fee.slot 0
+  let s := s.writeSlot IdleCDOEpochVariant.isEpochRunning.slot 1
+  let s := s.writeSlot IdleCDOEpochVariant._paused.slot 1
+  let s := s.writeSlot IdleCDOEpochVariant.epochEndDate.slot 1000
+  let s := s.writeSlot IdleCDOEpochVariant.epochDuration.slot 31536000
+  let s := s.writeSlot IdleCDOEpochVariant.latestHarvestBlock.slot 1000
+  let s := s.writeSlot IdleCDOEpochVariant.lastNAVAA.slot 1000000
+  let s := s.writeSlot IdleCDOEpochVariant.expectedEpochInterest.slot 1000000
+  let s := Links.writeScopedAddr s Witness.strat IdleCreditVault.borrower.slot Witness.user
+  let s := Links.writeKey s (.contractSlot Witness.strat.toNat IdleCreditVault.lastApr.slot) 100000000000000000000
+  let s := Links.writeKey s (.contractSlot Witness.strat.toNat IdleCreditVault.unscaledApr.slot) 100000000000000000000
+  let s := Links.writeKey s (.contractSlot Witness.strat.toNat IdleCreditVault.oneToken.slot) 1000000
+  let s := Links.writeKey s (.contractSlot Witness.strat.toNat 103) 1000000
+  let s := Links.writeKey s (.scoped Witness.strat.toNat (.map 101 Witness.cdo)) 1000000
+  Links.writeKey s (.contractSlot Witness.aa.toNat 2) 1000000
+
+/-- Kernel evaluation includes the complete generated stop and linked strategy/token calls. -/
+def interest2Check : Bool :=
+  match (IdleCDOEpochVariant._stopEpoch Witness.ctx 0 2 0).run interest2State with
+  | .success _ t => t.readSlot IdleCDOEpochVariant.lastEpochInterest.slot == 2 &&
+      t.readSlot IdleCDOEpochVariant.isEpochRunning.slot == 0 &&
+      t.readSlot IdleCDOEpochVariant.defaulted.slot == 0
+  | _ => false
+
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 16000000 in
+theorem interest2Check_true : interest2Check = true := by decide +kernel
+
+/-- CE-INTEREST-2: a fixed-APR, nonzero principal epoch with the independent
+start commitment succeeds at the two-unit override and credits less interest.
+This evaluates the generated model, including the non-default borrower pull. -/
+theorem interest2_override_refuted :
+    ∃ t, IdleCDOEpochVariant._stopEpoch Witness.ctx 0 2 0 interest2State = .success () t ∧
+      ParetoCreditVault.Audit.Spec.CorrectEpochInterest 0 1000000 100000000000000000000 31536000 0
+        (interest2State.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val 0 ∧
+      (Interest1.strategyApr interest2State).val > 0 ∧
+      t.readSlot IdleCDOEpochVariant.lastEpochInterest.slot = 2 ∧
+      (t.readSlot IdleCDOEpochVariant.lastEpochInterest.slot).val <
+        (interest2State.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val ∧
+      t.readSlot IdleCDOEpochVariant.defaulted.slot = 0 := by
+  have hc := interest2Check_true
+  cases hr : (IdleCDOEpochVariant._stopEpoch Witness.ctx 0 2 0).run interest2State with
+  | success v t =>
+    simp only [interest2Check, hr, Bool.and_eq_true, beq_iff_eq] at hc
+    refine ⟨t, run_success_iff.mp hr, ?_, ?_, hc.1.1, ?_, hc.2⟩
+    · constructor <;> decide +kernel
+    · decide +kernel
+    · rw [hc.1.1]; decide +kernel
+  | «revert» msg t => simp [interest2Check, hr] at hc
+
+/-- The close sentinel adds recalled strategy principal to the pull, then removes
+it from gross interest. Word-level cancellation holds even before success bounds. -/
+theorem closeGross_excludes_principal (s : ContractState) (strat tok : Address) :
+    stopCloseGross s strat tok = s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot := by
+  exact Verity.Core.Uint256.sub_add_cancel _ _
 
 end ParetoCreditVault.Audit.Verity.Source.Interest1Stop
