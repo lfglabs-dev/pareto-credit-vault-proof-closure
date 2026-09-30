@@ -1893,4 +1893,303 @@ theorem _defaultBBBasis_refined_frame {ctx : Contracts.ExecutableCallContext}
 
 
 
+def WiringFrame (s t : ContractState) : Prop :=
+  t.thisAddress = s.thisAddress ∧ t.sender = s.sender ∧ ∀ n, t.readAddrSlot n = s.readAddrSlot n
+
+theorem WiringFrame.trans {s m t : ContractState} (a : WiringFrame s m) (b : WiringFrame m t) :
+    WiringFrame s t := ⟨b.1.trans a.1,b.2.1.trans a.2.1,fun n => (b.2.2 n).trans (a.2.2 n)⟩
+
+theorem fundedPayment_wiring {s t : ContractState} {user : Address} {amount : Uint256}
+    (h : FundedPayment s t user amount) : WiringFrame s t := by
+  rcases h.1 with ⟨_,rfl⟩ | ⟨_,_,_,ht⟩
+  · exact ⟨rfl,rfl,fun _ => rfl⟩
+  · refine ⟨ht.hthis,ht.hsender,?_⟩
+    intro n
+    unfold ContractState.readAddrSlot ContractState.storageAddr
+    rw [ht.hplain (.addr n) rfl]
+
+theorem recoveryPayment_wiring {s t : ContractState} {user : Address} {amount : Uint256}
+    (h : RecoveryPayment s t user amount) : WiringFrame s t := by
+  rcases h with ⟨_,rfl⟩ | ⟨_,ht⟩
+  · exact ⟨rfl,rfl,fun _ => rfl⟩
+  · refine ⟨ht.hthis,ht.hsender,?_⟩
+    intro n
+    unfold ContractState.readAddrSlot ContractState.storageAddr
+    rw [ht.hplain (.addr n) rfl]
+    simp [ContractState.writeSlot]
+
+theorem fundedPost_wiring {s t : ContractState} {user : Address} {amount : Uint256}
+    (h : FundedPost s t user amount) : WiringFrame s t := by
+  obtain ⟨_,m,hm,ha,hs,hp⟩ := h
+  apply WiringFrame.trans (m := m) ?_ (fundedPayment_wiring hp)
+  refine ⟨ha,hs,?_⟩
+  intro n
+  simp [ContractState.readAddrSlot,ContractState.storageAddr,hm,fundedWords,settledWords]
+
+theorem defaultedClaimPost_wiring {s t : ContractState} {user : Address} {amount : Uint256}
+    (h : DefaultedClaimPost s t user amount) : WiringFrame s t := by
+  obtain ⟨_,m,hm,ha,hs,hp⟩ := h
+  apply WiringFrame.trans (m := m) ?_ (recoveryPayment_wiring hp)
+  refine ⟨ha,hs,?_⟩
+  intro n
+  simp [ContractState.readAddrSlot,ContractState.storageAddr,hm,defaultedBurnWords,clearedWords]
+
+theorem lossAdjustedClaimPost_wiring {s t : ContractState} {user : Address} {amount : Uint256}
+    (h : LossAdjustedClaimPost s t user amount) : WiringFrame s t := by
+  obtain ⟨_,m,hm,ha,hs,hp⟩ := h
+  apply WiringFrame.trans (m := m) ?_ (fundedPayment_wiring hp)
+  refine ⟨ha,hs,?_⟩
+  intro n
+  simp [ContractState.readAddrSlot,ContractState.storageAddr,hm,lossBurnWords,clearedWords]
+
+theorem defaultInstantClaimPost_wiring {s t : ContractState} {user : Address} {basis : Uint256}
+    (h : DefaultInstantClaimPost s t user basis) : WiringFrame s t := by
+  obtain ⟨_,m,hm,ha,hs,hp⟩ := h
+  apply WiringFrame.trans (m := m) ?_ (recoveryPayment_wiring hp)
+  refine ⟨ha,hs,?_⟩
+  intro n
+  simp [ContractState.readAddrSlot,ContractState.storageAddr,hm,defaultInstantBurnWords]
+
+theorem postDefaultClaimPost_zero {s t : ContractState} {user : Address}
+    (h : PostDefaultClaimPost s t user 0) : t = s := by
+  rcases h.2 with ⟨_,he⟩ | ⟨hn,_⟩
+  · exact he
+  · exact absurd rfl hn
+
+theorem _onlyIdleCDO_success {s t : ContractState} {u : Unit}
+    (h : IdleCreditVault._onlyIdleCDO s = ContractResult.success u t) :
+    s.sender = s.readAddrSlot IdleCreditVault.idleCDO.slot ∧ t = s := by
+  simp only [IdleCreditVault._onlyIdleCDO,bind_assoc_c,pure_bind_c] at h
+  claims_run
+  simp_all
+theorem postDefaultClaimPost_zero_branch {s t : ContractState} {user : Address} {amount : Uint256}
+    (h : PostDefaultClaimPost s t user amount) (hz : ¬ (amount != 0) = true) :
+    t = s ∧ s.readMap 227 user = 0 := by
+  have he : amount = 0 := by simpa using hz
+  subst amount
+  exact ⟨postDefaultClaimPost_zero h,h.1.symm⟩
+
+def WithdrawClaimPost (s t : ContractState) (user : Address) (amount : Uint256) : Prop :=
+  s.sender = s.readAddrSlot IdleCreditVault.idleCDO.slot ∧
+  ((s.readSlot 225 ≠ 0 ∧ amount ≠ 0 ∧ PostDefaultClaimPost s t user amount) ∨
+    ∃ d l : ContractState, ∃ aD aL aF : Uint256,
+      ((s.readSlot 225 = 0 ∧ d = s ∧ aD = 0) ∨
+        (s.readSlot 225 ≠ 0 ∧ s.readMap 227 user = 0 ∧ DefaultedClaimPost s d user aD)) ∧
+      LossAdjustedClaimPost d l user aL ∧ FundedPost l t user aF ∧
+      amount = (aD + aL) + aF)
+
+set_option maxHeartbeats 4000000 in
+theorem claimWithdrawRequest_success {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.claimWithdrawRequest ctx user s = ContractResult.success amount t) :
+    WithdrawClaimPost s t user amount := by
+  unfold WithdrawClaimPost
+  simp only [IdleCreditVault.claimWithdrawRequest,bind_assoc_c,pure_bind_c] at h
+  claims_run
+  all_goals
+    have ho := _onlyIdleCDO_success (h := by assumption)
+    obtain ⟨hauth,rfl⟩ := ho
+    refine ⟨hauth,?_⟩
+  · have hp := _claimPostDefaultWithdrawRequest_success hSU (h := by assumption)
+    exact Or.inl ⟨by simp_all [IdleCreditVault.defaultRecoveryFinalized],by simp_all,hp⟩
+  · have hp := _claimPostDefaultWithdrawRequest_success hSU (h := by assumption)
+    have hp0 := postDefaultClaimPost_zero_branch hp (by assumption)
+    obtain ⟨rfl,hreq⟩ := hp0
+    have hd := _claimDefaultedWithdrawRequest_success hSU (h := by assumption)
+    have wd := defaultedClaimPost_wiring hd
+    have hl0 := _claimLossAdjustedWithdrawRequest_success (h := by assumption)
+    have hl := hl0 (by simpa [wd.1,wd.2.2 204] using hSU)
+    have wl := lossAdjustedClaimPost_wiring hl
+    have hf0 := _claimFundedWithdrawRequest_success (h := by assumption)
+    have hf := hf0 (by simpa [wl.1,wl.2.2 204,wd.1,wd.2.2 204] using hSU)
+    refine Or.inr ⟨_,_,_,_,_,Or.inr ⟨?_,hreq,hd⟩,hl,hf,rfl⟩
+    simp_all [IdleCreditVault.defaultRecoveryFinalized]
+  · have hl := _claimLossAdjustedWithdrawRequest_success hSU (h := by assumption)
+    have wl := lossAdjustedClaimPost_wiring hl
+    have hf0 := _claimFundedWithdrawRequest_success (h := by assumption)
+    have hf := hf0 (by simpa [wl.1,wl.2.2 204] using hSU)
+    refine Or.inr ⟨_,_,0,_,_,Or.inl ⟨?_,rfl,rfl⟩,hl,hf,?_⟩
+    · simp_all [IdleCreditVault.defaultRecoveryFinalized]
+    · simp [Core.Uint256.zero_add]
+
+theorem fundedPost_frame {s t : ContractState} {user : Address} {amount : Uint256}
+    (hf : FundedPost s t user amount) (k : StorageKey) (hplain : IsPlain k)
+    (hkeep : ¬ FundedKey user k) : t.storageWords k = s.storageWords k := by
+  obtain ⟨_, m, hm, _, _, hp⟩ := hf
+  have he : t.storageWords k = m.storageWords k := by
+    rcases hp.1 with ⟨_, rfl⟩ | ⟨_, _, _, ht⟩
+    · rfl
+    · rcases hplain with hs | hn
+      · rw [hs]; exact ht.hslot _
+      · exact ht.hplain k hn
+  rw [he, hm k, fundedWords_frame s user k hkeep]
+
+
+theorem postDefaultClaimPost_frame {s t : ContractState} {user : Address} {amount : Uint256}
+    (hf : PostDefaultClaimPost s t user amount) (k : StorageKey) (hplain : IsPlain k)
+    (hkeep : ¬ PostDefaultKey user k) : t.storageWords k = s.storageWords k := by
+  obtain ⟨_, hp⟩ := hf
+  rcases hp with ⟨_, rfl⟩ | ⟨_, m, hm, ha, hs, hp⟩
+  · rfl
+  · have he : t.storageWords k = m.storageWords k := by
+      rcases hp with ⟨_, rfl⟩ | ⟨_, ht⟩
+      · rfl
+      · have hn : k ≠ .slot 222 := by simpa [PostDefaultKey] using fun he => hkeep (Or.inr (Or.inr (Or.inr he)))
+        rcases hplain with hslot | hp
+        · rw [hslot, ht.hslot]
+          simp [ContractState.writeSlot, hn, ← hslot]
+        · rw [ht.hplain k hp]
+          simp [ContractState.writeSlot, hn]
+    rw [he, hm]
+    simp only [PostDefaultKey, not_or] at hkeep
+    obtain ⟨h103, h101, h227, h222⟩ := hkeep
+    simp [postDefaultBurnWords, h103, h101, h227]
+
+
+theorem defaultedClaimPost_local {s t : ContractState} {user : Address} {amount : Uint256}
+    (hf : DefaultedClaimPost s t user amount) (k : StorageKey) (hplain : IsPlain k) :
+    t.storageWords k = if k = .slot 222 then s.readSlot 222 - amount
+      else defaultedBurnWords s user k := by
+  obtain ⟨_, m, hm, ha, hs, hp⟩ := hf
+  have hr : m.readSlot 222 = s.readSlot 222 := by
+    simp [ContractState.readSlot, ContractState.storage, hm, defaultedBurnWords, clearedWords]
+  rcases hp with ⟨hz, rfl⟩ | ⟨_, ht⟩
+  · by_cases hk : k = .slot 222
+    · subst k
+      simpa [hz, Core.Uint256.sub_zero, ContractState.readSlot, ContractState.storage] using hr
+    · simp [hk, hm]
+  · have he : t.storageWords k =
+        if k = .slot 222 then m.readSlot 222 - amount else m.storageWords k := by
+      rcases hplain with hk | hk
+      · rw [hk, ht.hslot]
+        simp [ContractState.writeSlot, ← hk]
+      · rw [ht.hplain k hk]
+        simp [ContractState.writeSlot]
+    rw [he, hr]
+    simp only [hm]
+
+
+theorem defaultedClaimPost_frame {s t : ContractState} {user : Address} {amount : Uint256}
+    (hf : DefaultedClaimPost s t user amount) (k : StorageKey) (hplain : IsPlain k)
+    (hkeep : ¬ DefaultedKey user (s.readSlot 224) k) : t.storageWords k = s.storageWords k := by
+  rw [defaultedClaimPost_local hf k hplain]
+  simp only [DefaultedKey, not_or] at hkeep
+  obtain ⟨h103,h101,h211,h222,h226,h209,h218,h0,h1,h215⟩ := hkeep
+  simp [defaultedBurnWords, clearedWords,h103,h101,h211,h222,h226,h209,h218,h0,h1,h215]
+
+
+theorem lossAdjustedClaimPost_frame {s t : ContractState} {user : Address} {amount : Uint256}
+    (hf : LossAdjustedClaimPost s t user amount) (k : StorageKey) (hplain : IsPlain k)
+    (hkeep : ¬ LossAdjustedKey user (lossEpoch s user) k) : t.storageWords k = s.storageWords k := by
+  obtain ⟨_,m,hm,_,_,hp⟩ := hf
+  have he : t.storageWords k = m.storageWords k := by
+    rcases hp.1 with ⟨_,rfl⟩ | ⟨_,_,_,ht⟩
+    · rfl
+    · rcases hplain with hk | hk
+      · rw [hk]; exact ht.hslot _
+      · exact ht.hplain k hk
+  rw [he,hm]
+  simp only [LossAdjustedKey,not_or] at hkeep
+  obtain ⟨h103,h101,h226,h209,h0,h1,h215⟩ := hkeep
+  simp [lossBurnWords,clearedWords,h103,h101,h226,h209,h0,h1,h215]
+
+theorem claimWithdrawRequest_frame {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.claimWithdrawRequest ctx user s = ContractResult.success amount t)
+    (k : StorageKey) (hplain : IsPlain k)
+    (hfunded : ¬ FundedKey user k) (hpost : ¬ PostDefaultKey user k)
+    (hdefault : ∀ epoch, ¬ DefaultedKey user epoch k)
+    (hloss : ∀ epoch, ¬ LossAdjustedKey user epoch k) :
+    t.storageWords k = s.storageWords k := by
+  obtain ⟨_,hp⟩ := claimWithdrawRequest_success hSU h
+  rcases hp with ⟨_,_,hp⟩ | ⟨d,l,aD,aL,aF,hd,hl,hf,_⟩
+  · exact postDefaultClaimPost_frame hp k hplain hpost
+  · have heD : d.storageWords k = s.storageWords k := by
+      rcases hd with ⟨_,rfl,_⟩ | ⟨_,_,hd⟩
+      · rfl
+      · exact defaultedClaimPost_frame hd k hplain (hdefault _)
+    exact (fundedPost_frame hf k hplain hfunded).trans
+      ((lossAdjustedClaimPost_frame hl k hplain (hloss _)).trans heD)
+
+theorem postDefaultClaimPost_balances {user : Address} {amount : Uint256} {s t : ContractState}
+    (hf : PostDefaultClaimPost s t user amount)
+    (a : Address) :
+    ubal t (s.readAddrSlot 204) a =
+      xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user amount a := by
+  obtain ⟨_, hp⟩ := hf
+  rcases hp with ⟨hz, rfl⟩ | ⟨hn, m, hm, ha, hs, hp⟩
+  · have hsub : ∀ x : Uint256, EVM.Uint256.sub x 0 = x := fun x => Core.Uint256.sub_zero x
+    have hadd : ∀ x : Uint256, EVM.Uint256.add x 0 = x := fun x => Core.Uint256.add_zero x
+    simp only [hz, xferMap]
+    split_ifs <;> simp_all [hsub, hadd]
+  · have hU : m.readAddrSlot 204 = s.readAddrSlot 204 := by
+      simp [ContractState.readAddrSlot, ContractState.storageAddr, hm, postDefaultBurnWords]
+    have hbal : ∀ U a, ubal m U a = ubal s U a := by
+      intro U a
+      simp [ubal, hm, postDefaultBurnWords]
+    rcases hp with ⟨hz, _⟩ | ⟨_, ht⟩
+    · exact absurd hz hn
+    · simpa only [hU, ha, xferMap, ubal_writeSlot, hbal] using ht.hbal a
+
+theorem defaultedClaimPost_balances {user : Address} {amount : Uint256} {s t : ContractState}
+    (hf : DefaultedClaimPost s t user amount)
+    (a : Address) :
+    ubal t (s.readAddrSlot 204) a =
+      xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user amount a := by
+  obtain ⟨_, m, hm, ha, hs, hp⟩ := hf
+  have hU : m.readAddrSlot 204 = s.readAddrSlot 204 := by
+    simp [ContractState.readAddrSlot, ContractState.storageAddr, hm, defaultedBurnWords, clearedWords]
+  have hbal : ∀ U a, ubal m U a = ubal s U a := by
+    intro U a
+    simp [ubal, hm, defaultedBurnWords, clearedWords]
+  rcases hp with ⟨hz, rfl⟩ | ⟨_, ht⟩
+  · rw [hbal]
+    have hsub : ∀ x : Uint256, EVM.Uint256.sub x 0 = x := fun x => Core.Uint256.sub_zero x
+    have hadd : ∀ x : Uint256, EVM.Uint256.add x 0 = x := fun x => Core.Uint256.add_zero x
+    simp only [hz, xferMap]
+    split_ifs <;> simp_all [hsub, hadd]
+  · simpa only [hU, ha, xferMap, ubal_writeSlot, hbal] using ht.hbal a
+
+theorem xferMap_zero (m : Address → Uint256) (f d a : Address) :
+    xferMap m f d 0 a = m a := by
+  have hsub : ∀ x : Uint256, EVM.Uint256.sub x 0 = x := fun x => Core.Uint256.sub_zero x
+  have hadd : ∀ x : Uint256, EVM.Uint256.add x 0 = x := fun x => Core.Uint256.add_zero x
+  unfold xferMap
+  split_ifs <;> simp_all only [hsub,hadd]
+
+theorem claimWithdrawRequest_balances {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.claimWithdrawRequest ctx user s = ContractResult.success amount t) :
+    ∃ recovery loss funded : Uint256, amount = (recovery + loss) + funded ∧ ∀ a,
+      ubal t (s.readAddrSlot 204) a =
+        xferMap (xferMap (xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user recovery)
+          s.thisAddress user loss) s.thisAddress user funded a := by
+  obtain ⟨_,hp⟩ := claimWithdrawRequest_success hSU h
+  rcases hp with ⟨_,_,hp⟩ | ⟨d,l,aD,aL,aF,hd,hl,hf,hamt⟩
+  · refine ⟨amount,0,0,by simp [Core.Uint256.add_zero],?_⟩
+    intro a
+    simpa only [xferMap_zero] using postDefaultClaimPost_balances hp a
+  · have wd : WiringFrame s d := by
+      rcases hd with ⟨_,rfl,_⟩ | ⟨_,_,hd⟩
+      · exact ⟨rfl,rfl,fun _ => rfl⟩
+      · exact defaultedClaimPost_wiring hd
+    have bD : ∀ a, ubal d (s.readAddrSlot 204) a =
+        xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user aD a := by
+      rcases hd with ⟨_,rfl,rfl⟩ | ⟨_,_,hd⟩
+      · intro a; simp only [xferMap_zero]
+      · exact defaultedClaimPost_balances hd
+    have wl := lossAdjustedClaimPost_wiring hl
+    have bL : ubal l (s.readAddrSlot 204) =
+        xferMap (xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user aD)
+          s.thisAddress user aL := by
+      funext a
+      simpa only [wd.1,wd.2.2 204,funext bD] using lossAdjustedPost_balances hl a
+    refine ⟨aD,aL,aF,hamt,?_⟩
+    intro a
+    simpa only [wl.1,wl.2.2 204,wd.1,wd.2.2 204,bL] using fundedPost_balances hf a
+
+
 end ParetoCreditVault.Audit.Verity.Source.Steps

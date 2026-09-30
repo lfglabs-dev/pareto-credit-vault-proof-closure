@@ -200,4 +200,26 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps._defaultBBBasis_refined_success
 #print axioms Steps._defaultBBBasis_refined_frame
 
+#print axioms Steps.WiringFrame.trans
+#print axioms Steps.fundedPayment_wiring
+#print axioms Steps.recoveryPayment_wiring
+#print axioms Steps.fundedPost_wiring
+#print axioms Steps.defaultedClaimPost_wiring
+#print axioms Steps.lossAdjustedClaimPost_wiring
+#print axioms Steps.defaultInstantClaimPost_wiring
+#print axioms Steps.postDefaultClaimPost_zero
+#print axioms Steps._onlyIdleCDO_success
+#print axioms Steps.postDefaultClaimPost_zero_branch
+#print axioms Steps.claimWithdrawRequest_success
+#print axioms Steps.fundedPost_frame
+#print axioms Steps.postDefaultClaimPost_frame
+#print axioms Steps.defaultedClaimPost_local
+#print axioms Steps.defaultedClaimPost_frame
+#print axioms Steps.lossAdjustedClaimPost_frame
+#print axioms Steps.claimWithdrawRequest_frame
+#print axioms Steps.postDefaultClaimPost_balances
+#print axioms Steps.defaultedClaimPost_balances
+#print axioms Steps.xferMap_zero
+#print axioms Steps.claimWithdrawRequest_balances
+
 end ParetoCreditVault.Audit.Verity.Source
