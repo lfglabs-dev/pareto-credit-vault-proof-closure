@@ -1087,4 +1087,60 @@ theorem realized_spec :
   unfold ParetoCreditVault.Audit.Spec.Apr0PrincipalInterestOnce
   decide +kernel
 end MintEpisode
+/-! A limitation of the effect-only summary, not a source finding.
+Starting with a coherent bucket, its raw modular post-state can violate
+Nat accounting. The generated helper rejects exactly that second request.
+Thus a general preservation proof must use checked-success bounds that
+the merged request summary does not export; no such bounds are assumed. -/
+namespace EffectBoundary
+open _root_.Verity ParetoCreditVault.Audit.Verity.Source.Strategy
+open ParetoCreditVault.Audit.Verity.Source.Steps
+set_option autoImplicit false
+set_option maxRecDepth 40000
+set_option maxHeartbeats 16000000
+set_option Elab.async false
+def maximum : Uint256 := Core.Uint256.ofNat (2 ^ 256 - 1)
+def saturated : ContractState := apr0RequestState Episode.helperInput maximum (9 : Address)
+def wrapped : ContractState := apr0RequestState saturated 1 (10 : Address)
+theorem before_coherent : (saturated.readSlot 218).val = epochPrincipalSum saturated (epoch saturated) := by
+  have hb : saturated.readSlot 218 = maximum := by decide +kernel
+  have he : epoch saturated = 1 := by decide +kernel
+  rw [hb, he]
+  exact (Episode.first_request_full_domain maximum (9 : Address)).symm
+
+theorem wrapped_observations : wrapped.readSlot 218 = 0 ∧
+    epoch wrapped = 1 ∧ principal wrapped 9 = maximum ∧ requestEpoch wrapped 9 = 1 := by decide +kernel
+
+theorem effect_does_not_preserve_nat_accounting :
+    (wrapped.readSlot 218).val ≠ epochPrincipalSum wrapped (epoch wrapped) := by
+  classical
+  let i : AddressIndex := ⟨9, by decide +kernel⟩
+  have hsingle := Finset.single_le_sum
+    (s := Finset.univ) (a := i)
+    (f := fun a : AddressIndex => if requestEpoch wrapped (Core.Address.ofNat a.val) = epoch wrapped
+      then (principal wrapped (Core.Address.ofNat a.val)).val else 0)
+    (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
+  have he := wrapped_observations.2.1
+  have hp := wrapped_observations.2.2.1
+  have hr := wrapped_observations.2.2.2
+  change (if requestEpoch wrapped 9 = epoch wrapped then (principal wrapped 9).val else 0) ≤
+    epochPrincipalSum wrapped (epoch wrapped) at hsingle
+  rw [he, hr, hp] at hsingle
+  simp only [ite_true] at hsingle
+  have hm : 0 < maximum.val := by decide +kernel
+  rw [wrapped_observations.1]
+  change 0 ≠ _
+  rw [he]
+  exact Nat.ne_of_lt (lt_of_lt_of_le hm hsingle)
+
+theorem first_generated_success :
+    IdleCreditVault._requestWithdrawApr0 maximum (9 : Address) Episode.helperInput = .success () saturated := by rfl
+
+def rejectedCheck : Bool :=
+  match IdleCreditVault._requestWithdrawApr0 1 (10 : Address) saturated with
+  | .revert _ _ => true
+  | .success _ _ => false
+
+theorem generated_request_rejects : rejectedCheck = true := by decide +kernel
+end EffectBoundary
 end ParetoCreditVault.Audit.Verity.Source.Apr0Full

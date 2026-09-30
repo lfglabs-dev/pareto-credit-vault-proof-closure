@@ -111,7 +111,19 @@ needed to turn those effects into Nat-sum preservation; successful generated
 epoch advancement likewise needs its checked increment constraint for
 non-future-stamp closure. Re-deriving those bodies is excluded by this
 mission's instructions. Slot/ghost equality and guard constraints must be
-proved rather than supplied as new assumptions. Until these obligations
+proved rather than supplied as new assumptions.
+
+`EffectBoundary.before_coherent` and `first_generated_success` provide a
+coherent bucket after an actual helper request for `2^256 - 1` to address 9.
+The raw modular summary of a second request of 1 to address 10 has bucket
+zero and positive full-domain current-epoch principal:
+`effect_does_not_preserve_nat_accounting`. The actual generated second
+helper **reverts**, checked by `generated_request_rejects`. This is a
+limitation of an effect-only summary, not a reachable-source counterexample
+or a deployment witness. The missing checked-success constraint cannot be
+replaced by unconditional preservation of that summary function.
+
+Until these obligations
 are discharged, the arbitrary generated realized-allocation bound and full
 reachable-episode APR0-1 theorem remain OPEN.
 
@@ -131,7 +143,9 @@ axioms are only propext/Classical.choice/Quot.sound. Implicit variables are
 disabled for the new module. The full Spark build of proof commit
 `02dbbe5d7fb30f107f4344d8acbb87d325aea8f6` passed: exit 0, 1455 jobs,
 3.154 seconds with the warm cache. Receipt:
-`audit/receipts/mission-M8-02dbbe5-build.json`. Its 110 axiom reports
+`audit/receipts/mission-M8-02dbbe5-build.json`. Its 110 axiom reports (before the EffectBoundary addition)
 match every theorem declaration and track entry exactly; all use only
 propext/Classical.choice/Quot.sound. There are no errors or sorry warnings.
 Earlier receipts at 2b04003 and 12cc0fe are historical.
+
+The EffectBoundary addition requires a refreshed full build/receipt before the PR.

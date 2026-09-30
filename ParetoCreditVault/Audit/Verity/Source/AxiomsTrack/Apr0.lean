@@ -124,3 +124,13 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.committed_rate_bound_witness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.realized_spec
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.MintEpisode.realized_spec
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.EffectBoundary.before_coherent
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.EffectBoundary.wrapped_observations
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.EffectBoundary.effect_does_not_preserve_nat_accounting
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.EffectBoundary.first_generated_success
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.EffectBoundary.generated_request_rejects
