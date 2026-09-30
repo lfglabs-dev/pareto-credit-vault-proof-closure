@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossNormal
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossPulled
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossTail
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossSettlement
@@ -1143,5 +1144,8 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.stopLossPulledCashState_withJ
 #print axioms Steps.stopS3_loss_minted_success
 #print axioms Steps.stopLossPulledMintState_withJ
+
+#print axioms Steps.stopEpoch_loss_cash_success
+#print axioms Steps.stopEpoch_loss_minted_success
 
 end ParetoCreditVault.Audit.Verity.Source

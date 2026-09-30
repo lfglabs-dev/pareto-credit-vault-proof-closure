@@ -161,6 +161,22 @@
       "classification": "named execution-path hypothesis (non-default APR0 minted allocation stop)",
       "producer": "closure M3b-2; Source/Steps/StopApr0Mint.lean StopApr0MintPullReady and stopEpoch_apr0_minted_success",
       "status": "explicit; universal journal readiness is a hypothesis"
+    },
+    {
+      "id": "A-M3b2-9",
+      "title": "Successful borrower pull on the cash registered-loss stop path",
+      "statement": "Steps.stopEpoch_loss_cash_success assumes StopLossCashPullReady: selfCall(getFundsFromBorrower(prepared active interest + loss-adjusted pending funding)) succeeds for every journal override of the exact preparation/accrual prefix. This selects the non-default continuation. The theorem takes the loss argument as a parameter and selects initial interest argument zero, cash mode and zero APR0 principal. It covers positive registered loss and zero loss; loss preview, initialization and loss bounds, checked arithmetic, partial/full collection, recovery-price storage, active token burn and forced accounting are derived from successful generated execution, not substituted as assumptions. Successful _stopEpoch alone does not imply borrower-call readiness because the default catch handler may also succeed.",
+      "classification": "named execution-path hypothesis (non-default cash registered-loss stop)",
+      "producer": "closure M3b-2; Source/Steps/StopLossNormal.lean StopLossCashPullReady and stopEpoch_loss_cash_success",
+      "status": "explicit; universal journal readiness is a hypothesis"
+    },
+    {
+      "id": "A-M3b2-10",
+      "title": "Successful borrower pull on the minted registered-loss stop path",
+      "statement": "Steps.stopEpoch_loss_minted_success assumes StopLossMintPullReady: selfCall(getFundsFromBorrower(zero + loss-adjusted pending funding)) succeeds for every journal override of the exact preparation/accrual prefix. This selects the non-default continuation. The theorem takes the loss argument as a parameter and selects initial interest argument zero, minted mode and zero APR0 principal. It covers positive registered loss and zero loss; loss preview, initialization and loss bounds, checked arithmetic, partial/full collection, recovery-price storage, active token burn and forced accounting are derived from successful generated execution, not substituted as assumptions. Successful _stopEpoch alone does not imply borrower-call readiness because the default catch handler may also succeed.",
+      "classification": "named execution-path hypothesis (non-default minted registered-loss stop)",
+      "producer": "closure M3b-2; Source/Steps/StopLossNormal.lean StopLossMintPullReady and stopEpoch_loss_minted_success",
+      "status": "explicit; universal journal readiness is a hypothesis"
     }
   ],
   "compiler_facts": {
