@@ -3429,6 +3429,94 @@ theorem strategy_requestInstantWithdraw_can_break_InvD :
   · simpa only [ReceiptAlias.after, hc, hs] using ReceiptAlias.after_deployState
   · simpa only [ReceiptAlias.after, hc, hs] using ReceiptAlias.after_not_InvD
 
+/-- Token calls preserve all deployed address words, including a tranche
+address that happens to alias the underlying token. -/
+theorem tokenHop_addrKeep {s t : ContractState} {u : Address}
+    {bal' : Address → Uint256} {allow' : Address → Address → Uint256}
+    (hh : ClaimCore.TokenHop s t u bal' allow') : Steps.AddrKeep s t := by
+  refine ⟨hh.hthis, hh.hsender, fun k hk => ?_⟩
+  cases k with
+  | addr n => exact hh.hplain (.addr n) rfl
+  | «scoped» c k =>
+    cases k <;> simp only [Steps.IsAddrKey] at hk
+    rename_i n
+    by_cases hu : c = u.toNat
+    · subst c
+      exact hh.htk (.addr n) rfl ⟨fun _ => by simp, fun _ _ => by simp⟩
+    · exact hh.hok c (.addr n) hk hu
+  | _ => simp [Steps.IsAddrKey] at hk
+
+/-- Assemble the deployment predicate after a faithful underlying-token hop.
+The balance and allowance postconditions are discharged by actual generated
+helper success in the public helper lemmas below. -/
+theorem deployState_of_underlyingHop {s t : ContractState}
+    {bal' : Address → Uint256} {allow' : Address → Address → Uint256}
+    (hi : DeployState s)
+    (hh : ClaimCore.TokenHop s t (tokenOf s) bal' allow')
+    (ht : TokenConsistency t (tokenOf s) 0 2)
+    (hfwd : ClaimCore.uallow t (tokenOf s) s.thisAddress (strategyOf s) = Tokens.ERC20.MAX_UINT256)
+    (hrev : ClaimCore.uallow t (tokenOf s) (strategyOf s) s.thisAddress = 0) : DeployState t := by
+  have ha := tokenHop_addrKeep hh
+  have hst : strategyOf t = strategyOf s := congrArg wordToAddress (hh.hplain (.addr 212) rfl)
+  have htok : tokenOf t = tokenOf s := congrArg wordToAddress
+    (hh.hplain (.addr IdleCDOEpochVariant.token.slot) rfl)
+  have hct (n : Nat) := hh.hoc (strategyOf s).toNat n
+    (Steps.natne hi.deployment.cdo.ne_strat.symm) (Steps.natne hi.deployment.cdo.strat_ne_tok)
+  have hcb (k : StorageKey) := hh.hok (strategyOf s).toNat k
+    (Steps.natne hi.deployment.cdo.ne_strat.symm) (Steps.natne hi.deployment.cdo.strat_ne_tok)
+  refine ⟨deployment_of_keep hi.deployment ha (hh.hslot _), ?_, ?_, ?_, ?_⟩
+  · rw [htok]
+    exact ht
+  · rw [hst]
+    constructor
+    · have hb (u : Fin (2 ^ 160)) := hcb (.map ERC20Upgradeable._balances.slot (Core.Address.ofNat u.val))
+      simp_rw [hb]
+      rw [hct]
+      exact hi.strategy.balances_le_supply
+    · exact (t.storageWords (.contractSlot (strategyOf s).toNat ERC20Upgradeable._totalSupply.slot)).isLt
+  · unfold RecoveryInitialized
+    rw [hst, hct]
+    exact hi.initialized
+  · constructor
+    · simpa only [htok, hst, hh.hthis, Tokens.ERC20._allowances, ClaimCore.uallow] using hfwd
+    · rw [hst, hh.hthis, hcb]
+      exact hi.allowances.shares_to_strategy
+    · simpa only [htok, hst, hh.hthis, Tokens.ERC20._allowances, ClaimCore.uallow] using hrev
+
+/-- Every successful CDO SafeERC20 transfer preserves the entire corrected
+deployment predicate. Token separation comes from deployment wiring. -/
+theorem cdo_safeTransfer_preserves_DeployState {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {dst : Address} {amount : Uint256} {v : Unit}
+    (hi : DeployState s)
+    (h : IdleCDOCreditVault._safeTransfer ctx (tokenOf s) dst amount s = .success v t) : DeployState t := by
+  have hs : IdleCreditVault._safeTransfer ctx (tokenOf s) dst amount s = .success v t := by
+    simpa only [IdleCDOCreditVault._safeTransfer, IdleCreditVault._safeTransfer] using h
+  have hne := Steps.natne hi.deployment.cdo.ne_tok
+  obtain ⟨_, _, hh⟩ := ClaimCore.safeTransfer_spec hne hs
+  apply deployState_of_underlyingHop hi hh (safeTransfer_preserves_tokenConsistency hne hi.underlying hs)
+  · rw [safeTransfer_preserves_allowance hne hs]
+    exact hi.allowances.underlying_to_strategy
+  · rw [safeTransfer_preserves_allowance hne hs]
+    exact hi.allowances.no_reverse_underlying
+
+/-- Every successful CDO SafeERC20 transferFrom preserves both full-domain
+token worlds and the deployed MAX/MAX/zero allowances, even if caller roles
+alias an allowance owner or spender. -/
+theorem cdo_safeTransferFrom_preserves_DeployState {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {src dst : Address} {amount : Uint256} {v : Unit}
+    (hi : DeployState s)
+    (h : IdleCDOCreditVault._safeTransferFrom ctx (tokenOf s) src dst amount s = .success v t) : DeployState t := by
+  have hs : IdleCreditVault._safeTransferFrom ctx (tokenOf s) src dst amount s = .success v t := by
+    simpa only [IdleCDOCreditVault._safeTransferFrom, IdleCreditVault._safeTransferFrom] using h
+  have hne := Steps.natne hi.deployment.cdo.ne_tok
+  obtain ⟨_, _, _, _, hh⟩ := ClaimCore.safeTransferFrom_spec hne hs
+  apply deployState_of_underlyingHop hi hh (safeTransferFrom_preserves_tokenConsistency hne hi.underlying hs)
+  · exact safeTransferFrom_preserves_extreme_allowance hne (Or.inr rfl)
+      hi.allowances.underlying_to_strategy hs
+  · exact safeTransferFrom_preserves_extreme_allowance hne (Or.inl rfl)
+      hi.allowances.no_reverse_underlying hs
+
+
 end DeploymentClosure
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant

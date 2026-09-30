@@ -510,3 +510,53 @@ revised ledger predicate; no such repair is silently assumed here.
 The stale 34-theorem receipt `mission-M4-f28e0c6-build.json` is removed.
 The merged part-1 40-theorem receipt `mission-M4-5c4474c-build.json` remains
 historical evidence; part 2 has its own exact-commit full-build receipt.
+
+
+## M4 part 3: corrected deployment predicate and preservation progress
+
+The PR #17 controller corrections supersede the original part-3 recovery
+specification. `DeployState` requires the strategy flag 231 to be nonzero;
+terminal `epochEndDate = 0` states are allowed. Strategy initialize sets the
+flag at Solidity L147; EpochVariant additional initialization sets the end
+date to timestamp minus five days at L75. False-flag upgraded legacy proxies
+are excluded, with client confirmation pending in A-DEPLOY-1. No initializer
+is transcribed in this mission.
+
+`OpenAPR0Accounting` sums only principal whose principalEpoch equals the
+current epochNumber. Older principal settles lazily after stop-time aggregate
+reset. This accounting identity and `NoOrphanReceipts` are proof obligations
+in `Inv'`, outside the deployment assumption. `LegacyReset.excluded_only_by_flag`
+checks the reviewer's coherent principal/pending/share state and shows the
+zero flag alone excludes its actual generated reset. The prior finalization
+refutation was a specification artifact and is removed; the positive
+`TerminalStateWitness` permits closing the epoch and retains the flag.
+
+`strategy_requestWithdraw_preserves_DeployState` and
+`strategy_requestInstantWithdraw_preserves_DeployState` universally prove
+all corrected deployment components around enterHop/exitHop. Their public
+hypotheses are the input DeployState and actual generated successful request.
+The token lemmas prove full-address-domain Nat conservation for strategy
+mint/burn and underlying transfer/transferFrom. Successful checked minting
+supplies the required supply bound, and aggregate consistency supplies the
+recipient no-wrap bound. Zero/MAX allowances survive successful transferFrom,
+including aliased roles. Other merged entry points still have only the
+component preservation results identified in the PR table.
+
+`ReceiptAlias.before_InvD` is a coherent pre-state with the CDO holding one
+billion strategy shares and an instant receipt of one billion. All corrected
+deployment fields, current-epoch APR0 accounting, receipt backing, instant
+epoch sum, checkpoint/empty-supply conditions, fee and reserve bounds hold.
+The generated CDO-gated strategy instant request for another billion shares
+to that same CDO succeeds. Its sequential burn/mint restores the CDO balance
+to one billion while the receipt increases to two billion. The post-state
+still satisfies DeployState (`ReceiptAlias.after_deployState`), but fails
+NoOrphanReceipts and InvD. `strategy_requestInstantWithdraw_can_break_InvD`
+checks the complete existential statement on the generated body.
+
+This refutes all-state preservation of the current InvD candidate for that
+strategy entry point; it does not establish that an external end user can
+make the CDO issue this call or that the entire pre-state is reachable from
+initialize. No recipient or caller restriction is added. It is a ledger
+closure obstruction, separate from the removed finalization artifact.
+Pending-funding identities and full closure for the remaining merged entries
+remain open. No PRICE-1/A-P1 status is upgraded.

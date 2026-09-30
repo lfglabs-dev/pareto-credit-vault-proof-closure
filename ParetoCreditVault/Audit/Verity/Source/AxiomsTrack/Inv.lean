@@ -278,3 +278,8 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.after_deployState
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.after_not_InvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestInstantWithdraw_can_break_InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tokenHop_addrKeep
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deployState_of_underlyingHop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_safeTransfer_preserves_DeployState
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_safeTransferFrom_preserves_DeployState
