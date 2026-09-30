@@ -539,8 +539,16 @@ The token lemmas prove full-address-domain Nat conservation for strategy
 mint/burn and underlying transfer/transferFrom. Successful checked minting
 supplies the required supply bound, and aggregate consistency supplies the
 recipient no-wrap bound. Zero/MAX allowances survive successful transferFrom,
-including aliased roles. Other merged entry points still have only the
-component preservation results identified in the PR table.
+including aliased roles. Full deployment preservation also covers strategy
+deposit, mint/burn, both claims, both fund collections, default recovery,
+APR0 stop preparation, reserve accumulation and sendInterestAndDeposits.
+Both CDO claim wrappers compose that preservation around the actual generated
+strategy call. Their public hypotheses are only the input DeployState and
+generated success. Normal collection uses the merged generated-body CPS
+equality to split the proof, with every segment kernel checked. CDO accounting
+and token-transfer helpers preserve all deployment components. Full CDO
+deposit/request/stop/default composition and InvD remain open as the PR table
+records.
 
 `ReceiptAlias.before_InvD` is a coherent pre-state with the CDO holding one
 billion strategy shares and an instant receipt of one billion. All corrected

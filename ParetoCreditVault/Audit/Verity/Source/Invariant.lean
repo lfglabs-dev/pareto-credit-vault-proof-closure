@@ -4151,6 +4151,433 @@ theorem burnStrategyTokens_preserves_DeployState {s t : ContractState} {amount :
   exact deployState_of_strategyToken_exit hi hf ht
 
 
+
+set_option maxRecDepth 65536
+
+theorem strategyTokenFrm_transferFundedClaim (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (user : Address) (amount : Uint256) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault._transferFundedClaim ctx user amount) := by
+  simp -zeta only [IdleCreditVault._transferFundedClaim, IdleCreditVault._erc20BalanceOf]
+  repeat' (first
+    | (apply strategyTokenFrm_safeTransfer_read; assumption)
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact strategyTokenFrm_viewRet _ _ _
+
+theorem strategyTokenFrm_transferDefaultRecovery (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (user : Address) (amount : Uint256) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault._transferDefaultRecovery ctx user amount) := by
+  simp -zeta only [IdleCreditVault._transferDefaultRecovery]
+  repeat' (first
+    | (apply strategyTokenFrm_safeTransfer_read; assumption)
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact strategyTokenFrm_writeSlot _ _ _ _ _ (by decide +kernel) (by decide +kernel)
+
+theorem strategyTokenFrm_settleApr0 (cdo strat tok : Address) (user : Address) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault._settleApr0 user) := by
+  simp -zeta only [IdleCreditVault._settleApr0, IdleCreditVault.structMember, IdleCreditVault.setStructMember]
+  repeat' (first
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact strategyTokenFrm_writeMapChain _ _ _
+
+theorem strategyTokenFrm_withdrawClaimAmountsForEpoch (cdo strat tok : Address) (user : Address) (epoch : Uint256) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault._withdrawClaimAmountsForEpoch user epoch) := by
+  simp -zeta only [IdleCreditVault._withdrawClaimAmountsForEpoch, IdleCreditVault.structMember]
+  repeat' (first
+    | apply_assumption | hoare_jp | hoare_step)
+
+theorem strategyTokenFrm_clearWithdrawClaimForEpoch (cdo strat tok : Address) (user : Address) (epoch : Uint256) (clearing : Bool) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault._clearWithdrawClaimForEpoch user epoch clearing) := by
+  simp -zeta only [IdleCreditVault._clearWithdrawClaimForEpoch, IdleCreditVault.structMember, IdleCreditVault.setStructMember]
+  repeat' (first
+    | exact strategyTokenFrm_withdrawClaimAmountsForEpoch _ _ _ _ _
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact strategyTokenFrm_writeSlot _ _ _ _ _ (by decide +kernel) (by decide +kernel)
+    | exact strategyTokenFrm_mapState _ _ _ _ _ _ (by decide +kernel)
+    | exact strategyTokenFrm_writeMapChain _ _ _
+
+theorem strategyTokenFrm_claimPostDefaultWithdrawRequest (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (user : Address) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault._claimPostDefaultWithdrawRequest ctx user) := by
+  simp -zeta only [IdleCreditVault._claimPostDefaultWithdrawRequest]
+  repeat' (first
+    | exact strategyTokenFrm_transferDefaultRecovery _ _ _ _ _ _
+    | exact strategyTokenFrm_burn _ _ _ _ _
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact strategyTokenFrm_mapState _ _ _ _ _ _ (by decide +kernel)
+
+theorem strategyTokenFrm_claimDefaultedWithdrawRequest (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (user : Address) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault._claimDefaultedWithdrawRequest ctx user) := by
+  simp -zeta only [IdleCreditVault._claimDefaultedWithdrawRequest]
+  repeat' (first
+    | exact strategyTokenFrm_transferDefaultRecovery _ _ _ _ _ _
+    | exact strategyTokenFrm_clearWithdrawClaimForEpoch _ _ _ _ _ _
+    | exact strategyTokenFrm_burn _ _ _ _ _
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact strategyTokenFrm_writeSlot _ _ _ _ _ (by decide +kernel) (by decide +kernel)
+
+theorem strategyTokenFrm_claimLossAdjustedWithdrawRequest (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (user : Address) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault._claimLossAdjustedWithdrawRequest ctx user) := by
+  simp -zeta only [IdleCreditVault._claimLossAdjustedWithdrawRequest]
+  repeat' (first
+    | exact strategyTokenFrm_transferFundedClaim _ _ _ _ _ _
+    | exact strategyTokenFrm_clearWithdrawClaimForEpoch _ _ _ _ _ _
+    | exact strategyTokenFrm_burn _ _ _ _ _
+    | apply_assumption | hoare_jp | hoare_step)
+
+theorem strategyTokenFrm_claimFundedWithdrawRequest (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (user : Address) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault._claimFundedWithdrawRequest ctx user) := by
+  simp -zeta only [IdleCreditVault._claimFundedWithdrawRequest, IdleCreditVault._cdoEpochEndDate, IdleCreditVault.structMember, IdleCreditVault.setStructMember]
+  repeat' (first
+    | exact strategyTokenFrm_transferFundedClaim _ _ _ _ _ _
+    | exact strategyTokenFrm_settleApr0 _ _ _ _
+    | exact strategyTokenFrm_burn _ _ _ _ _
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact strategyTokenFrm_mapState _ _ _ _ _ _ (by decide +kernel)
+    | exact strategyTokenFrm_writeMapChain _ _ _
+    | exact strategyTokenFrm_withCallsRd _ _ _
+
+theorem strategyTokenFrm_claimDefaultedInstantWithdrawRequest (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (user : Address) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault._claimDefaultedInstantWithdrawRequest ctx user) := by
+  simp -zeta only [IdleCreditVault._claimDefaultedInstantWithdrawRequest]
+  repeat' (first
+    | exact strategyTokenFrm_transferDefaultRecovery _ _ _ _ _ _
+    | exact strategyTokenFrm_burn _ _ _ _ _
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact strategyTokenFrm_writeSlot _ _ _ _ _ (by decide +kernel) (by decide +kernel)
+    | exact strategyTokenFrm_mapState _ _ _ _ _ _ (by decide +kernel)
+    | exact strategyTokenFrm_writeMapChain _ _ _
+    | exact strategyTokenFrm_writeMapUint _ _ _ _ _ _
+
+theorem strategyTokenFrm_claimWithdrawRequest (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (user : Address) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault.claimWithdrawRequest ctx user) := by
+  simp -zeta only [IdleCreditVault.claimWithdrawRequest, IdleCreditVault._onlyIdleCDO]
+  repeat' (first
+    | exact strategyTokenFrm_claimPostDefaultWithdrawRequest _ _ _ _ _
+    | exact strategyTokenFrm_claimDefaultedWithdrawRequest _ _ _ _ _
+    | exact strategyTokenFrm_claimLossAdjustedWithdrawRequest _ _ _ _ _
+    | exact strategyTokenFrm_claimFundedWithdrawRequest _ _ _ _ _
+    | apply_assumption | hoare_jp | hoare_step)
+
+theorem strategyTokenFrm_claimInstantWithdrawRequest (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (user : Address) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault.claimInstantWithdrawRequest ctx user) := by
+  simp -zeta only [IdleCreditVault.claimInstantWithdrawRequest, IdleCreditVault._onlyIdleCDO]
+  repeat' (first
+    | exact strategyTokenFrm_transferFundedClaim _ _ _ _ _ _
+    | exact strategyTokenFrm_claimDefaultedInstantWithdrawRequest _ _ _ _ _
+    | exact strategyTokenFrm_burn _ _ _ _ _
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact strategyTokenFrm_mapState _ _ _ _ _ _ (by decide +kernel)
+
+theorem strategyTokenFrm_collectInstantWithdrawFunds (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (amount : Uint256) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault.collectInstantWithdrawFunds ctx amount) := by
+  simp -zeta only [IdleCreditVault.collectInstantWithdrawFunds, IdleCreditVault._onlyIdleCDO]
+  repeat' (first
+    | (apply strategyTokenFrm_safeTransferFrom_read; assumption)
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact strategyTokenFrm_writeSlot _ _ _ _ _ (by decide +kernel) (by decide +kernel)
+
+
+theorem strategy_claimWithdrawRequest_preserves_DeployState {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {user : Address} {v : Uint256} (hi : DeployState s)
+    (h : IdleCreditVault.claimWithdrawRequest ctx user (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+    DeployState (s.exitHop t s.thisAddress (strategyOf s)) := by
+  obtain ⟨hf, ht⟩ := strategyTokenFrm_claimWithdrawRequest s.thisAddress (strategyOf s) (tokenOf s) ctx user
+    _ _ _ (strategyTokenState_enter hi) h
+  exact deployState_of_strategyToken_exit hi hf ht
+
+theorem strategy_claimInstantWithdrawRequest_preserves_DeployState {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {user : Address} {v : Unit} (hi : DeployState s)
+    (h : IdleCreditVault.claimInstantWithdrawRequest ctx user (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+    DeployState (s.exitHop t s.thisAddress (strategyOf s)) := by
+  obtain ⟨hf, ht⟩ := strategyTokenFrm_claimInstantWithdrawRequest s.thisAddress (strategyOf s) (tokenOf s) ctx user
+    _ _ _ (strategyTokenState_enter hi) h
+  exact deployState_of_strategyToken_exit hi hf ht
+
+theorem strategy_collectInstantWithdrawFunds_preserves_DeployState {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {v : Unit} (hi : DeployState s)
+    (h : IdleCreditVault.collectInstantWithdrawFunds ctx amount (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+    DeployState (s.exitHop t s.thisAddress (strategyOf s)) := by
+  obtain ⟨hf, ht⟩ := strategyTokenFrm_collectInstantWithdrawFunds s.thisAddress (strategyOf s) (tokenOf s) ctx amount
+    _ _ _ (strategyTokenState_enter hi) h
+  exact deployState_of_strategyToken_exit hi hf ht
+
+
+/-- Compose an actual generated strategy-body Hoare proof into the CDO frame.
+The coordinate adapter is established from the incoming deployment predicate. -/
+theorem cdoDeployFrm_strategyHop {α : Type} (tok strat : Address) (body : Contract α)
+    (hb : ∀ cdo, Hoare (strategyTokenFrm cdo strat tok) body) :
+    Hoare (cdoDeployFrm tok strat) (Contract.hopCall strat body) := by
+  intro s v t hi h
+  have hne : s.thisAddress ≠ strat := by rw [← hi.2.2]; exact hi.1.deployment.cdo.ne_strat
+  obtain ⟨u, hu, rfl⟩ := (hopCall_success hne).mp h
+  have hs : StrategyTokenState s.thisAddress strat tok (s.enterHop s.thisAddress strat) := by
+    simpa only [hi.2.1, hi.2.2] using strategyTokenState_enter hi.1
+  obtain ⟨hf, ht⟩ := hb s.thisAddress _ _ _ hs hu
+  have ha : Steps.AddrKeep s (s.exitHop u s.thisAddress strat) := by
+    have hh := Steps.AddrKeep.hop (f := fun _ => u) (Steps.natne hne) hf.addr
+    exact ⟨rfl, rfl, hh.keys⟩
+  apply cdoDeployFrm_of hi ha
+  rw [← hi.2.2]
+  apply deployState_of_strategyToken_exit hi.1
+  · simpa only [strategyTokenFrm, hi.2.1, hi.2.2] using hf
+  · simpa only [strategyTokenFrm, hi.2.1, hi.2.2] using ht
+
+
+theorem cdoDeployFrm_claimWithdrawRequest (tok strat : Address) (ctx : Contracts.ExecutableCallContext) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant.claimWithdrawRequest ctx) := by
+  simp -zeta only [IdleCDOEpochVariant.claimWithdrawRequest, IdleCDOEpochVariant._strategyClaimWithdrawRequest]
+  repeat' hoare_step
+  obtain ⟨s, hi, he⟩ := (by assumption : ∃ s,
+    (cdoDeployFrm tok strat).I s ∧ _ = s.readAddrSlot 212)
+  rw [he, show s.readAddrSlot 212 = strat from hi.2.2]
+  exact cdoDeployFrm_strategyHop _ _ _ (fun cdo => strategyTokenFrm_claimWithdrawRequest cdo strat tok ctx _)
+
+/-- Every successful generated CDO claimWithdrawRequest preserves all deployment components. -/
+theorem cdo_claimWithdrawRequest_preserves_DeployState {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {v : Unit} (hi : DeployState s)
+    (h : IdleCDOEpochVariant.claimWithdrawRequest ctx s = .success v t) : DeployState t := by
+  exact (cdoDeployFrm_claimWithdrawRequest (tokenOf s) (strategyOf s) ctx _ _ _ ⟨hi, rfl, rfl⟩ h).2.1
+
+theorem cdoDeployFrm_claimInstantWithdrawRequest (tok strat : Address) (ctx : Contracts.ExecutableCallContext) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant.claimInstantWithdrawRequest ctx) := by
+  simp -zeta only [IdleCDOEpochVariant.claimInstantWithdrawRequest, IdleCDOEpochVariant._strategyClaimInstantWithdrawRequest,
+    IdleCDOEpochVariant._checkNotAllowed]
+  repeat' hoare_step
+  obtain ⟨s, hi, he⟩ := (by assumption : ∃ s,
+    (cdoDeployFrm tok strat).I s ∧ _ = s.readAddrSlot 212)
+  rw [he, show s.readAddrSlot 212 = strat from hi.2.2]
+  exact cdoDeployFrm_strategyHop _ _ _ (fun cdo => strategyTokenFrm_claimInstantWithdrawRequest cdo strat tok ctx _)
+
+/-- Every successful generated CDO claimInstantWithdrawRequest preserves all deployment components. -/
+theorem cdo_claimInstantWithdrawRequest_preserves_DeployState {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {v : Unit} (hi : DeployState s)
+    (h : IdleCDOEpochVariant.claimInstantWithdrawRequest ctx s = .success v t) : DeployState t := by
+  exact (cdoDeployFrm_claimInstantWithdrawRequest (tokenOf s) (strategyOf s) ctx _ _ _ ⟨hi, rfl, rfl⟩ h).2.1
+
+
+theorem strategyTokenFrm_safeTransfer_read_token (cdo strat tok token dst : Address)
+    (ctx : Contracts.ExecutableCallContext) (amount : Uint256)
+    (hread : ∃ s, StrategyTokenState cdo strat tok s ∧ token = s.readAddrSlot 201) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault._safeTransfer ctx token dst amount) := by
+  obtain ⟨s, hi, he⟩ := hread
+  rw [he.trans hi.token_eq]
+  exact strategyTokenFrm_safeTransfer _ _ _ _ _ _
+
+theorem strategyTokenFrm_defaultPrefundedInstantReserve (cdo strat tok : Address)  :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault._defaultPrefundedInstantReserve) := by
+  simp -zeta only [IdleCreditVault._defaultPrefundedInstantReserve]
+  repeat' (first
+    | apply_assumption | hoare_jp | hoare_step)
+
+theorem strategyTokenFrm_defaultActiveInterestBasis (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (cdoAddr : Address) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault._defaultActiveInterestBasis ctx cdoAddr) := by
+  simp -zeta only [IdleCreditVault._defaultActiveInterestBasis, IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoFee]
+  repeat' (first
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact strategyTokenFrm_withCallsRd _ _ _
+
+theorem strategyTokenFrm_defaultBBBasis (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (cdoAddr : Address) (activeBalance activeInterest : Uint256) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault._defaultBBBasis ctx cdoAddr activeBalance activeInterest) := by
+  simp -zeta only [IdleCreditVault._defaultBBBasis, IdleCreditVault._cdoLastNAVAA, IdleCreditVault._cdoLastNAVBB, IdleCreditVault._cdoTrancheAPRSplitRatio]
+  repeat' (first
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact strategyTokenFrm_withCallsRd _ _ _
+
+theorem strategyTokenFrm_defaultPendingClaimBasis (cdo strat tok : Address)  :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault.defaultPendingClaimBasis) := by
+  simp -zeta only [IdleCreditVault.defaultPendingClaimBasis]
+  repeat' (first
+    | apply_assumption | hoare_jp | hoare_step)
+
+theorem strategyTokenFrm_finalizeDefaultRecovery (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (recovered : Uint256) (src : Address) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault.finalizeDefaultRecovery ctx recovered src) := by
+  simp -zeta only [IdleCreditVault.finalizeDefaultRecovery, IdleCreditVault._onlyIdleCDO, IdleCreditVault._cdoDefaulted]
+  repeat' (first
+    | exact strategyTokenFrm_ensureInitialized _ _ _ _
+    | exact strategyTokenFrm_defaultPrefundedInstantReserve _ _ _
+    | exact strategyTokenFrm_defaultActiveInterestBasis _ _ _ _ _
+    | exact strategyTokenFrm_defaultBBBasis _ _ _ _ _ _ _
+    | exact strategyTokenFrm_defaultPendingClaimBasis _ _ _
+    | exact strategyTokenFrm_mint _ _ _ _ _
+    | exact strategyTokenFrm_burn _ _ _ _ _
+    | (apply strategyTokenFrm_safeTransferFrom_read; assumption)
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact strategyTokenFrm_writeSlot _ _ _ _ _ (by decide +kernel) (by decide +kernel)
+    | exact strategyTokenFrm_withCallsRd _ _ _
+
+theorem strategyTokenFrm_reserveDefaultRecovery (cdo strat tok : Address) (amount : Uint256) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault.reserveDefaultRecovery amount) := by
+  simp -zeta only [IdleCreditVault.reserveDefaultRecovery, IdleCreditVault._onlyIdleCDO]
+  repeat' (first
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact strategyTokenFrm_writeSlot _ _ _ _ _ (by decide +kernel) (by decide +kernel)
+
+theorem strategyTokenFrm_prepareStopEpochWithApr0 (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (interest : Uint256) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault.prepareStopEpochWithApr0 ctx interest) := by
+  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0, IdleCreditVault._onlyIdleCDO, IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue, IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee]
+  repeat' (first
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact strategyTokenFrm_writeSlot _ _ _ _ _ (by decide +kernel) (by decide +kernel)
+    | exact strategyTokenFrm_writeMapUint _ _ _ _ _ _
+    | exact strategyTokenFrm_withCallsRd _ _ _
+
+theorem strategyTokenFrm_sendInterestAndDeposits (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (amount : Uint256) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault.sendInterestAndDeposits ctx amount) := by
+  simp -zeta only [IdleCreditVault.sendInterestAndDeposits, IdleCreditVault._onlyIdleCDO]
+  repeat' (first
+    | (apply strategyTokenFrm_safeTransfer_read_token; assumption)
+    | apply_assumption | hoare_jp | hoare_step)
+
+theorem strategyTokenFrm_setApr (cdo strat tok : Address) (apr : Uint256) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault.setApr apr) := by
+  simp -zeta only [IdleCreditVault.setApr]
+  repeat' (first
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact strategyTokenFrm_writeSlot _ _ _ _ _ (by decide +kernel) (by decide +kernel)
+
+theorem strategyTokenFrm_setAprs (cdo strat tok : Address) (unscaled apr : Uint256) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault.setAprs unscaled apr) := by
+  simp -zeta only [IdleCreditVault.setAprs]
+  repeat' (first
+    | exact strategyTokenFrm_setApr _ _ _ _
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals exact strategyTokenFrm_writeSlot _ _ _ _ _ (by decide +kernel) (by decide +kernel)
+
+
+theorem strategyTokenFrm_setAprsWithBuffer (cdo strat tok : Address) (unscaled duration buffer : Uint256) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault.setAprsWithBuffer unscaled duration buffer) := by
+  simp -zeta only [IdleCreditVault.setAprsWithBuffer]
+  repeat' (first
+    | exact strategyTokenFrm_setApr _ _ _ _
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals exact strategyTokenFrm_writeSlot _ _ _ _ _ (by decide +kernel) (by decide +kernel)
+
+
+
+theorem strategy_finalizeDefaultRecovery_preserves_DeployState {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {recovered : Uint256} {src : Address} {v : Uint256} (hi : DeployState s)
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered src (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+    DeployState (s.exitHop t s.thisAddress (strategyOf s)) := by
+  obtain ⟨hf, ht⟩ := strategyTokenFrm_finalizeDefaultRecovery s.thisAddress (strategyOf s) (tokenOf s) ctx recovered src
+    _ _ _ (strategyTokenState_enter hi) h
+  exact deployState_of_strategyToken_exit hi hf ht
+
+theorem strategy_reserveDefaultRecovery_preserves_DeployState {s t : ContractState}
+    {amount : Uint256} {v : Unit} (hi : DeployState s)
+    (h : IdleCreditVault.reserveDefaultRecovery amount (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+    DeployState (s.exitHop t s.thisAddress (strategyOf s)) := by
+  obtain ⟨hf, ht⟩ := strategyTokenFrm_reserveDefaultRecovery s.thisAddress (strategyOf s) (tokenOf s) amount
+    _ _ _ (strategyTokenState_enter hi) h
+  exact deployState_of_strategyToken_exit hi hf ht
+
+theorem strategy_prepareStopEpochWithApr0_preserves_DeployState {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {interest : Uint256} {v : Uint256 × Uint256} (hi : DeployState s)
+    (h : IdleCreditVault.prepareStopEpochWithApr0 ctx interest (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+    DeployState (s.exitHop t s.thisAddress (strategyOf s)) := by
+  obtain ⟨hf, ht⟩ := strategyTokenFrm_prepareStopEpochWithApr0 s.thisAddress (strategyOf s) (tokenOf s) ctx interest
+    _ _ _ (strategyTokenState_enter hi) h
+  exact deployState_of_strategyToken_exit hi hf ht
+
+theorem strategy_sendInterestAndDeposits_preserves_DeployState {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {v : Unit} (hi : DeployState s)
+    (h : IdleCreditVault.sendInterestAndDeposits ctx amount (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+    DeployState (s.exitHop t s.thisAddress (strategyOf s)) := by
+  obtain ⟨hf, ht⟩ := strategyTokenFrm_sendInterestAndDeposits s.thisAddress (strategyOf s) (tokenOf s) ctx amount
+    _ _ _ (strategyTokenState_enter hi) h
+  exact deployState_of_strategyToken_exit hi hf ht
+
+
+theorem strategyTokenFrm_lossRecoveryFinishCps (cdo strat tok : Address) (price : Uint256) (k : Unit → Contract Unit) (hk : Hoare (strategyTokenFrm cdo strat tok) (k ())) :
+    Hoare (strategyTokenFrm cdo strat tok) (Steps.lossRecoveryFinishCps price k) := by
+  simp -zeta only [Steps.lossRecoveryFinishCps]
+  repeat' (first
+    | exact hk
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact strategyTokenFrm_writeSlot _ _ _ _ _ (by decide +kernel) (by decide +kernel)
+    | exact strategyTokenFrm_writeMapUint _ _ _ _ _ _
+
+theorem strategyTokenFrm_lossRecoveryCalcScaledCps (cdo strat tok : Address) (amount scale basis : Uint256) (k : Unit → Contract Unit) (hk : Hoare (strategyTokenFrm cdo strat tok) (k ())) :
+    Hoare (strategyTokenFrm cdo strat tok) (Steps.lossRecoveryCalcScaledCps amount scale basis k) := by
+  simp -zeta only [Steps.lossRecoveryCalcScaledCps]
+  repeat' (first
+    | exact strategyTokenFrm_lossRecoveryFinishCps _ _ _ _ _ hk
+    | apply_assumption | hoare_jp | hoare_step)
+
+theorem strategyTokenFrm_lossRecoveryCalcCps (cdo strat tok : Address) (amount basis : Uint256) (k : Unit → Contract Unit) (hk : Hoare (strategyTokenFrm cdo strat tok) (k ())) :
+    Hoare (strategyTokenFrm cdo strat tok) (Steps.lossRecoveryCalcCps amount basis k) := by
+  simp -zeta only [Steps.lossRecoveryCalcCps]
+  exact strategyTokenFrm_lossRecoveryCalcScaledCps _ _ _ _ _ _ _ hk
+
+theorem strategyTokenFrm_lossInitializedGuard (cdo strat tok : Address) (body : Contract Unit) (hb : Hoare (strategyTokenFrm cdo strat tok) body) :
+    Hoare (strategyTokenFrm cdo strat tok) (Steps.lossInitializedGuard body) := by
+  simp -zeta only [Steps.lossInitializedGuard]
+  repeat' (first
+    | exact hb
+    | apply_assumption | hoare_jp | hoare_step)
+
+theorem strategyTokenFrm_lossCollectPartialCps (cdo strat tok : Address) (amount basis : Uint256) (k : Unit → Contract Unit) (hk : Hoare (strategyTokenFrm cdo strat tok) (k ())) :
+    Hoare (strategyTokenFrm cdo strat tok) (Steps.lossCollectPartialCps amount basis k) := by
+  simp -zeta only [Steps.lossCollectPartialCps]
+  apply strategyTokenFrm_lossInitializedGuard
+  exact strategyTokenFrm_lossRecoveryCalcCps _ _ _ _ _ _ hk
+
+theorem strategyTokenFrm_lossCollectRestCps (cdo strat tok : Address) (amount basis : Uint256) (k : Unit → Contract Unit) (hk : Hoare (strategyTokenFrm cdo strat tok) (k ())) :
+    Hoare (strategyTokenFrm cdo strat tok) (Steps.lossCollectRestCps amount basis k) := by
+  simp -zeta only [Steps.lossCollectRestCps]
+  repeat' (first
+    | exact hk
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact strategyTokenFrm_writeSlot _ _ _ _ _ (by decide +kernel) (by decide +kernel)
+
+theorem strategyTokenFrm_lossCollectBasisCps (cdo strat tok : Address) (amount basis : Uint256) (k : Unit → Contract Unit) (hk : Hoare (strategyTokenFrm cdo strat tok) (k ())) :
+    Hoare (strategyTokenFrm cdo strat tok) (Steps.lossCollectBasisCps amount basis k) := by
+  simp -zeta only [Steps.lossCollectBasisCps]
+  repeat' (first
+    | exact strategyTokenFrm_lossCollectPartialCps _ _ _ _ _ _ hk
+    | exact strategyTokenFrm_lossCollectRestCps _ _ _ _ _ _ hk
+    | apply_assumption | hoare_jp | hoare_step)
+
+theorem strategyTokenFrm_lossCollectTransfer (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (amount : Uint256) :
+    Hoare (strategyTokenFrm cdo strat tok) (Steps.lossCollectTransfer ctx amount) := by
+  simp -zeta only [Steps.lossCollectTransfer]
+  repeat' (first
+    | (apply strategyTokenFrm_safeTransferFrom_read; assumption)
+    | apply_assumption | hoare_jp | hoare_step)
+
+theorem strategyTokenFrm_collectWithdrawFunds (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext)
+    (amount : Uint256) :
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault.collectWithdrawFunds ctx amount) := by
+  rw [Steps.lossCollect_cps_segments]
+  simp only [IdleCreditVault._onlyIdleCDO]
+  repeat' hoare_step
+  apply strategyTokenFrm_lossCollectBasisCps
+  exact strategyTokenFrm_lossCollectTransfer _ _ _ _ _
+
+
+theorem strategy_collectWithdrawFunds_preserves_DeployState {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {v : Unit} (hi : DeployState s)
+    (h : IdleCreditVault.collectWithdrawFunds ctx amount (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+    DeployState (s.exitHop t s.thisAddress (strategyOf s)) := by
+  obtain ⟨hf, ht⟩ := strategyTokenFrm_collectWithdrawFunds s.thisAddress (strategyOf s) (tokenOf s) ctx amount
+    _ _ _ (strategyTokenState_enter hi) h
+  exact deployState_of_strategyToken_exit hi hf ht
+
+
 end DeploymentClosure
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant
