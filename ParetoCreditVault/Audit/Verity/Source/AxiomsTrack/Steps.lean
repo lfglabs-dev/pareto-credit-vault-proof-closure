@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopCompose
 import ParetoCreditVault.Audit.Verity.Source.Steps.ManagementFee
 import ParetoCreditVault.Audit.Verity.Source.Steps.AccountingArithmetic
 import ParetoCreditVault.Audit.Verity.Source.StepsLinks
@@ -720,5 +721,8 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.epochDepositAA_witness
 #print axioms Steps.epochDepBBCheck_true
 #print axioms Steps.epochDepositBB_witness
+
+
+#print axioms Steps.stopEpoch_segments
 
 end ParetoCreditVault.Audit.Verity.Source
