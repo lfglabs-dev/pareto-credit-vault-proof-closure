@@ -113,6 +113,14 @@
       "classification": "named execution-path hypothesis (non-default normal minted-interest stop)",
       "producer": "closure M3b-2; Source/Steps/StopMintNormal.lean StopNormalMintPullReady and stopEpoch_normal_minted_success",
       "status": "explicit; universal journal readiness is a hypothesis"
+    },
+    {
+      "id": "A-M3b2-3",
+      "title": "Successful borrower pull on the close-pool stop path",
+      "statement": "Steps.stopEpoch_close_success assumes StopClosePullReady: for every journal override of stopClosePrefixState, selfCall(getFundsFromBorrower(prepared expected interest + closing strategy-token balance + pending withdrawals)) succeeds. This selects the non-default continuation; successful _stopEpoch alone does not establish it because the default catch handler may also succeed. The theorem selects the closing sentinel interest argument one, loss zero and zero APR0 principal. Closing forces cash settlement regardless of isInterestMinted.",
+      "classification": "named execution-path hypothesis (non-default close-pool stop)",
+      "producer": "closure M3b-2; Source/Steps/StopCloseNormal.lean StopClosePullReady and stopEpoch_close_success",
+      "status": "explicit; universal journal readiness is a hypothesis"
     }
   ],
   "compiler_facts": {
