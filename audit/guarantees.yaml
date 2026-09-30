@@ -219,6 +219,8 @@
         "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_total_basis_sum",
         "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_reserve_sum",
         "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.old_funded_receipt_excluded",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.public_finalization_prices",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.instant_channel_separation",
         "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.BackingOverflowWitness.generated_backing_overflow",
         "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.BackingOverflowWitness.before_cash_and_receipt"
       ],

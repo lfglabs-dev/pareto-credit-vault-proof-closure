@@ -218,3 +218,17 @@ artifacts after an initial full-library build completed in 401 seconds.
 Receipt: `audit/receipts/mission-M7-fa20016-build.json`. All 21 M7 axiom
 outputs are embedded; zero error lines and zero sorry warnings. The receipt
 records the exact log SHA-256. Build logs are retained on Spark, not committed.
+
+## Public price composition and channel witness
+
+`public_finalization_prices` composes only the merged M3c summaries for
+`finalizeDefault`, recovery accounting and forced AA/BB accounting. It exposes
+the actual public-entry NAV and price writes together with the strategy BB NAV
+computed from its common recovery price. It uses existing `CdoInv` and
+`CdoWired` hypotheses and faithfully retains the forced-zero AA price branch.
+
+`instant_channel_separation` kernel-checks the discrepancy in the requested
+channel: a mapChain-229 bucket of two with pending instant withdrawals gives
+zero generated pending basis when mapUint-229 is zero. The task's mapChain
+spelling cannot be proved as an alias. This is a model-channel finding, not a
+claim that source Solidity ignores its actual uint-keyed instant mapping.

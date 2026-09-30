@@ -649,6 +649,38 @@ theorem old_funded_receipt_excluded (s : ContractState) (C user : Address)
     ContractState.storage,ContractState.readMap,ContractState.storageMap,
     ContractState.readMapUint,ContractState.storageMapUint]
 
+/-- The public CDO entry consumes the strategy's BB NAV scaled by its common
+recovery multiplier, then records the actual AA/BB NAVs and prices from the
+merged accounting summary. The forced accounting branch is retained. -/
+theorem public_finalization_prices {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa bb : Address} {s t : ContractState}
+    {amount : Uint256} {source : Address} {u : Unit}
+    (href : RefinesPareto ctx s.thisAddress strat tok)
+    (hI : StepsCdo.CdoInv strat tok s) (hw : CdoWired strat tok aa bb s)
+    (h : Cdo.IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success u t) :
+    ∃ a d z : ContractState, ∃ bbNAV : Uint256,
+      Jrnl s a ∧ Jrnl (skimState a tok) d ∧
+      bbNAV = finalBBNAV (recoverySnapshot (d.enterHop d.thisAddress strat))
+        ((d.enterHop d.thisAddress strat).readAddrSlot 205) amount ∧
+      let m := d.exitHop z d.thisAddress strat
+      let q := (defaultAccountingSeed m strat bbNAV).writeSlot 1211023 1
+      t.readSlot Cdo.IdleCDOEpochVariant.lastNAVAA.slot = uaNewNavAA q strat tok ∧
+      t.readSlot Cdo.IdleCDOEpochVariant.lastNAVBB.slot = uaNewNavBB q strat tok ∧
+      t.readSlot Cdo.IdleCDOEpochVariant.priceAA.slot =
+        (if uaShutdown q strat tok && uaNav q strat tok == 0 then 0 else (uaAA q strat tok).1) ∧
+      t.readSlot Cdo.IdleCDOEpochVariant.priceBB.slot = (uaBB q strat tok).1 := by
+  obtain ⟨a,d,z,bbNAV,ha,hd,hr,hacc⟩ := finalizeDefault_accounting href hI hw h
+  exact ⟨a,d,z,bbNAV,ha,hd,(recoveryFinalPost_accounting hr).1,hacc⟩
+
+/-- The pin has distinct uint-keyed and mapping-struct channels. A nonzero
+mapChain-229 word is not the instant bucket read by the generated helper. -/
+theorem instant_channel_separation :
+    let s := (Verity.defaultState.writeSlot 212 1).writeMapChain 229 [0] 0 2
+    s.readMapChain 229 [0] 0 = 2 ∧ s.readMapUint 229 0 = 0 ∧
+      IdleCreditVault.defaultPendingClaimBasis s = .success 0 s := by
+  refine ⟨rfl,rfl,?_⟩
+  rfl
+
 namespace BackingOverflowWitness
 open ParetoCreditVault.Audit.Verity.Source.ClaimCore
 
