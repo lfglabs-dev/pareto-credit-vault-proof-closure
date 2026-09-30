@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopFinish
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopCompose
 import ParetoCreditVault.Audit.Verity.Source.Steps.ManagementFee
@@ -760,5 +761,18 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.stopS5_cash_settlement_factor
 #print axioms Steps.stopCashFunding_frame
 #print axioms Steps.stopCashSettlement_success
+
+#print axioms Steps.stopApr_success
+#print axioms Steps.stopStrategyDeposit_success
+#print axioms Steps.stopSetScaledApr_success
+#print axioms Steps.stopUnpause_success
+#print axioms Steps.stopCashFlags_success
+#print axioms Steps.stopCashFlagsState_withJ
+#print axioms Steps.stopAprState_withJ
+#print axioms Steps.stopStrategyDepositState_withJ
+#print axioms Steps.stopSetScaledAprState_withJ
+#print axioms Steps.stopS7_cash_factor
+#print axioms Steps.stopCashNet_success
+#print axioms Steps.stopCashFinish_success
 
 end ParetoCreditVault.Audit.Verity.Source
