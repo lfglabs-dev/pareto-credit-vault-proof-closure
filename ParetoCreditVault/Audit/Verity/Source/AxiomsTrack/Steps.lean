@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopPull
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopTail
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopFinish
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopValues
@@ -785,5 +786,16 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.keep_stopCashAccounting
 #print axioms Steps.keep_stopCashSettlement
 #print axioms Steps.stopS5_cash_success
+
+#print axioms Steps.stopS4_pull_success
+#print axioms Steps.stopS3_pb0_success
+#print axioms Steps.stopUnderlyingsFromState_withJ
+#print axioms Steps.stopGetFunds_success
+#print axioms Steps.stopPull_success
+#print axioms Steps.keep_stopPull
+#print axioms Steps.stopUnderlyingsFrom_contractSlot
+#print axioms Steps.stopPull_pending
+#print axioms Steps.stopCashTailState_withJ
+#print axioms Steps.stopS3_cash_success
 
 end ParetoCreditVault.Audit.Verity.Source
