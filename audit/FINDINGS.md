@@ -270,9 +270,11 @@ the override witness. These edits do not validate the patched Solidity.
 The old fixed-time composition is replaced by the time-advancing trace.
 The shared start-only predicate is restored unchanged; the separate
 M5-owned settlement predicate pairs it with actual stop credit. The clean
-checkout passes the targeted build and axiom audit; its full-library receipt
-is pending. The previous 8f11705 receipt concerns the superseded shared-spec
-extension.
+checkout passes the targeted build and axiom audit. The full-library build at
+`9af2bf4` exits 0 (1456 jobs, 405.801 s), with zero sorry warnings
+or errors and all 67 Interest axiom entries foundational-only; receipt:
+`audit/receipts/mission-M5-9af2bf4-build.json`. The previous 8f11705 receipt
+concerns the superseded shared-spec extension.
 
 **Forge replay.** `Interest2Override.t.sol`:
 `test_CE_INTEREST_2_overrideBelowCommittedInterest` and

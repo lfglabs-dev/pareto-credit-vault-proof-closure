@@ -10,8 +10,8 @@ fidelity obligations below. Fixed-APR override protection is refuted.
 ## Controller review replacement
 
 The replacement declarations and all 67 theorem axiom entries pass the
-targeted Spark build. After restoring the unchanged independent predicate,
-the fresh full-library build receipt is pending.
+targeted Spark build. The full-library build also passes from a clean checkout;
+its receipt is `audit/receipts/mission-M5-9af2bf4-build.json`.
 
 The old fixed-time compositions were vacuous and were withdrawn in ec196e4.
 The replacement uses `tickState`: timestamp and sender change, storage and
@@ -86,7 +86,13 @@ composition is conditional; the concrete non-vacuity replay is cash.
 Targeted clean-checkout build in ~/work/m5-2-sol:
 `lake build ParetoCreditVault.Audit.Verity.Source.AxiomsTrack.Interest`,
 exit 0, 1337 jobs. All 67 axiom entries are foundational-only.
-Full-library rebuild after restoring the independent predicate is pending.
+Full-library clean Spark build at
+`9af2bf413e31ad1b821bba284e95a480cc3bd606`: exit 0, 1456 jobs, 405.801 s.
+Zero sorry warnings/error lines; all 67 Interest track entries use only
+propext, Classical.choice and Quot.sound. Receipt:
+`audit/receipts/mission-M5-9af2bf4-build.json`. Log SHA256:
+`d6bb1b403c3f24a79341667ad9acef77728965ba7865b080ed75a638d677a106`.
+The receipt/documentation follow-up has identical Lean source and dependency pins.
 Historical receipt `mission-M5-8f11705-build.json` certifies the superseded
 version that extended the shared predicate; it does not certify this correction.
 
