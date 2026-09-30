@@ -7548,3 +7548,281 @@ theorem cdo_depositDuringEpoch_nonvacuous : ∃ s t v, InvD s ∧
 end DeploymentClosure
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant
+
+open _root_.Verity
+open ParetoCreditVault.Audit.Verity.Source
+open Cdo Strategy
+open ParetoCreditVault.Audit.Common.Exec
+open Steps
+open ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 8000000
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity
+abbrev borrowerAddr : Address := (10 : Address)
+abbrev ctx := Links.paretoCtx cdoAddr stratAddr tokAddr
+
+def before : ContractState :=
+  let s := (StopFundedWitness.fundedState.writeSlot IdleCDOEpochVariant.epochDuration.slot 1).writeContractSlot tokAddr.toNat 2 1000
+  let s := Links.writeScopedAddr s aaAddr Tokens.IdleCDOTranche.minter.slot cdoAddr
+  let s := Links.writeScopedAddr s bbAddr Tokens.IdleCDOTranche.minter.slot cdoAddr
+  let s := Links.writeKey s (.scoped tokAddr.toNat (.map2 1 cdoAddr stratAddr)) Tokens.ERC20.MAX_UINT256
+  Links.writeKey s (.scoped stratAddr.toNat (.map2 102 cdoAddr stratAddr)) ERC20Upgradeable.MAX_UINT256
+
+
+theorem underlying_consistent : TokenConsistency before tokAddr 0 2 := by
+  apply tokenConsistency_of_single_balance (addressIndex borrowerAddr) 1000
+  · intro u
+    have hi := address_eq_index u borrowerAddr
+    have hv : (1000 : Uint256).val = 1000 := by decide +kernel
+    have ht : tokAddr.toNat = 4 := by decide +kernel
+    have hs : stratAddr.toNat = 3 := by decide +kernel
+    have hc : cdoAddr.toNat = 7 := by decide +kernel
+    have ha : aaAddr.toNat = 5 := by decide +kernel
+    have hb : bbAddr.toNat = 6 := by decide +kernel
+    have hbor : StopFundedWitness.borrowerAddr.toNat = 10 := by decide +kernel
+    simp [before, StopFundedWitness.fundedState, StopFundedWitness.word, stopState,
+      Links.writeKey, Links.writeScopedAddr, ContractState.writeContractSlot,
+      ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
+      Verity.defaultState, ht, hs, hc, ha, hb, hbor, hi, hv, IdleCreditVault._balances, IdleCreditVault._totalSupply, IdleCreditVault.pendingWithdraws, IdleCreditVault.defaultRecoveryInitialized, IdleCreditVault.maxApr, IdleCDOEpochVariant.expectedEpochInterest, IdleCDOEpochVariant.pendingWithdrawFees, IdleCDOEpochVariant.lastNAVAA, IdleCDOEpochVariant.priceAA, IdleCDOEpochVariant.trancheAPRSplitRatio, IdleCDOEpochVariant.isEpochRunning, IdleCDOEpochVariant.epochEndDate, IdleCDOEpochVariant.epochDuration, IdleCDOEpochVariant.oneToken, IdleCDOEpochVariant._paused, IdleCDOEpochVariant.fee, IdleCDOEpochVariant.feeSplit, Tokens.IdleCDOTranche.minter, IdleCreditVault.borrower, IdleCreditVault.manager, IdleCreditVault.underlyingToken, IdleCreditVault.token, IdleCreditVault.idleCDO]
+  · decide +kernel
+
+theorem strategy_consistent : TokenConsistency before stratAddr 101 103 := by
+  apply tokenConsistency_of_single_balance (addressIndex cdoAddr) 100
+  · intro u
+    have hi := address_eq_index u cdoAddr
+    have hv : (100 : Uint256).val = 100 := by decide +kernel
+    have ht : tokAddr.toNat = 4 := by decide +kernel
+    have hs : stratAddr.toNat = 3 := by decide +kernel
+    have hc : cdoAddr.toNat = 7 := by decide +kernel
+    have ha : aaAddr.toNat = 5 := by decide +kernel
+    have hb : bbAddr.toNat = 6 := by decide +kernel
+    have hbor : StopFundedWitness.borrowerAddr.toNat = 10 := by decide +kernel
+    simp [before, StopFundedWitness.fundedState, StopFundedWitness.word, stopState,
+      Links.writeKey, Links.writeScopedAddr, ContractState.writeContractSlot,
+      ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
+      Verity.defaultState, ht, hs, hc, ha, hb, hbor, hi, hv, IdleCreditVault._balances, IdleCreditVault._totalSupply, IdleCreditVault.pendingWithdraws, IdleCreditVault.defaultRecoveryInitialized, IdleCreditVault.maxApr, IdleCDOEpochVariant.expectedEpochInterest, IdleCDOEpochVariant.pendingWithdrawFees, IdleCDOEpochVariant.lastNAVAA, IdleCDOEpochVariant.priceAA, IdleCDOEpochVariant.trancheAPRSplitRatio, IdleCDOEpochVariant.isEpochRunning, IdleCDOEpochVariant.epochEndDate, IdleCDOEpochVariant.epochDuration, IdleCDOEpochVariant.oneToken, IdleCDOEpochVariant._paused, IdleCDOEpochVariant.fee, IdleCDOEpochVariant.feeSplit, Tokens.IdleCDOTranche.minter, IdleCreditVault.borrower, IdleCreditVault.manager, IdleCreditVault.underlyingToken, IdleCreditVault.token, IdleCreditVault.idleCDO]
+  · decide +kernel
+
+theorem before_receipts_zero : ReceiptWordsZero before := by
+  have hn : strategyOf before = stratAddr := by decide +kernel
+  unfold ReceiptWordsZero
+  rw [hn]
+  refine ⟨?_, ?_, ?_⟩
+  · intro u
+    have ht : tokAddr.toNat = 4 := by decide +kernel
+    have hs : stratAddr.toNat = 3 := by decide +kernel
+    have hc : cdoAddr.toNat = 7 := by decide +kernel
+    have ha : aaAddr.toNat = 5 := by decide +kernel
+    have hb : bbAddr.toNat = 6 := by decide +kernel
+    have hbor : StopFundedWitness.borrowerAddr.toNat = 10 := by decide +kernel
+    simp [before, StopFundedWitness.fundedState, StopFundedWitness.word, stopState,
+      Links.writeKey, Links.writeScopedAddr, ContractState.writeContractSlot,
+      ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
+      Verity.defaultState, ht, hs, hc, ha, hb, hbor, IdleCreditVault._balances, IdleCreditVault._totalSupply, IdleCreditVault.pendingWithdraws, IdleCreditVault.defaultRecoveryInitialized, IdleCreditVault.maxApr, IdleCDOEpochVariant.expectedEpochInterest, IdleCDOEpochVariant.pendingWithdrawFees, IdleCDOEpochVariant.lastNAVAA, IdleCDOEpochVariant.priceAA, IdleCDOEpochVariant.trancheAPRSplitRatio, IdleCDOEpochVariant.isEpochRunning, IdleCDOEpochVariant.epochEndDate, IdleCDOEpochVariant.epochDuration, IdleCDOEpochVariant.oneToken, IdleCDOEpochVariant._paused, IdleCDOEpochVariant.fee, IdleCDOEpochVariant.feeSplit, Tokens.IdleCDOTranche.minter, IdleCreditVault.borrower, IdleCreditVault.manager, IdleCreditVault.underlyingToken, IdleCreditVault.token, IdleCreditVault.idleCDO]
+  · intro u e
+    have ht : tokAddr.toNat = 4 := by decide +kernel
+    have hs : stratAddr.toNat = 3 := by decide +kernel
+    have hc : cdoAddr.toNat = 7 := by decide +kernel
+    have ha : aaAddr.toNat = 5 := by decide +kernel
+    have hb : bbAddr.toNat = 6 := by decide +kernel
+    have hbor : StopFundedWitness.borrowerAddr.toNat = 10 := by decide +kernel
+    simp [before, StopFundedWitness.fundedState, StopFundedWitness.word, stopState,
+      Links.writeKey, Links.writeScopedAddr, ContractState.writeContractSlot,
+      ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
+      Verity.defaultState, ht, hs, hc, ha, hb, hbor, IdleCreditVault._balances, IdleCreditVault._totalSupply, IdleCreditVault.pendingWithdraws, IdleCreditVault.defaultRecoveryInitialized, IdleCreditVault.maxApr, IdleCDOEpochVariant.expectedEpochInterest, IdleCDOEpochVariant.pendingWithdrawFees, IdleCDOEpochVariant.lastNAVAA, IdleCDOEpochVariant.priceAA, IdleCDOEpochVariant.trancheAPRSplitRatio, IdleCDOEpochVariant.isEpochRunning, IdleCDOEpochVariant.epochEndDate, IdleCDOEpochVariant.epochDuration, IdleCDOEpochVariant.oneToken, IdleCDOEpochVariant._paused, IdleCDOEpochVariant.fee, IdleCDOEpochVariant.feeSplit, Tokens.IdleCDOTranche.minter, IdleCreditVault.borrower, IdleCreditVault.manager, IdleCreditVault.underlyingToken, IdleCreditVault.token, IdleCreditVault.idleCDO]
+  · intro e
+    have ht : tokAddr.toNat = 4 := by decide +kernel
+    have hs : stratAddr.toNat = 3 := by decide +kernel
+    have hc : cdoAddr.toNat = 7 := by decide +kernel
+    have ha : aaAddr.toNat = 5 := by decide +kernel
+    have hb : bbAddr.toNat = 6 := by decide +kernel
+    have hbor : StopFundedWitness.borrowerAddr.toNat = 10 := by decide +kernel
+    simp [before, StopFundedWitness.fundedState, StopFundedWitness.word, stopState,
+      Links.writeKey, Links.writeScopedAddr, ContractState.writeContractSlot,
+      ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
+      Verity.defaultState, ht, hs, hc, ha, hb, hbor, IdleCreditVault._balances, IdleCreditVault._totalSupply, IdleCreditVault.pendingWithdraws, IdleCreditVault.defaultRecoveryInitialized, IdleCreditVault.maxApr, IdleCDOEpochVariant.expectedEpochInterest, IdleCDOEpochVariant.pendingWithdrawFees, IdleCDOEpochVariant.lastNAVAA, IdleCDOEpochVariant.priceAA, IdleCDOEpochVariant.trancheAPRSplitRatio, IdleCDOEpochVariant.isEpochRunning, IdleCDOEpochVariant.epochEndDate, IdleCDOEpochVariant.epochDuration, IdleCDOEpochVariant.oneToken, IdleCDOEpochVariant._paused, IdleCDOEpochVariant.fee, IdleCDOEpochVariant.feeSplit, Tokens.IdleCDOTranche.minter, IdleCreditVault.borrower, IdleCreditVault.manager, IdleCreditVault.underlyingToken, IdleCreditVault.token, IdleCreditVault.idleCDO]
+
+theorem before_deployState : DeployState before := by
+  refine ⟨?_, underlying_consistent, strategy_consistent, ?_, ?_⟩
+  · constructor
+    · constructor <;> decide +kernel
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+  · unfold RecoveryInitialized; decide +kernel
+  · constructor <;> decide +kernel
+
+theorem before_InvD : InvD before := by
+  refine ⟨before_deployState, ⟨?_, cdoNoReceipts_of_zero before_receipts_zero⟩⟩
+  refine ⟨?_, ?_, ?_, openAPR0Accounting_of_zero before_receipts_zero (by decide +kernel),
+    noOrphanReceipts_of_zero before_receipts_zero, ?_, ?_⟩
+  · left; decide +kernel
+  · left; decide +kernel
+  · unfold FeeBound; decide +kernel
+  · have hr := receiptAccounting_of_zero before_receipts_zero (by decide +kernel)
+    exact hr.instant
+  · unfold ReserveBound; decide +kernel
+
+def entry := runStagePost stopNormalEntry before
+def preparation := runStagePost (stopNormalPreparation ctx stratAddr) entry
+def accrual := runStagePost (stopNormalAccrual ctx stratAddr 100 10) preparation
+def pulled := runStagePost (stopNormalPull ctx 100 20) accrual
+def settlement := runStagePost (stopCashSettlement ctx stratAddr 20 10 100) pulled
+def net := runStagePost (stopCashNet 100 10 9) settlement
+def finished := runStagePost (stopCashFinish ctx 7 stratAddr 100 0 19 81) net
+
+theorem entry_check : runStageCheck stopNormalEntry stratAddr before = true := by decide +kernel
+theorem preparation_check : runStageCheck (stopNormalPreparation ctx stratAddr)
+    (⟨0, 100, 10, 20, false⟩ : StopPreparationPacket) entry = true := by decide +kernel
+theorem accrual_check : runStageCheck (stopNormalAccrual ctx stratAddr 100 10) (20, 0) preparation = true := by decide +kernel
+theorem pull_check : runStageCheck (stopNormalPull ctx 100 20) () accrual = true := by decide +kernel
+theorem settlement_check : runStageCheck (stopCashSettlement ctx stratAddr 20 10 100) 9 pulled = true := by decide +kernel
+theorem net_check : runStageCheck (stopCashNet 100 10 9) (19, 81) settlement = true := by decide +kernel
+theorem finish_check : runStageCheck (stopCashFinish ctx 7 stratAddr 100 0 19 81) () net = true := by decide +kernel
+
+theorem accrual_pb0 : accrual.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0 := by decide +kernel
+
+theorem internal_success : IdleCDOEpochVariant._stopEpoch ctx 7 0 0 before = .success () finished := by
+  rw [stopEpoch_segments, stopS0_normal_factor]
+  apply bindM_success.mpr
+  refine ⟨stratAddr, entry, runStage_success entry_check, ?_⟩
+  rw [stopS1_normal_factor]
+  apply bindM_success.mpr
+  refine ⟨⟨0, 100, 10, 20, false⟩, preparation, runStage_success preparation_check, ?_⟩
+  dsimp only
+  rw [stopS2_cash_factor]
+  apply bindM_success.mpr
+  refine ⟨(20, 0), accrual, runStage_success accrual_check, ?_⟩
+  dsimp only
+  apply stopS3_pb0_of_pull accrual_pb0 (runStage_success pull_check)
+  rw [stopS5_cash_settlement_factor]
+  apply bindM_success.mpr
+  refine ⟨9, settlement, runStage_success settlement_check, ?_⟩
+  rw [stopS7_cash_factor]
+  apply bindM_success.mpr
+  exact ⟨(19, 81), net, runStage_success net_check, runStage_success finish_check⟩
+
+theorem stop_success : IdleCDOEpochVariant.stopEpoch ctx 7 0 before = .success () finished := by
+  simpa only [IdleCDOEpochVariant.stopEpoch] using internal_success
+theorem stop_nonvacuous : ∃ s t, InvD s ∧
+    IdleCDOEpochVariant.stopEpoch ctx 7 0 s = .success () t :=
+  ⟨before, finished, before_InvD, stop_success⟩
+
+/-- Empty tranche supplies are explicitly permitted by InvD. This witness
+still has real token supply, nonzero active strategy shares and cash funding. -/
+theorem nonzero_funding_inputs :
+    (before.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val = 100 ∧
+    (before.storageWords (.contractSlot stratAddr.toNat 211)).val = 20 ∧
+    (before.storageWords (.scoped stratAddr.toNat (.map 101 cdoAddr))).val = 100 ∧
+    (before.storageWords (.scoped tokAddr.toNat (.map 0 borrowerAddr))).val = 1000 := by decide +kernel
+
+
+theorem finish_fields :
+ finished.readSlot IdleCDOEpochVariant.epochDuration.slot = 1 ∧
+ finished.readSlot IdleCDOEpochVariant.defaulted.slot = 0 ∧
+ finished.readSlot IdleCDOEpochVariant.isEpochRunning.slot = 0 ∧
+ finished.readSlot IdleCDOEpochVariant.bufferPeriod.slot = 0 ∧
+ finished.readAddrSlot IdleCDOEpochVariant._owner.slot = ownerAddr ∧
+ finished.readAddrSlot IdleCDOEpochVariant.strategy.slot = stratAddr ∧
+ finished.sender = ownerAddr ∧ finished.thisAddress = cdoAddr ∧
+ finished.storageWords (.contractSlot stratAddr.toNat IdleCreditVault.maxApr.slot) = 0 := by decide +kernel
+theorem params_success {s : ContractState}
+    (ho : s.sender = s.readAddrSlot IdleCDOEpochVariant._owner.slot)
+    (hd : s.readSlot IdleCDOEpochVariant.defaulted.slot = 0)
+    (hr : s.readSlot IdleCDOEpochVariant.isEpochRunning.slot = 0)
+    (ht : s.readSlot IdleCDOEpochVariant.epochDuration.slot = 1) :
+    IdleCDOEpochVariant.setEpochParams 1 0 s =
+      .success () ((s.writeSlot IdleCDOEpochVariant.epochDuration.slot 1).writeSlot IdleCDOEpochVariant.bufferPeriod.slot 0) := by
+  simp only [ContractState.readSlot, ContractState.readAddrSlot] at ho hd hr ht
+  simp [IdleCDOEpochVariant.setEpochParams, IdleCDOEpochVariant._checkOnlyOwnerOrManager,
+    IdleCDOEpochVariant.owner, IdleCDOEpochVariant._checkNotAllowed,
+    getStorage, getStorageAddr, setStorage, msgSender, _root_.Verity.bind, _root_.Verity.pure, Pure.pure, Bind.bind, SeqRight.seqRight,
+    ho,hd,hr,ht, ContractState.readSlot, ContractState.readAddrSlot, ContractState.writeSlot, show (1 : Uint256) ≠ 0 from by decide +kernel]
+
+theorem apr_success {s : ContractState}
+    (hc : s.sender = s.readAddrSlot IdleCreditVault.idleCDO.slot)
+    (hm : s.readSlot IdleCreditVault.maxApr.slot = 0) :
+    IdleCreditVault.setAprsWithBuffer 7 1 0 s =
+      .success () ((s.writeSlot IdleCreditVault.unscaledApr.slot 7).writeSlot IdleCreditVault.lastApr.slot 7) := by
+  simp only [ContractState.readSlot,ContractState.readAddrSlot,ContractState.storage,ContractState.storageAddr,
+    IdleCreditVault.idleCDO,IdleCreditVault.maxApr] at hc hm
+  have hAdd : Verity.Stdlib.Math.AddPanic.addPanic (1 : Uint256) 0 = Verity.pure 1 := by rfl
+  have hMul : Verity.Stdlib.Math.MulPanic.mulPanic (7 : Uint256) 1 = Verity.pure 7 := by rfl
+  have hDiv : Verity.Stdlib.Math.DivPanic.divPanic (7 : Uint256) 1 = Verity.pure 7 := by rfl
+  simp [IdleCreditVault.setAprsWithBuffer,IdleCreditVault.setApr,
+    getStorage,getStorageAddr,setStorage,msgSender,_root_.Verity.bind,_root_.Verity.pure,
+    Pure.pure,Bind.bind,ContractState.writeSlot,ContractState.readSlot,ContractState.readAddrSlot,
+    ContractState.storage,ContractState.storageAddr,hc,hm,
+    hAdd,hMul,hDiv, show (1 : Uint256) ≠ 0 from by decide +kernel,
+    IdleCreditVault.idleCDO,IdleCreditVault.maxApr,IdleCreditVault.unscaledApr,IdleCreditVault.lastApr,wordToAddress]
+  all_goals split_ifs <;> simp_all [getStorage,getStorageAddr,setStorage,msgSender,
+    _root_.Verity.bind,_root_.Verity.pure,Pure.pure,Bind.bind,ContractState.readSlot,
+    ContractState.readAddrSlot,ContractState.storage,ContractState.storageAddr,ContractState.writeSlot,
+    wordToAddress,IdleCreditVault.idleCDO,IdleCreditVault.maxApr,IdleCreditVault.unscaledApr,IdleCreditVault.lastApr]
+
+def paramsAfter := (finished.writeSlot IdleCDOEpochVariant.epochDuration.slot 1).writeSlot IdleCDOEpochVariant.bufferPeriod.slot 0
+def aprActive := paramsAfter.enterHop paramsAfter.thisAddress stratAddr
+def aprAfter := (aprActive.writeSlot IdleCreditVault.unscaledApr.slot 7).writeSlot IdleCreditVault.lastApr.slot 7
+def durationAfter := paramsAfter.exitHop aprAfter paramsAfter.thisAddress stratAddr
+
+attribute [local irreducible] finished paramsAfter aprActive aprAfter durationAfter
+
+theorem scaled_success : IdleCDOEpochVariant._setScaledApr ctx 7 paramsAfter = .success () durationAfter := by
+  have hstr : paramsAfter.readAddrSlot IdleCDOEpochVariant.strategy.slot = stratAddr := by
+    simpa [paramsAfter,ContractState.readAddrSlot,ContractState.storageAddr,ContractState.writeSlot] using finish_fields.2.2.2.2.2.1
+  have hdu : paramsAfter.readSlot IdleCDOEpochVariant.epochDuration.slot = 1 := by simp [paramsAfter,ContractState.readSlot,ContractState.storage,ContractState.writeSlot,IdleCDOEpochVariant.epochDuration,IdleCDOEpochVariant.bufferPeriod]
+  have hbu : paramsAfter.readSlot IdleCDOEpochVariant.bufferPeriod.slot = 0 := by simp [paramsAfter,ContractState.readSlot,ContractState.storage,ContractState.writeSlot,IdleCDOEpochVariant.epochDuration,IdleCDOEpochVariant.bufferPeriod]
+  have hx : paramsAfter.thisAddress = cdoAddr := by
+    simpa [paramsAfter,ContractState.writeSlot] using finish_fields.2.2.2.2.2.2.2.1
+  have hne : paramsAfter.thisAddress ≠ stratAddr := by
+    rw [hx]
+    decide +kernel
+  have hw := (cdo_stopEpoch_preserves_DeployState before_deployState stop_success).deployment.cdo.strat_cdo
+  have hst : strategyOf finished = stratAddr := finish_fields.2.2.2.2.2.1
+  rw [hst] at hw
+  have hq : wordToAddress (paramsAfter.storageWords (.scoped stratAddr.toNat (.addr 205))) = paramsAfter.thisAddress := by
+    simpa [paramsAfter,ContractState.writeSlot] using hw
+  have hc : aprActive.sender = aprActive.readAddrSlot IdleCreditVault.idleCDO.slot := by
+    unfold aprActive
+    change paramsAfter.thisAddress = wordToAddress ((paramsAfter.enterHop paramsAfter.thisAddress stratAddr).storageWords (.addr 205))
+    rw [ClaimCore.enterHop_plainNonSlot paramsAfter paramsAfter.thisAddress stratAddr (.addr 205) rfl]
+    exact hq.symm
+  have hm : aprActive.readSlot IdleCreditVault.maxApr.slot = 0 := by
+    unfold aprActive
+    change (paramsAfter.enterHop paramsAfter.thisAddress stratAddr).storageWords (.slot 221) = 0
+    rw [ClaimCore.enterHop_slot]
+    simpa [paramsAfter,ContractState.writeSlot,IdleCreditVault.maxApr] using finish_fields.2.2.2.2.2.2.2.2
+  try dsimp only [aprActive] at hc hm
+  have hop : Contract.hopCall stratAddr (IdleCreditVault.setAprsWithBuffer 7 1 0) paramsAfter = .success () durationAfter := by
+    apply (hopCall_success hne).mpr
+    refine ⟨aprAfter, ?_, ?_⟩
+    · simpa only [aprAfter, aprActive] using (apr_success (s := aprActive) hc hm)
+    · unfold durationAfter
+      rfl
+  simpa only [IdleCDOEpochVariant._setScaledApr,IdleCDOEpochVariant._strategySetAprsWithBuffer,
+    getStorage,getStorageAddr,Bind.bind,_root_.Verity.bind,_root_.Verity.pure,hstr,hdu,hbu] using hop
+
+theorem duration_success : IdleCDOEpochVariant.stopEpochWithDuration ctx 7 0 1 0 before = .success () durationAfter := by
+  have hp : IdleCDOEpochVariant.setEpochParams 1 0 finished = .success () paramsAfter := by
+    unfold paramsAfter
+    exact params_success (s := finished)
+      (finish_fields.2.2.2.2.2.2.1.trans finish_fields.2.2.2.2.1.symm)
+      finish_fields.2.1 finish_fields.2.2.1 finish_fields.1
+  have hd := finish_fields.2.1
+  have hb := finish_fields.2.2.2.1
+  unfold IdleCDOEpochVariant.stopEpochWithDuration
+  apply bindM_success.mpr
+  refine ⟨(),finished,internal_success,?_⟩
+  simp only [getStorage,Bind.bind,_root_.Verity.bind,_root_.Verity.pure,
+    hd,hb,bne_self_eq_false,beq_self_eq_true,Bool.false_eq_true,if_true,
+    show ((0 : Uint256) != 1) = true from by decide +kernel,
+    Bool.true_and,Pure.pure,IdleCDOEpochVariant._afterStopEpochWithDuration]
+  rw [hp]
+  dsimp only
+  rw [scaled_success]
+
+theorem duration_nonvacuous : ∃ s t, InvD s ∧ IdleCDOEpochVariant.stopEpochWithDuration ctx 7 0 1 0 s = .success () t :=
+  ⟨before,durationAfter,before_InvD,duration_success⟩
+end ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity

@@ -661,3 +661,26 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochAdvanceCE.breaks_InvD
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_depositDuringEpoch_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.underlying_consistent
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.strategy_consistent
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.before_receipts_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.before_deployState
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.before_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.entry_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.preparation_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.accrual_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.pull_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.settlement_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.net_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.finish_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.accrual_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.internal_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.stop_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.stop_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.nonzero_funding_inputs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.finish_fields
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.params_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.apr_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.scaled_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.duration_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.duration_nonvacuous

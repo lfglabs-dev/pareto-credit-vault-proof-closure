@@ -705,7 +705,7 @@ Remaining closure obligations for the repaired predicate (not completed):
 | CDO depositDuringEpoch | OPEN for other InvD clauses; existing CE-4 refutes A-P1 | cdo_depositDuringEpoch_nonvacuous (amount 1,000,000) |
 | CDO claimWithdrawRequest / claimInstantWithdrawRequest | OPEN | ClaimNonvacuity (both) |
 | CDO stopEpoch | OPEN | FundedStopNonvacuity, empty physical tranches |
-| CDO stopEpochWithDuration | OPEN | OPEN |
+| CDO stopEpochWithDuration | OPEN | `FundedDurationNonvacuity.duration_nonvacuous`: full repaired InvD pre-state, borrower pull 120, new duration 1 and scaled APR 7; physical tranche supplies empty |
 | CDO finalizeDefault | OPEN | FinalizationNonvacuity.cdo_nonvacuous |
 | strategy requestWithdraw / requestInstantWithdraw | OPEN under distinct user/CDO; new receipt component only | RequestNonvacuity (both) |
 | strategy deposit | unconditional statement REFUTED by EpochAdvanceCE | FundingNonvacuity.deposit_nonvacuous (amount 1) |
