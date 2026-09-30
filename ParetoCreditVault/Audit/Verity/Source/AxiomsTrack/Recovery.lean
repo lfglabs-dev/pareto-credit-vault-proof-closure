@@ -25,3 +25,5 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.no_second_success
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.success_total_basis_nonzero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.success_nonzero_recovery_source

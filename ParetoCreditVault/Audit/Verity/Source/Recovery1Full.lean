@@ -202,4 +202,44 @@ theorem success_total_basis_nonzero {ctx : Contracts.ExecutableCallContext}
             ContractState.readMap,ContractState.storageMap,ContractState.readSlot,
             ContractState.storage,ContractState.readMapUint,ContractState.storageMapUint,he] using hzero
 
+theorem success_nonzero_recovery_source {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {source : Address} {recovered nav : Uint256}
+    (href : RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204))
+    (hne : s.thisAddress ≠ s.readAddrSlot 205)
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = ContractResult.success nav t) :
+    recovered ≠ 0 → source ≠ zeroAddress := by
+  simp only [IdleCreditVault.finalizeDefaultRecovery,bind_assoc_c,pure_bind_c] at h
+  peel auth a ha
+  obtain ⟨hcaller,rfl⟩ := _onlyIdleCDO_success ha
+  peel initialized i hi
+  have hinit := _ensureDefaultRecoveryInitialized_success hi
+  peel cdo j hcdo
+  obtain ⟨rfl,rfl⟩ := getStorageAddr_inv hcdo
+  peel finalized j hfinalized
+  obtain ⟨rfl,rfl⟩ := getStorage_inv hfinalized
+  have hh := contractIte_success h
+  clear h
+  obtain ⟨hg,h⟩ | ⟨hg,h⟩ := hh
+  · peel bad j hbad
+    exact absurd hbad revertCustomError_not_success
+  · peel defaulted j2 hd
+    simp only [IdleCreditVault._cdoDefaulted,bind_assoc_c,pure_bind_c] at hd
+    rw [bindM_success] at hd
+    obtain ⟨b,j3,hread,hpure⟩ := hd
+    obtain ⟨rfl,rfl⟩ := pure_success.mp hpure
+    obtain ⟨cs,rs,rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hread
+    have hh := contractIte_success h
+    clear h
+    obtain ⟨hb,h⟩ | ⟨hb,h⟩ := hh
+    · peel bad j3 hbad
+      exact absurd hbad revertCustomError_not_success
+    · have hh := contractIte_success h
+      clear h
+      obtain ⟨hsource,h⟩ | ⟨hsource,h⟩ := hh
+      · peel bad j3 hbad
+        exact absurd hbad revertCustomError_not_success
+      · intro hn
+        simpa [hn] using hsource
+
 end ParetoCreditVault.Audit.Verity.Source.Recovery1Full
