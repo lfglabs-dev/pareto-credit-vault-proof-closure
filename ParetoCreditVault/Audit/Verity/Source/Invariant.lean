@@ -250,6 +250,85 @@ theorem depositDuringEpoch_preserves_deployment {ctx : Contracts.ExecutableCallC
     (by simp [Steps.OwnAlias]) (by simp [Steps.WfKey])
     (by simp [Steps.DdW, Steps.DdW1, Steps.AccW, Steps.SkimW]; decide)
 
+/-- The withdrawal-operations summary retains execution identity. -/
+theorem withdrawOpsState_this_sender (s : ContractState) (tr : Address) (amount und : Uint256) :
+    (Steps.withdrawOpsState s tr amount und).thisAddress = s.thisAddress ∧
+    (Steps.withdrawOpsState s tr amount und).sender = s.sender := by
+  unfold Steps.withdrawOpsState Steps.updateSplitState Steps.burnSharesState
+  dsimp only
+  split <;> split <;> constructor <;> rfl
+
+/-- The instant request tail retains execution identity. -/
+theorem reqInstantState_this_sender (s : ContractState) (strat tr : Address) (amount und : Uint256) :
+    (Steps.reqInstantState s strat amount und tr).thisAddress = s.thisAddress ∧
+    (Steps.reqInstantState s strat amount und tr).sender = s.sender := by
+  unfold Steps.reqInstantState
+  exact withdrawOpsState_this_sender (Steps.hopEffect s strat
+    (fun w => Steps.instantRequestState w und s.sender)) tr amount und
+
+/-- The normal request tail retains execution identity. -/
+theorem reqNormalState_this_sender (s : ContractState) (strat tr : Address) (amount und : Uint256) :
+    (Steps.reqNormalState s strat amount und tr).thisAddress = s.thisAddress ∧
+    (Steps.reqNormalState s strat amount und tr).sender = s.sender := by
+  unfold Steps.reqNormalState
+  exact withdrawOpsState_this_sender (Steps.hopEffect (Steps.reqPreState s strat und tr) strat
+    (fun w => Steps.strategyWithdrawState w (Steps.reqNet s strat und tr) s.sender und
+      (w.storageWords (.contractSlot s.thisAddress.toNat 290)))) tr amount und
+
+/-- The merged request post-state keeps the executing CDO and sender. -/
+theorem requestWithdrawState_this_sender {s : ContractState} {strat tok aa bb tr : Address}
+    (hw : Steps.CdoWired strat tok aa bb s) (amount : Uint256) :
+    (Steps.requestWithdrawState s strat tok tr amount).thisAddress = s.thisAddress ∧
+    (Steps.requestWithdrawState s strat tok tr amount).sender = s.sender := by
+  have hk := Steps.epochPrelude_keep hw
+  unfold Steps.requestWithdrawState
+  dsimp only
+  split
+  · have hc := reqInstantState_this_sender (Steps.epochPrelude s strat tok) strat tr
+      (Steps.reqAmount (Steps.epochPrelude s strat tok) tr amount)
+      (Steps.reqUnderlyings (Steps.epochPrelude s strat tok) tr amount)
+    exact ⟨hc.1.trans hk.this_eq, hc.2.trans hk.sender_eq⟩
+  · have hc := reqNormalState_this_sender (Steps.epochPrelude s strat tok) strat tr
+      (Steps.reqAmount (Steps.epochPrelude s strat tok) tr amount)
+      (Steps.reqUnderlyings (Steps.epochPrelude s strat tok) tr amount)
+    exact ⟨hc.1.trans hk.this_eq, hc.2.trans hk.sender_eq⟩
+
+/-- Address keys are well formed and outside the request write set. -/
+theorem addrKey_request_frame (s : ContractState) (strat tok tr : Address) (k : StorageKey)
+    (hk : Steps.IsAddrKey s.thisAddress.toNat k) :
+    ¬ Steps.OwnAlias s.thisAddress.toNat k ∧ Steps.WfKey k ∧
+      ¬ Steps.RequestW s strat tok tr k := by
+  cases k <;> simp [Steps.IsAddrKey] at hk
+  · simp [Steps.OwnAlias, Steps.WfKey, StorageKey.isPlainNonSlot, Steps.RequestW, Steps.AccW,
+      Steps.SkimW, Steps.BurnW, Steps.StratReqW]
+  · rename_i c k'
+    cases k' <;> simp_all [Steps.IsAddrKey, Steps.OwnAlias, Steps.WfKey, StorageKey.isPlainNonSlot,
+      Steps.RequestW, Steps.AccW, Steps.SkimW, Steps.BurnW, Steps.StratReqW]
+
+set_option maxHeartbeats 1600000 in
+/-- CDO requestWithdraw preserves the deployment wiring, using its merged
+success/write-set summary. G28 restricts the coverage to generated successes. -/
+theorem cdo_requestWithdraw_preserves_deployment {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount v : Uint256} {tr : Address}
+    (hi : DeploymentWiring s)
+    (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hkey : s.readAddrSlot Steps.keyringSlot = (0 : Address))
+    (h : IdleCDOEpochVariant.requestWithdraw ctx amount tr s = .success v t) : DeploymentWiring t := by
+  have hj := (Steps.cdo_requestWithdraw_success href hi.cdo hkey h).2.2.2.1
+  have hframe := Steps.cdo_requestWithdraw_frame href hi.cdo hkey h
+  have hc := requestWithdrawState_this_sender (tr := tr) hi.cdo amount
+  have hk : Steps.AddrKeep s t := by
+    constructor
+    · rw [hj]; exact hc.1
+    · rw [hj]; exact hc.2
+    · intro k hka
+      obtain ⟨ha, hf, hn⟩ := addrKey_request_frame s (strategyOf s) (tokenOf s) tr k hka
+      exact hframe k ha hf hn
+  apply deployment_of_keep hi hk
+  exact hframe (.slot IdleCDOEpochVariant.isProgrammableBorrower.slot)
+    (by simp [Steps.OwnAlias]) (by simp [Steps.WfKey])
+    (by simp [Steps.RequestW, Steps.AccW, Steps.SkimW, Steps.BurnW, Steps.StratReqW]; decide)
+
 /-- The A-P3 performance-fee bound, separated from the checkpoint predicates. -/
 def FeeBound (s : ContractState) : Prop :=
   (s.readSlot IdleCDOEpochVariant.fee.slot).val ≤ IdleCDOCreditVault.FULL_ALLOC.val

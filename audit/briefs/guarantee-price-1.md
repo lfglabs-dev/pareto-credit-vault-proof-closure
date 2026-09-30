@@ -356,9 +356,9 @@ its 32 MiB archive limit.
 
 `Source/Invariant.lean` observes the real parked tranche supply. The wiring
 bridges `deployment_cdoWired` and `deployment_cdoFrm` discharge the merged
-step summaries' deployment predicates. Five `*_preserves_deployment` theorems
+step summaries' deployment predicates. Six `*_preserves_deployment` theorems
 preserve CDO/strategy/token addresses and tranche minters for both variants'
-AA/BB deposits and depositDuringEpoch. Six
+AA/BB deposits, CDO requestWithdraw and depositDuringEpoch. Six
 `*_preserves_fee` theorems preserve the performance-fee bound for both variants'
 AA/BB deposits, the CDO withdrawal request and the mid-epoch deposit. The
 strategy request frame corollaries preserve every parked CDO/tranche scalar
@@ -381,7 +381,7 @@ AA-only deployment likewise prevents asserting nonemptiness for both tranches
 at initialization. No invariant statement has been weakened to hide this.
 
 Open: the full `Inv` definition with precise unfunded-receipt sums, its
-initialization proof (no initialize summary is merged), checkpoint and receipt
+initialization proof (initialize/_additionalInit/_deployTranche are omitted from the pinned generated model, not merely missing summaries), checkpoint and receipt
 preservation for the merged entry points, and composition over episodes.
 Funding can clear pending totals without clearing per-user claim mappings,
 so summing all unclaimed receipts is not the required pending-total identity.

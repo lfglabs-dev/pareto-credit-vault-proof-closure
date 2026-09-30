@@ -54,4 +54,11 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Invariant.epochDepositAA_preserves_deployment
 #print axioms Invariant.epochDepositBB_preserves_deployment
 
+#print axioms Invariant.withdrawOpsState_this_sender
+#print axioms Invariant.reqInstantState_this_sender
+#print axioms Invariant.reqNormalState_this_sender
+#print axioms Invariant.requestWithdrawState_this_sender
+#print axioms Invariant.addrKey_request_frame
+#print axioms Invariant.cdo_requestWithdraw_preserves_deployment
+
 end ParetoCreditVault.Audit.Verity.Source
