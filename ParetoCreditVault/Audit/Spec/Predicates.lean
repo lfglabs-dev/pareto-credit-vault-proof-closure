@@ -4,9 +4,9 @@ import ParetoCreditVault.Audit.Spec.Units
 Independent formal predicates for the seven mandatory Pareto Credit Vault
 properties (PRICE-1, APR-1, INTEREST-1, APR0-1, LOSS-1, RECOVERY-1, CLAIM-1).
 
-STATUS: DECLARED ONLY. Every definition in this module is an independently
-stated predicate over named observations; NO theorem anywhere in this
-repository claims that any of them holds for any implementation or execution.
+STATUS: independent predicates over named observations. Implementation
+modules instantiate selected fragments on generated executions; this module
+does not assert that every clause of any guarantee has been discharged.
 The guarantee registry (`audit/guarantees.yaml`) keeps all seven properties
 OPEN. Existence of these predicates is not evidence of correctness and does
 not discharge any clause of the owner brief.
@@ -107,19 +107,40 @@ def startEpochExpectedInterest
     (pendingFees nav apr epochDuration : Nat) (signedAdjustment : Int) : Nat :=
   pendingFees + (max ((calcInterestWithApr nav apr epochDuration : Int) + signedAdjustment) 0).toNat
 
-/-- INTEREST-1 — Correct epoch interest/settlement (start fragment).
-The recorded expected interest equals the pinned start formula AND the signed
-adjustment is cleared by the same transition. Balance/NAV/liability/fee
-reconciliation, close-pool sentinel, cash-funded versus minted interest and
-mid-epoch deposit/write-off clauses remain OPEN obligations on top of this
-predicate. -/
+/-- Settlement observations extend the start predicate without changing its
+original seven-argument meaning. Fees are the stop's charged-interest fee
+observation, and deltas are a sum of independently specified adjustments. -/
+inductive InterestPhase where
+  | start
+  | stop (specDeltas : Int) (fees : Nat)
+
+/-- Source rounding: compute the full-duration interest first, then scale by
+remaining epoch time plus buffer. APR/100 truncation happens in
+`calcInterestWithApr`; the second floor division is intentional. -/
+def depositEpochInterest (amount apr duration buffer remaining : Nat) : Nat :=
+  calcInterestWithApr amount apr duration * (remaining + buffer) / (duration + buffer)
+
+/-- The write-off cancels the tranche split adjustment before scaling. Both
+floor divisions are retained; this need not equal full-duration interest. -/
+def writeOffEpochInterest (amount apr duration buffer : Nat) : Nat :=
+  (calcInterestWithApr amount apr duration * duration / (duration + buffer)) *
+    (duration + buffer) / duration
+
+/-- INTEREST-1: start commitment, or the actual STOP credit obtained from that
+commitment plus independent signed adjustment sum minus charged fees,
+clamped at zero. The signed start adjustment must have been cleared. The
+optional phase preserves the original start-fragment predicate definition. -/
 def CorrectEpochInterest
     (pendingFees nav apr epochDuration : Nat)
     (signedAdjustment : Int)
-    (recordedExpectedInterest : Nat)
-    (adjustmentAfter : Int) : Prop :=
-  recordedExpectedInterest =
-      startEpochExpectedInterest pendingFees nav apr epochDuration signedAdjustment ∧
+    (recordedInterest : Nat)
+    (adjustmentAfter : Int)
+    (phase : InterestPhase := .start) : Prop :=
+  recordedInterest = (match phase with
+    | .start => startEpochExpectedInterest pendingFees nav apr epochDuration signedAdjustment
+    | .stop deltas fees =>
+      ((startEpochExpectedInterest pendingFees nav apr epochDuration signedAdjustment : Int) +
+        deltas - fees).toNat) ∧
   adjustmentAfter = 0
 
 /-- APR0-1 — a single APR-zero request retains its principal exactly once and

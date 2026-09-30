@@ -1,130 +1,85 @@
 # INTEREST-1: generated start, adjustments, and stop
 
-> Controller review correction: the prior start/trace/stop compositions had
-> no timestamp transition and were vacuous for a positive-duration epoch.
-> Their settlement/spec claims below are withdrawn pending the corrected
-> trace, independent adjustment specification, and kernel epoch witness.
-> The passing prior build establishes kernel checking, not non-vacuity.
+M5 branch `m5/interest-stop`, including merged `origin/main` `b1a52f7`.
+Source Idle-Labs/idle-tranches `54502d1`; Verity pin
+`600014d5be3ece57be639d8ec617b9c4736d02cd` unchanged. AA-only is primary;
+BB is secondary; prefunded and programmable borrowers are excluded.
+The original guarantee remains unchanged and **OPEN** for the paths and
+fidelity obligations below. Fixed-APR override protection is refuted.
 
-M5 branch `m5/interest-stop`, based on merged `main` `b1a52f7` (PR #15).
-Source: Idle-Labs/idle-tranches `54502d1`; Verity pin
-`600014d5be3ece57be639d8ec617b9c4736d02cd`. Primary scope is AA-only;
-BB is modeled by the shared mid-epoch summaries. Prefunded and programmable
-borrower variants are excluded. The original owner statement in
-`audit/guarantees.yaml` is unchanged. INTEREST-1 remains **OPEN** for the
-combined paths, fidelity/review obligations below; fixed-APR override
-protection is **refuted** by CE-INTEREST-2.
+## Controller review replacement
 
-## Proved clauses
+The replacement declarations and all 67 theorem axiom entries pass the
+targeted Spark build. The refreshed full-library receipt is pending.
 
-All new declarations below are in `Source/Interest1Stop.lean`, namespace
-`ParetoCreditVault.Audit.Verity.Source.Interest1Stop`. Every new theorem is
-listed in `Source/AxiomsTrack/Interest.lean` (40 entries). The targeted Spark
-build succeeds with only `propext`, `Classical.choice`, `Quot.sound`.
+The old fixed-time compositions were vacuous and were withdrawn in ec196e4.
+The replacement uses `tickState`: timestamp and sender change, storage and
+all other fields remain unchanged; ticks are monotone. Each generated call
+carries its own executable context and its pre-state sender. `InterestStep.preserve`
+admits other entry points through a proved Hoare frame for expected interest.
+It does not assume all entry points preserve the commitment.
 
-| Clause | Kernel-checked evidence | Scope/result |
+| Clause | Evidence in `Interest1Stop` | Result |
 |---|---|---|
-| APR/scaling/rounding | existing `Interest1.calcInterestWithApr_faithful`, `calcInterest_faithful` | Source division order: APR `/100` first, duration multiplication before final division |
-| Start commitment | existing `Interest1Start.startEpoch_expectedEpochInterest` | Every successful generated start: prior pending fees + clamped calculated NAV interest plus signed adjustment; clear adjustment |
-| Mid-epoch deposit | `interestStep_sound`, merged `Steps.depositDuringEpoch_expectedEpochInterest` | Adds `ddInterest` at the observed remaining duration; retains generated word arithmetic and tranche/accounting effects |
-| L936 write-off | `writeOffDeposit_interest`, `writeoff_step` | Exact natural reconciliation: post expected + write-off interest = pre expected; signed addition, cast, full-period/buffer scaling and division order retained |
-| Withdrawal request | `interestStep_sound`, merged `Steps.cdo_requestWithdraw_expectedEpochInterest`, `cdo_requestWithdraw_adjustment`, request fee summaries | Current expected interest is preserved. Normal requests produce pending fees and the next-start adjustment; instant requests preserve these channels. G28 applies |
-| Finite adjustment sequences | `interestTrace_sound`, `start_trace_correctEpochInterest` | Stop pre-state expected = start expected + certified signed sum of mid-epoch changes |
-| Normal cash/minted start-to-stop | `start_trace_cash_settlement`, `start_trace_minted_settlement` | Actual generated start, adjustment trace and stop; `Spec.CorrectEpochInterest` on reconstructed start commitment AND exact fee-adjusted `lastEpochInterest` |
-| Cash net interest | `stopEpoch_cash_interest` | Generated gross commitment less pending fees and capped accounting fees, clamped at zero |
-| Minted net interest | `stopEpoch_minted_interest` | Gross strategy interest minted; pending fees paid in cash; accounting fees paid in AA shares; net is gross less accounting fees, clamped at zero |
-| Fee split | `cash_fee_split`, `minted_fee_split` | Receiver share = fee × split / FULL_ALLOC; owner gets remainder. Minted mode converts the two value shares separately at the generated current price, preserving share rounding |
-| Recalled principal / close sentinel | `closeGross_excludes_principal`, `stopEpoch_close_interest`, `stopEpoch_close_sentinel` | Recalled strategy principal enters the pull and is canceled from gross interest. Sentinel 1 settles in cash, even with minted configuration; clears expected, duration/end date, disables instant withdrawals |
-| APR0 principal | `stopEpoch_apr0_cash_interest`, `stopEpoch_apr0_minted_interest` | Uses merged preparation's allocated active-interest component and adjusted pending fees; APR0 principal/rate bucket writes remain in the exact step summary |
-| Loss paths | `stopEpoch_loss_cash_interest`, `stopEpoch_loss_minted_interest` | Pending/active principal losses are separate from gross interest; final forced accounting preserves the recorded net-interest slot |
-| Override counterexample | `interest2_override_refuted`, `interest2Check_true` | Complete generated fixed-APR cash stop settles committed 1,000,000 interest for override 2 without default |
+| Start | existing Interest1Start.startEpoch_expectedEpochInterest | Generated start records independent spec(start) and clears signed adjustment |
+| Deposit | calcValue_spec, ddInterest_spec | Independent Spec.depositEpochInterest: full-period amount × truncated APR interest, then remaining-plus-buffer scaling; both floors retained |
+| Write-off | withdraw_sum_cancel, writeOffInterest_spec, writeOffDeposit_spec, writeoff_step | Independent Spec.writeOffEpochInterest at the actual post-skim saved-price conversion; split adjustment cancels, then source full-period scaling; reconciliation derived from generated success |
+| Request | interestStep_sound, merged request summaries | Delta zero for current commitment; next-start signed adjustment remains subject to G28 |
+| Finite trace | interestTrace_sound, start_trace_correctEpochInterest | Stop pre-state commitment = spec(start) + sum of spec-deltas |
+| Cash/minted stop | start_trace_cash_settlement, start_trace_minted_settlement |  Spec.CorrectEpochInterest on actual stop lastEpochInterest: spec(start) + sum of spec-deltas − charged fees, clamped at zero |
+| Non-vacuity | Episode.start_success, deposit_success, stop_success, trace, cash_composition, values | Complete generated start → tick → depositDuringEpoch → tick → stop; every cash composition hypothesis discharged; commitment 1,000,000 → 1,500,000 and credit 1,500,000, no default |
+| Fees | cash_fee_split, minted_fee_split, cashNet_spec, mintNet_spec | Rounded receiver share and owner remainder; cash/minted charged fees retain mode-specific accounting |
+| Principal / sentinel | closeGross_excludes_principal, stopEpoch_close_interest, stopEpoch_close_sentinel | Recalled principal canceled from interest; sentinel cash settlement clears expected, duration/end date and disables instant withdrawals |
+| APR0 / loss | stopEpoch_apr0_cash_interest, stopEpoch_apr0_minted_interest, stopEpoch_loss_cash_interest, stopEpoch_loss_minted_interest | Merged path summaries keep principal/loss allocation separate from interest |
+| Override finding | interest2_override_refuted, interest2_stopInv, interest2_pull_ready | Generated getContractValue supplies NAV; independent commitment, StopInv, pareto_refines and A-M3b2-4 readiness; complete stop credits 2 below 1,000,000 without default |
 
-`Spec.CorrectEpochInterest` is explicitly the **start fragment**. It is not
-silently redefined as a settlement predicate. For a trace with signed sum
-`delta`, the composition instantiates it with
-`(stopPre.expectedEpochInterest.val - delta).toNat` and the adjustment
-immediately after start. `interestTrace_sound` proves that this reconstructed
-value equals the recorded start commitment. The same theorem also gives the
-actual stop's exact net credit. Requests contribute zero to the current
-commitment; their produced signed adjustment is for the next start. A request
-may change pending fees used by settlement, so the stop net formula reads
-pending fees from the stop pre-state, not the original start state.
+Spec.CorrectEpochInterest preserves the original start predicate as its default
+phase. The explicit `.stop delta fees` phase extends it to the actual credited
+slot. No reconstructed start argument or code-defined delta is used. The spec
+module imports only source-pinned units, not generated transitions.
 
-`InterestStep.writeoff` carries observations and reconciliation obtained by
-`writeOffDeposit_interest`; `writeoff_step` constructs that certificate for
-**every** successful generated write-off under the listed wiring. These are
-proved execution outputs, not a new assumed write-off law. Deposit deltas are
-signed differences of the merged word-arithmetic result; write-off deltas are
-the negated natural write-off amount. This does not assert a new Solidity
-signed-request theorem across G28.
+## Hypotheses and limits
 
-## Hypotheses and accounting fidelity
+The statements retain generated success, RefinesPareto, StopInv, distinct and
+wired addresses, strategyToken=strategy, strategy idleCDO/underlying wiring,
+non-programmable start scope, and each path selector. Borrower-pull readiness
+is A-M3b2-1/2 (normal), -3 (close), -4 (cash override), -7/8 (APR0), -9/10
+(loss); A-M3b2-6 selects APR0 allocation. Deposit/request use CdoWired and
+keyring=zeroAddress. Each step establishes its own wiring; no episode-wide
+preservation is assumed. A-M5-1 registers transparent natural arithmetic
+bounds in DepositMath/WriteoffMath. Episode proves all its numeric bounds.
+Generic preserving steps require a proved frame certificate. Write-off steps
+assume no reconciliation certificate: writeOffDeposit_spec derives it from
+generated success, with input/checkpoint arithmetic bounds. pull_okB_withJ
+proves journal independence so the concrete readiness check is closed.
 
-Stop value corollaries consume only merged `Steps/Stop*.lean` summaries,
-including `stopEpoch_segments` / `stopEpoch_frame`. No generated stop body is
-re-derived. Exact `Jrnl` summaries retain the full balance, NAV, fee, strategy
-supply and withdrawal-liability world; the new projections identify the
-interest channel in those states. The `cashNet`, `mintNet`, `closeNet`, and
-loss net definitions name the merged accounting expressions, not replacement
-programs. A scalar credit formula does not mean principal-backed strategy
-tokens are cash.
+Stop corollaries consume merged Stop summaries and full Jrnl accounting worlds;
+no generated stop body is re-derived. The write-off summary covers generated
+L936, which was not supplied by the merged summaries.
 
-The inherited facts are `RefinesPareto`, `StopInv`, distinct/wired addresses,
-strategyToken = strategy, strategy's idleCDO/underlying wiring, the APR0
-principal and cash/minted branch selectors, actual generated success, and
-non-default borrower-pull readiness. Readiness is registered as
-A-M3b2-1/2 (normal), -3 (close), -4 (cash override), -7/8 (APR0), -9/10
-(loss); A-M3b2-6 selects the APR0 allocation branch. It is not implied by
-success of a stop that catches borrower default. Mid-epoch actions carry
-`CdoWired`, refinement and (deposit/request) keyring = zeroAddress, as in M3a.
-Start carries the existing distinct-address, strategy wiring and
-non-programmable scope facts. No new environmental assumption was added.
+G28 remains OPEN: generated requestWithdraw uses unsigned checked addition for
+a Solidity signed compound assignment. Requests have current delta zero;
+full next-start signed adjustment coverage is not claimed.
 
-G28 (`audit/VERITY-GAPS.md`) remains: requestWithdraw L784 uses unsigned
-checked `addPanic` in the generated model for a Solidity signed compound
-assignment. The request summaries and trace are sound on successful generated
-runs; they cover fewer negative-diff executions than the source. The signed
-write-off addition is modeled with checked Int256 addition and is proved
-separately. No transcription or fixed pin was changed.
+CE-INTEREST-2 obtains NAV from generated getContractValue on the actual closing
+pre-state and proves its independent commitment and all named stop-domain
+facts. It does not replay its own preceding start. The separate Episode replay
+establishes non-vacuity of normal cash composition, not a historical start for
+this override witness. Existing Forge evidence and patch are in FINDINGS.md;
+this mission does not validate patched Solidity.
 
-## CE-INTEREST-2
-
-`interest2State` has 1,000,000 principal, nonzero scaled/unscaled fixed APR,
-1,000,000 expected interest satisfying the independent start formula, zero
-fees, and a funded/approved borrower. Kernel reduction of the **complete
-generated** `_stopEpoch ctx 0 2 0` and its faithful links succeeds and records
-`lastEpochInterest = 2 < 1,000,000`, `defaulted = 0`. The pre-state commitment
-is instantiated with `Spec.CorrectEpochInterest`; this concrete witness does
-not replay its preceding start call. The prior symbolic start/trace compositions do not establish a non-vacuous
-general start connection; that claim is withdrawn pending correction. Existing Forge replay and proposed
-patch are documented in `audit/FINDINGS.md`; this mission does not validate
-the patched Solidity.
-
-## Explicitly open
-
-- Combined loss+override, APR0+override, APR0+close, and loss+APR0: no merged
-  per-path summaries; no value closure is claimed.
-- Borrower-default-catching stop values: selected non-default paths use the
-  named readiness assumptions. Default-catching calls can return success.
-- Full on-chain signed request adjustment coverage across G28.
-- Arbitrary intervening entrypoints outside the certified deposit/request/
-  write-off trace, and automatic preservation of wiring/scope throughout an
-  arbitrary episode. Each trace step carries its own established wiring.
-- Independent exact-commit source/spec review and broader differential
-  acceptance. The original fixed-APR override protection is false, retained
-  as CE-INTEREST-2 rather than weakened into an assumption.
+Explicitly OPEN: combined loss+override, APR0+override, APR0+close, loss+APR0;
+borrower-default-catching values; full signed-request coverage across G28;
+automatic wiring/scope preservation through arbitrary episodes; derivation of
+A-M5-1 for every successful source adjustment; independent exact-commit
+source/spec/proof review and broader differential acceptance. General minted
+composition is conditional; the concrete non-vacuity replay is cash.
 
 ## M5 build
 
-Targeted Spark builds: `lake build
-ParetoCreditVault.Audit.Verity.Source.AxiomsTrack.Interest`, exit 0, 1336 jobs.
-Full-library gate: clean Spark checkout `0437e02`, `lake exe cache get &&
-lake build ParetoCreditVault`, exit 0, 1431 jobs, 8.466 seconds with the warm
-M3b2 cache. Receipt: `audit/receipts/mission-M5-0437e02-build.json`; log SHA256
-`99b3c1615a7832963c6e9337a1ab23f106eb0b22e8d796aa8c1372d339380f49`. No sorry warnings or error lines;
-all 40 new theorem axiom entries are foundational only. Historical
-builds below concern the earlier arithmetic/start slice; they do not substitute
-for the M5 full-library gate.
+Targeted Source.AxiomsTrack.Interest build: exit 0, 1336 jobs. All 67 theorem
+entries use only propext, Classical.choice, Quot.sound. Full-library receipt
+verification is pending; historical receipts below do not certify these edits.
 
 ## Build table
 

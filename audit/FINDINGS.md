@@ -254,19 +254,21 @@ prevent underpayment. `_interest == 1` is a separate close-pool sentinel.
 all committed interest through an otherwise permitted call. The issue is
 independent of whether a mid-epoch APR setter was used.
 
-**Lean evidence (review correction).** The concrete stop witness below remains
-checked, but the preceding-start connection has not yet been established by
-a non-vacuous epoch trace. `Source/Interest1Stop.lean`:
-`Interest1Stop.interest2_override_refuted` is a kernel-checked witness on the
-complete generated `_stopEpoch`, with faithful strategy/token links. The
-pre-state has nonzero principal (1,000,000), nonzero fixed APR, and recorded
-expected interest 1,000,000 satisfying `Spec.CorrectEpochInterest`. Setting
-next APR to zero and supplying override 2 succeeds, records
-`lastEpochInterest = 2 < 1,000,000`, and leaves `defaulted = 0`.
-`interest2Check_true` checks the entire execution; no hand-written stop body
-or project axiom is used. This validates the original-model counterexample,
-not the patched Solidity. The commitment is instantiated on the witness
-pre-state; this witness does not replay a preceding `startEpoch`.
+**Lean evidence (controller review replacement).**
+The revised `Interest1Stop.interest2_override_refuted` obtains NAV from the
+generated `getContractValue` on the actual pre-state. It includes the
+independent commitment predicate, `StopInv`, faithful `pareto_refines`, and
+A-M3b2-4 override borrower-pull readiness. The complete generated stop with
+next APR zero and override 2 credits 2 below the 1,000,000 commitment without
+default. The witness does not replay its own preceding start.
+
+A separate `Interest1Stop.Episode.cash_composition` establishes
+non-vacuity of normal cash composition by generated start → tick →
+depositDuringEpoch → tick → stop with every theorem hypothesis discharged.
+It passes the targeted build and axiom audit; it does not establish a historical start for
+the override witness. These edits do not validate the patched Solidity.
+The old fixed-time composition is replaced by the time-advancing trace.
+The refreshed full-library build receipt is pending.
 
 **Forge replay.** `Interest2Override.t.sol`:
 `test_CE_INTEREST_2_overrideBelowCommittedInterest` and

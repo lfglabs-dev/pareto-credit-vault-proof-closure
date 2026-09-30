@@ -191,6 +191,14 @@
       "statement": "Invariant.ReserveBound: the strategy recovery reserve is no greater than its real underlying ERC-20 balance. This is an explicit pre-state field of Inv, not a proved deployment or episode invariant. depositDuringEpoch_can_break_InvWithoutCheckpoint refutes preservation even with every other Inv field. Four ordinary-deposit *_can_break_Inv witnesses additionally show that listed fields do not exclude inconsistent ERC-20 states with unchecked balance overflow. No caller, allowance, token-conservation or initialization restriction is added to the target.",
       "classification": "candidate state precondition; closure refuted, no reachability assertion",
       "producer": "closure M4 part 2 (Source/Invariant.lean); controller decision 2026-09-30"
+    },
+    {
+      "id": "A-M5-1",
+      "title": "Natural-number adjustment arithmetic domain",
+      "statement": "Trace deposits use DepositMath: remaining time is nonnegative, APR multiplication, duration multiplication, full period, remaining-plus-buffer multiplication and expected-plus-delta fit Uint256; the full period is positive. Trace write-offs use WriteoffMath at the actual post-skim saved-price conversion: duration is nonzero, APR and duration products, full period and full-interest-times-duration fit Uint256. These transparent bounds justify independent Nat formulas without modular wrap. All bounds used by Episode.cash_composition (a deposit replay) are discharged by kernel reduction. General trace arithmetic bounds remain explicit hypotheses; no unconditional Solidity adjustment coverage or concrete write-off replay is claimed.",
+      "classification": "numeric domain",
+      "producer": "M5 InterestMathBounds / DepositMath / WriteoffMath",
+      "status": "explicit conditional domain; all numeric bounds used by the concrete deposit Episode proved"
     }
   ],
   "compiler_facts": {

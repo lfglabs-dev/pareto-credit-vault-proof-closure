@@ -11,6 +11,8 @@ import ParetoCreditVault.Audit.Verity.Source.Steps.StopOverrideCash
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopOverrideMint
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopFinishValues
 
+set_option Elab.async false
+
 /-! M5: stop-side interest reconciliation, using merged generated-step summaries. -/
 namespace ParetoCreditVault.Audit.Verity.Source.Interest1Stop
 open _root_.Verity ParetoCreditVault.Audit.Common.Exec
@@ -190,13 +192,41 @@ set_option maxRecDepth 32768 in
 set_option maxHeartbeats 16000000 in
 theorem interest2Check_true : interest2Check = true := by decide +kernel
 
-/-- CE-INTEREST-2: a fixed-APR, nonzero principal epoch with the independent
-start commitment succeeds at the two-unit override and credits less interest.
-This evaluates the generated model, including the non-default borrower pull. -/
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 16000000 in
+theorem interest2_stopInv : StopInv Witness.strat Witness.tok Witness.aa interest2State := by
+  refine ⟨?_, by decide +kernel, by decide +kernel, by decide +kernel⟩
+  exact ⟨by decide +kernel, by decide +kernel, by decide +kernel,
+    by decide +kernel, by decide +kernel, ⟨by decide +kernel, by decide +kernel⟩,
+    by decide +kernel⟩
+
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 16000000 in
+theorem interest2_pull_ready : StopOverrideCashPullReady Witness.ctx interest2State Witness.strat Witness.tok 2 := by
+  intro e c r
+  obtain ⟨v, u, h⟩ := Witness.ok_of_okB
+    (r := Contract.selfCall (IdleCDOEpochVariant.getFundsFromBorrower Witness.ctx
+      (EVM.Uint256.add 2 (interest2State.storageWords (.contractSlot Witness.strat.toNat IdleCreditVault.pendingWithdraws.slot))))
+      (withJ (stopOverridePrefixState interest2State Witness.strat Witness.tok 2) e c r)) (by rfl)
+  cases v
+  exact ⟨u, h⟩
+
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 16000000 in
+/-- CE-INTEREST-2: NAV comes from generated getContractValue on the actual
+pre-state, not an independently chosen literal. The pre-state satisfies the
+stop invariant, faithful-link refinement, and A-M3b2-4 non-default readiness. -/
 theorem interest2_override_refuted :
-    ∃ t, IdleCDOEpochVariant._stopEpoch Witness.ctx 0 2 0 interest2State = .success () t ∧
-      ParetoCreditVault.Audit.Spec.CorrectEpochInterest 0 1000000 100000000000000000000 31536000 0
+    ∃ nav u t, IdleCDOEpochVariant.getContractValue Witness.ctx interest2State = .success nav u ∧
+      IdleCDOEpochVariant._stopEpoch Witness.ctx 0 2 0 interest2State = .success () t ∧
+      ParetoCreditVault.Audit.Spec.CorrectEpochInterest
+        (interest2State.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val nav.val
+        (Interest1.strategyApr interest2State).val (interest2State.readSlot epochDurationSlot).val
+        (Interest1.adjustmentOf interest2State)
         (interest2State.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val 0 ∧
+      StopInv Witness.strat Witness.tok Witness.aa interest2State ∧
+      RefinesPareto Witness.ctx interest2State.thisAddress Witness.strat Witness.tok ∧
+      StopOverrideCashPullReady Witness.ctx interest2State Witness.strat Witness.tok 2 ∧
       (Interest1.strategyApr interest2State).val > 0 ∧
       t.readSlot IdleCDOEpochVariant.lastEpochInterest.slot = 2 ∧
       (t.readSlot IdleCDOEpochVariant.lastEpochInterest.slot).val <
@@ -206,8 +236,16 @@ theorem interest2_override_refuted :
   cases hr : (IdleCDOEpochVariant._stopEpoch Witness.ctx 0 2 0).run interest2State with
   | success v t =>
     simp only [interest2Check, hr, Bool.and_eq_true, beq_iff_eq] at hc
-    refine ⟨t, run_success_iff.mp hr, ?_, ?_, hc.1.1, ?_, hc.2⟩
-    · constructor <;> decide +kernel
+    have hnavok : Witness.okB (IdleCDOEpochVariant.getContractValue Witness.ctx interest2State) = true := by decide +kernel
+    obtain ⟨nav, u, hn⟩ := Witness.ok_of_okB hnavok
+    have hnv : nav.val = 1000000 := by
+      have hread : (match IdleCDOEpochVariant.getContractValue Witness.ctx interest2State with
+        | .success n _ => n.val == 1000000 | .revert _ _ => false) = true := by decide +kernel
+      simpa [hn] using hread
+    refine ⟨nav, u, t, hn, run_success_iff.mp hr, ?_, interest2_stopInv,
+      pareto_refines Witness.cdo Witness.strat Witness.tok, interest2_pull_ready,
+      ?_, hc.1.1, ?_, hc.2⟩
+    · rw [hnv]; constructor <;> decide +kernel
     · decide +kernel
     · rw [hc.1.1]; decide +kernel
   | «revert» msg t => simp [interest2Check, hr] at hc
@@ -234,7 +272,10 @@ theorem writeOffDeposit_interest {ctx : Contracts.ExecutableCallContext}
     {strat tok aa bb : Address} {amount : Uint256} {tr : Address} {s t : ContractState}
     (href : RefinesPareto ctx s.thisAddress strat tok) (hw : CdoWired strat tok aa bb s)
     (h : IdleCDOEpochVariant.writeOffDeposit ctx amount tr s = .success () t) :
-    ∃ u und interest diff v,
+    ∃ U u und interest diff v,
+      Jrnl (skimState s tok) U ∧
+      IdleCDOEpochVariant._trancheToUnderlyings amount tr U = .success und u ∧
+      RefinesPareto ctx u.thisAddress strat tok ∧ CdoWired strat tok aa bb u ∧
       u.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot = s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot ∧
       u.readSlot IdleCDOEpochVariant.epochDuration.slot = s.readSlot IdleCDOEpochVariant.epochDuration.slot ∧
       u.readSlot IdleCDOEpochVariant.bufferPeriod.slot = s.readSlot IdleCDOEpochVariant.bufferPeriod.slot ∧
@@ -260,6 +301,10 @@ theorem writeOffDeposit_interest {ctx : Contracts.ExecutableCallContext}
     · rw [htr, hw1.bb_eq]; exact hw1.ne_bb
   peel a U hskim
   have hjU := skim_success (href_of_keep href hk1) hw1 hskim
+  have hobs : Jrnl (skimState s tok) U := by
+    obtain ⟨e, c, r, he⟩ := hj1.exists'
+    rw [he, skimState_withJ] at hjU
+    exact hjU.of_withJ
   have hkU : AddrKeep s1 U := (keep_underlyingsTo s1 _ _ (by
     change s1.thisAddress.toNat ≠ (s1.readAddrSlot 207).toNat
     rw [hw1.tok_eq]; exact natne hw1.ne_tok)).of_jrnl hjU
@@ -336,7 +381,9 @@ theorem writeOffDeposit_interest {ctx : Contracts.ExecutableCallContext}
   obtain ⟨hsnext, enext⟩ := subU_success.mp hnext; subst z2
   have ht := setStorage_inv h
   subst t
-  refine ⟨u, und, interest, diff, v, huslots _, huslots _, huslots _, hcalc, ?_⟩
+  refine ⟨U, u, und, interest, diff, v, hobs, hconv,
+    href_of_keep (href_of_keep href hk1) (hkU.trans hku), hwu,
+    huslots _, huslots _, huslots _, hcalc, ?_⟩
   rw [ContractState.readSlot_writeSlot_same]
   have ho : off.val = writeOffInterest u interest diff := by
     obtain ⟨-, ev⟩ := safeDivU_some hsoff
@@ -620,183 +667,621 @@ theorem received_expectedInterest (s : ContractState) (strat tok aa bb : Address
   · simp [AccW]; decide
   · simp [SkimW]
 
-/-- Signed *word-model* deposit adjustment. On successful generated runs the
-checked producer has already succeeded; the expression preserves the merged
-summary's word arithmetic and the duration/division order in `ddInterest`. -/
-def depositDelta (s : ContractState) (strat tok : Address) (amount : Uint256) : Int :=
-  if amount == 0 then 0 else
-    ((EVM.Uint256.add (s.readSlot expectedEpochInterestSlot)
-      (ddInterest (ddReceived s strat tok amount) strat amount s.blockTimestamp)).val : Int) -
-      (s.readSlot expectedEpochInterestSlot).val
 
-/-- Certificates of actual generated mid-epoch executions. The write-off
-observation/reconciliation fields are conclusions supplied by
-`writeOffDeposit_interest`, rather than environmental assumptions. G28 applies
-to the request constructor: it covers successful generated requests only. -/
-inductive InterestStep (ctx : Contracts.ExecutableCallContext) (strat tok aa bb : Address) :
-    ContractState → ContractState → Int → Prop where
-  | deposit {s t : ContractState} {amount : Uint256} {tr : Address} {v : Uint256}
+open ParetoCreditVault.Audit
+
+/-- Explicit arithmetic domain for the Nat specification. These are numeric
+bounds, never an assumed agreement with a generated interest expression. -/
+structure InterestMathBounds (amount apr duration buffer remaining : Nat) : Prop where
+  mulApr : amount * (apr / 100) < Core.Uint256.modulus
+  mulDuration : amount * (apr / 100) * duration < Core.Uint256.modulus
+  period : duration + buffer < Core.Uint256.modulus
+  periodPos : 0 < duration + buffer
+  remainingBuffer : remaining + buffer < Core.Uint256.modulus
+  scaled : Spec.Units.calcInterestWithApr amount apr duration * (remaining + buffer) < Core.Uint256.modulus
+
+theorem word_div_nat (a b : Uint256) :
+    (EVM.Uint256.div a b).val = a.val / b.val := by
+  by_cases hz : b.val = 0
+  · simp [EVM.Uint256.div, Core.Uint256.div, hz]
+  · exact Interest1.div_val a b hz
+
+theorem calcValue_spec (X : ContractState) (amount apr : Uint256)
+    (h1 : amount.val * (apr.val / 100) < Core.Uint256.modulus)
+    (h2 : amount.val * (apr.val / 100) * (X.readSlot epochDurationSlot).val < Core.Uint256.modulus) :
+    (calcInterestWithAprValue X amount apr).val =
+      Spec.Units.calcInterestWithApr amount.val apr.val (X.readSlot epochDurationSlot).val := by
+  unfold calcInterestWithAprValue
+  rw [word_div_nat]
+  have hd : (EVM.Uint256.div apr 100).val = apr.val / 100 := by rw [word_div_nat]; rfl
+  have hmul : (EVM.Uint256.mul amount (EVM.Uint256.div apr 100)).val = amount.val * (apr.val / 100) := by
+    change (amount * EVM.Uint256.div apr 100).val = _
+    rw [Core.Uint256.mul_eq_of_lt (by rw [hd]; exact h1), hd]
+  rw [show (EVM.Uint256.mul (EVM.Uint256.mul amount (EVM.Uint256.div apr 100))
+      (X.readSlot epochDurationSlot)).val = amount.val * (apr.val / 100) * (X.readSlot epochDurationSlot).val from by
+    change ((EVM.Uint256.mul amount (EVM.Uint256.div apr 100)) * X.readSlot epochDurationSlot).val = _
+    rw [Core.Uint256.mul_eq_of_lt (by rw [hmul]; exact h2), hmul]]
+  rfl
+
+def depositSpec (s : ContractState) (strat tok : Address) (amount : Uint256) : Nat :=
+  let X := ddReceived s strat tok amount
+  Spec.depositEpochInterest amount.val (strategyAprValue X strat).val
+    (X.readSlot epochDurationSlot).val (X.readSlot bufferPeriodSlot).val
+    ((X.readSlot epochEndDateSlot).val - s.blockTimestamp.val)
+
+def DepositMath (s : ContractState) (strat tok : Address) (amount : Uint256) : Prop :=
+  let X := ddReceived s strat tok amount
+  amount ≠ 0 →
+    s.blockTimestamp.val ≤ (X.readSlot epochEndDateSlot).val ∧
+    InterestMathBounds amount.val (strategyAprValue X strat).val
+      (X.readSlot epochDurationSlot).val (X.readSlot bufferPeriodSlot).val
+      ((X.readSlot epochEndDateSlot).val - s.blockTimestamp.val) ∧
+    (s.readSlot expectedEpochInterestSlot).val + depositSpec s strat tok amount < Core.Uint256.modulus
+
+theorem ddInterest_spec (s : ContractState) (strat tok : Address) (amount : Uint256)
+    (ht : s.blockTimestamp.val ≤ ((ddReceived s strat tok amount).readSlot epochEndDateSlot).val)
+    (hb : InterestMathBounds amount.val (strategyAprValue (ddReceived s strat tok amount) strat).val
+      ((ddReceived s strat tok amount).readSlot epochDurationSlot).val
+      ((ddReceived s strat tok amount).readSlot bufferPeriodSlot).val
+      (((ddReceived s strat tok amount).readSlot epochEndDateSlot).val - s.blockTimestamp.val)) :
+    (ddInterest (ddReceived s strat tok amount) strat amount s.blockTimestamp).val = depositSpec s strat tok amount := by
+  let X := ddReceived s strat tok amount
+  have hr : (ddRemaining X s.blockTimestamp).val = (X.readSlot epochEndDateSlot).val - s.blockTimestamp.val :=
+    Core.Uint256.sub_eq_of_le ht
+  have hn : (EVM.Uint256.add (ddRemaining X s.blockTimestamp) (X.readSlot bufferPeriodSlot)).val =
+      (X.readSlot epochEndDateSlot).val - s.blockTimestamp.val + (X.readSlot bufferPeriodSlot).val := by
+    change (ddRemaining X s.blockTimestamp + X.readSlot bufferPeriodSlot).val = _
+    rw [Core.Uint256.add_eq_of_lt (by rw [hr]; exact hb.remainingBuffer), hr]
+  have hp : (EVM.Uint256.add (X.readSlot epochDurationSlot) (X.readSlot bufferPeriodSlot)).val =
+      (X.readSlot epochDurationSlot).val + (X.readSlot bufferPeriodSlot).val := Core.Uint256.add_eq_of_lt hb.period
+  have hc := calcValue_spec X amount (strategyAprValue X strat) hb.mulApr hb.mulDuration
+  unfold ddInterest
+  rw [word_div_nat]
+  change (EVM.Uint256.mul (calcInterestWithAprValue X amount (strategyAprValue X strat))
+    (EVM.Uint256.add (ddRemaining X s.blockTimestamp) (X.readSlot bufferPeriodSlot))).val /
+    (EVM.Uint256.add (X.readSlot epochDurationSlot) (X.readSlot bufferPeriodSlot)).val = _
+  rw [show (EVM.Uint256.mul (calcInterestWithAprValue X amount (strategyAprValue X strat))
+      (EVM.Uint256.add (ddRemaining X s.blockTimestamp) (X.readSlot bufferPeriodSlot))).val =
+      Spec.Units.calcInterestWithApr amount.val (strategyAprValue X strat).val (X.readSlot epochDurationSlot).val *
+        ((X.readSlot epochEndDateSlot).val - s.blockTimestamp.val + (X.readSlot bufferPeriodSlot).val) from by
+    change (_ * _ : Uint256).val = _
+    rw [Core.Uint256.mul_eq_of_lt (by rw [hc, hn]; exact hb.scaled), hc, hn], hp]
+  rfl
+
+/-- The helper's split adjustment cancels in two's-complement word arithmetic;
+no assumption about a desired write-off delta is used. -/
+theorem withdraw_sum_cancel (u : ContractState) (strat : Address) (amount : Uint256) (tr : Address)
+    (hd : u.readSlot epochDurationSlot ≠ 0) :
+    toUint256 (Core.Int256.add (toInt256 (withdrawInterestValue u strat amount tr))
+      (withdrawInterestDiff u strat amount tr)) =
+    EVM.Uint256.div (EVM.Uint256.mul
+      (calcInterestWithAprValue u amount (strategyAprValue u strat)) (u.readSlot epochDurationSlot))
+      (EVM.Uint256.add (u.readSlot epochDurationSlot) (u.readSlot bufferPeriodSlot)) := by
+  unfold withdrawInterestDiff
+  simp only [beq_iff_eq, hd, ↓reduceIte]
+  change (_ + (_ - _) : Uint256) = _
+  rw [Core.Uint256.add_comm, Core.Uint256.sub_add_cancel_left]
+  rfl
+
+def writeoffSpec (u : ContractState) (strat : Address) (und : Uint256) : Nat :=
+  Spec.writeOffEpochInterest und.val (strategyAprValue u strat).val
+    (u.readSlot epochDurationSlot).val (u.readSlot bufferPeriodSlot).val
+
+def WriteoffMath (u : ContractState) (strat : Address) (und : Uint256) : Prop :=
+  u.readSlot epochDurationSlot ≠ 0 ∧
+  und.val * ((strategyAprValue u strat).val / 100) < Core.Uint256.modulus ∧
+  und.val * ((strategyAprValue u strat).val / 100) * (u.readSlot epochDurationSlot).val < Core.Uint256.modulus ∧
+  (u.readSlot epochDurationSlot).val + (u.readSlot bufferPeriodSlot).val < Core.Uint256.modulus ∧
+  Spec.Units.calcInterestWithApr und.val (strategyAprValue u strat).val (u.readSlot epochDurationSlot).val *
+    (u.readSlot epochDurationSlot).val < Core.Uint256.modulus
+
+theorem writeOffInterest_spec {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}
+    {u v : ContractState} {und interest : Uint256} {diff : Int256} {tr : Address}
+    (href : RefinesPareto ctx u.thisAddress strat tok) (hw : CdoWired strat tok aa bb u)
+    (hcalc : IdleCDOEpochVariant._calcInterestWithdrawRequest ctx und tr u = .success (interest, diff) v)
+    (hb : WriteoffMath u strat und) : writeOffInterest u interest diff = writeoffSpec u strat und := by
+  obtain ⟨hv, -⟩ := calcInterestWithdrawRequest_value href hw hcalc
+  have hi := congrArg Prod.fst hv
+  have hd := congrArg Prod.snd hv
+  dsimp only at hi hd
+  rw [hi, hd]
+  unfold writeOffInterest
+  rw [withdraw_sum_cancel u strat und tr hb.1, word_div_nat]
+  have hc := calcValue_spec u und (strategyAprValue u strat) hb.2.1 hb.2.2.1
+  have hp : (EVM.Uint256.add (u.readSlot epochDurationSlot) (u.readSlot bufferPeriodSlot)).val =
+      (u.readSlot epochDurationSlot).val + (u.readSlot bufferPeriodSlot).val := Core.Uint256.add_eq_of_lt hb.2.2.2.1
+  rw [show (EVM.Uint256.mul (calcInterestWithAprValue u und (strategyAprValue u strat))
+      (u.readSlot epochDurationSlot)).val = Spec.Units.calcInterestWithApr und.val
+      (strategyAprValue u strat).val (u.readSlot epochDurationSlot).val * (u.readSlot epochDurationSlot).val from by
+    change (_ * _ : Uint256).val = _
+    rw [Core.Uint256.mul_eq_of_lt (by rw [hc]; exact hb.2.2.2.2), hc], hp]
+  rfl
+
+/-- Write-off amount is the actual saved-price tranche conversion at the
+generated post-skim checkpoint, before calculating independent interest. -/
+def writeoffPreSpec (s : ContractState) (strat tok : Address) (amount : Uint256) (tr : Address) : Nat :=
+  writeoffSpec (skimState s tok) strat (trancheToUnderlyingsValue (skimState s tok) amount tr)
+
+/-- Every successful generated write-off has the independent delta determined
+by its actual input/checkpoint. No reconciliation certificate is assumed. -/
+theorem writeOffDeposit_spec {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}
+    {amount : Uint256} {tr : Address} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hw : CdoWired strat tok aa bb s)
+    (h : IdleCDOEpochVariant.writeOffDeposit ctx amount tr s = .success () t)
+    (math : WriteoffMath (skimState s tok) strat (trancheToUnderlyingsValue (skimState s tok) amount tr)) :
+    (t.readSlot expectedEpochInterestSlot).val + writeoffPreSpec s strat tok amount tr =
+      (s.readSlot expectedEpochInterestSlot).val := by
+  obtain ⟨U, u, und, interest, diff, v, hobs, hc, hru, hwu, -, -, -, hi, hd⟩ :=
+    writeOffDeposit_interest href hw h
+  obtain ⟨hund, hf⟩ := trancheToUnderlyings_value hc
+  obtain ⟨e1, c1, r1, hU⟩ := hobs.exists'
+  obtain ⟨e2, c2, r2, hu⟩ := (frame_jrnl hf).exists'
+  have hmath : WriteoffMath u strat und := by
+    rw [hu, hund, hU]
+    simpa only [WriteoffMath, withJ_readSlot, strategyAprValue_withJ,
+      trancheToUnderlyingsValue_withJ] using math
+  rw [writeOffInterest_spec hru hwu hi hmath] at hd
+  have hs : writeoffSpec u strat und = writeoffPreSpec s strat tok amount tr := by
+    rw [hu, hund, hU]
+    simp only [writeoffSpec, writeoffPreSpec, withJ_readSlot,
+      strategyAprValue_withJ, trancheToUnderlyingsValue_withJ]
+  rw [hs] at hd
+  exact hd
+
+/-- Environment transition: clock and caller may change; storage, address,
+and all other observations remain unchanged. -/
+def tickState (s : ContractState) (now : Uint256) (caller : Address) : ContractState :=
+  { s with blockTimestamp := now, sender := caller }
+
+def interestFrame : Frm where
+  R := fun s t => t.readSlot expectedEpochInterestSlot = s.readSlot expectedEpochInterestSlot
+  I := fun _ => True
+  refl := fun _ => rfl
+  trans := fun h1 h2 => h2.trans h1
+
+/-- Each call supplies its own context and its pre-state sender. The generic
+`preserve` constructor admits any entry point with a proved Hoare frame for
+expected interest (including setters and other unrelated entry points).
+G28 still restricts requests to successful generated runs. -/
+inductive InterestStep (strat tok aa bb : Address) : ContractState → ContractState → Int → Prop where
+  | tick {s : ContractState} (now : Uint256) (caller : Address)
+      (monotone : s.blockTimestamp.val ≤ now.val) :
+      InterestStep strat tok aa bb s (tickState s now caller) 0
+  | deposit {ctx : Contracts.ExecutableCallContext} {s t : ContractState}
+      {amount : Uint256} {tr : Address} {v : Uint256}
       (href : RefinesPareto ctx s.thisAddress strat tok) (hw : CdoWired strat tok aa bb s)
       (hkey : s.readAddrSlot keyringSlot = zeroAddress)
+      (math : DepositMath s strat tok amount)
       (h : IdleCDOEpochVariant.depositDuringEpoch ctx amount tr s = .success v t) :
-      InterestStep ctx strat tok aa bb s t (depositDelta s strat tok amount)
-  | request {s t : ContractState} {amount : Uint256} {tr : Address} {v : Uint256}
+      InterestStep strat tok aa bb s t (depositSpec s strat tok amount : Int)
+  | request {ctx : Contracts.ExecutableCallContext} {s t : ContractState}
+      {amount : Uint256} {tr : Address} {v : Uint256}
       (href : RefinesPareto ctx s.thisAddress strat tok) (hw : CdoWired strat tok aa bb s)
       (hkey : s.readAddrSlot keyringSlot = zeroAddress)
       (h : IdleCDOEpochVariant.requestWithdraw ctx amount tr s = .success v t) :
-      InterestStep ctx strat tok aa bb s t 0
-  | writeoff {s t u v : ContractState} {amount und interest : Uint256} {tr : Address} {diff : Int256}
+      InterestStep strat tok aa bb s t 0
+  | writeoff {ctx : Contracts.ExecutableCallContext} {s t : ContractState}
+      {amount : Uint256} {tr : Address}
       (href : RefinesPareto ctx s.thisAddress strat tok) (hw : CdoWired strat tok aa bb s)
-      (h : IdleCDOEpochVariant.writeOffDeposit ctx amount tr s = .success () t)
-      (hcalc : IdleCDOEpochVariant._calcInterestWithdrawRequest ctx und tr u = .success (interest, diff) v)
-      (hslots : u.readSlot expectedEpochInterestSlot = s.readSlot expectedEpochInterestSlot ∧
-        u.readSlot IdleCDOEpochVariant.epochDuration.slot = s.readSlot IdleCDOEpochVariant.epochDuration.slot ∧
-        u.readSlot IdleCDOEpochVariant.bufferPeriod.slot = s.readSlot IdleCDOEpochVariant.bufferPeriod.slot)
-      (hdecrease : (t.readSlot expectedEpochInterestSlot).val + writeOffInterest u interest diff =
-        (s.readSlot expectedEpochInterestSlot).val) :
-      InterestStep ctx strat tok aa bb s t (-(writeOffInterest u interest diff : Int))
+      (math : WriteoffMath (skimState s tok) strat (trancheToUnderlyingsValue (skimState s tok) amount tr))
+      (h : IdleCDOEpochVariant.writeOffDeposit ctx amount tr s = .success () t) :
+      InterestStep strat tok aa bb s t (-(writeoffPreSpec s strat tok amount tr : Int))
+  | preserve {α : Type} {ctx : Contracts.ExecutableCallContext} {s t : ContractState} {value : α}
+      (entry : Contracts.ExecutableCallContext → Contract α)
+      (frame : Hoare interestFrame (entry ctx))
+      (h : entry ctx s = .success value t) : InterestStep strat tok aa bb s t 0
 
+/-- The write-off constructor uses only genuine generated success, wiring,
+and explicit arithmetic bounds at its fixed post-skim input checkpoint. -/
 theorem writeoff_step {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}
     {amount : Uint256} {tr : Address} {s t : ContractState}
     (href : RefinesPareto ctx s.thisAddress strat tok) (hw : CdoWired strat tok aa bb s)
-    (h : IdleCDOEpochVariant.writeOffDeposit ctx amount tr s = .success () t) :
-    ∃ u interest diff, InterestStep ctx strat tok aa bb s t (-(writeOffInterest u interest diff : Int)) := by
-  obtain ⟨u, und, interest, diff, v, he, hd, hb, hc, hsub⟩ := writeOffDeposit_interest href hw h
-  exact ⟨u, interest, diff, InterestStep.writeoff href hw h hc ⟨he, hd, hb⟩ hsub⟩
+    (h : IdleCDOEpochVariant.writeOffDeposit ctx amount tr s = .success () t)
+    (math : WriteoffMath (skimState s tok) strat (trancheToUnderlyingsValue (skimState s tok) amount tr)) :
+    InterestStep strat tok aa bb s t (-(writeoffPreSpec s strat tok amount tr : Int)) :=
+  InterestStep.writeoff href hw math h
 
-theorem interestStep_sound {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}
-    {s t : ContractState} {delta : Int} (h : InterestStep ctx strat tok aa bb s t delta) :
+theorem interestStep_sound {strat tok aa bb : Address} {s t : ContractState} {delta : Int}
+    (h : InterestStep strat tok aa bb s t delta) :
     ((t.readSlot expectedEpochInterestSlot).val : Int) = (s.readSlot expectedEpochInterestSlot).val + delta := by
   cases h with
-  | deposit href hw hkey h =>
+  | tick => rfl
+  | @deposit ctx s t amount tr v href hw hkey math h =>
     have he := depositDuringEpoch_expectedEpochInterest href hw hkey h
     rw [received_expectedInterest _ _ _ _ _ _ hw] at he
-    rw [he]
-    unfold depositDelta
-    split <;> simp_all
+    by_cases hz : amount = 0
+    · subst amount
+      simp [depositSpec, Spec.depositEpochInterest, Spec.Units.calcInterestWithApr] at *
+      exact he
+    · obtain ⟨ht, hb, ha⟩ := math hz
+      rw [if_neg (by simpa using hz)] at he
+      have hd := ddInterest_spec s strat tok amount ht hb
+      have hadd : (EVM.Uint256.add (s.readSlot expectedEpochInterestSlot)
+          (ddInterest (ddReceived s strat tok amount) strat amount s.blockTimestamp)).val =
+          (s.readSlot expectedEpochInterestSlot).val + depositSpec s strat tok amount := by
+        change (_ + _ : Uint256).val = _
+        rw [Core.Uint256.add_eq_of_lt (by rw [hd]; exact ha), hd]
+      rw [he, hadd]; omega
   | request href hw hkey h =>
-    rw [cdo_requestWithdraw_expectedEpochInterest href hw hkey h]
+    rw [cdo_requestWithdraw_expectedEpochInterest href hw hkey h]; omega
+  | writeoff href hw math h =>
+    have hd := writeOffDeposit_spec href hw h math
     omega
-  | writeoff href hw h hc hs hd => omega
+  | preserve entry frame h =>
+    have he := (frame s _ t trivial h).1
+    change t.readSlot expectedEpochInterestSlot = s.readSlot expectedEpochInterestSlot at he
+    rw [he]; omega
 
-/-- Finite sequences of the permitted generated mid-epoch actions. Each
-transition carries its own wiring/refinement facts and actual success. -/
-inductive InterestTrace (ctx : Contracts.ExecutableCallContext) (strat tok aa bb : Address) :
-    ContractState → ContractState → Int → Prop where
-  | nil (s : ContractState) : InterestTrace ctx strat tok aa bb s s 0
+inductive InterestTrace (strat tok aa bb : Address) : ContractState → ContractState → Int → Prop where
+  | nil (s : ContractState) : InterestTrace strat tok aa bb s s 0
   | cons {s u t : ContractState} {d rest : Int}
-      (step : InterestStep ctx strat tok aa bb s u d)
-      (tail : InterestTrace ctx strat tok aa bb u t rest) :
-      InterestTrace ctx strat tok aa bb s t (d + rest)
+      (step : InterestStep strat tok aa bb s u d)
+      (tail : InterestTrace strat tok aa bb u t rest) :
+      InterestTrace strat tok aa bb s t (d + rest)
 
-theorem interestTrace_sound {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}
-    {s t : ContractState} {delta : Int} (h : InterestTrace ctx strat tok aa bb s t delta) :
+theorem interestTrace_sound {strat tok aa bb : Address} {s t : ContractState} {delta : Int}
+    (h : InterestTrace strat tok aa bb s t delta) :
     ((t.readSlot expectedEpochInterestSlot).val : Int) = (s.readSlot expectedEpochInterestSlot).val + delta := by
   induction h with
   | nil => omega
   | cons step tail ih => have hs := interestStep_sound step; omega
 
-/-- Instantiates the independent predicate on a generated start followed by
-any certified finite adjustment trace. Subtracting the observed mid-epoch
-adjustments from the stop pre-state recovers exactly the start commitment;
-requests contribute zero to this commitment and affect the next-start channel. -/
-theorem start_trace_correctEpochInterest {ctx : Contracts.ExecutableCallContext}
+/-- Forward specification: the stopping commitment is spec(start) plus the
+sum of independently specified deltas, with no reconstructed start argument. -/
+theorem start_trace_correctEpochInterest {startCtx : Contracts.ExecutableCallContext}
     {strat tok aa bb : Address} {s started stopping : ContractState} {delta : Int}
     (hne_s : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
     (hne_t : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.token.slot)
     (hts : s.readAddrSlot IdleCDOEpochVariant.token.slot ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
     (hpb : s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0)
     (hw : StepsStrategy.StratWired s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot))
-    (hstart : IdleCDOEpochVariant.startEpoch ctx s = .success () started)
-    (htrace : InterestTrace ctx strat tok aa bb started stopping delta) :
+    (hstart : IdleCDOEpochVariant.startEpoch startCtx s = .success () started)
+    (htrace : InterestTrace strat tok aa bb started stopping delta) :
     ∃ u nav u', Interest1Start.StartNavState s u ∧
-      IdleCDOEpochVariant.getContractValue ctx u = .success nav u' ∧
-      ParetoCreditVault.Audit.Spec.CorrectEpochInterest
-        (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val nav.val (Interest1.strategyApr s).val
-        (s.readSlot IdleCDOEpochVariant.epochDuration.slot).val (Interest1.adjustmentOf s)
-        (((stopping.readSlot expectedEpochInterestSlot).val : Int) - delta).toNat
-        (Interest1.adjustmentOf started) := by
+      IdleCDOEpochVariant.getContractValue startCtx u = .success nav u' ∧
+      ((stopping.readSlot expectedEpochInterestSlot).val : Int) =
+        (Spec.startEpochExpectedInterest (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val
+          nav.val (Interest1.strategyApr s).val (s.readSlot epochDurationSlot).val (Interest1.adjustmentOf s) : Int) + delta ∧
+      Interest1.adjustmentOf started = 0 := by
   obtain ⟨u, nav, u', hu, hv, hs⟩ := Interest1Start.startEpoch_expectedEpochInterest
-    s started ctx hne_s hne_t hts hpb hw hstart
+    s started startCtx hne_s hne_t hts hpb hw hstart
   have ht := interestTrace_sound htrace
-  have he : (((stopping.readSlot expectedEpochInterestSlot).val : Int) - delta).toNat =
-      (started.readSlot expectedEpochInterestSlot).val := by
-    have ht' : ((stopping.readSlot expectedEpochInterestSlot).val : Int) - delta =
-        (started.readSlot expectedEpochInterestSlot).val := by omega
-    rw [ht']; simp
-  rw [he]
-  exact ⟨u, nav, u', hu, hv, hs⟩
+  exact ⟨u, nav, u', hu, hv, by rw [ht, hs.1], hs.2⟩
 
-/-- Generated start, permitted adjustment trace, and normal cash stop
-compose with the independent specification and the exact fee-adjusted credit. -/
-theorem start_trace_cash_settlement {ctx : Contracts.ExecutableCallContext}
+/-- Charged cash fees: pending fees plus the capped accounting fee. -/
+def cashChargedFees (s : ContractState) (strat tok : Address) (gross pending : Uint256) : Nat :=
+  (stopCashFees (stopCashFundingState s strat pending) strat tok gross pending).val + pending.val
+
+theorem cashNet_spec (s : ContractState) (strat tok : Address) (gross pending : Uint256) :
+    (cashNet s strat tok gross pending).val = gross.val - cashChargedFees s strat tok gross pending := by
+  let fees := stopCashFees (stopCashFundingState s strat pending) strat tok gross pending
+  have hf : fees.val ≤ (stopCashAvailable gross pending).val := by
+    unfold fees stopCashFees
+    dsimp only
+    split <;> simp only [Core.Uint256.lt_def] at * <;> omega
+  have hav : (stopCashAvailable gross pending).val + pending.val < Core.Uint256.modulus := by
+    unfold stopCashAvailable
+    split
+    · change (gross - pending).val + pending.val < _
+      rw [Core.Uint256.sub_eq_of_le (by simpa using Nat.le_of_lt ‹gross > pending›)]
+      have hg : gross.val < Core.Uint256.modulus := gross.isLt
+      simp only [Core.Uint256.lt_def] at *
+      omega
+    · simpa only [Core.Uint256.val_zero, Nat.zero_add] using
+        (show pending.val < Core.Uint256.modulus from pending.isLt)
+  have hbound : fees.val + pending.val < Core.Uint256.modulus := by omega
+  have ha : (EVM.Uint256.add fees pending).val = fees.val + pending.val := Core.Uint256.add_eq_of_lt hbound
+  unfold cashNet stopCashNetValue
+  change (if gross > EVM.Uint256.add fees pending then EVM.Uint256.sub gross (EVM.Uint256.add fees pending) else 0).val = _
+  split
+  · change (gross - EVM.Uint256.add fees pending).val = _
+    rw [Core.Uint256.sub_eq_of_le (by simpa using Nat.le_of_lt ‹gross > EVM.Uint256.add fees pending›), ha]; rfl
+  · simp only [Core.Uint256.val_zero]
+    have hn : gross.val ≤ fees.val + pending.val := by simpa only [Core.Uint256.lt_def, ha, not_lt] using ‹¬ gross > EVM.Uint256.add fees pending›
+    exact (Nat.sub_eq_zero_of_le hn).symm
+
+def mintChargedFees (s : ContractState) (strat tok : Address) (gross pending : Uint256) : Nat :=
+  ((updateAccountingState sdEpoch (stopMintFundingState s strat pending gross) strat tok).readSlot
+    IdleCDOEpochVariant.unclaimedFees.slot).val
+
+theorem mintNet_spec (s : ContractState) (strat tok : Address) (gross pending : Uint256) :
+    (mintNet s strat tok gross pending).val = gross.val - mintChargedFees s strat tok gross pending := by
+  unfold mintNet stopMintNetValue mintChargedFees
+  split
+  · exact Core.Uint256.sub_eq_of_le (by simpa using Nat.le_of_lt ‹gross > _›)
+  · simp only [Core.Uint256.val_zero]; simp only [Core.Uint256.lt_def] at *; omega
+
+/-- Instantiates the independent specification on the ACTUAL STOP interest slot. -/
+theorem start_trace_cash_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}
     {strat tok aa bb : Address} {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hne_s : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
     (hne_t : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.token.slot)
     (hts : s.readAddrSlot IdleCDOEpochVariant.token.slot ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
     (hpb : s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0)
     (hw : StepsStrategy.StratWired s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot))
-    (hstart : IdleCDOEpochVariant.startEpoch ctx s = .success () started)
-    (htrace : InterestTrace ctx strat tok aa bb started stopping delta)
-    (href : RefinesPareto ctx stopping.thisAddress strat tok) (hI : StopInv strat tok aa stopping)
+    (hstart : IdleCDOEpochVariant.startEpoch startCtx s = .success () started)
+    (htrace : InterestTrace strat tok aa bb started stopping delta)
+    (href : RefinesPareto stopCtx stopping.thisAddress strat tok) (hI : StopInv strat tok aa stopping)
     (hST : stopping.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
     (hC : stratTok stopping strat IdleCreditVault.idleCDO.slot = stopping.thisAddress)
     (hUT : strat ≠ stratTok stopping strat IdleCreditVault.underlyingToken.slot)
     (hP : stopping.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
     (hM : stopping.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
-    (hReady : StopNormalCashPullReady ctx stopping strat tok)
-    (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 0 stopping = .success () settled) :
+    (hReady : StopNormalCashPullReady stopCtx stopping strat tok)
+    (h : IdleCDOEpochVariant._stopEpoch stopCtx apr 0 0 stopping = .success () settled) :
     ∃ u nav u', Interest1Start.StartNavState s u ∧
-      IdleCDOEpochVariant.getContractValue ctx u = .success nav u' ∧
-      ParetoCreditVault.Audit.Spec.CorrectEpochInterest
+      IdleCDOEpochVariant.getContractValue startCtx u = .success nav u' ∧
+      Spec.CorrectEpochInterest
         (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val nav.val (Interest1.strategyApr s).val
-        (s.readSlot IdleCDOEpochVariant.epochDuration.slot).val (Interest1.adjustmentOf s)
-        (((stopping.readSlot expectedEpochInterestSlot).val : Int) - delta).toNat
-        (Interest1.adjustmentOf started) ∧
-    settled.readSlot IdleCDOEpochVariant.lastEpochInterest.slot =
-      cashNet (stopPullState (stopNormalCashPrefixState stopping strat tok) strat
-        (EVM.Uint256.add (stopping.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot)
-          (stopping.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot))))
-        strat tok (stopping.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot)
-        (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) := by
-  obtain ⟨u, nav, u', hu, hv, hs⟩ := start_trace_correctEpochInterest
+        (s.readSlot epochDurationSlot).val (Interest1.adjustmentOf s)
+        (settled.readSlot IdleCDOEpochVariant.lastEpochInterest.slot).val
+        (Interest1.adjustmentOf started) (.stop delta (cashChargedFees (stopPullState (stopNormalCashPrefixState stopping strat tok) strat (EVM.Uint256.add (stopping.readSlot expectedEpochInterestSlot) (stopping.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)))) strat tok (stopping.readSlot expectedEpochInterestSlot) (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot))) := by
+  obtain ⟨u, nav, u', hu, hv, hs, hadj⟩ := start_trace_correctEpochInterest
     hne_s hne_t hts hpb hw hstart htrace
-  exact ⟨u, nav, u', hu, hv, hs, stopEpoch_cash_interest href hI hST hC hUT hP hM hReady h⟩
+  have he := stopEpoch_cash_interest href hI hST hC hUT hP hM hReady h
+  refine ⟨u, nav, u', hu, hv, ?_, hadj⟩
+  rw [he, cashNet_spec]
+  change (stopping.readSlot expectedEpochInterestSlot).val - (cashChargedFees (stopPullState (stopNormalCashPrefixState stopping strat tok) strat (EVM.Uint256.add (stopping.readSlot expectedEpochInterestSlot) (stopping.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)))) strat tok (stopping.readSlot expectedEpochInterestSlot) (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) =
+    ((Spec.startEpochExpectedInterest (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val
+      nav.val (Interest1.strategyApr s).val (s.readSlot epochDurationSlot).val (Interest1.adjustmentOf s) : Int) +
+        delta - (cashChargedFees (stopPullState (stopNormalCashPrefixState stopping strat tok) strat (EVM.Uint256.add (stopping.readSlot expectedEpochInterestSlot) (stopping.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)))) strat tok (stopping.readSlot expectedEpochInterestSlot) (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot))).toNat
+  rw [← hs]
+  omega
 
-/-- Generated start, permitted adjustment trace, and normal minted stop
-compose with the independent specification and the exact fee-adjusted credit. -/
-theorem start_trace_minted_settlement {ctx : Contracts.ExecutableCallContext}
+/-- Instantiates the independent specification on the ACTUAL STOP interest slot. -/
+theorem start_trace_minted_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}
     {strat tok aa bb : Address} {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hne_s : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
     (hne_t : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.token.slot)
     (hts : s.readAddrSlot IdleCDOEpochVariant.token.slot ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
     (hpb : s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0)
     (hw : StepsStrategy.StratWired s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot))
-    (hstart : IdleCDOEpochVariant.startEpoch ctx s = .success () started)
-    (htrace : InterestTrace ctx strat tok aa bb started stopping delta)
-    (href : RefinesPareto ctx stopping.thisAddress strat tok) (hI : StopInv strat tok aa stopping)
+    (hstart : IdleCDOEpochVariant.startEpoch startCtx s = .success () started)
+    (htrace : InterestTrace strat tok aa bb started stopping delta)
+    (href : RefinesPareto stopCtx stopping.thisAddress strat tok) (hI : StopInv strat tok aa stopping)
     (hST : stopping.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
     (hC : stratTok stopping strat IdleCreditVault.idleCDO.slot = stopping.thisAddress)
     (hUT : strat ≠ stratTok stopping strat IdleCreditVault.underlyingToken.slot)
     (hP : stopping.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
     (hM : stopping.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0)
-    (hReady : StopNormalMintPullReady ctx stopping strat tok)
-    (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 0 stopping = .success () settled) :
+    (hReady : StopNormalMintPullReady stopCtx stopping strat tok)
+    (h : IdleCDOEpochVariant._stopEpoch stopCtx apr 0 0 stopping = .success () settled) :
     ∃ u nav u', Interest1Start.StartNavState s u ∧
-      IdleCDOEpochVariant.getContractValue ctx u = .success nav u' ∧
-      ParetoCreditVault.Audit.Spec.CorrectEpochInterest
+      IdleCDOEpochVariant.getContractValue startCtx u = .success nav u' ∧
+      Spec.CorrectEpochInterest
         (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val nav.val (Interest1.strategyApr s).val
-        (s.readSlot IdleCDOEpochVariant.epochDuration.slot).val (Interest1.adjustmentOf s)
-        (((stopping.readSlot expectedEpochInterestSlot).val : Int) - delta).toNat
-        (Interest1.adjustmentOf started) ∧
-    settled.readSlot IdleCDOEpochVariant.lastEpochInterest.slot =
-      mintNet (stopPullState (stopNormalCashPrefixState stopping strat tok) strat
-        (EVM.Uint256.add 0 (stopping.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot))))
-        strat tok (stopping.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot)
-        (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) := by
-  obtain ⟨u, nav, u', hu, hv, hs⟩ := start_trace_correctEpochInterest
+        (s.readSlot epochDurationSlot).val (Interest1.adjustmentOf s)
+        (settled.readSlot IdleCDOEpochVariant.lastEpochInterest.slot).val
+        (Interest1.adjustmentOf started) (.stop delta (mintChargedFees (stopPullState (stopNormalCashPrefixState stopping strat tok) strat (EVM.Uint256.add 0 (stopping.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)))) strat tok (stopping.readSlot expectedEpochInterestSlot) (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot))) := by
+  obtain ⟨u, nav, u', hu, hv, hs, hadj⟩ := start_trace_correctEpochInterest
     hne_s hne_t hts hpb hw hstart htrace
-  exact ⟨u, nav, u', hu, hv, hs, stopEpoch_minted_interest href hI hST hC hUT hP hM hReady h⟩
+  have he := stopEpoch_minted_interest href hI hST hC hUT hP hM hReady h
+  refine ⟨u, nav, u', hu, hv, ?_, hadj⟩
+  rw [he, mintNet_spec]
+  change (stopping.readSlot expectedEpochInterestSlot).val - (mintChargedFees (stopPullState (stopNormalCashPrefixState stopping strat tok) strat (EVM.Uint256.add 0 (stopping.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)))) strat tok (stopping.readSlot expectedEpochInterestSlot) (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) =
+    ((Spec.startEpochExpectedInterest (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val
+      nav.val (Interest1.strategyApr s).val (s.readSlot epochDurationSlot).val (Interest1.adjustmentOf s) : Int) +
+        delta - (mintChargedFees (stopPullState (stopNormalCashPrefixState stopping strat tok) strat (EVM.Uint256.add 0 (stopping.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)))) strat tok (stopping.readSlot expectedEpochInterestSlot) (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot))).toNat
+  rw [← hs]
+  omega
+
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 1600000 in
+set_option linter.unusedSimpArgs false in
+/-- Journal/returndata replacement does not affect success of the generated
+self-call borrower pull. Symbolic execution keeps its storage and ERC-20
+branches; this lemma permits a closed kernel readiness check. -/
+theorem pull_okB_withJ (s : ContractState) (amount : Uint256) e c r :
+    Witness.okB (Contract.selfCall (IdleCDOEpochVariant.getFundsFromBorrower Witness.ctx amount) (withJ s e c r)) =
+    Witness.okB (Contract.selfCall (IdleCDOEpochVariant.getFundsFromBorrower Witness.ctx amount) s) := by
+  simp (maxSteps := 1000000) [Witness.okB, Contract.selfCall, IdleCDOEpochVariant.getFundsFromBorrower,
+    IdleCDOEpochVariant._checkNotAllowed, IdleCDOEpochVariant._borrower,
+    IdleCDOEpochVariant._strategyBorrower, IdleCDOEpochVariant._transferUnderlyingsFrom,
+    IdleCDOEpochVariant._safeTransferFrom, withJ, Verity.bind, Verity.pure,
+    Verity.msgSender, Contracts.contractAddress, Verity.contractAddress,
+    getStorageAddr, Contract.hopCallView, Contract.hopCall,
+    Tokens.ERC20.transferFrom, Tokens.ERC20._spendAllowance,
+    Tokens.ERC20._approve, Tokens.ERC20._transfer,
+    Tokens.ERC20._beforeTokenTransfer, Tokens.ERC20._afterTokenTransfer,
+    getMapping2, setMapping2, getMapping, setMapping, require, Contracts.emit,
+    Bind.bind, Pure.pure, instMonadContract, Contracts.EventArg.toWord, List.mapM, List.mapM.loop, emitEvent,
+    ContractState.readAddrSlot, ContractState.storageAddr,
+    ContractState.enterHop, ContractState.exitHop, ContractState.switchSlotWorld,
+    ContractState.withStorageWords, ContractState.storageMap, ContractState.storageMap2, ContractState.readMap, ContractState.writeMap, ContractState.readMap2, ContractState.writeMap2]
+  all_goals split_ifs <;> simp_all [Witness.okB, Contract.selfCall, IdleCDOEpochVariant.getFundsFromBorrower,
+    IdleCDOEpochVariant._checkNotAllowed, IdleCDOEpochVariant._borrower,
+    IdleCDOEpochVariant._strategyBorrower, IdleCDOEpochVariant._transferUnderlyingsFrom,
+    IdleCDOEpochVariant._safeTransferFrom, withJ, Verity.bind, Verity.pure,
+    Verity.msgSender, Contracts.contractAddress, Verity.contractAddress,
+    getStorageAddr, Contract.hopCallView, Contract.hopCall,
+    Tokens.ERC20.transferFrom, Tokens.ERC20._spendAllowance,
+    Tokens.ERC20._approve, Tokens.ERC20._transfer,
+    Tokens.ERC20._beforeTokenTransfer, Tokens.ERC20._afterTokenTransfer,
+    getMapping2, setMapping2, getMapping, setMapping, require, Contracts.emit,
+    Bind.bind, Pure.pure, instMonadContract, Contracts.EventArg.toWord, List.mapM, List.mapM.loop, emitEvent,
+    ContractState.readAddrSlot, ContractState.storageAddr,
+    ContractState.enterHop, ContractState.exitHop, ContractState.switchSlotWorld,
+    ContractState.withStorageWords, ContractState.storageMap, ContractState.storageMap2, ContractState.readMap, ContractState.writeMap, ContractState.readMap2, ContractState.writeMap2]
+  all_goals split_ifs <;> simp_all [Witness.okB, Contract.selfCall, IdleCDOEpochVariant.getFundsFromBorrower,
+    IdleCDOEpochVariant._checkNotAllowed, IdleCDOEpochVariant._borrower,
+    IdleCDOEpochVariant._strategyBorrower, IdleCDOEpochVariant._transferUnderlyingsFrom,
+    IdleCDOEpochVariant._safeTransferFrom, withJ, Verity.bind, Verity.pure,
+    Verity.msgSender, Contracts.contractAddress, Verity.contractAddress,
+    getStorageAddr, Contract.hopCallView, Contract.hopCall,
+    Tokens.ERC20.transferFrom, Tokens.ERC20._spendAllowance,
+    Tokens.ERC20._approve, Tokens.ERC20._transfer,
+    Tokens.ERC20._beforeTokenTransfer, Tokens.ERC20._afterTokenTransfer,
+    getMapping2, setMapping2, getMapping, setMapping, require, Contracts.emit,
+    Bind.bind, Pure.pure, instMonadContract, Contracts.EventArg.toWord, List.mapM, List.mapM.loop, emitEvent,
+    ContractState.readAddrSlot, ContractState.storageAddr,
+    ContractState.enterHop, ContractState.exitHop, ContractState.switchSlotWorld,
+    ContractState.withStorageWords, ContractState.storageMap, ContractState.storageMap2, ContractState.readMap, ContractState.writeMap, ContractState.readMap2, ContractState.writeMap2]
+  all_goals split_ifs <;> simp_all [Witness.okB, Contract.selfCall, IdleCDOEpochVariant.getFundsFromBorrower,
+    IdleCDOEpochVariant._checkNotAllowed, IdleCDOEpochVariant._borrower,
+    IdleCDOEpochVariant._strategyBorrower, IdleCDOEpochVariant._transferUnderlyingsFrom,
+    IdleCDOEpochVariant._safeTransferFrom, withJ, Verity.bind, Verity.pure,
+    Verity.msgSender, Contracts.contractAddress, Verity.contractAddress,
+    getStorageAddr, Contract.hopCallView, Contract.hopCall,
+    Tokens.ERC20.transferFrom, Tokens.ERC20._spendAllowance,
+    Tokens.ERC20._approve, Tokens.ERC20._transfer,
+    Tokens.ERC20._beforeTokenTransfer, Tokens.ERC20._afterTokenTransfer,
+    getMapping2, setMapping2, getMapping, setMapping, require, Contracts.emit,
+    Bind.bind, Pure.pure, instMonadContract, Contracts.EventArg.toWord, List.mapM, List.mapM.loop, emitEvent,
+    ContractState.readAddrSlot, ContractState.storageAddr,
+    ContractState.enterHop, ContractState.exitHop, ContractState.switchSlotWorld,
+    ContractState.withStorageWords, ContractState.storageMap, ContractState.storageMap2, ContractState.readMap, ContractState.writeMap, ContractState.readMap2, ContractState.writeMap2]
+  all_goals split_ifs <;> simp_all [Witness.okB, Contract.selfCall, IdleCDOEpochVariant.getFundsFromBorrower,
+    IdleCDOEpochVariant._checkNotAllowed, IdleCDOEpochVariant._borrower,
+    IdleCDOEpochVariant._strategyBorrower, IdleCDOEpochVariant._transferUnderlyingsFrom,
+    IdleCDOEpochVariant._safeTransferFrom, withJ, Verity.bind, Verity.pure,
+    Verity.msgSender, Contracts.contractAddress, Verity.contractAddress,
+    getStorageAddr, Contract.hopCallView, Contract.hopCall,
+    Tokens.ERC20.transferFrom, Tokens.ERC20._spendAllowance,
+    Tokens.ERC20._approve, Tokens.ERC20._transfer,
+    Tokens.ERC20._beforeTokenTransfer, Tokens.ERC20._afterTokenTransfer,
+    getMapping2, setMapping2, getMapping, setMapping, require, Contracts.emit,
+    Bind.bind, Pure.pure, instMonadContract, Contracts.EventArg.toWord, List.mapM, List.mapM.loop, emitEvent,
+    ContractState.readAddrSlot, ContractState.storageAddr,
+    ContractState.enterHop, ContractState.exitHop, ContractState.switchSlotWorld,
+    ContractState.withStorageWords, ContractState.storageMap, ContractState.storageMap2, ContractState.readMap, ContractState.writeMap, ContractState.readMap2, ContractState.writeMap2]
+
+namespace Episode
+set_option maxRecDepth 32768
+set_option maxHeartbeats 16000000
+
+/-- The initial checkpoint is the fixed-APR funded deployment used by CE-2,
+with its running/paused flags and prior end date reset before actual start. -/
+def initial : ContractState :=
+  let s := ((interest2State.writeSlot IdleCDOEpochVariant.isEpochRunning.slot 0).writeSlot
+    IdleCDOEpochVariant._paused.slot 0).writeSlot epochEndDateSlot 0
+  let s := Links.writeKey s (.scoped Witness.tok.toNat (.map 0 (10 : Address))) 100000000
+  Links.writeKey s (.scoped Witness.tok.toNat (.map2 1 (10 : Address) Witness.cdo)) 100000000
+
+def runPost {α : Type} (c : Contract α) (s : ContractState) : ContractState :=
+  match c.run s with | .success _ t => t | .revert _ _ => s
+
+def started : ContractState := runPost (IdleCDOEpochVariant.startEpoch Witness.ctx) initial
+def middle : ContractState := tickState started 15769000 (10 : Address)
+def deposited : ContractState := runPost (IdleCDOEpochVariant.depositDuringEpoch Witness.ctx 1000000 Witness.aa) middle
+def stopping : ContractState := tickState deposited 31537000 Witness.user
+def settled : ContractState := runPost (IdleCDOEpochVariant.stopEpoch Witness.ctx 0 0) stopping
+
+/-- Kernel checks the complete generated start, its true deposit continuation,
+and the complete generated stop at the actual states reached by the replay. -/
+theorem start_ok : Witness.okB ((IdleCDOEpochVariant.startEpoch Witness.ctx).run initial) = true := by decide +kernel
+theorem deposit_ok : Witness.okB ((IdleCDOEpochVariant.depositDuringEpoch Witness.ctx 1000000 Witness.aa).run middle) = true := by decide +kernel
+theorem stop_ok : Witness.okB ((IdleCDOEpochVariant.stopEpoch Witness.ctx 0 0).run stopping) = true := by decide +kernel
+
+theorem runPost_success {α : Type} (c : Contract α) (s : ContractState)
+    (h : Witness.okB (c.run s) = true) : ∃ v, c s = .success v (runPost c s) := by
+  obtain ⟨v, t, ht⟩ := Witness.ok_of_okB h
+  refine ⟨v, ?_⟩
+  unfold runPost
+  rw [ht]
+  exact run_success_iff.mp ht
+
+theorem start_success : IdleCDOEpochVariant.startEpoch Witness.ctx initial = .success () started := by
+  obtain ⟨v, h⟩ := runPost_success (IdleCDOEpochVariant.startEpoch Witness.ctx) initial start_ok
+  cases v
+  exact h
+
+theorem deposit_success : ∃ v, IdleCDOEpochVariant.depositDuringEpoch Witness.ctx 1000000 Witness.aa middle = .success v deposited :=
+  runPost_success (IdleCDOEpochVariant.depositDuringEpoch Witness.ctx 1000000 Witness.aa) middle deposit_ok
+
+theorem stop_success : IdleCDOEpochVariant._stopEpoch Witness.ctx 0 0 0 stopping = .success () settled := by
+  obtain ⟨v, h⟩ := runPost_success (IdleCDOEpochVariant.stopEpoch Witness.ctx 0 0) stopping stop_ok
+  cases v
+  simpa only [settled, IdleCDOEpochVariant.stopEpoch] using h
+
+theorem public_stop_success : IdleCDOEpochVariant.stopEpoch Witness.ctx 0 0 stopping = .success () settled :=
+  by simpa only [IdleCDOEpochVariant.stopEpoch] using stop_success
+
+theorem middle_wired : CdoWired Witness.strat Witness.tok Witness.aa Witness.bb middle := by
+  constructor <;> decide +kernel
+
+theorem stopping_this : stopping.thisAddress = Witness.cdo := by decide +kernel
+
+theorem stop_inv : StopInv Witness.strat Witness.tok Witness.aa stopping := by
+  refine ⟨?_, by decide +kernel, by decide +kernel, by decide +kernel⟩
+  exact ⟨by decide +kernel, by decide +kernel, by decide +kernel,
+    by decide +kernel, by decide +kernel, ⟨by decide +kernel, by decide +kernel⟩,
+    by decide +kernel⟩
+
+/-- The universal journal-variant readiness hypothesis of the composition is
+also proved, rather than assumed for this concrete witness. -/
+theorem pull_ready : StopNormalCashPullReady Witness.ctx stopping Witness.strat Witness.tok := by
+  intro e c r
+  obtain ⟨v, u, h⟩ := Witness.ok_of_okB
+    (r := Contract.selfCall (IdleCDOEpochVariant.getFundsFromBorrower Witness.ctx
+      (EVM.Uint256.add (stopping.readSlot expectedEpochInterestSlot)
+        (stopping.storageWords (.contractSlot Witness.strat.toNat IdleCreditVault.pendingWithdraws.slot))))
+      (withJ (stopNormalCashPrefixState stopping Witness.strat Witness.tok) e c r)) (by
+        rw [pull_okB_withJ]
+        decide +kernel)
+  cases v
+  exact ⟨u, h⟩
+
+theorem deposit_math : DepositMath middle Witness.strat Witness.tok 1000000 := by
+  intro _
+  constructor
+  · decide +kernel
+  constructor
+  · constructor <;> decide +kernel
+  · decide +kernel
+
+theorem trace : InterestTrace Witness.strat Witness.tok Witness.aa Witness.bb started stopping 500000 := by
+  obtain ⟨v, hv⟩ := deposit_success
+  have hd := InterestStep.deposit (ctx := Witness.ctx)
+    (by exact pareto_refines Witness.cdo Witness.strat Witness.tok) middle_wired
+    (by decide +kernel) deposit_math hv
+  have he : depositSpec middle Witness.strat Witness.tok 1000000 = 500000 := by decide +kernel
+  rw [he] at hd
+  exact InterestTrace.cons (InterestStep.tick 15769000 (10 : Address) (by decide +kernel))
+    (InterestTrace.cons hd (InterestTrace.cons
+      (InterestStep.tick 31537000 Witness.user (by decide +kernel)) (InterestTrace.nil stopping)))
+
+/-- This applies the composed theorem itself. Every premise is discharged,
+including generated successes, independent-delta arithmetic, StopInv,
+refinement, and A-M3b2-1 borrower readiness. -/
+theorem cash_composition :
+    ∃ u nav u', Interest1Start.StartNavState initial u ∧
+      IdleCDOEpochVariant.getContractValue Witness.ctx u = .success nav u' ∧
+      Spec.CorrectEpochInterest
+        (initial.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val nav.val (Interest1.strategyApr initial).val
+        (initial.readSlot epochDurationSlot).val (Interest1.adjustmentOf initial)
+        (settled.readSlot IdleCDOEpochVariant.lastEpochInterest.slot).val
+        (Interest1.adjustmentOf started) (.stop 500000
+          (cashChargedFees (stopPullState (stopNormalCashPrefixState stopping Witness.strat Witness.tok) Witness.strat
+            (EVM.Uint256.add (stopping.readSlot expectedEpochInterestSlot)
+              (stopping.storageWords (.contractSlot Witness.strat.toNat IdleCreditVault.pendingWithdraws.slot))))
+            Witness.strat Witness.tok (stopping.readSlot expectedEpochInterestSlot)
+            (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot))) := by
+  exact start_trace_cash_settlement
+    (s := initial) (started := started) (stopping := stopping) (settled := settled)
+    (strat := Witness.strat) (tok := Witness.tok) (delta := 500000) (apr := 0)
+    (startCtx := Witness.ctx) (stopCtx := Witness.ctx) (aa := Witness.aa) (bb := Witness.bb)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by constructor <;> decide +kernel) start_success trace
+    (by rw [stopping_this]; exact pareto_refines Witness.cdo Witness.strat Witness.tok) stop_inv
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) pull_ready stop_success
+
+/-- Observable nonzero result of the same replay; the stored commitment is
+1e6 at start, 1.5e6 after the deposit, and all 1.5e6 is credited at stop. -/
+theorem values :
+    started.readSlot expectedEpochInterestSlot = 1000000 ∧
+    stopping.readSlot expectedEpochInterestSlot = 1500000 ∧
+    settled.readSlot IdleCDOEpochVariant.lastEpochInterest.slot = 1500000 ∧
+    settled.readSlot IdleCDOEpochVariant.defaulted.slot = 0 := by
+  constructor
+  · decide +kernel
+  constructor
+  · decide +kernel
+  constructor <;> decide +kernel
+
+end Episode
+
+
 
 /-- Cash fees split at the source rounding point. Both transfer amounts are
 explicit, and the owner's amount is the remainder after the receiver share. -/
