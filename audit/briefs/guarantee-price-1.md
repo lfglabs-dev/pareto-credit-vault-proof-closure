@@ -368,8 +368,9 @@ They do **not** establish the full M4 receipt-accounting invariant.
 
 `depositDuringEpoch_can_break_AP1` is a kernel witness of a successful generated
 mid-epoch deposit from a coherent nonempty AA checkpoint to an incoherent one.
-The witness has real tranche supply, refining call context and deployment
-wiring. It does not assert reachability from deployment; the Solidity replay
+The theorem exports full `DeploymentWiring`, real tranche supply, a refining
+call context, positive post-state AA supply, and the strict failure of the
+checkpoint inequality. It does not assert reachability from deployment; the Solidity replay
 in `tests/solidity/Price1DepositDuringEpoch.t.sol` remains the episode replay.
 
 `requestWithdraw_can_empty_AA` is a separate kernel witness: a successful
@@ -380,13 +381,132 @@ counterexample to preservation of the checkpoint inequality. Empty BB at an
 AA-only deployment likewise prevents asserting nonemptiness for both tranches
 at initialization. No invariant statement has been weakened to hide this.
 
-Open: the full `Inv` definition with precise unfunded-receipt sums, its
-initialization proof (initialize/_additionalInit/_deployTranche are omitted from the pinned generated model, not merely missing summaries), checkpoint and receipt
-preservation for the merged entry points, and composition over episodes.
-Funding can clear pending totals without clearing per-user claim mappings,
-so summing all unclaimed receipts is not the required pending-total identity.
-The composed stop frame and claims/default summaries are also still required;
-no no-depositDuringEpoch episode theorem is claimed. A-P1 remains an assumption.
+The part-1 open-obligation list is superseded by the controller's part-2
+scope below. Initialization is outside part 2 because the generated model
+omits it. No initializer or replacement generated program is introduced.
+The composed stop frame and claims/default summaries remain deferred until
+M3b-2 and M3c merge; no episode theorem is claimed.
 G28 still limits fidelity: generated CDO requestWithdraw can revert on
 executions which succeed in Solidity; preservation on generated successful
 executions is sound but does not cover those extra Solidity executions.
+
+
+### Additional all-state reserve obstruction
+
+`Invariant.depositDuringEpoch_can_break_reserveBound` starts with full
+`DeploymentWiring`, both `PriceConjuncts`, `ReserveBound`, zero normal/instant
+pending totals, and `ReceiptWordsZero` (every generated receipt amount channel
+is zero for every user and epoch). A successful generated deposit breaks the
+reserve bound. The strategy is the caller, has approved the CDO to transfer
+1,000,000 underlying units, and starts with 2,000,000 underlying units and a
+1,500,000 recovery reserve. The deposit transfers strategy underlying through
+the CDO to the borrower; the resulting balance is below the unchanged reserve.
+This is an arbitrary-state obstruction to deriving preservation from the listed
+conjuncts alone. It does not assert reachability of the caller/approval/reserve
+configuration from deployment or a Solidity exploit. A reachability/caller or
+allowance condition would need to be proved or explicitly authorized; none is
+silently added to the preservation statements.
+
+Review corrections: CE-4 now seeds strategy slot 201 and exports full deployment
+wiring. It explicitly concludes positive post-state supply and a strict
+checkpoint-inequality violation, rather than only negating the conjunction.
+The PRICE-1 registry no longer lists the historical fixed-26 supply replacement
+as an open obligation; the existing Fidelity theorem establishes real supply.
+
+
+## M4 part 2: full candidate and closure obstructions
+
+Branch `m4/invariant-2` starts at merged main `bb833a0`; it includes the three
+CE-4 review corrections that were not present in the externally merged PR #10
+head. `checkpoint_realSupply_BB` is the BB twin of the real-supply bridge.
+
+`Inv s` contains `DeploymentWiring`, `FeeBound`, AA and BB
+`EmptyOrCheckpoint` (`supply = 0 ∨ Checkpoint`), `ReceiptAccounting`, and
+`ReserveBound`. `InvWithoutCheckpoint` contains every component except the
+two A-P1 fields. `CE4.before_inv` checks every field, including empty BB and
+strategy token slot 201. `inv_cdoWired` / `inv_cdoFrm` discharge the merged
+summary wiring hypotheses. `inv_priceBounds` discharges PRICE-1's strict AA
+checkpoint and fee hypotheses on its nonempty domain; the separate int256
+BB bound and A-P2 observation assumption remain named hypotheses.
+
+### Precise accounting scope
+
+The state-only epoch receipts are `normalReceipt` (strategy mapChain 226)
+and `instantReceipt` (228). `normalEpochBucket` and `instantEpochBucket`
+sum them in **Nat**, over every address in `Fin (2^160)`, without a hidden
+finite participant list. `ReceiptAccounting` records normal aggregate 209
+as the sum of 226 over all epochs (`Fin (2^256)`); instant total 229 for each
+epoch as the sum of 228 over users; and APR-zero principal 218 as the sum
+of principal channel 219/offset 0 over users. These are candidate ledger
+identities for the selected entries, not an assertion that the funded claim
+paths preserve them. In particular generated `_claimFundedWithdrawRequest`
+clears 209 without clearing historical 226. That known distinction must be
+resolved with M3c before promoting this predicate to an episode invariant.
+No identity between pending totals and **all unclaimed** receipts is claimed.
+
+`FundingCE` runs the generated `collectInstantWithdrawFunds` under the faithful
+linked context: one recorded instant receipt is 200; funding 100 succeeds;
+the resulting pending total is 100 while the receipt remains 200 and every
+other user receipt in that epoch is zero. `no_whole_unfunded_predicate` proves,
+for **every** predicate `P : ContractState → Address → Uint256 → Prop`, that
+the sum of the whole recorded receipt amounts selected by `P` cannot equal
+that remaining pending total. Each summand is divisible by 200; 100 is not.
+This refutes even a predicate inspecting the entire state, including journals,
+so an unstored funding allocation cannot repair the whole-receipt set identity.
+It does not rule out a different specification assigning partial amounts or
+using an external allocation history. Generated claim code also retains
+historical epoch channels in the ordinary funded-claim path; a nonzero recorded
+epoch word alone does not mean an open, unfunded receipt.
+
+### Results and limits
+
+Five `*_preserves_receipts` theorems prove all three candidate ledger identities
+for both variants' AA/BB deposits and `depositDuringEpoch`, using only the
+merged summary frames. The existing six fee and deployment proofs remain.
+These do not establish full `Inv` preservation.
+
+`depositDuringEpoch_can_break_Inv` strengthens CE-4 to start from full `Inv`.
+`depositDuringEpoch_can_break_InvWithoutCheckpoint` starts from full `Inv`
+and refutes even the requested target with A-P1 removed: reserve 1,500,000
+exceeds the resulting strategy balance 1,000,000. It uses a strategy caller
+and allowance; no reachability or Solidity exploit is asserted.
+
+`TokenOverflowCE.before_inv` supplies another precise all-state obstruction.
+The strategy's underlying balance and reserve both start at `2^256 - 1`,
+while the user has deposit funds. The generated standard ERC-20 transfer uses
+unchecked balance addition; adding 1,000,000 wraps the strategy balance to
+999,999. All four deposit entries succeed and violate `Inv` through reserve
+coverage (`depositAA_can_break_Inv`, `depositBB_can_break_Inv`,
+`epochDepositAA_can_break_Inv`, `epochDepositBB_can_break_Inv`). This pre-state
+is deliberately inconsistent with reachable ERC-20 total-balance conservation,
+which the listed `Inv` fields do not assert. The witness establishes an
+all-state proof obstruction, not a source exploit. No conservation, caller,
+allowance or initialization hypothesis is silently added to the target.
+
+`RequestResetCE.before_inv` checks the remaining three request targets.
+The epoch is closed; `defaultRecoveryInitialized` is zero; pending normal
+and APR-zero principal are both 200; one user principal is 200. The existing
+lazy-recovery path inside an authorized strategy request clears aggregate
+principal 218, leaving principal receipt 219/offset 0 unchanged. Zero strategy
+requests succeed, and CDO `requestWithdraw` with input zero (withdraw the user's
+AA balance) also succeeds. `strategy_requestInstantWithdraw_can_break_Inv`,
+`strategy_requestWithdraw_can_break_Inv` and `cdo_requestWithdraw_can_break_Inv`
+transport the merged summaries to a CDO view and refute the APR-zero ledger
+identity. This is a legacy-state obstruction, not a deployment-reachability
+claim; it invokes the existing request code and introduces no initializer.
+
+Full closure under the listed components is therefore false for every merged
+entry-point target requested in part 2. Under README rule 9 the false full
+preservation targets are replaced by kernel witnesses. The five receipt
+frame proofs and the existing fee/deployment frame proofs remain useful
+positive components. Ordinary deposit/checkpoint lemmas, nonzero request
+ledger update lemmas under a suitably established recovery state, int256 NAV
+episode closure, and the PRICE-1 episode consequence remain unproved.
+Stop/claims preservation waits for M3b-2/M3c; initialization is explicitly
+outside scope. PRICE-1 and A-P1 retain their existing statuses. Repairing
+closure would require an explicit strengthened state/episode domain or a
+revised ledger predicate; no such repair is silently assumed here.
+
+The stale 34-theorem receipt `mission-M4-f28e0c6-build.json` is removed.
+The merged part-1 40-theorem receipt `mission-M4-5c4474c-build.json` remains
+historical evidence; part 2 has its own exact-commit full-build receipt.
