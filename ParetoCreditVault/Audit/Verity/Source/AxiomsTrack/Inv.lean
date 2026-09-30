@@ -127,7 +127,6 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Invariant.strategy_requestWithdraw_can_break_Inv
 #print axioms Invariant.cdo_requestWithdraw_can_break_Inv
 
-end ParetoCreditVault.Audit.Verity.Source
 
 #print axioms Invariant.cdo_requestWithdraw_can_break_recoveryEpochConsistency
 
@@ -135,3 +134,20 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms Invariant.CE4.before_not_tokenConsistency
 
 #print axioms Invariant.TokenOverflowCE.before_not_tokenConsistency
+
+#print axioms Invariant.tokenConsistency_of_single_balance
+#print axioms Invariant.CE4Deployed.address_cdo_index
+#print axioms Invariant.CE4Deployed.underlying_consistent
+#print axioms Invariant.CE4Deployed.strategy_consistent
+#print axioms Invariant.CE4Deployed.before_wired
+#print axioms Invariant.CE4Deployed.before_deployment
+#print axioms Invariant.CE4Deployed.before_checkpoint
+#print axioms Invariant.CE4Deployed.before_recoveryEpochConsistency
+#print axioms Invariant.CE4Deployed.deployment_allowances
+#print axioms Invariant.CE4Deployed.succeeds_true
+#print axioms Invariant.CE4Deployed.summary_violation
+#print axioms Invariant.CE4Deployed.before_receipts_zero
+#print axioms Invariant.CE4Deployed.before_inv
+#print axioms Invariant.depositDuringEpoch_can_break_AP1_with_consistent_tokens
+
+end ParetoCreditVault.Audit.Verity.Source

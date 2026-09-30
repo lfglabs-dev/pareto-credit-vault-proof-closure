@@ -179,6 +179,14 @@
       "status": "explicit; universal journal readiness is a hypothesis"
     },
     {
+      "id": "A-TOK-1",
+      "title": "Underlying and strategy token balance consistency",
+      "statement": "Invariant.TokenConsistency s token balancesSlot supplySlot: the Nat sum of all balances over Fin (2^160) is at most the generated totalSupply, and totalSupply is less than 2^256. Underlying ERC20 uses slots 0/2; strategy ERC20Upgradeable uses slots 101/103. This is a proposed component of A-DEPLOY-1, not yet an inductive deployment assumption. TokenOverflowCE.before_not_tokenConsistency excludes the ordinary-deposit overflow witness. The original CE4.before also violates the component; CE4Deployed repairs its underlying totalSupply and deployment approvals, satisfies both token components, and still witnesses A-P1 failure.",
+      "classification": "named token-state consistency assumption; deployment and preservation obligations open",
+      "producer": "closure M4 part 3; requested A-DEPLOY-1 token component",
+      "status": "explicit predicate and witness exclusions proved; entry-point closure not claimed"
+    },
+    {
       "id": "A-M4-Ledger",
       "title": "Part-2 candidate receipt-ledger precondition",
       "statement": "Invariant.ReceiptAccounting: normal aggregate 209 equals the Nat sum of 226 over epochs per user; instant epoch total 229 equals the Nat sum of 228 over all users per epoch; APR-zero principal total 218 equals the Nat sum of user principal 219/offset 0. This is an explicit pre-state field of the candidate Inv, not a proved reachable-episode invariant. Five deposit receipt-frame theorems preserve it. RequestResetCE and the three *_request*_can_break_Inv witnesses refute unconditional request closure on legacy states; generated funded normal claims clear 209 without clearing historical 226, so the predicate must be revisited with M3c. FundingCE.no_whole_unfunded_predicate refutes pendingInstantWithdraws as a sum of selected whole receipts after partial funding.",

@@ -1591,4 +1591,175 @@ theorem cdo_requestWithdraw_can_break_recoveryEpochConsistency :
     apply hc (by simpa only [hs] using hi)
     exact he
 
+set_option maxRecDepth 8192 in
+/-- A token world with one nonzero holder satisfies A-TOK-1 when supply
+covers that balance. The domain remains the full address space. -/
+theorem tokenConsistency_of_single_balance {s : ContractState} {token : Address}
+    {balancesSlot supplySlot : Nat} (holder : Fin (2 ^ 160)) (amount : Nat)
+    (hb : ∀ u : Fin (2 ^ 160),
+      (s.storageWords (.scoped token.toNat
+        (.map balancesSlot (Core.Address.ofNat u.val)))).val =
+        if u = holder then amount else 0)
+    (hs : amount ≤ (s.storageWords (.contractSlot token.toNat supplySlot)).val) :
+    TokenConsistency s token balancesSlot supplySlot := by
+  constructor
+  · simp_rw [hb]
+    simpa using hs
+  · exact (s.storageWords (.contractSlot token.toNat supplySlot)).isLt
+
+namespace CE4Deployed
+open Steps Steps.Witness
+set_option maxRecDepth 8192
+set_option maxHeartbeats 8000000
+
+/-- CE-4 with coherent underlying supply and the two unlimited approvals
+set by the CDO deployment. The strategy's reverse approval remains zero.
+The original part-2 state is retained as historical evidence. -/
+def before : ContractState :=
+  let s := CE4.before.writeContractSlot tok.toNat Tokens.ERC20._totalSupply.slot 100000000
+  let s := Links.writeKey s (.scoped tok.toNat (.map2 Tokens.ERC20._allowances.slot cdo strat))
+    Tokens.ERC20.MAX_UINT256
+  let s := Links.writeKey s (.scoped strat.toNat (.map2 ERC20Upgradeable._allowances.slot cdo strat))
+    ERC20Upgradeable.MAX_UINT256
+  s.writeContractSlot strat.toNat IdleCreditVault.defaultRecoveryInitialized.slot 1
+
+abbrev cdoIndex : Fin (2 ^ 160) := ⟨7, by decide +kernel⟩
+
+theorem address_cdo_index (u : Fin (2 ^ 160)) :
+    Core.Address.ofNat u.val = cdo ↔ u = cdoIndex := by
+  constructor
+  · intro h
+    apply Fin.ext
+    have hv := congrArg Core.Address.toNat h
+    change u.val % (2 ^ 160) = 7 at hv
+    rw [Nat.mod_eq_of_lt u.isLt] at hv
+    exact hv
+  · intro h
+    subst u
+    decide +kernel
+
+theorem underlying_consistent :
+    TokenConsistency before tok Tokens.ERC20._balances.slot Tokens.ERC20._totalSupply.slot := by
+  apply tokenConsistency_of_single_balance RequestResetCE.requester 100000000
+  · intro u
+    have hi := RequestResetCE.address_index u
+    have hv : (100000000 : Uint256).val = 100000000 := by decide +kernel
+    have hs : strat.toNat = 3 := by decide +kernel
+    have ht : tok.toNat = 4 := by decide +kernel
+    have hc : cdo.toNat = 7 := by decide +kernel
+    have ha : aa.toNat = 1 := by decide +kernel
+    have hbb : bb.toNat = 2 := by decide +kernel
+    simp [before, CE4.before, epochDD, epochBase, cdoBase,
+      Links.writeKey, Links.writeScopedAddr, ContractState.writeContractSlot,
+      ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
+      Verity.defaultState, Tokens.ERC20._balances, Tokens.ERC20._totalSupply,
+      Tokens.ERC20._allowances, ERC20Upgradeable._allowances, IdleCreditVault.defaultRecoveryInitialized,
+      hs, ht, hc, ha, hbb, hi, hv]
+  · decide +kernel
+
+theorem strategy_consistent :
+    TokenConsistency before strat ERC20Upgradeable._balances.slot ERC20Upgradeable._totalSupply.slot := by
+  apply tokenConsistency_of_single_balance cdoIndex 1000000000
+  · intro u
+    have hi := address_cdo_index u
+    have hv : (1000000000 : Uint256).val = 1000000000 := by decide +kernel
+    have hs : strat.toNat = 3 := by decide +kernel
+    have ht : tok.toNat = 4 := by decide +kernel
+    have hc : cdo.toNat = 7 := by decide +kernel
+    have ha : aa.toNat = 1 := by decide +kernel
+    have hbb : bb.toNat = 2 := by decide +kernel
+    simp [before, CE4.before, epochDD, epochBase, cdoBase,
+      Links.writeKey, Links.writeScopedAddr, ContractState.writeContractSlot,
+      ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
+      Verity.defaultState, ERC20Upgradeable._balances,
+      Tokens.ERC20._allowances, ERC20Upgradeable._allowances, IdleCreditVault.defaultRecoveryInitialized,
+      hs, ht, hc, ha, hbb, hi, hv]
+  · decide +kernel
+
+theorem before_wired : CdoWired strat tok aa bb before :=
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
+   by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
+   by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+
+theorem before_deployment : DeploymentWiring before :=
+  ⟨before_wired, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+
+theorem before_checkpoint : Checkpoint before aa priceAASlot lastNAVAASlot := by
+  unfold Checkpoint
+  decide +kernel
+
+theorem before_recoveryEpochConsistency : RecoveryEpochConsistency before := by
+  intro _
+  decide +kernel
+
+theorem deployment_allowances :
+    before.storageWords (.scoped tok.toNat (.map2 Tokens.ERC20._allowances.slot cdo strat)) =
+      Tokens.ERC20.MAX_UINT256 ∧
+    before.storageWords (.scoped strat.toNat (.map2 ERC20Upgradeable._allowances.slot cdo strat)) =
+      ERC20Upgradeable.MAX_UINT256 ∧
+    before.storageWords (.scoped tok.toNat (.map2 Tokens.ERC20._allowances.slot strat cdo)) = 0 := by
+  decide +kernel
+
+def succeeds : Bool := okB ((IdleCDOEpochVariant.depositDuringEpoch ctx 1000000 aa).run before)
+
+theorem succeeds_true : succeeds = true := by decide +kernel
+
+theorem summary_violation :
+    0 < (Price1Proof.supplyOf (ddState before strat tok aa 1000000) aa).val ∧
+    ((ddState before strat tok aa 1000000).readSlot lastNAVAASlot).val * 10 ^ 18 <
+      ((ddState before strat tok aa 1000000).readSlot priceAASlot).val *
+        (Price1Proof.supplyOf (ddState before strat tok aa 1000000) aa).val := by
+  decide +kernel
+
+theorem before_receipts_zero : ReceiptWordsZero before := by
+  have hstrategy : strategyOf before = strat := before_wired.strat_eq
+  have hs : strat.toNat = 3 := by decide +kernel
+  have ht : tok.toNat = 4 := by decide +kernel
+  have hc : cdo.toNat = 7 := by decide +kernel
+  have ha : aa.toNat = 1 := by decide +kernel
+  have hb : bb.toNat = 2 := by decide +kernel
+  unfold ReceiptWordsZero
+  rw [hstrategy]
+  simp [before, CE4.before, epochDD, epochBase, cdoBase, Links.writeKey,
+    Links.writeScopedAddr, ContractState.writeContractSlot, ContractState.writeSlot,
+    ContractState.writeAddrSlot, ContractState.withStorageWords, Verity.defaultState,
+    hs, ht, hc, ha, hb]
+
+theorem before_inv : Inv before := by
+  constructor
+  · exact before_deployment
+  · exact Or.inr before_checkpoint
+  · exact Or.inl (by decide +kernel)
+  · unfold FeeBound; decide +kernel
+  · exact receiptAccounting_of_zero before_receipts_zero (by decide +kernel)
+  · unfold ReserveBound; decide +kernel
+
+end CE4Deployed
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+/-- CE-4 survives coherent underlying/strategy token accounting, initialized
+recovery, and the exact unlimited approvals set by CDO deployment. -/
+theorem depositDuringEpoch_can_break_AP1_with_consistent_tokens :
+    ∃ s t v, Inv s ∧
+      TokenConsistency s (tokenOf s) Tokens.ERC20._balances.slot Tokens.ERC20._totalSupply.slot ∧
+      TokenConsistency s (strategyOf s) ERC20Upgradeable._balances.slot ERC20Upgradeable._totalSupply.slot ∧
+      RecoveryEpochConsistency s ∧
+      Steps.RefinesPareto Steps.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
+      s.readAddrSlot Steps.keyringSlot = (0 : Address) ∧
+      IdleCDOEpochVariant.depositDuringEpoch Steps.Witness.ctx 1000000 Steps.Witness.aa s = .success v t ∧
+      0 < (Price1Proof.supplyOf t Steps.Witness.aa).val ∧
+      (t.readSlot Steps.lastNAVAASlot).val * 10 ^ 18 <
+        (t.readSlot Steps.priceAASlot).val * (Price1Proof.supplyOf t Steps.Witness.aa).val := by
+  obtain ⟨v, t, hrun⟩ := Steps.Witness.ok_of_okB CE4Deployed.succeeds_true
+  have h := ParetoCreditVault.Audit.Common.Exec.run_success_iff.mp hrun
+  have href := Steps.pareto_refines Steps.Witness.cdo Steps.Witness.strat Steps.Witness.tok
+  have hkey : CE4Deployed.before.readAddrSlot Steps.keyringSlot = (0 : Address) := by decide +kernel
+  have hJ := (Steps.depositDuringEpoch_success href CE4Deployed.before_wired hkey h).2.2.2.2
+  refine ⟨CE4Deployed.before, t, v, CE4Deployed.before_inv,
+    CE4Deployed.underlying_consistent, CE4Deployed.strategy_consistent,
+    CE4Deployed.before_recoveryEpochConsistency, href, hkey, h, ?_, ?_⟩
+  · rw [hJ]; exact CE4Deployed.summary_violation.1
+  · rw [hJ]; exact CE4Deployed.summary_violation.2
+
 end ParetoCreditVault.Audit.Verity.Source.Invariant
