@@ -51,3 +51,5 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.BackingOverflowWitness.generated_backing_overflow
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.BackingOverflowWitness.before_cash_and_receipt
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.old_funded_receipt_excluded

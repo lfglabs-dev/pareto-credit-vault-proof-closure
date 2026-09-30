@@ -637,6 +637,18 @@ theorem successful_reserve_sum {ctx : Contracts.ExecutableCallContext}
             ContractState.storageMapUint,IdleCreditVault.defaultRecoveryReserve,he,
             EVM.Uint256.add,Core.Uint256.add,Nat.add_comm] using hrNat
 
+/-- The recovery basis reads aggregate pending buckets, not old-funded user
+receipt words. Updating a funded normal receipt cannot add it to T or R0. -/
+theorem old_funded_receipt_excluded (s : ContractState) (C user : Address)
+    (amount recovered : Uint256) :
+    pendingClaimBasis (s.writeMap 227 user amount) = pendingClaimBasis s ∧
+    finalRecoveryPrice (s.writeMap 227 user amount) C recovered = finalRecoveryPrice s C recovered ∧
+    finalRecoveryReserve (s.writeMap 227 user amount) recovered = finalRecoveryReserve s recovered := by
+  simp [pendingClaimBasis,finalRecoveryPrice,finalRecoveryReserve,prefundedInstantReserve,
+    activeInterestBasis,cdoWord,ContractState.writeMap,ContractState.readSlot,
+    ContractState.storage,ContractState.readMap,ContractState.storageMap,
+    ContractState.readMapUint,ContractState.storageMapUint]
+
 namespace BackingOverflowWitness
 open ParetoCreditVault.Audit.Verity.Source.ClaimCore
 

@@ -217,7 +217,10 @@
         "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.active_interest_fee_waived",
         "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.bb_basis_with_split",
         "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_total_basis_sum",
-        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_reserve_sum"
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_reserve_sum",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.old_funded_receipt_excluded",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.BackingOverflowWitness.generated_backing_overflow",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.BackingOverflowWitness.before_cash_and_receipt"
       ],
       "counterexamples": [
         "Recovery1Full.BackingOverflowWitness.generated_backing_overflow: arbitrary-token-state recovery wraps strategy cash from MAX_UINT256 to zero while a funded receipt remains one; kernel witness plus Forge replay. Violates token sum-of-balances consistency; no reachability or deployment exploit claim."

@@ -141,7 +141,7 @@ witnesses on `propext`; `finalize_twice_reverts` on `propext` /
 | 23 | `ParetoCreditVault` (first attempt; `one_time_finalization_w1` decided the predicate def) | `65f3819` (RECOVERY-1) | `e2cf9946` | 1 (`RecoveryArithmetic` `Decidable` synthesis over the `OneTimeDefaultFinalization` def; INTEREST-1 build-16 class) | `dgx-source-lib-build-65f3819-failed.json` |
 | 24 | `ParetoCreditVault` (full library incl. `Spec/RecoveryArithmetic`, `Source/Recovery1`) | `d1bd2ef` | `0bd63358` | 0 (05:57:56Z-06:38:51Z; 1267 jobs; CDO 236 s, strategy 442 s, epoch variant 1090 s; `Source/Recovery1` 1.0 s; 17/17 `#check_contract`; RecoveryArithmetic axiom-free; kernel witnesses `propext`(/`Classical.choice`/`Quot.sound` for `finalize_twice_reverts`); mission b04d2e08, durable job aedeb7bb, runner pid 2725715) | `dgx-source-lib-build-d1bd2ef.json` |
 
-## M7 progress on merged M3c (branch m7/recovery)
+## M7 results on merged M3c (branch m7/recovery)
 
 `Source/Recovery1Full.lean` lifts the merged success summaries to arbitrary
 successful generated calls under `RefinesPareto` and distinct strategy/CDO
@@ -175,11 +175,16 @@ model/source channel reconciliation; it is not established by these lemmas.
 The natural-number reserve sum also contains external recovery, partial
 instant prefunding and the held reserve once each, without wraparound.
 
-Still being completed: expanded natural-number pending sums,
-aggregate receipt-to-bucket consistency and old-funded cash-backing coverage,
-full build receipt and PR. RECOVERY-1 remains OPEN. Targeted Spark module and
-Recovery axiom-track builds pass; all listed new theorems use only propext,
-Classical.choice and Quot.sound. This is not a full-library build receipt.
+`old_funded_receipt_excluded` proves that changing an old-funded normal
+receipt does not change pending basis, recovery reserve or recovery price.
+These are generated aggregate-bucket statements, not a proof that arbitrary
+per-user receipt maps equal those aggregates: that requires a preserved
+receipt accounting invariant across the prior episode. No new receipt
+consistency assumption is silently introduced. The unrestricted cash-backing
+clause is falsified by the witness below. RECOVERY-1 remains OPEN rather than
+being marked fully proved. The mapping-channel discrepancy above is disclosed.
+All new theorems have #print axioms entries in AxiomsTrack/Recovery.lean and
+use only propext, Classical.choice and Quot.sound.
 
 ## M7 finding: arbitrary-state incoming cash overflow
 
