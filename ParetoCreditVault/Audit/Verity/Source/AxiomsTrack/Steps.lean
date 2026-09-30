@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossPrices
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossNormal
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossPulled
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossTail
@@ -1147,5 +1148,12 @@ namespace ParetoCreditVault.Audit.Verity.Source
 
 #print axioms Steps.stopEpoch_loss_cash_success
 #print axioms Steps.stopEpoch_loss_minted_success
+
+#print axioms Steps.stopForceState_priceAA
+#print axioms Steps.stopForceState_priceBB
+#print axioms Steps.stopForceState_navAA
+#print axioms Steps.stopForceState_navBB
+#print axioms Steps.stopForceState_unclaimedFees
+#print axioms Steps.stopForce_success_values
 
 end ParetoCreditVault.Audit.Verity.Source
