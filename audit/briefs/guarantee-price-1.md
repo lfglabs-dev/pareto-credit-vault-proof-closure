@@ -579,7 +579,7 @@ borrower readiness nor a successful-funding-path premise is added. The same
 full-entry deployment statements cover unsummarized argument combinations.
 InvD closure remains open/refuted as the PR table records.
 
-`ReceiptAlias.before_InvD` is a coherent pre-state with the CDO holding one
+`ReceiptAlias.before_InvDBeforeRepair` is a coherent historical pre-state with the CDO holding one
 billion strategy shares and an instant receipt of one billion. All corrected
 deployment fields, current-epoch APR0 accounting, receipt backing, instant
 epoch sum, checkpoint/empty-supply conditions, fee and reserve bounds hold.
@@ -587,11 +587,11 @@ The generated CDO-gated strategy instant request for another billion shares
 to that same CDO succeeds. Its sequential burn/mint restores the CDO balance
 to one billion while the receipt increases to two billion. The post-state
 still satisfies DeployState (`ReceiptAlias.after_deployState`), but fails
-NoOrphanReceipts and InvD. `strategy_requestInstantWithdraw_can_break_InvD`
+NoOrphanReceipts and InvDBeforeRepair. `strategy_requestInstantWithdraw_can_break_InvDBeforeRepair`
 checks the complete existential statement on the generated body.
 
-This refutes all-state preservation of the current InvD candidate for that
-strategy entry point; it does not establish that an external end user can
+This refutes all-state preservation of the historical InvDBeforeRepair candidate
+for that strategy entry point; it does not establish that an external end user can
 make the CDO issue this call or that the entire pre-state is reachable from
 initialize. No recipient or caller restriction is added. It is a ledger
 closure obstruction, separate from the removed finalization artifact.
@@ -604,7 +604,7 @@ calls are `sendFundsToBorrower`/`getFundsFromBorrower`), and strategy share
 transfers are CDO-only (L939). So the CDO is never `_user` and never holds a
 receipt. This is a flaw in the InvD statement (NoOrphanReceipts quantifies
 over the CDO, whose shares back tranche NAV, not receipts), not a protocol
-finding. Planned fix: add `CdoNoReceipts` (receipt basis of the CDO = 0) to
+finding. The controller-requested repair (implemented in part 4 below): add `CdoNoReceipts` (receipt basis of the CDO = 0) to
 `Inv'`, state strategy-level preservation under `user != CDO`, and discharge
 it at the CDO level from `msgSender != thisAddress` for `requestWithdraw`.
 Pending-funding identities and full closure for the remaining merged entries
@@ -702,16 +702,16 @@ Remaining closure obligations for the repaired predicate (not completed):
 |---|---|---|
 | parent and epoch depositAA/depositBB | OPEN | DepositNonvacuity (all four) |
 | CDO requestWithdraw | OPEN; A-CDO-SELF-1 is registered, new receipt component only | CdoRequestNonvacuity |
-| CDO depositDuringEpoch | OPEN for other InvD clauses; existing CE-4 refutes A-P1 | CE4Deployed pre-InvD and generated-success witness |
-| CDO claimWithdrawRequest / claimInstantWithdrawRequest | OPEN | OPEN |
+| CDO depositDuringEpoch | OPEN for other InvD clauses; existing CE-4 refutes A-P1 | cdo_depositDuringEpoch_nonvacuous (amount 1,000,000) |
+| CDO claimWithdrawRequest / claimInstantWithdrawRequest | OPEN | ClaimNonvacuity (both) |
 | CDO stopEpoch | OPEN | FundedStopNonvacuity, empty physical tranches |
 | CDO stopEpochWithDuration | OPEN | OPEN |
 | CDO finalizeDefault | OPEN | FinalizationNonvacuity.cdo_nonvacuous |
 | strategy requestWithdraw / requestInstantWithdraw | OPEN under distinct user/CDO; new receipt component only | RequestNonvacuity (both) |
-| strategy deposit | OPEN | OPEN |
+| strategy deposit | unconditional statement REFUTED by EpochAdvanceCE | FundingNonvacuity.deposit_nonvacuous (amount 1) |
 | strategy mintStrategyTokens / burnStrategyTokens | PROVED | StrategyShareNonvacuity (both) |
-| strategy claimWithdrawRequest / claimInstantWithdrawRequest | OPEN | OPEN |
-| strategy collectInstantWithdrawFunds / collectWithdrawFunds | OPEN | OPEN |
+| strategy claimWithdrawRequest / claimInstantWithdrawRequest | OPEN | ClaimNonvacuity (both) |
+| strategy collectInstantWithdrawFunds / collectWithdrawFunds | OPEN | FundingNonvacuity (both, amount 1) |
 | strategy prepareStopEpochWithApr0 | unconditional statement REFUTED by AprPrepareCE | AprPrepareCE |
 | strategy sendInterestAndDeposits | unconditional statement REFUTED by SendReserveCE | SendReserveCE |
 | strategy reserveDefaultRecovery | unconditional statement REFUTED by ReserveDefaultCE | ReserveDefaultCE |
@@ -745,3 +745,23 @@ preparation states. No clause is weakened to hide the obstruction.
 actual nonzero recovery amount 1,000,000 successes from repaired InvD states
 for CDO `finalizeDefault` and strategy `finalizeDefaultRecovery`. Their full
 InvD preservation remains OPEN.
+
+
+M4 part-4 further checked domain obstruction: `EpochAdvanceCE.breaks_InvD`
+uses the same fully repaired APR0 pre-state as `AprPrepareCE`. The generated
+strategy `deposit 0` succeeds, retains DeployState, and increments `epochNumber`
+from 0 to 1 because the CDO epoch is running. The aggregate APR0 principal
+remains 200 while every per-user principal epoch is 0, so the complete Nat
+sum of current-epoch principal is zero. Post-OpenAPR0Accounting therefore
+fails. The argument is zero, but the accounting transition and principal
+are nonzero; this is separate from the nonzero amount-1 successful deposit
+witness. Source L607-610 assumes the preparation phase has already closed
+the bucket. A source-reachable deployed trace is not established. Together
+with preparation, this exposes both sides of the missing phase invariant.
+
+`ClaimNonvacuity` gives full repaired InvD pre-states and actual generated
+successes for both CDO and both strategy claims, with receipt and backing
+shares 200 and real funded underlying. `FundingNonvacuity` gives full InvD
+pre-states and successful amount-1 strategy deposit, instant collection and
+normal collection. These are satisfiability witnesses, with no upgrade to
+the OPEN preservation rows.
