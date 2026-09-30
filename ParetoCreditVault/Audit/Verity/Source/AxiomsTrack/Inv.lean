@@ -716,3 +716,19 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE.breaks_InvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE.duration_success
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE.duration_breaks_InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.instant_claims_checked
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.instant_burn_checked
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.instant_receipt_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.instant_total_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.instant_state_preserves_accounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.instant_success_preserves_accounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.two_balances_le_supply
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.instant_recipient_noWrap
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.instant_basis_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.instant_balance_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.instant_state_preserves_no_orphans
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.instant_success_preserves_no_orphans
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.initialized_eq_of_flag
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.instant_slots_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.strategy_requestInstantWithdraw_preserves_InvD

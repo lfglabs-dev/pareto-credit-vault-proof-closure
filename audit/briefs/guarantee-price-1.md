@@ -708,7 +708,8 @@ Remaining closure obligations for the repaired predicate (not completed):
 | CDO stopEpoch | unconditional statement REFUTED by StopPhaseCE.breaks_InvD (APR0 borrower-failure branch) | FundedStopNonvacuity, empty physical tranches |
 | CDO stopEpochWithDuration | unconditional statement REFUTED by StopPhaseCE.duration_breaks_InvD (same default branch) | `FundedDurationNonvacuity.duration_nonvacuous`: full repaired InvD pre-state, borrower pull 120, new duration 1 and scaled APR 7; physical tranche supplies empty |
 | CDO finalizeDefault | OPEN | FinalizationNonvacuity.cdo_nonvacuous |
-| strategy requestWithdraw / requestInstantWithdraw | OPEN under distinct user/CDO; new receipt component only | RequestNonvacuity (both) |
+| strategy requestWithdraw | OPEN under distinct user/CDO; new receipt component only | RequestNonvacuity.normal_nonvacuous |
+| strategy requestInstantWithdraw | PROVED under user ≠ CDO by InstantRequestClosure.strategy_requestInstantWithdraw_preserves_InvD | RequestNonvacuity.instant_nonvacuous |
 | strategy deposit | unconditional statement REFUTED by EpochAdvanceCE | FundingNonvacuity.deposit_nonvacuous (amount 1) |
 | strategy mintStrategyTokens / burnStrategyTokens | PROVED | StrategyShareNonvacuity (both) |
 | strategy claimWithdrawRequest | unconditional statement REFUTED by ClaimPhaseCE.breaks_InvD | ClaimNonvacuity.normal_strategy_nonvacuous; ClaimPhaseCE pays 200 |
@@ -719,8 +720,12 @@ Remaining closure obligations for the repaired predicate (not completed):
 | strategy reserveDefaultRecovery | unconditional statement REFUTED by ReserveDefaultCE | ReserveDefaultCE |
 | strategy finalizeDefaultRecovery | OPEN | FinalizationNonvacuity.strategy_nonvacuous |
 
-Every DeployState-only theorem remains a component result. The two full
-mint/burn InvD theorems do not fill any other row. Episode composition and
+Every DeployState-only theorem remains a component result. Full repaired InvD
+is proved for mint, burn and the distinct-recipient strategy instant request.
+The instant proof derives the checked burn/aggregate bounds from successful
+execution and the unchecked recipient-addition bound from shared token
+consistency. It preserves the complete finite address-domain epoch sum and
+unchanged NoOrphanReceipts; no sampled receipt domain or new premise is used. Episode composition and
 PRICE-1/A-P1 discharge remain OPEN, including the appropriate client-approved
 strategy call domain for the refuted unconditional rows.
 
