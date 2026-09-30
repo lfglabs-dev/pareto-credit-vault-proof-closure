@@ -430,6 +430,25 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     let _bufferPeriod ← getStorage bufferPeriod
     _strategySetAprsWithBuffer _strategy _newApr _epochDuration _bufferPeriod
 
+  -- L67-90: `_additionalInit() internal virtual override`.
+  function internal reentrancy_trusted override _additionalInit () : Unit := do
+    -- L69
+    setStorage isAYSActive 0
+    -- L72-76; Solidity checked timestamp subtraction.
+    setStorage epochDuration 2592000
+    setStorage bufferPeriod 432000
+    let now ← blockTimestamp
+    let firstEpochEnd ← subPanic now 432000
+    setStorage epochEndDate firstEpochEnd
+    -- L79-86
+    setStorage allowAAWithdrawRequest 1
+    setStorage allowBBWithdrawRequest 1
+    setStorage disableInstantWithdraw 1
+    setStorage isDepositDuringEpochDisabled 1
+    -- L89
+    let apr ← _getStrategyApr
+    _setScaledApr apr
+
   -- L577-599: `_handleBorrowerDefault(uint256 funds) internal`
   function internal reentrancy_trusted allow_post_interaction_writes _handleBorrowerDefault (funds : Uint256) : Unit := do
     setStorage defaulted 1

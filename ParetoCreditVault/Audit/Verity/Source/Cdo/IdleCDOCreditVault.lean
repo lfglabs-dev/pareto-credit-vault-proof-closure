@@ -149,6 +149,10 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
   -- Helpers (source order: L539-626)
   -- ---------------------------------------------------------------------------
 
+  -- L89: initialization extension hook; the epoch variant overrides it.
+  function internal virtual _additionalInit () : Unit := do
+    pure ()
+
   -- L624-626: `_checkAmountTooHigh(bool _revertCondition) internal pure`
   function internal pure _checkAmountTooHigh (_revertCondition : Bool) : Unit := do
     if _revertCondition then

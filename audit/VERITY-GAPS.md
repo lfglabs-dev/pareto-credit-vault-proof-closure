@@ -48,3 +48,24 @@ Status of the Verity actions is tracked in the closure PR checklist.
 Verity PR #2441 MERGED 2026-09-23T23:01:37Z (squash by Th0rgal) as main commit 3e08b8dc; the merged PR head is 220fefea (tree fa2fefa1, identical to 3e08b8dc), reported CLEAN by the controller's review of that exact head (relayed 2026-09-24). The GitHub OpenCodeReview bot review on 220fefea is scout triage only (no findings; 'not a full review', Lean packet budget exceeded). Closure revalidated on that pin: Spark clean-clone build of decf48a at Verity main pin 3e08b8dc (runner pid 2672147, lake pid 2672781, 2026-09-23T23:05:10Z-23:39:58Z, exit 0, 2088 s, 1267 jobs, 17/17 #check_contract, 0 sorry, 0 errors, 67 axiom lines on propext/Quot.sound/Classical.choice only; receipt audit/receipts/spark-main-3e08b8dc-build.json).
 
 Pin 2026-09-29: Verity integration commit `6171e73a62df4f75a9501c553d72d5e5b5616a59` (branch `integ/pareto-g2-links` on lfglabs-dev/verity = main `9d0d56a6` + PR #2458 head `791492c6` + PR #2459 head `7007b4cb`; both PRs open, pending merge; pin kind: PR integration branch). G1 residual, G2 residual, G25 and G27 are FIXED at this pin; see `Source/Fidelity.lean`.
+
+## G29 — deployment creation and initialization metadata (MI)
+
+At the fixed pin `600014d5`, `new IdleCDOTranche(name, symbol)` has no
+accepted executable DSL lowering. An internal helper with `String` parameters
+and a `String` result is rejected before its concatenation body can be lowered;
+`String` storage is explicitly rejected too. These affect
+`IdleCDOCreditVault.sol` L434-435 / L618-619 and strategy metadata initialization
+L150-154. Kernel/build reproductions are checked in at
+`audit/repros/MI/Deploy.lean` and `audit/repros/MI/Concat.lean` (intentionally
+failing files outside the library globs). Both were run with `lake env lean`
+on the Spark, Lean v4.31.0, against the unchanged Verity pin.
+
+Upstream: https://github.com/lfglabs-dev/verity/issues/2465.
+
+MI will represent the deployment boundary through existing typed deferred
+calls, with a responder that runs generated tranche initialization at fresh
+addresses. Metadata remains an explicit modelling limitation until its
+faithful boundary is established. No deployment assumption is discharged by
+this gap record, and no handwritten storage transition substitutes for a
+generated body.
