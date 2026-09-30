@@ -196,7 +196,7 @@
       "title": "One-time backed default finalization.",
       "original_statement": "Requires default, cannot finalize twice. Counts each eligible contribution/basis once, establishes reserve/common multiplier, updates active NAV/prices. Include active gross backing, applicable interest, current normal/APR0 receipts, applicable instant receipts, already reserved eligible funds, partially funded instant claims. Exclude old funded claims from recovery basis while preserving backing. r=floor(R0*10^18/T), T>0. Actual AA/BB basis and rounding/remainder assignment, not independently rounding both. Zero/subprecision/par/above-par recovery and waived fees. Equal ratio means shared multiplier over defined bases, not identical original-deposit percentages.",
       "status": "OPEN",
-      "predicate": "ParetoCreditVault.Audit.Spec.OneTimeDefaultFinalization / RecoveryMultiplier (declared; independent-domain instantiations proved)",
+      "predicate": "ParetoCreditVault.Audit.Spec.OneTimeDefaultFinalization / RecoveryMultiplier (generated successful-step instantiations proved in Recovery1Full)",
       "theorems": [
         "ParetoCreditVault.Audit.Spec.RecoveryArithmetic.multiplier_defined_w1",
         "ParetoCreditVault.Audit.Spec.RecoveryArithmetic.multiplier_undefined_zero",
@@ -219,18 +219,86 @@
         "ParetoCreditVault.Audit.Verity.Source.Recovery1.reserve_locked_after_finalize",
         "ParetoCreditVault.Audit.Verity.Source.Recovery1.pending_basis_no_instant",
         "ParetoCreditVault.Audit.Verity.Source.Recovery1.prefunded_reserve_no_instant",
-        "ParetoCreditVault.Audit.Verity.Source.HopWitness.defaultBBBasis_reads_cdo_generated (T3: generated _defaultBBBasis with the faithful responder; CDO lastNAVAA/lastNAVBB/trancheAPRSplitRatio read through real hops)"
+        "ParetoCreditVault.Audit.Verity.Source.HopWitness.defaultBBBasis_reads_cdo_generated (T3: generated _defaultBBBasis with the faithful responder; CDO lastNAVAA/lastNAVBB/trancheAPRSplitRatio read through real hops)",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_shared_multiplier",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.current_instant_channels",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.no_pending_instant_channels",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.success_not_previously_finalized",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.success_requires_default",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.no_second_success",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.success_total_basis_nonzero",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.success_nonzero_recovery_source",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.success_price_product_bound",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_natural_multiplier",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_spec_instantiations",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_recovery_regimes",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_active_common_multiplier",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_preserves_claim_receipts",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.active_interest_fee_waived",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.bb_basis_with_split",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_total_basis_sum",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_reserve_sum",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.old_funded_receipt_excluded",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.public_finalization_prices",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.instant_channel_separation",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.TokenConsistencyStress.generated_cash_wrap_in_inconsistent_state",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.TokenConsistencyStress.before_cash_and_receipt",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.public_finalization_fee_waiver",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.success_recovery_source_balance",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.tokenConsistent_pair",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_cash_backing",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_funded_backing_preserved",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.FundedWitness.generated_success",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.FundedWitness.token_consistent",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.FundedWitness.composition_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.public_composition_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.tokenConsistency_of_two_balances"
       ],
       "counterexamples": [],
-      "evidence_note": "Machine-checked on Spark: build 24 at d1bd2ef (job 0bd63358, exit 0, 1267 jobs, 17/17 #check_contract), receipt audit/receipts/dgx-source-lib-build-d1bd2ef.json; RecoveryArithmetic theorems axiom-free, Recovery1 slots/OneTimeDefaultFinalization/RecoveryMultiplier instantiations axiom-free, recovery_full_is_1e18 on propext, kernel witnesses reserve_accumulates / reserve_locked_after_finalize / pending_basis_no_instant / prefunded_reserve_no_instant on propext and finalize_twice_reverts on propext / Classical.choice / Quot.sound (Source/Axioms.lean); the r = floor(R0*1e18/T) multiplier is captured on the independent domain and the double-finalization guard is kernel-witnessed; full generated finalizeDefaultRecovery success path (_defaultActiveInterestBasis / _defaultBBBasis, G23; ERC-20 hop, G14) remains OPEN. First attempt build 23 at 65f3819 (job e2cf9946) failed on a Decidable-synthesis decide over the predicate def (receipt dgx-source-lib-build-65f3819-failed.json) 2026-09-23: at Verity pin 3e08b8dc (main merge of PR #2441) (PR #2441: G23/G24/G15 fixed) the CDO views read by the strategy run the CDO's real storage/bodies; new T3 witness in Source/HopWitness.lean. Spark full build of lake build ParetoCreditVault at Verity pin 3e08b8dc (main merge of PR #2441) (2026-09-23T20:21Z-20:55Z, exit 0, 2086 s, 1267 jobs, 17/17 #check_contract, 0 sorry, axioms propext/Quot.sound/Classical.choice only; incremental rebuild after adding the HopWitness axiom lines exit 0 in 5 s; receipt audit/receipts/spark-pr2441-b51e5b72-build.json). 2026-09-24: revalidated at the Verity main pin 3e08b8dc: Spark clean-clone build of decf48a at Verity main pin 3e08b8dc (runner pid 2672147, lake pid 2672781, 2026-09-23T23:05:10Z-23:39:58Z, exit 0, 2088 s, 1267 jobs, 17/17 #check_contract, 0 sorry, 0 errors, 67 axiom lines on propext/Quot.sound/Classical.choice only; receipt audit/receipts/spark-main-3e08b8dc-build.json).",
+      "evidence_note": "Controller review verified on Spark after merging origin/main: proof commit d866f108f1cda54d09312ecbfe63a75f80b667aa, lake exe cache get exit 0 and full lake build ParetoCreditVault exit 0, 1431 jobs in 87.429 seconds using warm artifacts. Receipt audit/receipts/mission-M7-d866f10-build.json embeds all 33 Recovery axiom reports, checked against every track entry; only propext/Classical.choice/Quot.sound, no error lines or sorry warnings. All six requested review corrections are addressed by generated-step results or corrected documentation. RECOVERY-1 remains OPEN for independent acceptance and the unproved establishment/inductive closure of A-DEPLOY-1 and receipt accounting; these are not silently assumed or claimed proved here.",
       "independent_acceptance": null,
       "open_obligations": [
         "Independent formal specification and full clause mapping",
         "Canonical execution and actual-source differential coverage",
         "Foundational-only transitive trust inspection",
-        "Independent exact-commit source/spec/proof review"
+        "Independent exact-commit source/spec/proof review",
+        "MISSING: establishment and inductive preservation of A-DEPLOY-1 (M4-3); this review uses only its explicit A-TOK-1 component for backing preservation.",
+        "MISSING: deployment/episode proof identifying aggregate pending buckets with all per-user eligible receipts; current results state the generated bucket formulas and frames."
       ],
-      "domain": "Primary: AA-only vaults (client answer 3). Secondary: BB path modeled and proved separately. Excluded: prefunded and programmable-borrower variants (client answer 4)."
+      "domain": "Primary: AA-only vaults (client answer 3). Secondary: BB path modeled and proved separately. Excluded: prefunded and programmable-borrower variants (client answer 4).",
+      "obstruction_note": "TokenConsistencyStress.generated_cash_wrap_in_inconsistent_state is an arbitrary inconsistent-token-state obstruction, not a counterexample under A-TOK-1. Its old funded normal aggregate is map 209 with epoch receipt mapChain 226 at epoch 1 (current epoch 2). Cash wraps from MAX_UINT256 to zero on generated finalization; the full-domain sum of balances exceeds totalSupply, violating the A-TOK-1 component of A-DEPLOY-1. Forge predecessor replay uses MockERC20 with vm.store, not the pinned OpenZeppelin underlying; no reachable exploit is asserted.",
+      "controller_review_clauses": [
+        {
+          "item": 1,
+          "status": "PROVED",
+          "evidence": "old_funded_receipt_excluded: generated successful-step recorded price and reserve expose only active/current pending/prefunded/held buckets; aggregate 209, mapChain 226/228 and noncurrent mapUint 229 are framed. FundedWitness.composition_nonvacuous has a positive old normal entitlement."
+        },
+        {
+          "item": 2,
+          "status": "PROVED",
+          "evidence": "public_finalization_fee_waiver: post-CDO fee 227, managementFee 241 and unclaimedFees 225 are zero. public_finalization_prices exposes the seed fee words and gross strategy-token balanceOf(CDO) before forced accounting; active_interest_fee_waived is only a conditional helper lemma."
+        },
+        {
+          "item": 3,
+          "status": "PROVED",
+          "evidence": "public_finalization_prices: seed lastNAVAA is the gross strategy map-101 balanceOf(CDO) minus returned bbNAV, before forced accounting; actual forced accounting NAV/price writes remain stated."
+        },
+        {
+          "item": 4,
+          "status": "PROVED under A-TOK-1",
+          "evidence": "successful_cash_backing and successful_funded_backing_preserved preserve every initially covered old funded cash budget under the verbatim M4-3 full-address token-consistency component. Source availability comes from generated success; no reachability assertion is added. The overflow witness is an obstruction note."
+        },
+        {
+          "item": 5,
+          "status": "PROVED",
+          "evidence": "successful_preserves_claim_receipts frames readMapChain 228 [user.toNat, epoch.val] 0 and 226 for every Uint256 epoch."
+        },
+        {
+          "item": 6,
+          "status": "CORRECTED",
+          "evidence": "Brief and PR distinguish the generated-step exclusion and CDO fee writes from calculator-only facts; Forge token attribution corrected to MockERC20."
+        }
+      ]
     },
     {
       "id": "CLAIM-1",

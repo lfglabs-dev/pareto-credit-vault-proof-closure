@@ -193,6 +193,14 @@
       "producer": "closure M4 part 2 (Source/Invariant.lean); controller decision 2026-09-30"
     },
     {
+      "id": "A-TOK-1",
+      "title": "Underlying and strategy token balance consistency",
+      "statement": "Recovery1Full.TokenConsistency s token balancesSlot supplySlot: the Nat sum of all balances over Fin (2^160) is at most the generated totalSupply, and totalSupply is less than 2^256 (underlying ERC20 slots 0/2; strategy ERC20Upgradeable slots 101/103). Used by the RECOVERY-1 old-funded backing clause. Component of the deployment-state assumption A-DEPLOY-1, which is defined and registered by PR #17 (M4-3); when #17 merges, this local definition is to be unified with (or proved equal to) Invariant.TokenConsistency and this entry deduplicated.",
+      "classification": "named token-state consistency assumption (component of A-DEPLOY-1); establishment by deployment and preservation open",
+      "producer": "closure M7-2 (PR #13, Source/Recovery1Full.lean)",
+      "status": "explicit predicate and witness exclusions proved; entry-point closure not claimed"
+    },
+    {
       "id": "A-M5-1",
       "title": "Natural-number adjustment arithmetic domain",
       "statement": "Trace deposits use DepositMath: remaining time is nonnegative, APR multiplication, duration multiplication, full period, remaining-plus-buffer multiplication and expected-plus-delta fit Uint256; the full period is positive. Trace write-offs use WriteoffMath at the actual post-skim saved-price conversion: duration is nonzero, APR and duration products, full period and full-interest-times-duration fit Uint256. These transparent bounds justify independent Nat formulas without modular wrap. All bounds used by Episode.cash_composition (a deposit replay) are discharged by kernel reduction. General trace arithmetic bounds remain explicit hypotheses; no unconditional Solidity adjustment coverage or concrete write-off replay is claimed.",
