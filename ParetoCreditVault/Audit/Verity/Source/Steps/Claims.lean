@@ -3294,4 +3294,334 @@ theorem _virtualPriceAux_readonly (tranche : Address) (nav last trancheNav split
   repeat' (first | apply_assumption | exact hoare_mulI _ _ _ | exact hoare_divI _ _ _ | hoare_jp | hoare_step)
   all_goals exact fun s t _ => ⟨⟨rfl,rfl,rfl,rfl⟩,trivial⟩
 
+
+/-- Pure signed accounting calculators; successful checked operations select these values. -/
+def signedSub (a b : Core.Int256) : Core.Int256 := (Core.Int256.safeSub a b).getD (toInt256 0)
+def signedAdd (a b : Core.Int256) : Core.Int256 := (Core.Int256.safeAdd a b).getD (toInt256 0)
+def signedMul (a b : Core.Int256) : Core.Int256 := (Core.Int256.safeMul a b).getD (toInt256 0)
+def signedNeg (a : Core.Int256) : Core.Int256 := (Core.Int256.safeNeg a).getD (toInt256 0)
+
+def virtualGain (s : ContractState) (tranche : Address) (nav last trancheNav split : Uint256) : Core.Int256 :=
+  let gross := signedSub (toInt256 nav) (toInt256 last)
+  let net := if gross > toInt256 0 then
+    signedSub gross (signedMul gross (toInt256 (s.readSlot 227)) / toInt256 100000) else gross
+  if trancheNav = 0 then toInt256 0
+  else if last = trancheNav then net
+  else if net > toInt256 0 then
+    let bb := signedMul net (toInt256 (100000 - split)) / toInt256 100000
+    if tranche = s.readAddrSlot 214 then signedSub net bb else bb
+  else
+    let floor := signedNeg (toInt256 (s.readSlot 223))
+    let bb := if net > floor then net else floor
+    if tranche = s.readAddrSlot 214 then signedSub net bb else bb
+
+def virtualResult (s : ContractState) (tranche : Address) (nav last trancheNav split : Uint256) :
+    Uint256 × Core.Int256 :=
+  let supply := s.storageWords (.contractSlot tranche.toNat 2)
+  if supply = 0 then (s.readSlot 209,toInt256 0)
+  else if last = 0 ∧ nav = 0 then (0,toInt256 0)
+  else if signedSub (toInt256 nav) (toInt256 last) = toInt256 0 ∧ s.readSlot 1211023 = 0 then
+    (if tranche = s.readAddrSlot 214 then s.readSlot 220 else s.readSlot 221,toInt256 0)
+  else
+    let g := virtualGain s tranche nav last trancheNav split
+    (toUint256 (signedAdd (toInt256 trancheNav) g) * 1000000000000000000 / supply,g)
+
+theorem checkedOption_value {α : Type} {o : Option α} {v : α} (d : α) (h : o = some v) :
+    v = o.getD d := by rw [h]; rfl
+
+theorem checkedSignedSub_value {a b v : Core.Int256} (h : Core.Int256.safeSub a b = some v) :
+    v = signedSub a b := checkedOption_value (toInt256 0) h
+
+theorem checkedSignedAdd_value {a b v : Core.Int256} (h : Core.Int256.safeAdd a b = some v) :
+    v = signedAdd a b := checkedOption_value (toInt256 0) h
+
+theorem checkedSignedMul_value {a b v : Core.Int256} (h : Core.Int256.safeMul a b = some v) :
+    v = signedMul a b := checkedOption_value (toInt256 0) h
+
+theorem checkedSignedNeg_value {a v : Core.Int256} (h : Core.Int256.safeNeg a = some v) :
+    v = signedNeg a := checkedOption_value (toInt256 0) h
+
+theorem _tranchePrice_characterization {s t : ContractState} {tranche : Address} {price : Uint256}
+    (hne : s.thisAddress ≠ tranche)
+    (h : Cdo.IdleCDOEpochVariant._tranchePrice tranche s = .success price t) :
+    price = (if s.storageWords (.contractSlot tranche.toNat 2) = 0 then s.readSlot 209
+      else if tranche = s.readAddrSlot 214 then s.readSlot 220 else s.readSlot 221) ∧
+    t = {s with returndata := []} := by
+  simp only [Cdo.IdleCDOEpochVariant._tranchePrice,bind_assoc_c,pure_bind_c] at h
+  peel supply u hsupply
+  rw [Fidelity.trancheSupply_reads_tranche_totalSupply tranche s hne] at hsupply
+  obtain ⟨rfl,rfl⟩ := ContractResult.success.inj hsupply
+  claims_run
+  all_goals simp_all [Cdo.IdleCDOEpochVariant.oneToken,Cdo.IdleCDOEpochVariant.AATranche,
+    Cdo.IdleCDOEpochVariant.priceAA,Cdo.IdleCDOEpochVariant.priceBB,
+    ContractState.readSlot,ContractState.storage,ContractState.readAddrSlot,ContractState.storageAddr]
+
+macro "tranche_price_hyp " hs:ident : tactic => do
+  let hn := Lean.quote hs.getId
+  `(tactic| run_tac
+    Lean.Elab.Tactic.withMainContext do
+      let mut found := false
+      for decl in ← Lean.getLCtx do
+        if decl.userName == $hn then
+          found := true
+          unless decl.type.isAppOfArity ``Eq 3 &&
+            (decl.type.getAppArgs[1]!).getAppFn.isConstOf
+              ``ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant._tranchePrice do
+            throwError "not a tranche-price step"
+      unless found do throwError "missing tranche-price step")
+
+set_option hygiene false in
+macro "vp_prim " hs:ident : tactic => `(tactic| first
+  | (tranche_price_hyp $hs; with_reducible (obtain ⟨rfl,rfl⟩ := _tranchePrice_characterization (h := $hs) (by simpa using hne); try clear $hs))
+  | with_reducible (obtain ⟨hv,rfl⟩ := subI_success.mp $hs; obtain rfl := checkedSignedSub_value hv; try clear $hs; try clear hv)
+  | with_reducible (obtain ⟨hv,rfl⟩ := addI_success.mp $hs; obtain rfl := checkedSignedAdd_value hv; try clear $hs; try clear hv)
+  | with_reducible (obtain ⟨hv,rfl⟩ := mulI_success.mp $hs; obtain rfl := checkedSignedMul_value hv; try clear $hs; try clear hv)
+  | with_reducible (obtain ⟨hv,rfl⟩ := negI_success.mp $hs; obtain rfl := checkedSignedNeg_value hv; try clear $hs; try clear hv)
+  | with_reducible (obtain ⟨_,_,rfl,rfl⟩ := divI_success $hs; try clear $hs)
+  | claims_prim $hs)
+
+set_option hygiene false in
+macro "vp_run" : tactic => `(tactic| repeat' (first
+  | (vp_prim hs)
+  | (obtain ⟨rfl,rfl⟩ := pure_success.mp h; clear h)
+  | (rw [bindM_success] at h; obtain ⟨_,_,hs,h⟩ := h; try vp_prim hs)
+  | (have hx := contractIte_success h; clear h; obtain ⟨hc,h⟩ | ⟨hc,h⟩ := hx)))
+
+set_option maxHeartbeats 40000000 in
+theorem _virtualPriceAux_forced_success
+    {s t : ContractState} {tranche : Address} {nav last trancheNav split : Uint256}
+    {result : Uint256 × Core.Int256} (hne : s.thisAddress ≠ tranche)
+    (hskip : s.readSlot 1211023 ≠ 0)
+    (h : Cdo.IdleCDOEpochVariant._virtualPriceAux tranche nav last trancheNav split s = .success result t) :
+    result = virtualResult s tranche nav last trancheNav split := by
+  simp -zeta only [Cdo.IdleCDOEpochVariant._virtualPriceAux,bind_assoc_c,pure_bind_c] at h
+  peel supply u hsupply
+  rw [Fidelity.trancheSupply_reads_tranche_totalSupply tranche s hne] at hsupply
+  obtain ⟨rfl,rfl⟩ := ContractResult.success.inj hsupply
+  clear hsupply
+  vp_run
+  all_goals simp_all [virtualResult,virtualGain,
+    Cdo.IdleCDOEpochVariant.oneToken,Cdo.IdleCDOEpochVariant.AATranche,
+    Cdo.IdleCDOEpochVariant.lastNAVBB,Cdo.IdleCDOEpochVariant.fee,
+    Cdo.IdleCDOEpochVariant.skipDefaultCheck,Cdo.IdleCDOEpochVariant.FULL_ALLOC,
+    Cdo.IdleCDOEpochVariant.ONE_TRANCHE_TOKEN,ContractState.readSlot,ContractState.storage,
+    ContractState.readAddrSlot,ContractState.storageAddr]
+  all_goals try split_ifs
+  all_goals try simp_all
+  all_goals try omega
+
+
+-- Exact CDO balance reads and zero-rate accrual composition.
+theorem _erc20BalanceOf_frame {ctx : Contracts.ExecutableCallContext} {target account : Address}
+    {s t : ContractState} {v : Uint256}
+    (h : Cdo.IdleCDOEpochVariant._erc20BalanceOf ctx target account s = .success v t) : Frame s t := by
+  simp only [Cdo.IdleCDOEpochVariant._erc20BalanceOf,bind_assoc_c,pure_bind_c] at h
+  rw [bindM_success] at h
+  obtain ⟨b,q,hread,h⟩ := h
+  obtain ⟨rfl,rfl⟩ := pure_success.mp h
+  exact staticCall_frame _ _ _ _ _ _ _ _ _ hread
+
+theorem _getContractValue_value {ctx : Contracts.ExecutableCallContext} {cdo strat tok : Address}
+    {s t : ContractState} {v : Uint256} (href : RefinesPareto ctx cdo strat tok)
+    (hstrategy : s.readAddrSlot 213 = strat) (htoken : s.readAddrSlot 207 = tok)
+    (hneS : s.thisAddress ≠ strat) (hneU : s.thisAddress ≠ tok) (hSU : strat ≠ tok)
+    (h : Cdo.IdleCDOEpochVariant.getContractValue ctx s = .success v t) :
+    v = (s.storageWords (.scoped strat.toNat (.map 101 s.thisAddress)) +
+      ubal s tok s.thisAddress) - s.readSlot 225 := by
+  simp only [Cdo.IdleCDOEpochVariant.getContractValue,bind_assoc_c,pure_bind_c] at h
+  peel self e hself
+  obtain ⟨rfl,rfl⟩ := contractAddress_inv hself
+  peel strategyToken e hstrategyToken
+  obtain ⟨rfl,rfl⟩ := getStorageAddr_inv hstrategyToken
+  simp only [Cdo.IdleCDOEpochVariant.strategyToken,hstrategy] at h
+  peel strategyBalance p hstrategyBalance
+  have hv := _erc20BalanceOf_strategy_value href hneS hSU hstrategyBalance
+  obtain ⟨c1,r1,rfl⟩ := _erc20BalanceOf_frame hstrategyBalance
+  obtain rfl := hv
+  peel token e htokenRead
+  obtain ⟨rfl,rfl⟩ := getStorageAddr_inv htokenRead
+  simp only [Cdo.IdleCDOEpochVariant.token,withCallsRd_readAddrSlot,htoken] at h
+  peel underlyingBalance p hunderlyingBalance
+  have hv := _erc20BalanceOf_token_value (h := hunderlyingBalance) href (by simpa using hneU)
+  obtain ⟨c2,r2,rfl⟩ := _erc20BalanceOf_frame hunderlyingBalance
+  obtain rfl := hv
+  claims_run
+  simp [ubal,Cdo.IdleCDOEpochVariant.unclaimedFees,withCallsRd,
+    ContractState.readSlot,ContractState.storage]
+theorem _getContractValue_frame {ctx : Contracts.ExecutableCallContext} {s t : ContractState} {v : Uint256}
+    (h : Cdo.IdleCDOEpochVariant.getContractValue ctx s = .success v t) : Frame s t := by
+  simp only [Cdo.IdleCDOEpochVariant.getContractValue,
+    Cdo.IdleCDOEpochVariant._erc20BalanceOf,Cdo.IdleCDOCreditVault._erc20BalanceOf,
+    Cdo.GuardedLaunchUpgradable._erc20BalanceOf,bind_assoc_c,pure_bind_c] at h
+  claims_run
+  obtain ⟨c2,r2,rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hs
+  clear hs
+  obtain ⟨c1,r1,rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ (by assumption)
+  exact ⟨c2,r2,rfl⟩
+
+def protectedFeesFrm : Frm where
+  R s t := t.readSlot 225 = s.readSlot 225 ∧ t.readSlot 204 = s.readSlot 204 ∧
+    t.readSlot 227 = s.readSlot 227 ∧ t.readSlot 241 = s.readSlot 241
+  I _ := True
+  refl _ := ⟨rfl,rfl,rfl,rfl⟩
+  trans h1 h2 := ⟨h2.1.trans h1.1,h2.2.1.trans h1.2.1,
+    h2.2.2.1.trans h1.2.2.1,h2.2.2.2.trans h1.2.2.2⟩
+
+theorem _pause_fee_frame : Hoare protectedFeesFrm Cdo.IdleCDOEpochVariant._pause := by
+  simp -zeta only [Cdo.IdleCDOEpochVariant._pause,Cdo.IdleCDOEpochVariant._msgSender,Contracts.emit]
+  repeat' (first | apply_assumption | hoare_jp | hoare_step)
+  all_goals simp [protectedFeesFrm,ContractState.readSlot,ContractState.storage,
+    ContractState.writeSlot,ContractState.withStorageWords,Cdo.IdleCDOEpochVariant._paused,withEvent]
+
+theorem _emergencyShutdown_fee_frame (allowed : Bool) :
+    Hoare protectedFeesFrm (Cdo.IdleCDOEpochVariant._emergencyShutdown allowed) := by
+  simp -zeta only [Cdo.IdleCDOEpochVariant._emergencyShutdown,Cdo.IdleCDOEpochVariant.paused]
+  repeat' (first | apply_assumption | exact _pause_fee_frame | hoare_jp | hoare_step)
+  all_goals simp [protectedFeesFrm,ContractState.readSlot,ContractState.storage,
+    ContractState.writeSlot,ContractState.withStorageWords,Cdo.IdleCDOEpochVariant._paused,
+    Cdo.IdleCDOEpochVariant.skipDefaultCheck,Cdo.IdleCDOEpochVariant.allowAAWithdrawRequest,
+    Cdo.IdleCDOEpochVariant.allowBBWithdrawRequest]
+
+set_option hygiene false in
+macro "fees_run" : tactic => `(tactic| repeat' (first
+  | (have hh := hoare_result (_emergencyShutdown_fee_frame true) hs trivial
+     obtain ⟨hp225,hp204,hp227,hp241⟩ := hh.1
+     clear hs)
+  | (have hh := hoare_result _pause_fee_frame hs trivial
+     obtain ⟨hp225,hp204,hp227,hp241⟩ := hh.1
+     clear hs)
+  | (have hh := hoare_result (_virtualPriceAux_readonly _ _ _ _ _) hs trivial
+     obtain ⟨hw,ht,hsender,htime⟩ := hh.1
+     clear hs)
+  | with_reducible (exact absurd h revertCustomError_not_success)
+  | with_reducible (exact absurd hs revertCustomError_not_success)
+  | claims_prim hs
+  | (rw [bindM_success] at h; obtain ⟨_,_,hs,h⟩ := h; try claims_prim hs)
+  | (obtain ⟨rfl,rfl⟩ := pure_success.mp h; clear h)
+  | (have hh := contractIte_success h; clear h; obtain ⟨hc,h⟩ | ⟨hc,h⟩ := hh)))
+
+set_option maxHeartbeats 4000000 in
+theorem _updateAccounting_zeroFees {ctx : Contracts.ExecutableCallContext} {s t : ContractState} {shutdown : Bool}
+    (hmanagement : s.readSlot 241 = 0) (hfees : s.readSlot 225 = 0) (hfee : s.readSlot 227 = 0)
+    (h : Cdo.IdleCDOEpochVariant._updateAccounting ctx s = .success shutdown t) :
+    t.readSlot 225 = 0 ∧ t.readSlot 204 = s.blockTimestamp ∧
+    t.readSlot 227 = 0 ∧ t.readSlot 241 = 0 := by
+  simp -zeta only [Cdo.IdleCDOEpochVariant._updateAccounting,
+    Cdo.IdleCDOEpochVariant._emergencyShutdown,Cdo.IdleCDOEpochVariant.paused,
+    Cdo.IdleCDOEpochVariant._msgSender,
+    Contracts.emit,bind_assoc_c,pure_bind_c] at h
+  peel accrued q haccrued
+  have hz := _accrueManagementFee_zero hmanagement hfees haccrued
+  peel aa q haa
+  obtain ⟨rfl,rfl⟩ := getStorage_inv haa
+  peel bb q hbb
+  obtain ⟨rfl,rfl⟩ := getStorage_inv hbb
+  peel last q hlast
+  claims_prim hlast
+  peel nav p hnav
+  obtain ⟨c,r,rfl⟩ := _getContractValue_frame hnav
+  fees_run
+  all_goals
+    obtain ⟨h225,h204,h227,h241⟩ := hz
+  all_goals simp_all [Cdo.IdleCDOEpochVariant.fee,Cdo.IdleCDOEpochVariant.managementFee,
+    Cdo.IdleCDOEpochVariant.unclaimedFees,Cdo.IdleCDOEpochVariant.latestHarvestBlock,
+    Cdo.IdleCDOEpochVariant.lastNAVAA,Cdo.IdleCDOEpochVariant.lastNAVBB,
+    Cdo.IdleCDOEpochVariant.priceAA,Cdo.IdleCDOEpochVariant.priceBB,
+    Cdo.IdleCDOEpochVariant.skipDefaultCheck,Cdo.IdleCDOEpochVariant.allowAAWithdrawRequest,
+    Cdo.IdleCDOEpochVariant.allowBBWithdrawRequest,withCallsRd,withEvent,
+    ContractState.readSlot,ContractState.storage,ContractState.writeSlot,ContractState.withStorageWords]
+
+
+set_option maxHeartbeats 4000000 in
+theorem _forceUpdateAccounting_zeroFees {ctx : Contracts.ExecutableCallContext} {s t : ContractState} {u : Unit}
+    (hmanagement : s.readSlot 241 = 0) (hfees : s.readSlot 225 = 0) (hfee : s.readSlot 227 = 0)
+    (h : Cdo.IdleCDOEpochVariant._forceUpdateAccounting ctx s = .success u t) :
+    t.readSlot 225 = 0 ∧ t.readSlot 204 = s.blockTimestamp ∧
+    t.readSlot 227 = 0 ∧ t.readSlot 241 = 0 := by
+  simp -zeta only [Cdo.IdleCDOEpochVariant._forceUpdateAccounting,bind_assoc_c,pure_bind_c] at h
+  peel skip q hskip
+  obtain ⟨rfl,rfl⟩ := getStorage_inv hskip
+  peel written q hwritten
+  obtain ⟨rfl,rfl⟩ := setStorage_inv hwritten
+  peel shutdown q hupdate
+  have hz := _updateAccounting_zeroFees (h := hupdate)
+    (by simpa [Cdo.IdleCDOEpochVariant.skipDefaultCheck,ContractState.readSlot,
+      ContractState.storage,ContractState.writeSlot,ContractState.withStorageWords] using hmanagement)
+    (by simpa [Cdo.IdleCDOEpochVariant.skipDefaultCheck,ContractState.readSlot,
+      ContractState.storage,ContractState.writeSlot,ContractState.withStorageWords] using hfees)
+    (by simpa [Cdo.IdleCDOEpochVariant.skipDefaultCheck,ContractState.readSlot,
+      ContractState.storage,ContractState.writeSlot,ContractState.withStorageWords] using hfee)
+  claims_run
+  all_goals simp_all [Cdo.IdleCDOEpochVariant.skipDefaultCheck,ContractState.readSlot,
+    ContractState.storage,ContractState.writeSlot,ContractState.withStorageWords]
+theorem finalizeDefault_unclaimedFees {strat tok : Address} {ctx : Contracts.ExecutableCallContext}
+    {amount : Uint256} {source : Address} {s t : ContractState} {u : Unit}
+    (hI : StepsCdo.CdoInv strat tok s)
+    (h : Cdo.IdleCDOEpochVariant.finalizeDefault ctx amount source s = ContractResult.success u t) :
+    t.readSlot Cdo.IdleCDOEpochVariant.unclaimedFees.slot = 0 := by
+  simp only [Cdo.IdleCDOEpochVariant.finalizeDefault,
+    Cdo.IdleCDOEpochVariant._strategyFinalizeDefaultRecovery,
+    Cdo.IdleCDOEpochVariant._contractTokenBalance, bind_assoc_c, pure_bind_c] at h
+  claims_run
+  obtain ⟨c, r, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ (by assumption)
+  have hc := hoare_result (_checkOnlyOwnerOrManager_frame strat tok FinalizeCdoKeep)
+    (by assumption) hI
+  have hk := hoare_result (_skimDonatedAssets_frame strat tok FinalizeCdoKeep ctx)
+    (by assumption) hc.2
+  simp only [hk.2.strat_eq] at *
+  have hr := hoare_result (StepsCdo.cdo_hop_strategy (strat := strat) (tok := tok)
+    (keep := FinalizeCdoKeep) (fun x => finalizeDefaultRecovery_wiring_frame x ctx amount source))
+    (by assumption) hk.2
+  have ha := hoare_result (_forceUpdateAccounting_fee_frame strat tok ctx) (by assumption) (by
+    repeat' (first | exact hr.2 | apply cdoInv_withCallsRd | (apply cdoInv_writeSlot; on_goal 1 => decide)))
+  have hf := hoare_result (_setScaledApr_frame strat tok (fun _ => True) ctx 0) (by assumption) (by
+    repeat' (first | exact ha.2 | apply cdoInv_withCallsRd | (apply cdoInv_writeSlot; on_goal 1 => decide)))
+  have hw := fun n => hf.1.keep_eq n (Or.inl trivial)
+  have hz0 := _forceUpdateAccounting_zeroFees (h := by assumption)
+  have hz := hz0
+    (by simp [Cdo.IdleCDOEpochVariant.managementFee,Cdo.IdleCDOEpochVariant.fee,
+      Cdo.IdleCDOEpochVariant.unclaimedFees,Cdo.IdleCDOEpochVariant.latestHarvestBlock,
+      Cdo.IdleCDOEpochVariant.lastNAVAA,Cdo.IdleCDOEpochVariant.lastNAVBB,
+      ContractState.readSlot,ContractState.storage,ContractState.writeSlot,
+      ContractState.withStorageWords,withCallsRd])
+    (by simp [Cdo.IdleCDOEpochVariant.managementFee,Cdo.IdleCDOEpochVariant.fee,
+      Cdo.IdleCDOEpochVariant.unclaimedFees,Cdo.IdleCDOEpochVariant.latestHarvestBlock,
+      Cdo.IdleCDOEpochVariant.lastNAVAA,Cdo.IdleCDOEpochVariant.lastNAVBB,
+      ContractState.readSlot,ContractState.storage,ContractState.writeSlot,
+      ContractState.withStorageWords,withCallsRd])
+    (by simp [Cdo.IdleCDOEpochVariant.managementFee,Cdo.IdleCDOEpochVariant.fee,
+      Cdo.IdleCDOEpochVariant.unclaimedFees,Cdo.IdleCDOEpochVariant.latestHarvestBlock,
+      Cdo.IdleCDOEpochVariant.lastNAVAA,Cdo.IdleCDOEpochVariant.lastNAVBB,
+      ContractState.readSlot,ContractState.storage,ContractState.writeSlot,
+      ContractState.withStorageWords,withCallsRd])
+  have hzero := hz.1
+  simp only [Cdo.IdleCDOEpochVariant.unclaimedFees,hw]
+  simp only [ContractState.readSlot,ContractState.storage] at *
+  simp only [ContractState.writeSlot,ContractState.withStorageWords,
+    Cdo.IdleCDOEpochVariant.expectedEpochInterest,Cdo.IdleCDOEpochVariant.pendingWithdrawFees,
+    Cdo.IdleCDOEpochVariant.allowAAWithdrawRequest,Cdo.IdleCDOEpochVariant.allowBBWithdrawRequest,
+    Cdo.IdleCDOEpochVariant.allowInstantWithdraw,Cdo.IdleCDOEpochVariant.disableInstantWithdraw,
+    Cdo.IdleCDOEpochVariant.epochDuration,Cdo.IdleCDOEpochVariant.epochEndDate] at *
+  simp_all [Cdo.IdleCDOEpochVariant.fee,Cdo.IdleCDOEpochVariant.managementFee,
+    Cdo.IdleCDOEpochVariant.unclaimedFees,Cdo.IdleCDOEpochVariant.latestHarvestBlock,
+    Cdo.IdleCDOEpochVariant.lastNAVAA,Cdo.IdleCDOEpochVariant.lastNAVBB,withCallsRd]
+
+
+
+set_option maxHeartbeats 4000000 in
+theorem _accrueManagementFee_zero_state {ctx : Contracts.ExecutableCallContext} {s t : ContractState} {u : Unit}
+    (hmanagement : s.readSlot 241 = 0) (hfees : s.readSlot 225 = 0)
+    (h : Cdo.IdleCDOEpochVariant._accrueManagementFee ctx s = .success u t) :
+    ∃ c r, t = ((withCallsRd s c r).writeSlot 225 0).writeSlot 204 s.blockTimestamp := by
+  simp only [Cdo.IdleCDOEpochVariant._accrueManagementFee,
+    Cdo.IdleCDOEpochVariant._calculateManagementFee,bind_assoc_c,pure_bind_c] at h
+  peel managed q hmanaged
+  obtain ⟨c,r,rfl⟩ := _managedContractValue_frame hmanaged
+  claims_run
+  all_goals refine ⟨c,r,?_⟩
+  all_goals simp_all [Cdo.IdleCDOEpochVariant.managementFee,Cdo.IdleCDOEpochVariant.unclaimedFees,
+    Cdo.IdleCDOEpochVariant.latestHarvestBlock,withCallsRd,ContractState.writeSlot,
+    ContractState.withStorageWords,ContractState.readSlot,ContractState.storage,
+    Core.Uint256.mul_zero,Core.Uint256.zero_mul,Core.Uint256.zero_div,Core.Uint256.add_zero]
+
 end ParetoCreditVault.Audit.Verity.Source.Steps

@@ -286,3 +286,23 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps._managedContractValue_frame
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps._accrueManagementFee_zero
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps._virtualPriceAux_readonly
+
+-- M3c forced virtual-price characterization.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.checkedOption_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.checkedSignedSub_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.checkedSignedAdd_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.checkedSignedMul_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.checkedSignedNeg_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._tranchePrice_characterization
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._virtualPriceAux_forced_success
+
+-- M3c zero-rate CDO accounting composition.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._erc20BalanceOf_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._getContractValue_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._getContractValue_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._pause_fee_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._emergencyShutdown_fee_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._updateAccounting_zeroFees
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._forceUpdateAccounting_zeroFees
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_unclaimedFees
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._accrueManagementFee_zero_state
