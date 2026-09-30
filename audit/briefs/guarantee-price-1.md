@@ -595,6 +595,18 @@ strategy entry point; it does not establish that an external end user can
 make the CDO issue this call or that the entire pre-state is reachable from
 initialize. No recipient or caller restriction is added. It is a ledger
 closure obstruction, separate from the removed finalization artifact.
+
+Controller review (PR #17): the pre-state is unreachable in the Solidity
+source. The only strategy request calls are in
+`IdleCDOEpochVariant.requestWithdraw` (L765, L788) and pass the CDO's own
+`msg.sender`; the CDO never calls its own `requestWithdraw` (its only `this.`
+calls are `sendFundsToBorrower`/`getFundsFromBorrower`), and strategy share
+transfers are CDO-only (L939). So the CDO is never `_user` and never holds a
+receipt. This is a flaw in the InvD statement (NoOrphanReceipts quantifies
+over the CDO, whose shares back tranche NAV, not receipts), not a protocol
+finding. Planned fix: add `CdoNoReceipts` (receipt basis of the CDO = 0) to
+`Inv'`, state strategy-level preservation under `user != CDO`, and discharge
+it at the CDO level from `msgSender != thisAddress` for `requestWithdraw`.
 Pending-funding identities and full closure for the remaining merged entries
 remain open. No PRICE-1/A-P1 status is upgraded.
 
