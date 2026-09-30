@@ -284,3 +284,18 @@ result. The zero request is explicit; no positive later request or new
 allocation is claimed for this second episode. The separate positive later
 request witness records 50 in epoch 2. Spark track build passes (1390 jobs),
 with all 19 new theorem axiom reports permitted.
+
+The current-epoch ghost equality has a proved generated base case:
+`Episode.helperInput_empty`/`_stamp` establish empty APR0 words for every
+address after the actual start. `first_request_full_domain` proves that any
+first request, for any address and Uint256 amount, contributes exactly that
+amount over Finset.univ of Fin (2^160). Address/Fin extensionality derives
+index uniqueness in the kernel. `generated_first_request_bucket` applies
+this to a successful generated helper and establishes slot 218 equals the
+full-domain current-epoch sum. Its sole success premise has the timed
+`first_request_bucket_witness`. This proves a base case, not preservation
+across an arbitrary contract episode or initializer transcription.
+The exact remaining invariant goal is preservation of this equality across
+later successful requests/stops/claims (including checked-add bounds and
+current-epoch exclusion of old principal). It remains outside A-DEPLOY-1.
+Spark track build passes (1390 jobs), all six new theorem audits permitted.

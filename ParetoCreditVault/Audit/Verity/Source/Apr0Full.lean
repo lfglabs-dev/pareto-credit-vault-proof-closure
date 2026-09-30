@@ -918,4 +918,77 @@ theorem timed_trace :
     by decide +kernel, stop_run, runStage_success settle_check⟩
 
 end LaterEpoch
+
+namespace Episode
+open ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness (runStage_success)
+set_option maxRecDepth 40000
+set_option maxHeartbeats 16000000
+set_option Elab.async false
+
+/-- Every address has empty open APR0 principal at the generated started
+state, not merely a chosen participant list. -/
+theorem helperInput_empty (u : Address) : principal helperInput u = 0 := by rfl
+
+theorem helperInput_stamp (u : Address) : requestEpoch helperInput u = 0 := by rfl
+
+/-- Base case of current-epoch accounting: a first request after the actual
+start, for any address and any Uint256 amount, has exactly one mapChain entry. -/
+theorem first_helper_summary (amount : Uint256) (u : Address) :
+    apr0RequestState helperInput amount u =
+      ((helperInput.writeMapChain 219 [u.toNat] 1 1).writeMapChain 219 [u.toNat] 0 amount).writeSlot 218 amount := by
+  have hz (a : Uint256) : EVM.Uint256.add 0 a = a := Core.Uint256.zero_add a
+  have hp : helperInput.readMapChain 219 [u.toNat] 0 = 0 := helperInput_empty u
+  have he : helperInput.readSlot 216 = 1 := by rfl
+  have ht : helperInput.readSlot 218 = 0 := by rfl
+  simp [apr0RequestState, settlement_empty helperInput u (helperInput_empty u), hp, he, ht, hz]
+
+/-- Full-domain ghost accounting after that first request. Finset.univ ranges
+over all 2^160 addresses; injectivity follows from Fin/Address extensionality. -/
+theorem first_request_full_domain (amount : Uint256) (u : Address) :
+    epochPrincipalSum (apr0RequestState helperInput amount u) 1 = amount.val := by
+  classical
+  let i : AddressIndex := ⟨u.toNat, u.isLt⟩
+  have hi : Core.Address.ofNat i.val = u :=
+    Core.Address.ext (Nat.mod_eq_of_lt u.isLt)
+  unfold epochPrincipalSum
+  refine (Finset.sum_eq_single i ?_ ?_).trans ?_
+  · intro a _ hai
+    have hnat : (Core.Address.ofNat a.val).toNat ≠ u.toNat := by
+      intro h
+      apply hai
+      apply Fin.ext
+      simpa only [Core.Address.toNat_ofNat, show Core.Address.modulus = 2 ^ 160 from rfl,
+        Nat.mod_eq_of_lt a.isLt] using h
+    have he : helperInput.readMapChain 219 [(Core.Address.ofNat a.val).toNat] 1 = 0 :=
+      helperInput_stamp _
+    change a.val % Core.Address.modulus ≠ u.toNat at hnat
+    change helperInput.readMapChain 219 [a.val % Core.Address.modulus] 1 = 0 at he
+    simp [first_helper_summary, requestEpoch, principal, hnat, he]
+    intro hbad
+    exact False.elim ((by decide +kernel : (0 : Uint256) ≠ 1) hbad)
+  · intro h
+    exact False.elim (h (Finset.mem_univ i))
+  · simp [first_helper_summary, requestEpoch, principal, hi]
+
+/-- Actual generated first request establishes slot-218/full-domain equality;
+this is a proved base case, not an assumed OpenAPR0Accounting invariant. -/
+theorem generated_first_request_bucket {amount : Uint256} {u : Address} {t : ContractState}
+    (hcall : IdleCreditVault._requestWithdrawApr0 amount u helperInput = .success () t) :
+    t.readSlot 218 = amount ∧ (t.readSlot 218).val = epochPrincipalSum t (epoch t) := by
+  obtain rfl := requestWithdrawApr0_success amount u hcall
+  have hs := first_helper_summary amount u
+  have he : epoch (apr0RequestState helperInput amount u) = 1 := by
+    rw [hs]
+    exact rfl
+  have hb : (apr0RequestState helperInput amount u).readSlot 218 = amount := by
+    rw [hs]
+    exact ContractState.readSlot_writeSlot_same _ _ _
+  exact ⟨hb, by rw [hb, he, first_request_full_domain]⟩
+
+/-- The timed episode supplies the sole generated-success premise. -/
+theorem first_request_bucket_witness :
+    IdleCreditVault._requestWithdrawApr0 100 (9 : Address) helperInput = .success () helperOutput :=
+  runStage_success request_helper_check
+
+end Episode
 end ParetoCreditVault.Audit.Verity.Source.Apr0Full

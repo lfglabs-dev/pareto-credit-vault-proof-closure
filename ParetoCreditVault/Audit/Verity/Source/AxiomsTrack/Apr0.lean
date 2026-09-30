@@ -111,3 +111,9 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.LaterEpoch.no_credit_witness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.LaterEpoch.observations
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.LaterEpoch.timed_trace
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.helperInput_empty
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.helperInput_stamp
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.first_helper_summary
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.first_request_full_domain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.generated_first_request_bucket
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.first_request_bucket_witness
