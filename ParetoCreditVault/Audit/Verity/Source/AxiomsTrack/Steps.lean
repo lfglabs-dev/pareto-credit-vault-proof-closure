@@ -1,3 +1,6 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopOverrideMint
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopOverrideMintPrefix
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintCap
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopOverrideCash
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopOverrideEntry
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopCloseNormal
@@ -957,5 +960,14 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.stopOverridePrefix_pb0
 #print axioms Steps.stopOverridePrefix_pending
 #print axioms Steps.stopEpoch_override_cash_success
+
+#print axioms Steps.stopS2_minted_cap_factor
+#print axioms Steps.stopMintCap_success
+#print axioms Steps.stopS2_override_minted_noLoss_success
+
+#print axioms Steps.stopS1_override_minted_success
+#print axioms Steps.stopEpoch_override_minted_prefix_success
+
+#print axioms Steps.stopEpoch_override_minted_success
 
 end ParetoCreditVault.Audit.Verity.Source

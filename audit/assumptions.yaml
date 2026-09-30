@@ -129,6 +129,14 @@
       "classification": "named execution-path hypothesis (non-default cash-interest override stop)",
       "producer": "closure M3b-2; Source/Steps/StopOverrideCash.lean StopOverrideCashPullReady and stopEpoch_override_cash_success",
       "status": "explicit; universal journal readiness is a hypothesis"
+    },
+    {
+      "id": "A-M3b2-5",
+      "title": "Successful borrower pull on the minted-interest override stop path",
+      "statement": "Steps.stopEpoch_override_minted_success assumes StopOverrideMintPullReady: selfCall(getFundsFromBorrower(0 + pending withdrawals)) succeeds for every journal override of the exact override preparation/accrual prefix. Supplied interest is minted as strategy tokens. This selects the non-default CALL continuation. The theorem selects supplied interest greater than one, next APR zero, loss zero, minted interest mode and zero APR0 principal. The generated entry fee bound and strategy maximum-APR cap are executed and preserved in the factorization; successful execution is assumed, not bypassed. Readiness is not inferred from successful _stopEpoch, because the borrower-default catch may succeed.",
+      "classification": "named execution-path hypothesis (non-default minted-interest override stop)",
+      "producer": "closure M3b-2; Source/Steps/StopOverrideMint.lean StopOverrideMintPullReady and stopEpoch_override_minted_success",
+      "status": "explicit; universal journal readiness is a hypothesis"
     }
   ],
   "compiler_facts": {
