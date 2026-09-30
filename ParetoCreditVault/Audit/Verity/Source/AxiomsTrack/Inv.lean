@@ -271,13 +271,13 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.before_no_orphans
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.before_open_principal
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.before_instant_epochs
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.before_inv'
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.before_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.before_invBeforeRepair
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.before_InvDBeforeRepair
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.succeeds
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.actual_success
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.after_deployState
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.after_not_InvD
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestInstantWithdraw_can_break_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.after_not_InvDBeforeRepair
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestInstantWithdraw_can_break_InvDBeforeRepair
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tokenHop_addrKeep
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deployState_of_underlyingHop
@@ -524,4 +524,14 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_stopEpoch_preserves_DeployState
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_stopEpochWithDuration_preserves_DeployState
 
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.invD_strategyInstant_preservation_impossible
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.invDBeforeRepair_strategyInstant_preservation_impossible
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoNoReceipts_of_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyReset.before_invBeforeRepair
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.before_not_CdoNoReceipts
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReceiptAlias.before_not_InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestInstantWithdraw_preserves_ActiveCdoNoReceipts
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestWithdraw_preserves_ActiveCdoNoReceipts
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.RequestNonvacuity.instant_succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.RequestNonvacuity.instant_nonvacuous

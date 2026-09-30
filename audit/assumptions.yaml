@@ -260,6 +260,14 @@
       "classification": "numeric domain",
       "producer": "M5 InterestMathBounds / DepositMath / WriteoffMath",
       "status": "explicit conditional domain; all numeric bounds used by the concrete deposit Episode proved"
+    },
+    {
+      "id": "A-CDO-SELF-1",
+      "title": "CDO does not call its own requestWithdraw",
+      "statement": "For the external CDO requestWithdraw transition, ContractState.sender is distinct from ContractState.thisAddress (Invariant.CdoDoesNotRequestItself). msgSender in the executable generated model reads ContractState.sender; ExecutableCallContext is the linked-call responder. This is a narrow source call-graph premise, not an added Solidity require and not a restriction on strategy request users in general.",
+      "classification": "source call-graph premise; generated single-entry body does not derive caller reachability",
+      "producer": "IdleCDOEpochVariant.sol L765/L788 pass msg.sender as strategy receipt user; its this. calls are sendFundsToBorrower L295 and getFundsFromBorrower L408/L566, never requestWithdraw. IdleCreditVault.sol L939-L941 gates strategy share transfers to the CDO. Controller review in audit/briefs/guarantee-price-1.md after strategy_requestInstantWithdraw_can_break_InvD.",
+      "status": "explicit premise for M4 part 4; call-graph/reachable-episode discharge outside the generated single-entry transition remains open"
     }
   ],
   "compiler_facts": {

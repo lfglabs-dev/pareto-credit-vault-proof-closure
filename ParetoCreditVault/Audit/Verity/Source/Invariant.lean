@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.TokenConsistency
 import ParetoCreditVault.Audit.Verity.Source.StepsCdo
 import ParetoCreditVault.Audit.Verity.Source.Steps.Deposit
 import ParetoCreditVault.Audit.Verity.Source.Steps.Claims
@@ -1492,14 +1493,7 @@ set_option maxHeartbeats 8000000
 /-- A-TOK-1 for one generated ERC-20 world. The balance sum is in Nat
 and ranges over the full address domain. Slots are parameters because the
 underlying and strategy token inherit different generated ERC-20 layouts. -/
-structure TokenConsistency (s : ContractState) (token : Address)
-    (balancesSlot supplySlot : Nat) : Prop where
-  balances_le_supply :
-    (∑ u : Fin (2 ^ 160),
-      (s.storageWords (.scoped token.toNat
-        (.map balancesSlot (Core.Address.ofNat u.val)))).val) ≤
-      (s.storageWords (.contractSlot token.toNat supplySlot)).val
-  supply_lt_word : (s.storageWords (.contractSlot token.toNat supplySlot)).val < 2 ^ 256
+abbrev TokenConsistency := ParetoCreditVault.Audit.Verity.Source.TokenConsistency
 
 set_option maxRecDepth 8192 in
 /-- Each individual balance is covered by total supply under A-TOK-1. -/
@@ -1942,7 +1936,7 @@ def OpenAPR0Accounting (s : ContractState) : Prop :=
 instant field is an epoch-bucket identity, not a selection of whole unfunded
 receipts. Pending-funding identities and their preservation remain separate
 closure obligations while the transition lemmas are assembled. -/
-structure Inv' (s : ContractState) : Prop where
+structure InvBeforeRepair (s : ContractState) : Prop where
   aa : EmptyOrCheckpoint s (aaOf s) IdleCDOEpochVariant.priceAA.slot IdleCDOEpochVariant.lastNAVAA.slot
   bb : EmptyOrCheckpoint s (bbOf s) IdleCDOEpochVariant.priceBB.slot IdleCDOEpochVariant.lastNAVBB.slot
   fee : FeeBound s
@@ -1952,7 +1946,23 @@ structure Inv' (s : ContractState) : Prop where
     (s.storageWords (.scoped (strategyOf s).toNat (.mapUint 229 e))).val = instantEpochBucket s e
   reserve : ReserveBound s
 
+/-- The CDO never receives any burn-backed receipt in the source call graph. -/
+def CdoNoReceipts (s : ContractState) : Prop := receiptShareBasis s s.thisAddress = 0
+
+structure Inv' (s : ContractState) extends InvBeforeRepair s : Prop where
+  cdo_no_receipts : CdoNoReceipts s
+
 def InvD (s : ContractState) : Prop := DeployState s ∧ Inv' s
+
+/-- Historical predicate retained solely to label the unreachable alias witness. -/
+def InvDBeforeRepair (s : ContractState) : Prop := DeployState s ∧ InvBeforeRepair s
+
+set_option maxRecDepth 8192 in
+theorem cdoNoReceipts_of_zero {s : ContractState} (h : ReceiptWordsZero s) : CdoNoReceipts s := by
+  obtain ⟨hn, hi, hp, ha, hs, _⟩ := h.1 s.thisAddress
+  unfold CdoNoReceipts receiptShareBasis
+  rw [hn, hi, hp, ha, hs]
+  rfl
 
 set_option maxRecDepth 8192 in
 theorem openAPR0Accounting_of_zero {s : ContractState} (h : ReceiptWordsZero s)
@@ -1965,6 +1975,7 @@ theorem openAPR0Accounting_of_zero {s : ContractState} (h : ReceiptWordsZero s)
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 8000000 in
 theorem CE4Deployed.before_inv' : Inv' CE4Deployed.before := by
+  refine ⟨?_, cdoNoReceipts_of_zero CE4Deployed.before_receipts_zero⟩
   exact ⟨CE4Deployed.before_inv.aa, CE4Deployed.before_inv.bb, CE4Deployed.before_inv.fee,
     openAPR0Accounting_of_zero CE4Deployed.before_receipts_zero (by decide +kernel),
     noOrphanReceipts_of_zero CE4Deployed.before_receipts_zero,
@@ -2413,7 +2424,7 @@ theorem before_apr0 : OpenAPR0Accounting before := by
 
 /-- The corrected open-bucket identity holds before the legacy call;
 coherent APR0 accounting is not what excludes the reset state. -/
-theorem before_inv' : Inv' before := by
+theorem before_invBeforeRepair : InvBeforeRepair before := by
   refine ⟨?_, ?_, ?_, before_apr0, before_no_orphans, ?_, ?_⟩
   · right; unfold Checkpoint; decide +kernel
   · left; decide +kernel
@@ -2432,6 +2443,12 @@ theorem before_inv' : Inv' before := by
       ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
       Verity.defaultState, hs, ht, hc, ha, hb]
   · unfold ReserveBound; decide +kernel
+
+
+theorem before_inv' : Inv' before := by
+  refine ⟨before_invBeforeRepair, ?_⟩
+  unfold CdoNoReceipts receiptShareBasis
+  decide +kernel
 
 end LegacyReset
 
@@ -3366,7 +3383,7 @@ theorem before_instant_epochs : ∀ e : Uint256,
       ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
       Verity.defaultState, hs, ht, hc, ha, hbb, he]
 
-theorem before_inv' : Inv' before := by
+theorem before_invBeforeRepair : InvBeforeRepair before := by
   refine ⟨?_, ?_, ?_, ?_, before_no_orphans, before_instant_epochs, ?_⟩
   · right; unfold Checkpoint; decide +kernel
   · left; decide +kernel
@@ -3377,7 +3394,7 @@ theorem before_inv' : Inv' before := by
     decide +kernel
   · unfold ReserveBound; decide +kernel
 
-theorem before_InvD : InvD before := ⟨before_deployState, before_inv'⟩
+theorem before_InvDBeforeRepair : InvDBeforeRepair before := ⟨before_deployState, before_invBeforeRepair⟩
 
 /-- Successful execution of the generated public strategy entry, with
 its configured CDO authorization, not an assumed summary transition. -/
@@ -3403,7 +3420,16 @@ theorem after_deployState : DeployState after := by
   have hs : strategyOf before = strat := by decide +kernel
   simpa only [after, hc, hs] using hi
 
-theorem after_not_InvD : ¬ InvD after := fun hi => after_no_orphans_fails hi.2.no_orphans
+theorem after_not_InvDBeforeRepair : ¬ InvDBeforeRepair after := fun hi => after_no_orphans_fails hi.2.no_orphans
+
+theorem before_not_CdoNoReceipts : ¬ CdoNoReceipts before := by
+  intro h
+  have hc : before.thisAddress = cdo := by decide +kernel
+  unfold CdoNoReceipts at h
+  rw [hc, observations.1] at h
+  contradiction
+
+theorem before_not_InvD : ¬ InvD before := fun h => before_not_CdoNoReceipts h.2.cdo_no_receipts
 
 end ReceiptAlias
 
@@ -3416,19 +3442,19 @@ The receipt recipient aliases the CDO share holder: burn/mint returns its
 shares, while the existing receipt is incremented. This theorem asserts an
 all-state code-invariant obstruction, not an end-user exploit or deployment
 reachability of the entire pre-state. -/
-theorem strategy_requestInstantWithdraw_can_break_InvD :
-    ∃ s t v, InvD s ∧
+theorem strategy_requestInstantWithdraw_can_break_InvDBeforeRepair :
+    ∃ s t v, InvDBeforeRepair s ∧
       IdleCreditVault.requestInstantWithdraw Steps.Witness.ctx 1000000000 Steps.Witness.cdo
         (s.enterHop s.thisAddress (strategyOf s)) = .success v t ∧
       DeployState (s.exitHop t s.thisAddress (strategyOf s)) ∧
-      ¬ InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+      ¬ InvDBeforeRepair (s.exitHop t s.thisAddress (strategyOf s)) := by
   obtain ⟨v, h⟩ := ReceiptAlias.actual_success
   have hc : ReceiptAlias.before.thisAddress = Steps.Witness.cdo := by decide +kernel
   have hs : strategyOf ReceiptAlias.before = Steps.Witness.strat := by decide +kernel
-  refine ⟨ReceiptAlias.before, ReceiptAlias.secondActive, v, ReceiptAlias.before_InvD,
+  refine ⟨ReceiptAlias.before, ReceiptAlias.secondActive, v, ReceiptAlias.before_InvDBeforeRepair,
     h, ?_, ?_⟩
   · simpa only [ReceiptAlias.after, hc, hs] using ReceiptAlias.after_deployState
-  · simpa only [ReceiptAlias.after, hc, hs] using ReceiptAlias.after_not_InvD
+  · simpa only [ReceiptAlias.after, hc, hs] using ReceiptAlias.after_not_InvDBeforeRepair
 
 /-- Token calls preserve all deployed address words, including a tranche
 address that happens to alias the underlying token. -/
@@ -6124,16 +6150,88 @@ theorem cdo_stopEpochWithDuration_preserves_DeployState {s t : ContractState}
 
 /-- The requested all-state instant-request preservation proposition is false.
 This is a predicate obstruction, without a reachability or source-exploit claim. -/
-theorem invD_strategyInstant_preservation_impossible :
+theorem invDBeforeRepair_strategyInstant_preservation_impossible :
     ¬ (∀ (s t : ContractState) (ctx : Contracts.ExecutableCallContext)
         (amount : Uint256) (user : Address) (v : Unit),
-      InvD s →
+      InvDBeforeRepair s →
       IdleCreditVault.requestInstantWithdraw ctx amount user
         (s.enterHop s.thisAddress (strategyOf s)) = .success v t →
-      InvD (s.exitHop t s.thisAddress (strategyOf s))) := by
+      InvDBeforeRepair (s.exitHop t s.thisAddress (strategyOf s))) := by
   intro hall
-  obtain ⟨s, t, v, hi, h, _, hn⟩ := strategy_requestInstantWithdraw_can_break_InvD
+  obtain ⟨s, t, v, hi, h, _, hn⟩ := strategy_requestInstantWithdraw_can_break_InvDBeforeRepair
   exact hn (hall s t Steps.Witness.ctx 1000000000 Steps.Witness.cdo v hi h)
+
+
+/-- Source call-graph premise for the external CDO request entry (A-CDO-SELF-1).
+In the executable model msgSender reads ContractState.sender. -/
+def CdoDoesNotRequestItself (s : ContractState) : Prop := s.sender ≠ s.thisAddress
+
+/-- Receipt basis in the active strategy coordinate, with the CDO explicit. -/
+def ActiveCdoNoReceipts (s : ContractState) (cdo : Address) : Prop :=
+  (s.storageWords (.map 209 cdo)).val +
+  (s.storageWords (.map 210 cdo)).val +
+  (s.storageWords (.map 227 cdo)).val +
+  (s.storageWords (.mapChain 219 [cdo.toNat] 0)).val +
+  (s.storageWords (.mapChain 219 [cdo.toNat] 2)).val = 0
+
+/-- The instant-request summary frames all CDO receipt kinds when its user
+is distinct from the CDO. No restriction on other users' receipts is added. -/
+theorem strategy_requestInstantWithdraw_preserves_ActiveCdoNoReceipts
+    {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
+    {amount : Uint256} {user cdo : Address} {v : Unit}
+    (hi : ActiveCdoNoReceipts s cdo) (hne : user ≠ cdo)
+    (h : IdleCreditVault.requestInstantWithdraw ctx amount user s = .success v t) :
+    ActiveCdoNoReceipts t cdo := by
+  have hf := Steps.requestInstantWithdraw_frame ctx amount user (run_success_iff.mpr h)
+  unfold ActiveCdoNoReceipts at *
+  have h209 := hf (.map 209 cdo) (by simp [Steps.InstantRequestWrites])
+  have h210 := hf (.map 210 cdo) (by simp [Steps.InstantRequestWrites, hne.symm])
+  have h227 := hf (.map 227 cdo) (by simp [Steps.InstantRequestWrites])
+  have h0 := hf (.mapChain 219 [cdo.toNat] 0) (by simp [Steps.InstantRequestWrites])
+  have h2 := hf (.mapChain 219 [cdo.toNat] 2) (by simp [Steps.InstantRequestWrites])
+  rw [h209, h210, h227, h0, h2]
+  exact hi
+
+/-- The normal/APR0/finalized request summary frames all CDO receipt kinds
+under the same recipient separation premise. -/
+theorem strategy_requestWithdraw_preserves_ActiveCdoNoReceipts
+    {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
+    {amount principal : Uint256} {user cdo strat tok : Address} {v : Unit}
+    (href : Steps.RefinesPareto ctx cdo strat tok)
+    (hcaller : s.sender = cdo) (hstrategy : s.thisAddress ≠ cdo)
+    (hi : ActiveCdoNoReceipts s cdo) (hne : user ≠ cdo)
+    (h : IdleCreditVault.requestWithdraw ctx amount user principal s = .success v t) :
+    ActiveCdoNoReceipts t cdo := by
+  have hf := Steps.strategy_requestWithdraw_frame href amount user principal hcaller hstrategy
+    (run_success_iff.mpr h)
+  have hn : cdo.toNat ≠ user.toNat := Steps.natne hne.symm
+  unfold ActiveCdoNoReceipts at *
+  have h209 := hf (.map 209 cdo) (by simp [Steps.StrategyRequestWrites, hne.symm])
+  have h210 := hf (.map 210 cdo) (by simp [Steps.StrategyRequestWrites])
+  have h227 := hf (.map 227 cdo) (by simp [Steps.StrategyRequestWrites, hne.symm])
+  have h0 := hf (.mapChain 219 [cdo.toNat] 0) (by simp [Steps.StrategyRequestWrites, hn])
+  have h2 := hf (.mapChain 219 [cdo.toNat] 2) (by simp [Steps.StrategyRequestWrites, hn])
+  rw [h209, h210, h227, h0, h2]
+  exact hi
+
+namespace RequestNonvacuity
+open Steps.Witness
+
+def user : Address := Core.Address.ofNat 8
+
+def instantRun := (IdleCreditVault.requestInstantWithdraw ctx 1000000000 user).run
+  (CE4Deployed.before.enterHop CE4Deployed.before.thisAddress (strategyOf CE4Deployed.before))
+
+/-- A nonzero request with a genuine external recipient on an InvD state. -/
+theorem instant_succeeds : okB instantRun = true := by decide +kernel
+
+theorem instant_nonvacuous : ∃ s t v, InvD s ∧ user ≠ s.thisAddress ∧
+    IdleCreditVault.requestInstantWithdraw ctx 1000000000 user
+      (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
+  obtain ⟨v, t, h⟩ := ok_of_okB instant_succeeds
+  exact ⟨CE4Deployed.before, t, v, CE4Deployed.before_InvD, by decide +kernel,
+    run_success_iff.mp h⟩
+end RequestNonvacuity
 
 end DeploymentClosure
 

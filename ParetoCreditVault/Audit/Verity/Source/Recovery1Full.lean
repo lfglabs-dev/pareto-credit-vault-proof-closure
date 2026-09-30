@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.TokenConsistency
 import ParetoCreditVault.Audit.Verity.Source.Steps.Claims
 import ParetoCreditVault.Audit.Spec.Predicates
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -851,16 +852,7 @@ theorem success_recovery_source_balance {ctx : Contracts.ExecutableCallContext}
 
 open scoped BigOperators
 
-/-- A-TOK-1, copied verbatim from M4-3's TokenConsistency statement.
-The underlying and strategy layouts use different slot parameters. -/
-structure TokenConsistency (s : ContractState) (token : Address)
-    (balancesSlot supplySlot : Nat) : Prop where
-  balances_le_supply :
-    (∑ u : Fin (2 ^ 160),
-      (s.storageWords (.scoped token.toNat
-        (.map balancesSlot (Core.Address.ofNat u.val)))).val) ≤
-      (s.storageWords (.contractSlot token.toNat supplySlot)).val
-  supply_lt_word : (s.storageWords (.contractSlot token.toNat supplySlot)).val < 2 ^ 256
+abbrev TokenConsistency := ParetoCreditVault.Audit.Verity.Source.TokenConsistency
 
 abbrev TokenConsistent (s : ContractState) (U : Address) : Prop :=
   TokenConsistency s U Tokens.ERC20._balances.slot Tokens.ERC20._totalSupply.slot
