@@ -1,0 +1,1885 @@
+{
+ "commit": "ef36474963c400c3f621566d0e0a6ff661f347d4",
+ "command": [
+  "lake",
+  "build",
+  "ParetoCreditVault"
+ ],
+ "exit_code": 0,
+ "duration_s": 262,
+ "jobs": 1314,
+ "final_line": "Build completed successfully (1314 jobs).",
+ "sorry_warnings": 0,
+ "error_lines": 0,
+ "build_log_sha256": "de22927005cebbc55a94c8ff952c85cb773a27e74f0a38e4cbc613a3687f790d",
+ "axiom_lines": 508,
+ "track_axiom_output": {
+  "ParetoCreditVault.Audit.Verity.Source.Steps.AddrKeep.hop": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.AddrKeep.jrnl_state": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.AddrKeep.mapState": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.AddrKeep.of_jrnl": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.AddrKeep.refl": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.AddrKeep.trans": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.AddrKeep.writeMap2": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.AddrKeep.writeSlot": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.CdoWired.of_keep": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.WfKey.hop": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.cdoBase_wired": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.cdo_requestWithdraw_instant_witness": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.cdo_requestWithdraw_witness": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.ddCheck_true": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.depAACheck_true": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.depBBCheck_true": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.depositAA_witness": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.depositBB_witness": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.depositDuringEpoch_witness": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.epochBase_keyring": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.epochBase_wired": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.epochDD_wired": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.epochInstant_wired": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.ok_of_okB": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.reqInstantCheck_true": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.reqNormalCheck_true": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.requestInstantWithdraw_witness": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.requestWithdraw_adjustment_wrap_finding": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.stratInstantCheck_true": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.stratWdCheck_true": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Witness.strategy_requestWithdraw_witness": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.aaRatioInstant_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.accounting_addI_value": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.accounting_divI_value": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.accounting_linkedBalance_read": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.accounting_mulI_value": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.accounting_negI_value": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.accounting_strategyBalance_value": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.accounting_subI_value": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.accounting_tokenBalance_value": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.accrueManagementFee_frame": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.accrueManagementFee_latestHarvestBlock": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.accrueManagementFee_unclaimedFees": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.accrueManagementFee_value": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.accruedManagementFees_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.apr0RequestState_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.apr0RequestState_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.apr0Request_calls": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.apr0Request_event": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.apr0SettledState_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.apr0SettledState_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.apr0Settled_calls": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.apr0Settled_event": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.borrower_value": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.burnSharesState_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.burnShares_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.burnShares_sw_val": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.calcInterestWithAprValue_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.calcInterestWithApr_value": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.calcInterestWithdrawRequest_value": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.calcInterest_value": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.calcTrancheInterestShare_value": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.calculateManagementFee_value": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.cdo_requestWithdraw_adjustment": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.cdo_requestWithdraw_expectedEpochInterest": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.cdo_requestWithdraw_frame": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.cdo_requestWithdraw_lastNAVAA": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.cdo_requestWithdraw_lastNAVAA_U": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.cdo_requestWithdraw_lastNAVBB": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.cdo_requestWithdraw_lastNAVBB_U": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.cdo_requestWithdraw_pendingWithdrawFees": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.cdo_requestWithdraw_priceAA": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.cdo_requestWithdraw_priceBB": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.cdo_requestWithdraw_shareBalance_U": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.cdo_requestWithdraw_stratPendingWithdraws": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.cdo_requestWithdraw_stratWord": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.cdo_requestWithdraw_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.cdo_requestWithdraw_sw": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.cdo_requestWithdraw_trancheSupply": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.cdo_requestWithdraw_tranche_ne": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.cdo_requestWithdraw_unclaimedFees": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.checkNotAllowed_success": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.checkTranche_success": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.contractValue_value": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.contractValue_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddInterest_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddMinted_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddReceived_aaTranche": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddReceived_lastNAV_aa": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddReceived_lastNAV_bb": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddReceived_slot": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddReceived_this": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddRemaining_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddState_eq_tail": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddState_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddState_slot_X2": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddTailState_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddTail_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddTrancheExpected_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddX2_slot_other": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddX3_keep": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddX3_sw_X2": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddX4_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddX4_keep": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddX4_relU": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ddX4_toX3": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositAA_frame": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositAA_lastNAVAA": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositAA_lastNAVBB": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositAA_priceAA": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositAA_priceBB": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositAA_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositAA_trancheSupply": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositAA_unclaimedFees": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositBB_frame": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositBB_lastNAVAA": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositBB_lastNAVBB": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositBB_priceAA": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositBB_priceBB": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositBB_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositBB_trancheSupply": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositBB_unclaimedFees": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositCore_eq_tail": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositCore_lastNAVAA": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositCore_lastNAVBB": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositCore_relU": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositCore_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositCore_supply": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositCore_sw_mint": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositCore_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositDuringEpoch_expectedEpochInterest": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositDuringEpoch_frame": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositDuringEpoch_lastNAVAA": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositDuringEpoch_lastNAVBB": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositDuringEpoch_priceAA": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositDuringEpoch_priceBB": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositDuringEpoch_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositDuringEpoch_trancheSupply": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositDuringEpoch_unclaimedFees": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositMinted_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositReceived_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositState_eq_core": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositState_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositState_lastNAVAA": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositState_lastNAVBB": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositState_priceAA": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositState_priceBB": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositState_trancheSupply": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.depositState_unclaimedFees": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.deposit_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.enterHop_callerSlot": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.enter_requestInit211": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.enter_sw": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.epochDepAACheck_true": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.epochDepBBCheck_true": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.epochDepositAA_frame": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.epochDepositAA_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.epochDepositAA_witness": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.epochDepositBB_frame": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.epochDepositBB_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.epochDepositBB_witness": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.epochDepositState_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.epochDepositTail_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.epochDeposit_frame": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.epochDeposit_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.epochPrelude_keep": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.epochUpdateAccounting_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20Balance_strategy_value": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20Balance_token_value": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20Burn_balance": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20Burn_ownWorld": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20Burn_supply": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20Burn_sw": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20Burn_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20Mint_ownWorld": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20Mint_supply": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20Mint_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20Move_ownWorld": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20Move_sw": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20Move_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20TransferFromState_ownWorld": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20TransferFromState_sw": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20TransferFromState_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20TransferState_sw": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20TransferState_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20_transferFrom_success": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.erc20_transfer_success": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.exit_sw": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.getAARatio_instant_value": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.getStrategyApr_value": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.guarded_frame": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.hopCall_effect": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.hopEffect_readAddrSlot": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.hopEffect_readSlot": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.hopEffect_sender": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.hopEffect_sw": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.hopEffect_sw_val": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.hopEffect_thisAddress": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.hopEffect_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.href_of_keep": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.instantBalanceValue_withCallsRd": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.instantBalance_value": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.instantEnabledValue_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.instantRequestState_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.instantRequestState_slot211": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.instantRequestState_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.isInstantWithdrawEnabled_value": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.isWalletAllowed_true": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_accrue": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_erc20Mint": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_erc20Move": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_erc20Transfer": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_erc20TransferFrom": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_feeState": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_mintAtPrice": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_mintShares": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_sdEpoch": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_sdParent": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_strategyDeposit": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_strategyMint": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_strategyMintHop": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_trancheMint": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_underlyingsFrom": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_underlyingsTo": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_updateAccounting": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_updateSplit": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.keep_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.lastSavedNAVValue_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.lastSavedNAV_value": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.linkedBool_read": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.managedContractValue_value": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.managedValue_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.managementAccruedState_readAddrSlot": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.managementAccruedState_readSlot": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.managementAccruedState_thisAddress": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.managementAccruedState_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.managementAccrued_fee": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.managementAccrued_harvest": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.managementAccrued_unclaimedFees": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.managementFeeValue_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.mapState_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.mintAtPriceState_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.mintSharesAtCurrPrice_success": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.mintSharesState_readSlot_other": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.mintSharesState_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.mintShares_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.mintShares_lastNAVAA": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.mintShares_lastNAVBB": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.mintShares_success": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.mintShares_supply": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.netGainAfterFeesValue_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.netGainAfterFees_value": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.netGain_nonpos": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.netGain_pos": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.normalWithdrawState_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.normalWithdrawState_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ownWorld_mapState": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ownWorld_writeMap2": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ownWorld_writeSlot": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.pareto_refines": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.prelude_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqAdjustmentChecked_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqAdjustment_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqFees_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqHopState_pending": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqHopState_sender": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqHopState_sw": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqHopState_thisAddress": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqInstantState_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqInstant_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqInstant_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqInterest_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqNet_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqNormalState_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqNormal_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqNormal_frame_pre": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqNormal_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqPendingFees_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqPreState_contractSlot": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqPreState_epochEnd": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqPreState_sender": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqPreState_thisAddress": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.reqPreState_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitializedState_frame": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitializedState_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_readAddrSlot": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_readMap": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_readMapChain": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_readMapUint": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_readSlot": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_sender": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_slot211": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.requestInitialized_thisAddress": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.requestInstantWithdraw_frame": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.requestInstantWithdraw_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.requestWithdrawApr0_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.requestWithdrawState_eq_ops": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.requestWithdrawState_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.requestWithdrawState_relU": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_add_value": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_map": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_chain_readMapUint": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_div_value": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_endDate_frame": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_endDate_value": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_event_map": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_getMappingN": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_hasRequest_state": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_linkedWord_read": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_map_readMap": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_map_readMapChain": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_map_readMapUint": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_mul_value": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_onlyCDO_state": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_setMappingN": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_slot_readMap": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_slot_readMapUint": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_struct_read": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_struct_write": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_sub_add": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_sub_value": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_uint_readSlot": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_writeSlot_keep": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_writeSlot_overwrite": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_writeSlot_self": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.sdEpoch_jrnl": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.sdEpoch_latestHarvestBlock": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.sdEpoch_nav_aa": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.sdEpoch_nav_bb": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.sdEpoch_readSlot_nav": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.sdEpoch_sw": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.sdEpoch_unclaimedFees": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.sdEpoch_withCallsRd": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.sdEpoch_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.sdParent_jrnl": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.settleApr0_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.skimState_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.skim_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyBorrowerValue_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyDepositHop_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyDepositState_sw": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyDepositState_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyDeposit_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyInstantHop_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyMintTokens_hop": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyMint_readAddrSlot": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyMint_sw": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyMint_thisAddress": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyMint_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyMoveState_frame": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyMoveState_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyRequestInstantWithdraw_hop": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyRequestWithdraw_hop": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyUnscaledApr_value": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyWithdrawHop_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyWithdrawState_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyWithdrawState_slot211": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyWithdrawState_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategy_cdoIsEpochRunning_value": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategy_deposit_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategy_mintStrategyTokens_success": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategy_mint_success": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategy_requestWithdraw_execution": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategy_requestWithdraw_frame": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategy_requestWithdraw_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.toInner_eq_map": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.toInner_eq_map2": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.toInner_eq_mapChain": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.toInner_eq_mapUint": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.toInner_eq_scoped": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.toInner_eq_slot": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.toInner_not_alias": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.toInner_wf": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.totalWithdrawFeesValue_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.totalWithdrawFees_value": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.trancheInterestShareValue_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.trancheMintState_ownWorld": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.trancheMintState_sw": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.trancheMintState_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.tranchePriceValue_withCallsRd": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.tranchePriceValue_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.tranchePrice_inv": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.tranchePrice_value": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.trancheSupply_inv": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.trancheToUnderlyingsValue_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.trancheToUnderlyings_value": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.tranche_burn_success": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.tranche_mint_success": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.transferUnderlyingsFrom_success": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.transferUnderlyings_success": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaAA_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaBB_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaBody_epoch": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaBody_parent": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaBody_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaFeeState_readAddrSlot": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaFeeState_readSlot": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaFeeState_thisAddress": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaFeeState_unclaimedFees": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaFeeState_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaLastNAV_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaNavState_lastNAVAA": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaNavState_lastNAVBB": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaNavState_readSlot_skip": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaNavState_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaNav_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaNewNavAA_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaNewNavBB_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaShutdown_false": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaShutdown_of_12": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaShutdown_of_3": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.uaShutdown_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ua_finish_noshut": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.ua_finish_shut": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.underlyingsFromState_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.underlyingsFrom_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.underlyingsToState_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.underlyingsTo_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.underlyingsTo_slot": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.updateAccountingState_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.updateAccounting_lastNAVAA": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.updateAccounting_lastNAVBB": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.updateAccounting_latestHarvestBlock": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.updateAccounting_priceAA": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.updateAccounting_priceBB": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.updateAccounting_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.updateAccounting_sw": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.updateAccounting_unclaimedFees": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.updateSplitRatio_success": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.updateSplitState_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.updateSplit_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.userTrancheBal_value": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.viewHop_read": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.virtualPriceValue_withCallsRd": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.virtualPriceValue_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.virtualPrice_value": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.vp_tail": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.vpv_main": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.vpv_saved": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.vpv_zeroNav": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.vpv_zeroSupply": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withJ_readAddrSlot": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withdrawFeeDurationValue_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withdrawInterestDiff_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withdrawInterestValue_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withdrawOpsState_withJ": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withdrawOps_frame": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withdrawOps_lastNAVAA": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withdrawOps_lastNAVBB": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withdrawOps_shareBalance": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withdrawOps_success": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withdrawOps_supply": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withdrawRequestManagementFeeDuration_value": [
+   "Quot.sound",
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.Steps.writeAddrSlot_withJ": [
+   "propext"
+  ],
+  "ParetoCreditVault.Audit.Verity.Source.StepsLinks.prepareStop_noApr0": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ]
+ },
+ "track_no_axiom_theorems": [
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Jrnl.exists",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Jrnl.of_withJ",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Jrnl.refl",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Jrnl.sw",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.Jrnl.write",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.frame_jrnl",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.frame_withJ",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.jrnl_of_eq",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.jrnl_withJ",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.natne",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.readSlot_eq_sw",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_chain",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_readMap",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_readMapChain",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_readMapUint",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_slot",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_calls_uint",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_event_chain",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_event_readMap",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_event_readMapChain",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_event_readMapUint",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_event_slot",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_event_uint",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.request_frame_of_eq",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.sdParent_readSlot",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.sdParent_sw",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.sdParent_withJ",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.storageWords_writeMapUint_slot",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyAprValue_withJ",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.strategyUnscaledAprValue_withJ",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.supplyAt_frame",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.supplyAt_withCallsRd",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.supplyAt_withJ",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.totalSupply_slot",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.trancheBalanceValue_withJ",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withCallsRd_withCallsRd",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withCallsRd_withJ",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withJ_blockTimestamp",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withJ_readMap",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withJ_readMap2",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withJ_readMapChain",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withJ_readMapUint",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withJ_readSlot",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withJ_sender",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withJ_storageWords",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withJ_thisAddress",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.withJ_withJ",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.writeMap2_withJ",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.writeMapChain_withJ",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.writeMapUint_withJ",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.writeMap_withJ",
+  "ParetoCreditVault.Audit.Verity.Source.Steps.writeSlot_withJ"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
