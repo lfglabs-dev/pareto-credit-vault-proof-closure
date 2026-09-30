@@ -210,3 +210,14 @@ the running flag. Thus A7 matters for APR0 stop liveness; it is not an
 assumption used by the accounting theorems. This known APR-1 interaction is
 not a counterexample to the L571 restamping result. Track build passes
 (1347 jobs); all six added theorem axiom audits are permitted.
+
+`preparation_bucket_cleared` uses `apr0CommitState_principal` on every merged
+allocation branch. `generated_preparation_closes` transfers that result to
+any successful generated nonempty preparation under the merged refinement,
+wiring and separation conditions. `Episode.preparation_closes_witness`
+satisfies all ten conditions from the timed episode. When the bucket is
+empty, `generated_empty_preparation_preserves_rates` uses the merged empty
+preparation summary to preserve all epoch rates; its five hypotheses are
+satisfied by `Episode.empty_preparation_witness` after the same stop.
+Spark track build exits 0 (1350 jobs). Final cash/minted value composition
+and arbitrary-state ghost/stored-bucket closure remain OPEN.

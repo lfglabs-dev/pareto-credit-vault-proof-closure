@@ -1,5 +1,6 @@
 import ParetoCreditVault.Audit.Verity.Source.Steps.Apr0Frame
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Values
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Ready
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness
 import ParetoCreditVault.Audit.Verity.Source.Steps.Claims
 import ParetoCreditVault.Audit.Spec.Predicates
@@ -221,6 +222,41 @@ theorem generated_second_settlement_no_credit {s t v : ContractState} {u : Addre
   have hz : principal t u = 0 := by rw [ht]; exact (settlement_clears s u hp he).1
   exact (settleApr0_success u hsecond).trans (settlement_empty t u hz)
 
+/-- Preparation clears the epoch bucket on every summarized allocation branch. -/
+theorem preparation_bucket_cleared (s : ContractState) (cdo strat tok : Address) (realized : Uint256) :
+    (apr0PreparationState s cdo strat tok realized).readSlot 218 = 0 := by
+  unfold apr0PreparationState apr0AllocationState
+  exact apr0CommitState_principal _ _ _
+
+/-- Successful generated APR0 preparation closes the nonempty epoch bucket. -/
+theorem generated_preparation_closes {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {cdo strat tok : Address} {realized : Uint256} {result : Uint256 × Uint256}
+    (href : RefinesPareto ctx cdo strat tok) (hne : s.thisAddress ≠ cdo)
+    (hC : s.readAddrSlot IdleCreditVault.idleCDO.slot = cdo)
+    (hP : s.readSlot IdleCreditVault.apr0TotalPrincipal.slot ≠ 0)
+    (hcs : cdo ≠ strat) (hct : cdo ≠ tok) (hst : strat ≠ tok)
+    (hST : (s.enterHop s.thisAddress cdo).readAddrSlot Cdo.IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hTok : (s.enterHop s.thisAddress cdo).readAddrSlot Cdo.IdleCDOEpochVariant.token.slot = tok)
+    (hcall : IdleCreditVault.prepareStopEpochWithApr0 ctx realized s = .success result t) :
+    t.readSlot 218 = 0 := by
+  have h := (apr0Prepare_principal_success href hne hC hP hcs hct hst hST hTok hcall).2
+  rw [stopJrnl_readSlot h]
+  exact preparation_bucket_cleared s cdo strat tok realized
+
+/-- Preparing again with an empty bucket never rewrites any epoch rate. -/
+theorem generated_empty_preparation_preserves_rates {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {cdo strat tok : Address} {realized : Uint256} {result : Uint256 × Uint256}
+    (href : RefinesPareto ctx cdo strat tok) (hne : s.thisAddress ≠ cdo)
+    (hC : s.readAddrSlot IdleCreditVault.idleCDO.slot = cdo)
+    (hP : s.readSlot IdleCreditVault.apr0TotalPrincipal.slot = 0)
+    (hcall : IdleCreditVault.prepareStopEpochWithApr0 ctx realized s = .success result t) :
+    ∀ e, t.readMapUint 220 e = s.readMapUint 220 e := by
+  have h := (stopPrepare_principal0_success href hne hC hP hcall).2
+  obtain ⟨e, c, r, ht⟩ := h.exists'
+  rw [ht]
+  intro ep
+  rfl
+
 /-- Interest is paid without being part of the strategy receipt burn. -/
 theorem funded_amount_ne_burn (s : ContractState) (u : Address)
     (hi : fundedInterest s u ≠ 0) : fundedAmount s u ≠ fundedBurn s u := by
@@ -399,6 +435,39 @@ def preparationBlockedCheck : Bool :=
 /-- Kernel witness of the A7 liveness interaction: preparation reverts and
 Contract.run restores the open bucket; no settlement credit is produced. -/
 theorem mid_epoch_setAprs_blocks_preparation : preparationBlockedCheck = true := by decide +kernel
+
+
+def prepareInput := entry.enterHop cdoAddr stratAddr
+def prepareOutput := runStagePost (IdleCreditVault.prepareStopEpochWithApr0 ctx 0) prepareInput
+
+theorem prepare_check : runStageCheck (IdleCreditVault.prepareStopEpochWithApr0 ctx 0)
+    (10, 10) prepareInput = true := by decide +kernel
+
+/-- All ten premises of generated_preparation_closes hold in the full episode. -/
+theorem preparation_closes_witness :
+    RefinesPareto ctx cdoAddr stratAddr tokAddr ∧ prepareInput.thisAddress ≠ cdoAddr ∧
+    prepareInput.readAddrSlot IdleCreditVault.idleCDO.slot = cdoAddr ∧
+    prepareInput.readSlot IdleCreditVault.apr0TotalPrincipal.slot ≠ 0 ∧
+    cdoAddr ≠ stratAddr ∧ cdoAddr ≠ tokAddr ∧ stratAddr ≠ tokAddr ∧
+    (prepareInput.enterHop prepareInput.thisAddress cdoAddr).readAddrSlot IdleCDOEpochVariant.strategyToken.slot = stratAddr ∧
+    (prepareInput.enterHop prepareInput.thisAddress cdoAddr).readAddrSlot IdleCDOEpochVariant.token.slot = tokAddr ∧
+    IdleCreditVault.prepareStopEpochWithApr0 ctx 0 prepareInput = .success (10, 10) prepareOutput :=
+  ⟨pareto_refines cdoAddr stratAddr tokAddr, by decide +kernel, by decide +kernel,
+    by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
+    by decide +kernel, by decide +kernel, runStage_success prepare_check⟩
+
+def emptyPrepareOutput := runStagePost (IdleCreditVault.prepareStopEpochWithApr0 ctx 0) beforeSettle
+
+theorem empty_prepare_check : runStageCheck (IdleCreditVault.prepareStopEpochWithApr0 ctx 0)
+    (0, 0) beforeSettle = true := by decide +kernel
+
+theorem empty_preparation_witness :
+    RefinesPareto ctx cdoAddr stratAddr tokAddr ∧ beforeSettle.thisAddress ≠ cdoAddr ∧
+    beforeSettle.readAddrSlot IdleCreditVault.idleCDO.slot = cdoAddr ∧
+    beforeSettle.readSlot IdleCreditVault.apr0TotalPrincipal.slot = 0 ∧
+    IdleCreditVault.prepareStopEpochWithApr0 ctx 0 beforeSettle = .success (0, 0) emptyPrepareOutput :=
+  ⟨pareto_refines cdoAddr stratAddr tokAddr, by decide +kernel, by decide +kernel,
+    by decide +kernel, runStage_success empty_prepare_check⟩
 
 end Episode
 end ParetoCreditVault.Audit.Verity.Source.Apr0Full

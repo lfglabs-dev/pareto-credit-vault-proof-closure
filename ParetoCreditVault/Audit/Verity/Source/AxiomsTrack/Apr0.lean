@@ -52,3 +52,10 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.claim_basis_witness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.mid_epoch_setAprs_check
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.mid_epoch_setAprs_blocks_preparation
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.preparation_bucket_cleared
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_preparation_closes
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_empty_preparation_preserves_rates
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.prepare_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.preparation_closes_witness
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.empty_prepare_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.empty_preparation_witness
