@@ -749,4 +749,54 @@ theorem stopS0_frame {strat tok aa : Address}
     | hoare_step)
 
 
+/-- The composed frame of the generated stop in the named scope/wiring invariant. -/
+theorem stopEpoch_frame (ctx : Contracts.ExecutableCallContext) (strat tok aa : Address)
+    (apr interest loss : Uint256) :
+    Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._stopEpoch ctx apr interest loss) := by
+  rw [stopEpoch_segments]
+  exact stopS0_frame ctx apr interest loss
+
+set_option maxHeartbeats 1000000 in
+/-- The duration wrapper preserves the same frame; its buffer-period write writes back
+exactly the value read, so that kept slot needs no write-set relaxation. -/
+theorem stopEpochWithDuration_frame (ctx : Contracts.ExecutableCallContext)
+    (strat tok aa : Address) (apr interest duration loss : Uint256) :
+    Hoare (stopFrm strat tok aa stopKeep)
+      (IdleCDOEpochVariant.stopEpochWithDuration ctx apr interest duration loss) := by
+  have hstop := stopEpoch_frame ctx strat tok aa apr interest loss
+  intro s v t hI h
+  obtain ⟨u, hu, halt | hupdate⟩ :=
+    stopEpoch_duration_success ctx apr interest duration loss s t h
+  · obtain ⟨-, rfl⟩ := halt
+    exact hstop s () _ hI hu
+  · have hs := hstop s () u hI hu
+    obtain ⟨-, rd, hscaled⟩ := hupdate
+    have hzero := stop_withCallsRd (strat := strat) (tok := tok) (aa := aa) (keep := stopKeep)
+      u u.calls rd hs.2
+    have hfirst := stop_writeSlot (strat := strat) (tok := tok) (aa := aa) (keep := stopKeep)
+      IdleCDOEpochVariant.epochDuration.slot duration (by simp [stopKeep]) (by decide)
+      { u with returndata := rd } hzero.2
+    let s2 := ({ u with returndata := rd }.writeSlot IdleCDOEpochVariant.epochDuration.slot duration)
+    have hread : s2.readSlot IdleCDOEpochVariant.bufferPeriod.slot =
+        u.readSlot IdleCDOEpochVariant.bufferPeriod.slot := by
+      simp [s2, ContractState.readSlot, ContractState.writeSlot, ContractState.storage,
+        show IdleCDOEpochVariant.bufferPeriod.slot ≠ IdleCDOEpochVariant.epochDuration.slot by decide]
+    have heq : s2.writeSlot IdleCDOEpochVariant.bufferPeriod.slot
+        (u.readSlot IdleCDOEpochVariant.bufferPeriod.slot) = s2 := by
+      rw [← hread, request_writeSlot_self]
+    have hsecond : (stopFrm strat tok aa stopKeep).R s2
+        (s2.writeSlot IdleCDOEpochVariant.bufferPeriod.slot
+          (u.readSlot IdleCDOEpochVariant.bufferPeriod.slot)) ∧
+        (stopFrm strat tok aa stopKeep).I
+        (s2.writeSlot IdleCDOEpochVariant.bufferPeriod.slot
+          (u.readSlot IdleCDOEpochVariant.bufferPeriod.slot)) := by
+      rw [heq]
+      exact ⟨(stopFrm strat tok aa stopKeep).refl s2, hfirst.2⟩
+    have ha := stop_of_cdo (aa := aa)
+      (stopEpoch_setScaledApr_frame ctx strat tok stopKeep apr) _ () t hsecond.2 hscaled
+    exact ⟨(stopFrm strat tok aa stopKeep).trans hs.1
+      ((stopFrm strat tok aa stopKeep).trans hzero.1
+        ((stopFrm strat tok aa stopKeep).trans hfirst.1
+          ((stopFrm strat tok aa stopKeep).trans hsecond.1 ha.1))), ha.2⟩
+
 end ParetoCreditVault.Audit.Verity.Source.Steps
