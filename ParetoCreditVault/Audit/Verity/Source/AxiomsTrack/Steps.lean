@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopFinishValues
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Values
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossPrices
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossNormal
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossPulled
@@ -1155,5 +1157,18 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.stopForceState_navBB
 #print axioms Steps.stopForceState_unclaimedFees
 #print axioms Steps.stopForce_success_values
+
+#print axioms Steps.stopStrategyDepositState_readSlot
+#print axioms Steps.stopSetScaledAprState_readSlot
+#print axioms Steps.stopCashFlagsState_readSlot
+#print axioms Steps.stopFinishWithDepositState_lastInterest
+#print axioms Steps.stopCashFees_eq
+#print axioms Steps.stopCashAccountingState_unclaimedFees
+#print axioms Steps.stopAprState_unscaled
+#print axioms Steps.stopAprState_scaled
+#print axioms Steps.stopFeeReceiverValue_split
+#print axioms Steps.apr0CommitState_principal
+#print axioms Steps.apr0CommitState_pending
+#print axioms Steps.apr0CommitState_rate
 
 end ParetoCreditVault.Audit.Verity.Source
