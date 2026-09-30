@@ -254,7 +254,9 @@ prevent underpayment. `_interest == 1` is a separate close-pool sentinel.
 all committed interest through an otherwise permitted call. The issue is
 independent of whether a mid-epoch APR setter was used.
 
-**Lean evidence.** `Source/Interest1Stop.lean`:
+**Lean evidence (review correction).** The concrete stop witness below remains
+checked, but the preceding-start connection has not yet been established by
+a non-vacuous epoch trace. `Source/Interest1Stop.lean`:
 `Interest1Stop.interest2_override_refuted` is a kernel-checked witness on the
 complete generated `_stopEpoch`, with faithful strategy/token links. The
 pre-state has nonzero principal (1,000,000), nonzero fixed APR, and recorded

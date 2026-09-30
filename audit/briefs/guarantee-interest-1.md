@@ -1,5 +1,11 @@
 # INTEREST-1: generated start, adjustments, and stop
 
+> Controller review correction: the prior start/trace/stop compositions had
+> no timestamp transition and were vacuous for a positive-duration epoch.
+> Their settlement/spec claims below are withdrawn pending the corrected
+> trace, independent adjustment specification, and kernel epoch witness.
+> The passing prior build establishes kernel checking, not non-vacuity.
+
 M5 branch `m5/interest-stop`, based on merged `main` `b1a52f7` (PR #15).
 Source: Idle-Labs/idle-tranches `54502d1`; Verity pin
 `600014d5be3ece57be639d8ec617b9c4736d02cd`. Primary scope is AA-only;
@@ -89,8 +95,8 @@ fees, and a funded/approved borrower. Kernel reduction of the **complete
 generated** `_stopEpoch ctx 0 2 0` and its faithful links succeeds and records
 `lastEpochInterest = 2 < 1,000,000`, `defaulted = 0`. The pre-state commitment
 is instantiated with `Spec.CorrectEpochInterest`; this concrete witness does
-not replay its preceding start call. The symbolic start/trace compositions
-above supply the general start connection. Existing Forge replay and proposed
+not replay its preceding start call. The prior symbolic start/trace compositions do not establish a non-vacuous
+general start connection; that claim is withdrawn pending correction. Existing Forge replay and proposed
 patch are documented in `audit/FINDINGS.md`; this mission does not validate
 the patched Solidity.
 
