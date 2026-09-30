@@ -268,7 +268,9 @@ depositDuringEpoch → tick → stop with every theorem hypothesis discharged.
 It passes the targeted build and axiom audit; it does not establish a historical start for
 the override witness. These edits do not validate the patched Solidity.
 The old fixed-time composition is replaced by the time-advancing trace.
-The refreshed full-library build receipt is pending.
+The full-library Spark build exits 0; receipt:
+`audit/receipts/mission-M5-8f11705-build.json` (67 Interest axiom entries,
+foundational-only).
 
 **Forge replay.** `Interest2Override.t.sol`:
 `test_CE_INTEREST_2_overrideBelowCommittedInterest` and

@@ -10,7 +10,8 @@ fidelity obligations below. Fixed-APR override protection is refuted.
 ## Controller review replacement
 
 The replacement declarations and all 67 theorem axiom entries pass the
-targeted Spark build. The refreshed full-library receipt is pending.
+targeted Spark build. The full-library build also passes; its receipt is
+`audit/receipts/mission-M5-8f11705-build.json`.
 
 The old fixed-time compositions were vacuous and were withdrawn in ec196e4.
 The replacement uses `tickState`: timestamp and sender change, storage and
@@ -77,9 +78,15 @@ composition is conditional; the concrete non-vacuity replay is cash.
 
 ## M5 build
 
-Targeted Source.AxiomsTrack.Interest build: exit 0, 1336 jobs. All 67 theorem
-entries use only propext, Classical.choice, Quot.sound. Full-library receipt
-verification is pending; historical receipts below do not certify these edits.
+Clean Spark checkout `8f11705e0b3ebd7b25e8e3f3e2cd05cba5ac83d7`, ~/work/m5-sol:
+`lake exe cache get && lake build ParetoCreditVault 2>&1 | tee build.log`
+exits **0**, **1431 jobs**, **417.77 s**. Zero sorry warnings and error lines.
+All **67/67** track declarations have matching #print axioms entries and
+full-build output restricted to propext, Classical.choice, Quot.sound.
+Receipt: `audit/receipts/mission-M5-8f11705-build.json`.
+Build log SHA256: `9a2d9e91ac548d7146134cdae7e33a0e62bfc41e2e3ca01ab3c772094ab49f3d`.
+The receipt/documentation follow-up changes no Lean source or dependency pin.
+Historical receipts below do not certify the replacement; this receipt does.
 
 ## Build table
 
