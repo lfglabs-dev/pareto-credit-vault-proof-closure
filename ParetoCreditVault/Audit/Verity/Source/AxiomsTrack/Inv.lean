@@ -128,3 +128,10 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Invariant.cdo_requestWithdraw_can_break_Inv
 
 end ParetoCreditVault.Audit.Verity.Source
+
+#print axioms Invariant.cdo_requestWithdraw_can_break_recoveryEpochConsistency
+
+#print axioms Invariant.tokenConsistency_balance_le_supply
+#print axioms Invariant.CE4.before_not_tokenConsistency
+
+#print axioms Invariant.TokenOverflowCE.before_not_tokenConsistency

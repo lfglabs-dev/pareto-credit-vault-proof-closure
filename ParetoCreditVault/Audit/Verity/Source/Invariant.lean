@@ -1482,4 +1482,113 @@ theorem no_whole_unfunded_predicate (P : ContractState → Address → Uint256 �
 
 end FundingCE
 
+/-- A-TOK-1 for one generated ERC-20 world. The balance sum is in Nat
+and ranges over the full address domain. Slots are parameters because the
+underlying and strategy token inherit different generated ERC-20 layouts. -/
+structure TokenConsistency (s : ContractState) (token : Address)
+    (balancesSlot supplySlot : Nat) : Prop where
+  balances_le_supply :
+    (∑ u : Fin (2 ^ 160),
+      (s.storageWords (.scoped token.toNat
+        (.map balancesSlot (Core.Address.ofNat u.val)))).val) ≤
+      (s.storageWords (.contractSlot token.toNat supplySlot)).val
+  supply_lt_word : (s.storageWords (.contractSlot token.toNat supplySlot)).val < 2 ^ 256
+
+set_option maxRecDepth 8192 in
+/-- Each individual balance is covered by total supply under A-TOK-1. -/
+theorem tokenConsistency_balance_le_supply {s : ContractState} {token : Address}
+    {balancesSlot supplySlot : Nat} (h : TokenConsistency s token balancesSlot supplySlot)
+    (u : Fin (2 ^ 160)) :
+    (s.storageWords (.scoped token.toNat
+      (.map balancesSlot (Core.Address.ofNat u.val)))).val ≤
+      (s.storageWords (.contractSlot token.toNat supplySlot)).val := by
+  apply le_trans _ h.balances_le_supply
+  exact Finset.single_le_sum
+    (s := (Finset.univ : Finset (Fin (2 ^ 160))))
+    (f := fun v : Fin (2 ^ 160) =>
+      (s.storageWords (.scoped token.toNat
+        (.map balancesSlot (Core.Address.ofNat v.val)))).val)
+    (fun _ _ => Nat.zero_le _) (Finset.mem_univ u)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+/-- The original CE-4 pre-state lacks underlying total supply. It cannot
+satisfy A-TOK-1 without repairing the witness's token bookkeeping. -/
+theorem CE4.before_not_tokenConsistency :
+    ¬ TokenConsistency CE4.before Steps.Witness.tok
+      Tokens.ERC20._balances.slot Tokens.ERC20._totalSupply.slot := by
+  intro h
+  have hb := tokenConsistency_balance_le_supply h RequestResetCE.requester
+  have hbal : (CE4.before.storageWords (.scoped Steps.Witness.tok.toNat
+      (.map Tokens.ERC20._balances.slot
+        (Core.Address.ofNat RequestResetCE.requester.val)))).val = 100000000 := by decide +kernel
+  have hsupply : (CE4.before.storageWords (.contractSlot Steps.Witness.tok.toNat
+      Tokens.ERC20._totalSupply.slot)).val = 0 := by decide +kernel
+  rw [hbal, hsupply] at hb
+  omega
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+/-- A-TOK-1 excludes the ordinary-deposit overflow obstruction of part 2. -/
+theorem TokenOverflowCE.before_not_tokenConsistency :
+    ¬ TokenConsistency TokenOverflowCE.before Steps.Witness.tok
+      Tokens.ERC20._balances.slot Tokens.ERC20._totalSupply.slot := by
+  intro h
+  have hb := tokenConsistency_balance_le_supply h
+    (⟨Steps.Witness.strat.toNat, by decide +kernel⟩ : Fin (2 ^ 160))
+  have hbal : (TokenOverflowCE.before.storageWords (.scoped Steps.Witness.tok.toNat
+      (.map Tokens.ERC20._balances.slot
+        (Core.Address.ofNat Steps.Witness.strat.toNat)))).val = 2 ^ 256 - 1 := by decide +kernel
+  have hsupply : (TokenOverflowCE.before.storageWords (.contractSlot Steps.Witness.tok.toNat
+      Tokens.ERC20._totalSupply.slot)).val = 0 := by decide +kernel
+  rw [hbal, hsupply] at hb
+  omega
+
+/-- Literal recovery/epoch implication requested for A-DEPLOY-1. Kept
+separate from DeployState until the source inconsistency is resolved. -/
+def RecoveryEpochConsistency (s : ContractState) : Prop :=
+  s.storageWords (.contractSlot (strategyOf s).toNat
+    IdleCreditVault.defaultRecoveryInitialized.slot) ≠ 0 →
+    s.readSlot IdleCDOEpochVariant.epochEndDate.slot ≠ 0
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+/-- The literal implication is not inductive even for a successful CDO
+request with A-M3a-1 and the existing generated-success refinement. G28
+still limits this success theorem's coverage of Solidity executions. -/
+theorem cdo_requestWithdraw_can_break_recoveryEpochConsistency :
+    ∃ s t v, RecoveryEpochConsistency s ∧
+      Steps.RefinesPareto Steps.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
+      s.readAddrSlot Steps.keyringSlot = (0 : Address) ∧
+      IdleCDOEpochVariant.requestWithdraw Steps.Witness.ctx 0 Steps.Witness.aa s = .success v t ∧
+      ¬ RecoveryEpochConsistency t := by
+  obtain ⟨v, t, hrun⟩ := Steps.Witness.ok_of_okB RequestResetCE.all_succeed.2.2
+  have h := ParetoCreditVault.Audit.Common.Exec.run_success_iff.mp hrun
+  have href := Steps.pareto_refines Steps.Witness.cdo Steps.Witness.strat Steps.Witness.tok
+  have hkey : RequestResetCE.before.readAddrSlot Steps.keyringSlot = (0 : Address) := by decide +kernel
+  have hj := (Steps.cdo_requestWithdraw_success href RequestResetCE.before_wired hkey h).2.2.2.1
+  have hs : strategyOf t = Steps.Witness.strat := by
+    unfold strategyOf
+    rw [hj]
+    change RequestResetCE.postCdo.readAddrSlot IdleCDOEpochVariant.strategy.slot = Steps.Witness.strat
+    decide +kernel
+  refine ⟨RequestResetCE.before, t, v, ?_, href, hkey, h, ?_⟩
+  · have hz : RequestResetCE.before.storageWords
+        (.contractSlot (strategyOf RequestResetCE.before).toNat
+          IdleCreditVault.defaultRecoveryInitialized.slot) = 0 := by decide +kernel
+    exact fun hn => False.elim (hn hz)
+  · have hi : t.storageWords (.contractSlot Steps.Witness.strat.toNat
+        IdleCreditVault.defaultRecoveryInitialized.slot) ≠ 0 := by
+      rw [hj]
+      change RequestResetCE.postCdo.storageWords (.contractSlot Steps.Witness.strat.toNat
+        IdleCreditVault.defaultRecoveryInitialized.slot) ≠ 0
+      decide +kernel
+    have he : t.readSlot IdleCDOEpochVariant.epochEndDate.slot = 0 := by
+      rw [hj]
+      change RequestResetCE.postCdo.readSlot IdleCDOEpochVariant.epochEndDate.slot = 0
+      decide +kernel
+    intro hc
+    apply hc (by simpa only [hs] using hi)
+    exact he
+
 end ParetoCreditVault.Audit.Verity.Source.Invariant
