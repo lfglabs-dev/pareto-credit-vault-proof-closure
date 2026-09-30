@@ -195,3 +195,17 @@ with all 39 new theorem audits on the allowed axioms only.
 
 The minted non-vacuity obligation is now discharged. Universal independent
 allocation and the receipt-basis equality remain open in both representations.
+
+### Minted repricing and actual entry pending basis
+
+`mint_repricing` gives the four final tranche NAV/price equations after burning
+the actual computed preview remainder in every successful zero-interest,
+zero-APR0-principal minted loss stop under the merged refinement, StopInv,
+wiring and borrower-pull hypotheses. `MintedWitness.composedHypotheses` and
+`remainder_nonzero` jointly inhabit all these premises with L=20, A=200, Q=20.
+`pendingBasis_entry` identifies Q with actual entry strategy pendingWithdraws
+slot 211 in both cash and minted representations: the normal loss prefix
+preserves that scalar and does not replace it with pendingInstantWithdraws.
+Targeted Spark build exited 0 (1363 jobs); all 42 theorem audits are allowed.
+The natural-number split, BB-first inequalities and receipt-basis equality
+remain open; exact repricing equations are not advertised as those clauses.

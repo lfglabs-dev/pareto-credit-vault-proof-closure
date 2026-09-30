@@ -22,6 +22,17 @@ def pendingBasis (s : ContractState) (strat tok : Address) : Uint256 :=
   let pref := stopNormalCashPrefixState s strat tok
   (pref.enterHop pref.thisAddress strat).readSlot IdleCreditVault.pendingWithdraws.slot
 
+/-- Normal registered-loss Q is exactly the real strategy pendingWithdraws
+slot at entry; preparation and management-fee accrual do not replace it with
+the distinct pendingInstantWithdraws channel. -/
+theorem pendingBasis_entry {strat tok aa : Address} {s : ContractState}
+    (hI : StopInv strat tok aa s) :
+    pendingBasis s strat tok = s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot) := by
+  change (stopNormalCashPrefixState s strat tok).storageWords
+    (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot) = _
+  simpa [stopNormalCashPrefixState, stopAccrualState, managementAccruedState, ContractState.writeSlot]
+    using stopPreparationState_stratSlot hI IdleCreditVault.pendingWithdraws.slot
+
 open scoped BigOperators
 
 /-- The real normal receipt channel, summed over the complete address domain.
@@ -240,6 +251,46 @@ theorem cash_repricing {ctx : Contracts.ExecutableCallContext}
   simp only [hr, if_true] at hx
   exact ⟨hx.2.2.1, hx.2.2.2.1, hx.2.2.2.2.1, hx.2.2.2.2.2.1⟩
 
+/-- Actual settlement state immediately before the registered-loss burn. -/
+def mintBeforeLoss (s : ContractState) (strat tok aa : Address) (apr loss : Uint256) : ContractState :=
+  let pref := stopNormalCashPrefixState s strat tok
+  let preview := stopLossPreviewValue pref strat tok loss
+  lossMintBeforeFinalState (stopPullState pref strat (stopLossMintPullAmount s strat tok loss))
+    strat tok aa apr preview.1 (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
+    (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot)
+
+/-- The actual preview remainder is burned before forced accounting. -/
+def mintRepricingInput (s : ContractState) (strat tok aa : Address) (apr loss : Uint256) : ContractState :=
+  (stopLossBurnState (mintBeforeLoss s strat tok aa apr loss) strat
+    (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).2).writeSlot
+      IdleCDOEpochVariant.skipDefaultCheck.slot 1
+
+/-- Both tranche NAVs and prices in the successful full minted loss stop come
+from accounting after burning its computed active remainder. -/
+theorem mint_repricing {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {apr loss : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
+    (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0)
+    (hReady : StopLossMintPullReady ctx s strat tok loss)
+    (hR : (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).2 ≠ 0)
+    (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
+    let burned := mintRepricingInput s strat tok aa apr loss
+    t.readSlot IdleCDOEpochVariant.lastNAVAA.slot = uaNewNavAA burned strat tok ∧
+    t.readSlot IdleCDOEpochVariant.lastNAVBB.slot = uaNewNavBB burned strat tok ∧
+    t.readSlot IdleCDOEpochVariant.priceAA.slot =
+      (if uaShutdown burned strat tok && uaNav burned strat tok == 0 then 0 else (uaAA burned strat tok).1) ∧
+    t.readSlot IdleCDOEpochVariant.priceBB.slot = (uaBB burned strat tok).1 := by
+  have hx := stopEpoch_loss_minted_values href hI hST hC hUT hP hM hReady h
+  simp only [LossMintEndValues] at hx
+  have hr : ((stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).2 != 0) = true :=
+    bne_iff_ne.mpr hR
+  simp only [hr, if_true] at hx
+  exact ⟨hx.2.2.1, hx.2.2.2.1, hx.2.2.2.2.1, hx.2.2.2.2.2.1⟩
+
 namespace Witness
 open StopWitness StopFundedWitness StopRegisteredLossWitness
 set_option maxRecDepth 20000
@@ -452,6 +503,11 @@ theorem composedHypotheses :
   · decide +kernel
   · rw [bases.1]; decide +kernel
   · rw [bases.2.1]; decide +kernel
+
+theorem remainder_nonzero :
+    (stopLossPreviewValue (stopNormalCashPrefixState state stratAddr tokAddr) stratAddr tokAddr 20).2 ≠ 0 := by
+  rw [bases.2.2]
+  decide +kernel
 
 end MintedWitness
 end ParetoCreditVault.Audit.Verity.Source.Loss1Full

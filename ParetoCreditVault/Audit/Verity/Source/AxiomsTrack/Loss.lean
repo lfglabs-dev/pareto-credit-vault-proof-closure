@@ -91,3 +91,9 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.explicitAllocation
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.composedHypotheses
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.pendingBasis_entry
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.mint_repricing
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.remainder_nonzero
