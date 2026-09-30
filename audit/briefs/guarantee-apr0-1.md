@@ -147,3 +147,9 @@ disabled for the new module. The full Spark build of proof commit
 match every theorem declaration and track entry exactly; all use only
 propext/Classical.choice/Quot.sound. There are no errors or sorry warnings.
 Earlier receipts at 2b04003, 12cc0fe and 02dbbe5 are historical.
+
+## Review caveats (PR #20)
+
+- `Apr0.apr0_once_generated` and `Apr0.claim_basis_distinct_from_burn` are numeric examples that do not execute a generated function; the generated claim result is `Apr0Full.generated_claim_basis_distinct`.
+- `generated_settlement_once` has content for the principal clause only: its interest clause compares the credited interest with itself. The interest clause is compared with a realized allocation only in `Episode.realized_spec` and `MintEpisode.realized_spec`.
+- `OpenAPR0Accounting` refers to PR #17 (not merged when this brief was written); re-check the name after #17 lands.
