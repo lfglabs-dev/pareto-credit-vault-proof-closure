@@ -144,3 +144,10 @@ zero sorry warnings. Receipt: `audit/receipts/mission-M6-8baaff1-build.json`.
 This earlier receipt predates the complete-stop receipt frame and the
 nonempty-tranche waterfall witnesses. The final full-library receipt is
 recorded below after validating the complete delivered proof set.
+
+Final delivery build: `facaf2639eeab1d527cc85dabb62f589bfc47199`, full `lake build ParetoCreditVault`
+exit 0, 1457 jobs, 3.12 seconds, 182/182 Loss axiom reports
+verified against the track; only propext/Classical.choice/Quot.sound, zero error
+lines and zero sorry warnings. Receipt:
+`audit/receipts/mission-M6-facaf26-build.json`. This validates the complete
+delivered proof set, including receipt frames and signed BB-first composition.
