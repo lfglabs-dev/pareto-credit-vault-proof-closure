@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossPreview
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossBasis
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Mint
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0MintPrefix
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Cash
@@ -54,6 +56,7 @@ track (add the imports it needs above). Every entry must list only
 this file; `Source/Axioms.lean` keeps the entries that existed on
 2026-09-29 and is not edited by track missions.
 -/
+
 
 namespace ParetoCreditVault.Audit.Verity.Source
 
@@ -1024,5 +1027,17 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.stopEpoch_apr0_minted_prefix_success
 
 #print axioms Steps.stopEpoch_apr0_minted_success
+
+#print axioms Steps.lossLinkedWord_success
+#print axioms Steps.lossActiveMint_value
+#print axioms Steps.lossPerfStage_value
+#print axioms Steps.lossCashBefore_value
+#print axioms Steps.lossActiveCash_value
+#print axioms Steps.lossActiveBasis_value
+#print axioms Steps.lossActiveBasisValue_withJ
+
+#print axioms Steps.lossPreview_value
+#print axioms Steps.lossPreviewValue_withJ
+#print axioms Steps.stopLossPreview_success
 
 end ParetoCreditVault.Audit.Verity.Source
