@@ -1,3 +1,62 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopFinishValues
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Values
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossPrices
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossNormal
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossPulled
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossTail
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossSettlement
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossFunding
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossCollect
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossFundingValues
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossPull
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossRecovery
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossPrefix
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossEntry
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossAccrual
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossFinish
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossForce
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossBurn
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossPreview
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossBasis
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Mint
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0MintPrefix
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Cash
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Prefix
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Entry
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Hop
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Ready
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Read
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Allocate
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Commit
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Segments
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopOverrideMint
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopOverrideMintPrefix
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintCap
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopOverrideCash
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopOverrideEntry
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopCloseNormal
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopClosePull
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopCloseEntry
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopCloseSettlement
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopCloseFunding
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopCloseFinish
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintNormal
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintPrefix
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintCompose
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintAccounting
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintFees
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintFinish
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintFunding
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopWitnessStages
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopNormal
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopEntry
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopPrepare
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopAccrual
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopPull
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopTail
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopFinish
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopValues
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopCompose
 import ParetoCreditVault.Audit.Verity.Source.Steps.ManagementFee
 import ParetoCreditVault.Audit.Verity.Source.Steps.AccountingArithmetic
 import ParetoCreditVault.Audit.Verity.Source.StepsLinks
@@ -16,6 +75,7 @@ track (add the imports it needs above). Every entry must list only
 this file; `Source/Axioms.lean` keeps the entries that existed on
 2026-09-29 and is not edited by track missions.
 -/
+
 
 namespace ParetoCreditVault.Audit.Verity.Source
 
@@ -779,6 +839,395 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.epochDepBBCheck_true
 #print axioms Steps.epochDepositBB_witness
 
+
+#print axioms Steps.stopEpoch_segments
+
+#print axioms Steps.stopS7_frame
+#print axioms Steps.stopS6_frame
+#print axioms Steps.stopS5_frame
+#print axioms Steps.stopS4_frame
+#print axioms Steps.stopS3_frame
+#print axioms Steps.stopS2_frame
+#print axioms Steps.stopS1_frame
+#print axioms Steps.stopS0_frame
+#print axioms Steps.stopEpoch_frame
+#print axioms Steps.stopEpochWithDuration_frame
+
+
+#print axioms Steps.stopFeeReceiverAmount_value
+#print axioms Steps.stopTransferFee_success
+#print axioms Steps.stopCollectFull_success
+#print axioms Steps.stopCollectFullHop_success
+#print axioms Steps.stopS5_cash_factor
+#print axioms Steps.stopCashFunding_success
+#print axioms Steps.stopUnderlyingsTo_readSlot
+#print axioms Steps.stopUnderlyingsTo_readAddrSlot
+#print axioms Steps.stopUnderlyingsTo_thisAddress
+#print axioms Steps.stopTransferFeeState_readSlot
+#print axioms Steps.stopJrnl_readSlot
+#print axioms Steps.stopS6_cash_factor
+#print axioms Steps.stopCashAvailable_success
+#print axioms Steps.stopCashAccounting_success
+
+
+#print axioms Steps.stopTransferFeeState_withJ
+#print axioms Steps.stopCashFees_withJ
+#print axioms Steps.stopCashAccountingState_withJ
+#print axioms Steps.stopS5_cash_settlement_factor
+#print axioms Steps.stopCashFunding_frame
+#print axioms Steps.stopCashSettlement_success
+
+#print axioms Steps.stopApr_success
+#print axioms Steps.stopStrategyDeposit_success
+#print axioms Steps.stopSetScaledApr_success
+#print axioms Steps.stopUnpause_success
+#print axioms Steps.stopCashFlags_success
+#print axioms Steps.stopCashFlagsState_withJ
+#print axioms Steps.stopAprState_withJ
+#print axioms Steps.stopStrategyDepositState_withJ
+#print axioms Steps.stopSetScaledAprState_withJ
+#print axioms Steps.stopS7_cash_factor
+#print axioms Steps.stopCashNet_success
+#print axioms Steps.stopCashFinish_success
+
+#print axioms Steps.stopS7_cash_success
+#print axioms Steps.stopCashFinishState_withJ
+#print axioms Steps.stopCashSettlement_frame
+#print axioms Steps.keep_stopTransferFee
+#print axioms Steps.keep_stopCollectFull
+#print axioms Steps.keep_stopCashFunding
+#print axioms Steps.keep_stopCashAccounting
+#print axioms Steps.keep_stopCashSettlement
+#print axioms Steps.stopS5_cash_success
+
+#print axioms Steps.stopS4_pull_success
+#print axioms Steps.stopS3_pb0_success
+#print axioms Steps.stopUnderlyingsFromState_withJ
+#print axioms Steps.stopGetFunds_success
+#print axioms Steps.stopPull_success
+#print axioms Steps.keep_stopPull
+#print axioms Steps.stopUnderlyingsFrom_contractSlot
+#print axioms Steps.stopPull_pending
+#print axioms Steps.stopCashTailState_withJ
+#print axioms Steps.stopS3_cash_success
+
+#print axioms Steps.stopPreview_noLoss_success
+#print axioms Steps.stopS2_cash_noLoss_success
+
+#print axioms Steps.stopPrepare_principal0_success
+#print axioms Steps.stopPrepareEmptyHop_success
+#print axioms Steps.stopPrepareEmptyState_withJ
+#print axioms Steps.keep_stopPrepareEmpty
+
+#print axioms Steps.stopS0_normal_success
+#print axioms Steps.stopSkim_success
+#print axioms Steps.keep_stopSkim
+#print axioms Steps.stopSkim_readSlot
+#print axioms Steps.stopSkim_stratSlot
+#print axioms Steps.stopPrepareEmpty_readSlot
+#print axioms Steps.stopPrepareEmpty_stratSlot
+#print axioms Steps.stopPendingWithdraws_value
+#print axioms Steps.stopS1_normal_cash_success
+
+#print axioms Steps.stopInv_of_keep
+#print axioms Steps.stopPreparationState_withJ
+#print axioms Steps.keep_stopPreparation
+#print axioms Steps.stopPreparationState_readSlot
+#print axioms Steps.stopPreparationState_stratSlot
+#print axioms Steps.stopAccrualState_withJ
+#print axioms Steps.stopPreparationState_inv
+#print axioms Steps.stopEpoch_normal_cash_prefix_success
+#print axioms Steps.keep_stopNormalCashPrefix
+#print axioms Steps.stopNormalCashPrefix_pb0
+#print axioms Steps.stopNormalCashPrefix_pending
+#print axioms Steps.stopPullState_withJ
+#print axioms Steps.stopPulledCashState_withJ
+#print axioms Steps.stopEpoch_normal_cash_success
+
+#print axioms Steps.stopS0_normal_factor
+#print axioms Steps.stopS1_normal_factor
+#print axioms Steps.stopS2_cash_factor
+#print axioms Steps.stopS3_pb0_of_pull
+
+#print axioms Steps.StopWitness.runStage_success
+#print axioms Steps.StopWitness.runEntry_check
+#print axioms Steps.StopWitness.runPreparation_check
+#print axioms Steps.StopWitness.runAccrual_check
+#print axioms Steps.StopWitness.runPull_check
+#print axioms Steps.StopWitness.runSettlement_check
+#print axioms Steps.StopWitness.runNet_check
+#print axioms Steps.StopWitness.runFinish_check
+#print axioms Steps.StopWitness.runAccrual_pb0
+#print axioms Steps.StopWitness.stopState_normal_run
+
+#print axioms Steps.stopMintInterest_success
+#print axioms Steps.stopS5_minted_factor
+#print axioms Steps.stopMintInterestState_withJ
+#print axioms Steps.stopMintFunding_success
+#print axioms Steps.stopFinishWithDeposit_success
+#print axioms Steps.stopMintNet_success
+#print axioms Steps.stopS7_minted_factor
+#print axioms Steps.stopS7_minted_success
+#print axioms Steps.stopFinishWithDepositState_withJ
+#print axioms Steps.stopMintReceiver_success
+#print axioms Steps.keep_stopMintReceiver
+#print axioms Steps.stopMintReceiverState_withJ
+#print axioms Steps.stopMintFeeShares_success
+
+#print axioms Steps.stopMintFeePayment_success
+#print axioms Steps.stopMintFeeSharesState_withJ
+#print axioms Steps.stopMintFeePaymentState_withJ
+#print axioms Steps.stopS6_minted_factor
+#print axioms Steps.stopMintAccounting_success
+
+#print axioms Steps.keep_stopMintFeeShares
+#print axioms Steps.keep_stopMintFeePayment
+#print axioms Steps.keep_stopMintAccounting
+#print axioms Steps.stopMintAccounting_frame
+#print axioms Steps.stopMintAccountingState_withJ
+#print axioms Steps.stopS6_minted_success
+#print axioms Steps.keep_stopCollectFullHop
+#print axioms Steps.keep_stopMintInterest
+#print axioms Steps.keep_stopMintFunding
+#print axioms Steps.stopMintFunding_frame
+#print axioms Steps.stopCollectFullHopState_withJ
+#print axioms Steps.stopMintFundingState_withJ
+#print axioms Steps.stopMintAccountingFinishState_withJ
+#print axioms Steps.stopS5_minted_success
+#print axioms Steps.stopS1_normal_minted_success
+#print axioms Steps.stopS2_minted_noLoss_success
+#print axioms Steps.stopEpoch_normal_minted_prefix_success
+
+#print axioms Steps.stopMintTailState_withJ
+#print axioms Steps.stopS4_minted_pull_success
+#print axioms Steps.stopS3_minted_pb0_success
+#print axioms Steps.stopS3_minted_success
+#print axioms Steps.stopPulledMintState_withJ
+#print axioms Steps.stopEpoch_normal_minted_success
+
+#print axioms Steps.stopCloseFlags_success
+#print axioms Steps.stopCloseFlagsState_withJ
+#print axioms Steps.stopCloseFinish_success
+
+#print axioms Steps.stopS7_close_factor
+#print axioms Steps.stopS7_close_success
+#print axioms Steps.stopCloseFinishState_withJ
+
+#print axioms Steps.stopS5_close_factor
+#print axioms Steps.stopCloseFunding_frame
+#print axioms Steps.stopCloseFunding_success
+#print axioms Steps.stopS6_close_factor
+
+#print axioms Steps.stopS5_close_settlement_factor
+#print axioms Steps.stopCloseSettlement_success
+#print axioms Steps.stopCloseSettlement_frame
+#print axioms Steps.keep_stopCloseFunding
+#print axioms Steps.keep_stopCloseSettlement
+#print axioms Steps.stopS5_close_success
+
+#print axioms Steps.stopS0_close_success
+#print axioms Steps.stopS2_close_noLoss_success
+#print axioms Steps.stopS1_close_success
+#print axioms Steps.stopCloseBorrowed_withJ
+#print axioms Steps.stopEpoch_close_prefix_success
+
+#print axioms Steps.stopS4_close_pull_success
+#print axioms Steps.stopS3_close_pb0_success
+#print axioms Steps.stopCloseTailState_withJ
+#print axioms Steps.stopS3_close_success
+
+#print axioms Steps.keep_stopClosePrefix
+#print axioms Steps.stopClosePrefix_pb0
+#print axioms Steps.stopClosePrefix_pending
+#print axioms Steps.stopPulledCloseState_withJ
+#print axioms Steps.stopEpoch_close_success
+
+#print axioms Steps.stopS0_override_success
+#print axioms Steps.stopS1_override_cash_success
+#print axioms Steps.stopEpoch_override_cash_prefix_success
+
+#print axioms Steps.keep_stopOverridePrefix
+#print axioms Steps.stopOverridePrefix_pb0
+#print axioms Steps.stopOverridePrefix_pending
+#print axioms Steps.stopEpoch_override_cash_success
+
+#print axioms Steps.stopS2_minted_cap_factor
+#print axioms Steps.stopMintCap_success
+#print axioms Steps.stopS2_override_minted_noLoss_success
+
+#print axioms Steps.stopS1_override_minted_success
+#print axioms Steps.stopEpoch_override_minted_prefix_success
+
+#print axioms Steps.stopEpoch_override_minted_success
+
+#print axioms Steps.apr0Prepare_segments
+
+#print axioms Steps.apr0Commit_success
+#print axioms Steps.apr0CommitState_withJ
+
+#print axioms Steps.apr0Allocate_success
+
+#print axioms Steps.contractValue_tokenCtx_eq
+#print axioms Steps.apr0CdoTvl_value
+
+#print axioms Steps.apr0Entry_ready
+#print axioms Steps.apr0AllocationState_withJ
+#print axioms Steps.apr0Ready_success
+#print axioms Steps.apr0Prepare_principal_success
+
+#print axioms Steps.stopHop_back_readAddrSlot
+#print axioms Steps.stopPrepareApr0Hop_success
+#print axioms Steps.apr0PreparationState_withJ
+#print axioms Steps.stopPrepareApr0HopState_withJ
+#print axioms Steps.stopPrepareApr0HopValues_withJ
+#print axioms Steps.keep_apr0MapUint
+#print axioms Steps.keep_apr0Commit
+#print axioms Steps.keep_stopPrepareApr0Hop
+#print axioms Steps.apr0Commit_ownWorld
+#print axioms Steps.stopPrepareApr0Hop_readSlot
+
+#print axioms Steps.stopS1_apr0_cash_success
+
+#print axioms Steps.stopApr0PreparationState_withJ
+#print axioms Steps.stopApr0PreparedValues_withJ
+#print axioms Steps.keep_stopApr0Preparation
+#print axioms Steps.stopApr0PreparationState_readSlot
+#print axioms Steps.stopEpoch_apr0_cash_prefix_success
+#print axioms Steps.keep_stopApr0Prefix
+#print axioms Steps.stopApr0Prefix_pb0
+#print axioms Steps.stopApr0Prefix_pending
+
+#print axioms Steps.stopEpoch_apr0_cash_success
+
+#print axioms Steps.stopS1_apr0_minted_success
+#print axioms Steps.stopEpoch_apr0_minted_prefix_success
+
+#print axioms Steps.stopEpoch_apr0_minted_success
+
+#print axioms Steps.lossLinkedWord_success
+#print axioms Steps.lossActiveMint_value
+#print axioms Steps.lossPerfStage_value
+#print axioms Steps.lossCashBefore_value
+#print axioms Steps.lossActiveCash_value
+#print axioms Steps.lossActiveBasis_value
+#print axioms Steps.lossActiveBasisValue_withJ
+
+#print axioms Steps.lossPreview_value
+#print axioms Steps.lossPreviewValue_withJ
+#print axioms Steps.stopLossPreview_success
+
+#print axioms Steps.strategy_burnStrategyTokens_success
+#print axioms Steps.stopLossBurn_success
+#print axioms Steps.strategyBurn_withJ
+#print axioms Steps.stopLossBurnState_withJ
+
+#print axioms Steps.stopForce_success
+
+#print axioms Steps.keep_stopLossBurn
+#print axioms Steps.stopForceState_withJ
+#print axioms Steps.stopLossFinal_success
+#print axioms Steps.stopS7_loss_cash_factor
+#print axioms Steps.stopS7_loss_minted_factor
+#print axioms Steps.stopFinishWithDeposit_frame
+#print axioms Steps.stopLossFinalState_withJ
+#print axioms Steps.stopFinishThenLoss_success
+#print axioms Steps.stopS7_loss_cash_success
+#print axioms Steps.stopS7_loss_minted_success
+
+#print axioms Steps.stopLossPreviewValue_withJ
+#print axioms Steps.stopS2_loss_success
+
+#print axioms Steps.stopS0_loss_success
+#print axioms Steps.stopS1_loss_cash_success
+#print axioms Steps.stopS1_loss_minted_success
+
+#print axioms Steps.stopEpoch_loss_cash_prefix_success
+#print axioms Steps.stopEpoch_loss_minted_prefix_success
+
+#print axioms Steps.lossRecoveryCommit_success
+
+#print axioms Steps.stopS3_loss_pb0_success
+#print axioms Steps.stopS4_loss_pull_success
+#print axioms Steps.stopS3_loss_pull_success
+
+#print axioms Steps.lossRecoveryCommitState_pending
+#print axioms Steps.lossRecoveryCommitState_rate
+#print axioms Steps.lossCollectBasisState_pending
+#print axioms Steps.lossCollectBasisState_rate
+
+#print axioms Steps.lossCollect_cps_segments
+#print axioms Steps.lossRecoveryCommit_bind
+#print axioms Steps.lossRecoveryFinishCps_success
+#print axioms Steps.lossRecoveryCalcScaledCps_success
+#print axioms Steps.lossRecoveryCalcCps_success
+#print axioms Steps.lossInitializedGuard_success
+#print axioms Steps.lossCollectPartialCps_success
+#print axioms Steps.lossCollectRestCps_success
+#print axioms Steps.lossCollectBasisCps_success
+#print axioms Steps.lossCollectTransfer_success
+#print axioms Steps.lossCollect_success
+#print axioms Steps.stopLossCollectHop_success
+#print axioms Steps.lossRecoveryCommitState_withJ
+#print axioms Steps.lossCollectBasisState_withJ
+#print axioms Steps.lossTransferState_withJ
+#print axioms Steps.lossCollectState_withJ
+#print axioms Steps.stopLossCollectHopState_withJ
+#print axioms Steps.keep_lossCollectBasisState
+#print axioms Steps.keep_lossTransferState
+#print axioms Steps.keep_lossCollectState
+#print axioms Steps.keep_stopLossCollectHop
+
+#print axioms Steps.stopLossCashFunding_success
+#print axioms Steps.stopLossMintFunding_success
+#print axioms Steps.stopLossCashFundingState_withJ
+#print axioms Steps.stopLossMintFundingState_withJ
+#print axioms Steps.keep_stopLossCashFunding
+#print axioms Steps.keep_stopLossMintFunding
+
+#print axioms Steps.stopS5_loss_cash_factor
+#print axioms Steps.stopS6_loss_cash_factor
+#print axioms Steps.stopS5_loss_minted_factor
+#print axioms Steps.stopS6_loss_minted_factor
+#print axioms Steps.stopLossCashFinishState_withJ
+#print axioms Steps.stopLossMintFinishState_withJ
+#print axioms Steps.stopLossCashAccounting_frame
+#print axioms Steps.stopS6_loss_cash_success
+#print axioms Steps.stopS6_loss_minted_success
+#print axioms Steps.stopLossCashAccountingFinishState_withJ
+#print axioms Steps.stopLossMintAccountingFinishState_withJ
+
+#print axioms Steps.stopS5_loss_cash_success
+#print axioms Steps.stopLossCashTailState_withJ
+#print axioms Steps.stopS5_loss_minted_success
+#print axioms Steps.stopLossMintTailState_withJ
+
+#print axioms Steps.stopS3_loss_cash_success
+#print axioms Steps.stopLossPulledCashState_withJ
+#print axioms Steps.stopS3_loss_minted_success
+#print axioms Steps.stopLossPulledMintState_withJ
+
+#print axioms Steps.stopEpoch_loss_cash_success
+#print axioms Steps.stopEpoch_loss_minted_success
+
+#print axioms Steps.stopForceState_priceAA
+#print axioms Steps.stopForceState_priceBB
+#print axioms Steps.stopForceState_navAA
+#print axioms Steps.stopForceState_navBB
+#print axioms Steps.stopForceState_unclaimedFees
+#print axioms Steps.stopForce_success_values
+
+#print axioms Steps.stopStrategyDepositState_readSlot
+#print axioms Steps.stopSetScaledAprState_readSlot
+#print axioms Steps.stopCashFlagsState_readSlot
+#print axioms Steps.stopFinishWithDepositState_lastInterest
+#print axioms Steps.stopCashFees_eq
+#print axioms Steps.stopCashAccountingState_unclaimedFees
+#print axioms Steps.stopAprState_unscaled
+#print axioms Steps.stopAprState_scaled
+#print axioms Steps.stopFeeReceiverValue_split
+#print axioms Steps.apr0CommitState_principal
+#print axioms Steps.apr0CommitState_pending
+#print axioms Steps.apr0CommitState_rate
 #print axioms Steps.ubal_writeSlot
 #print axioms Steps.uallow_writeSlot
 #print axioms Steps._transferDefaultRecovery_success
@@ -906,7 +1355,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.claimJournal_readMap
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.strategyMint_wiring
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryWriteSlot_this
-#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryFinalPost_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryFinalPostWorld_zero
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_success
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryCalculators_congr
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryFinalPost_accounting
@@ -972,3 +1421,26 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.exitHop_foreign_ubal
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.cdoFinalizePost_balances
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_balances
+
+-- M3c part 2: success guards, bounds and concrete public-entry witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.checkedSub_bound
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._claimFundedWithdrawRequest_world
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._claimFundedWithdrawRequest_eligibility
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._transferDefaultRecovery_world
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._transferDefaultRecovery_bounds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.postDefaultClaimPost_bounds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.defaultedClaimPost_bounds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.claimWithdrawRequest_recoveryBounds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.claimWithdrawRequest_reserve_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_world
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._cdoDefaulted_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_guards
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_seedBound
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.resultValue_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.publicWitness_refines
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.publicWitness_cdoInv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.publicWitness_cdoWired
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.claimWithdrawRequest_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.claimInstantWithdrawRequest_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_nonvacuous

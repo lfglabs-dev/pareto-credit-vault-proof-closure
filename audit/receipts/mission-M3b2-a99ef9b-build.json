@@ -1,0 +1,12 @@
+{
+  "commit": "a99ef9bff9a586d0bb072e065422f724187f41bf",
+  "command": "lake exe cache get && lake build ParetoCreditVault",
+  "exit_code": 0,
+  "duration_s": 399.591,
+  "jobs": 1430,
+  "final_line": "Build completed successfully (1430 jobs).",
+  "sorry_warnings": [],
+  "error_lines": [],
+  "build_log_sha256": "f62ca4e3edb0730ddf90e28ed1a72618dd97bde3cb053a2a558b2c577b6310a6",
+  "axiom_lines": 1213
+}

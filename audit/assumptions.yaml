@@ -73,7 +73,7 @@
     {
       "id": "A-P1",
       "title": "PRICE-1 checkpoint coherence (named assumption of the revised PRICE-1 theorem)",
-      "statement": "At the pre-state of the accounting step, the AA tranche is nonempty and its saved checkpoint is coherent: 0 < S and priceAA * S <= lastNAVAA * ONE_TRANCHE_TOKEN. S is the real tranche token totalSupply read from its own namespaced world (Source.Fidelity.trancheSupply_reads_tranche_totalSupply); the pinned model no longer uses the historical fixed-26 supply stub. Generated-model preservation across an episode is NOT proved. M4 proves depositDuringEpoch_can_break_AP1, a successful generated mid-epoch deposit from a coherent nonempty AA checkpoint to an incoherent one, and requestWithdraw_can_empty_AA, a successful generated withdrawal that removes AA nonemptiness. The latter blocks unconditional preservation of nonemptiness; it does not refute preservation of the checkpoint inequality. Controller decision for M4 part 2 (2026-09-30): Invariant.Inv uses supply = 0 OR Checkpoint for both AA and BB. CE4.before_inv establishes every component of that candidate, and depositDuringEpoch_can_break_Inv establishes its failure. Inv is not an episode invariant: reserve preservation also has kernel counterexamples. The strict nonempty A-P1 domain of the existing PRICE-1 theorem remains unchanged; inv_priceBounds discharges it from Inv on that nonempty domain, retaining the A-P3 int256 BB bound. The independent-domain mint/burn coherence lemmas remain separate results.",
+      "statement": "At the pre-state of the accounting step, the saved AA price and the saved AA NAV are coherent: priceAA * S <= lastNAVAA * ONE_TRANCHE_TOKEN, where S is the tranche supply read by the generated model. In the pinned Verity model _trancheSupply is lowered with the fixed adversary stub and returns the constant stubWord(\"IdleCDOTranche.totalSupply\", []) = 26 (model limitation, not a property of the deployed tranche). Checkpoint preservation under mint/burn at the saved price is proved on the independent domain (Spec.PriceArithmetic.savedPriceCoherent_mint/_burn); preservation by the generated bodies across an episode is NOT proved.",
       "classification": "named assumption (PRICE-1 revised)",
       "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)"
     },
@@ -87,7 +87,7 @@
     {
       "id": "A-P3",
       "title": "PRICE-1 parameter and word bounds (named assumption of the revised PRICE-1 theorem)",
-      "statement": "The performance fee word is at most FULL_ALLOC = 100000 (setFeeParams caps it at MAX_FEE) and lastNAVBB is below 2^255 (int256 range of the signed gain arithmetic). M4 proves preservation of the fee bound by CreditVault and EpochVariant depositAA/depositBB, CDO requestWithdraw, and depositDuringEpoch, under RefinesPareto/CdoWired and A-M3a-1 where applicable (Source.Invariant.*_preserves_fee). Initialization is outside M4 part 2 by controller decision; episode preservation of the int256 NAV bound remains open.",
+      "statement": "The performance fee word is at most FULL_ALLOC = 100000 (setFeeParams caps it at MAX_FEE) and lastNAVBB is below 2^255 (int256 range of the signed gain arithmetic).",
       "classification": "named assumption (PRICE-1 revised)",
       "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)"
     },
@@ -97,6 +97,86 @@
       "statement": "The deployed IdleCDOEpochVariant entry points depositAA / depositBB (through the epoch _deposit override), depositDuringEpoch and requestWithdraw gate the caller on isWalletAllowed. With keyring = address(0) that check returns true; with a keyring configured it calls the third-party keyring credential interface (_keyringCheckCredential), which is not modelled. The Steps theorems epochDeposit*_success, depositDuringEpoch_success and cdo_requestWithdraw_success therefore take the hypothesis `s.readAddrSlot keyringSlot = zeroAddress`. The keyring case (keyring != address(0), responder answering true without state change) is not proved and remains open; whether the audited vaults run with a keyring is not established in this repository.",
       "classification": "scope restriction (keyring-gated vaults excluded until the keyring case is proved; to be confirmed with the client)",
       "producer": "closure M3a-2 (PR #9); source L984-987 isWalletAllowed, Source/Cdo/IdleCDOEpochVariant.lean _keyringCheckCredential"
+    },
+    {
+      "id": "A-M3b2-1",
+      "title": "Successful borrower pull on the normal cash stop path",
+      "statement": "Steps.stopEpoch_normal_cash_success assumes StopNormalCashPullReady: for every journal override of the exact stopNormalCashPrefixState, the generated selfCall(getFundsFromBorrower(expectedEpochInterest + pendingWithdraws)) succeeds. This selects the non-default borrower CALL continuation instead of the catch handler. The theorem also selects interest argument zero, loss argument zero, cash interest mode and zero APR0 principal; these are explicit path conditions, not conclusions that every stop follows this path. Readiness for all journal overrides is explicit and is not inferred from a successful _stopEpoch alone, since a caught borrower failure can also return success.",
+      "classification": "named execution-path hypothesis (non-default normal cash stop)",
+      "producer": "closure M3b-2; Source/Steps/StopNormal.lean StopNormalCashPullReady and stopEpoch_normal_cash_success",
+      "status": "explicit; separate generated end-to-end concrete witness in Steps.StopWitness.stopState_normal_run"
+    },
+    {
+      "id": "A-M3b2-2",
+      "title": "Successful borrower pull on the normal minted-interest stop path",
+      "statement": "Steps.stopEpoch_normal_minted_success assumes StopNormalMintPullReady: for every journal override of the exact normal preparation/accrual pre-pull state, the generated selfCall(getFundsFromBorrower(0 + pendingWithdraws)) succeeds. Gross interest is minted as strategy tokens, so it is excluded from this borrower pull. This selects the non-default CALL continuation. The theorem selects interest argument zero, loss argument zero, nonzero isInterestMinted and zero APR0 principal; these are explicit path conditions. Readiness for every journal override is not inferred from successful _stopEpoch execution, because the borrower-default catch handler can also return success.",
+      "classification": "named execution-path hypothesis (non-default normal minted-interest stop)",
+      "producer": "closure M3b-2; Source/Steps/StopMintNormal.lean StopNormalMintPullReady and stopEpoch_normal_minted_success",
+      "status": "explicit; universal journal readiness is a hypothesis"
+    },
+    {
+      "id": "A-M3b2-3",
+      "title": "Successful borrower pull on the close-pool stop path",
+      "statement": "Steps.stopEpoch_close_success assumes StopClosePullReady: for every journal override of stopClosePrefixState, selfCall(getFundsFromBorrower(prepared expected interest + closing strategy-token balance + pending withdrawals)) succeeds. This selects the non-default continuation; successful _stopEpoch alone does not establish it because the default catch handler may also succeed. The theorem selects the closing sentinel interest argument one, loss zero and zero APR0 principal. Closing forces cash settlement regardless of isInterestMinted.",
+      "classification": "named execution-path hypothesis (non-default close-pool stop)",
+      "producer": "closure M3b-2; Source/Steps/StopCloseNormal.lean StopClosePullReady and stopEpoch_close_success",
+      "status": "explicit; universal journal readiness is a hypothesis"
+    },
+    {
+      "id": "A-M3b2-4",
+      "title": "Successful borrower pull on the cash-interest override stop path",
+      "statement": "Steps.stopEpoch_override_cash_success assumes StopOverrideCashPullReady: selfCall(getFundsFromBorrower(supplied interest + pending withdrawals)) succeeds for every journal override of the exact override preparation/accrual prefix. This selects the non-default CALL continuation. The theorem selects supplied interest greater than one, next APR zero, loss zero, cash interest mode and zero APR0 principal. The generated entry guard still checks the supplied interest against pending withdrawal fees. Readiness is not inferred from successful _stopEpoch, because the borrower-default catch may succeed.",
+      "classification": "named execution-path hypothesis (non-default cash-interest override stop)",
+      "producer": "closure M3b-2; Source/Steps/StopOverrideCash.lean StopOverrideCashPullReady and stopEpoch_override_cash_success",
+      "status": "explicit; universal journal readiness is a hypothesis"
+    },
+    {
+      "id": "A-M3b2-5",
+      "title": "Successful borrower pull on the minted-interest override stop path",
+      "statement": "Steps.stopEpoch_override_minted_success assumes StopOverrideMintPullReady: selfCall(getFundsFromBorrower(0 + pending withdrawals)) succeeds for every journal override of the exact override preparation/accrual prefix. Supplied interest is minted as strategy tokens. This selects the non-default CALL continuation. The theorem selects supplied interest greater than one, next APR zero, loss zero, minted interest mode and zero APR0 principal. The generated entry fee bound and strategy maximum-APR cap are executed and preserved in the factorization; successful execution is assumed, not bypassed. Readiness is not inferred from successful _stopEpoch, because the borrower-default catch may succeed.",
+      "classification": "named execution-path hypothesis (non-default minted-interest override stop)",
+      "producer": "closure M3b-2; Source/Steps/StopOverrideMint.lean StopOverrideMintPullReady and stopEpoch_override_minted_success",
+      "status": "explicit; universal journal readiness is a hypothesis"
+    },
+    {
+      "id": "A-M3b2-6",
+      "title": "Nonzero APR0 principal selects the allocation preparation path",
+      "statement": "Steps.apr0Prepare_principal_success selects strategy apr0TotalPrincipal != 0. This is the explicit branch predicate for the allocation path, complementary to stopPrepare_principal0_success; it is not asserted for every stop. No hypothesis substitutes the allocation values or the linked CDO contract value. Successful generated execution supplies the checked-arithmetic and unscaled-APR guard requirements. Remaining hypotheses are deployment context and address wiring facts.",
+      "classification": "explicit execution-path predicate (APR0 principal allocation)",
+      "producer": "closure M3b-2; Source/Steps/StopApr0Ready.lean apr0Prepare_principal_success",
+      "status": "explicit branch selection; preparation and composed cash/minted stop summaries proved"
+    },
+    {
+      "id": "A-M3b2-7",
+      "title": "Successful borrower pull on the APR0 cash-allocation stop path",
+      "statement": "Steps.stopEpoch_apr0_cash_success assumes StopApr0CashPullReady: selfCall(getFundsFromBorrower(APR0-adjusted active interest + post-preparation pending withdrawals)) succeeds for every journal override of the exact APR0 preparation/accrual prefix. Allocation, the CDO TVL read, adjusted fees, pending increase and epoch rate are proved from generated execution; they are not assumed. This selects the non-default continuation. The theorem selects initial interest argument zero, loss zero, cash mode and nonzero APR0 principal. A successful _stopEpoch alone does not imply readiness because the default catch handler may succeed.",
+      "classification": "named execution-path hypothesis (non-default APR0 cash allocation stop)",
+      "producer": "closure M3b-2; Source/Steps/StopApr0Cash.lean StopApr0CashPullReady and stopEpoch_apr0_cash_success",
+      "status": "explicit; universal journal readiness is a hypothesis"
+    },
+    {
+      "id": "A-M3b2-8",
+      "title": "Successful borrower pull on the APR0 minted-allocation stop path",
+      "statement": "Steps.stopEpoch_apr0_minted_success assumes StopApr0MintPullReady: selfCall(getFundsFromBorrower(0 + post-preparation pending withdrawals)) succeeds for every journal override of the exact APR0 preparation/accrual prefix. The generated preparation allocates APR0 net interest to pending withdrawals and the remaining active interest is minted as strategy tokens; all allocation values are proved from execution. This selects the non-default continuation. The theorem selects initial interest argument zero, loss zero, minted mode and nonzero APR0 principal. A successful _stopEpoch alone does not imply readiness because the default catch handler may succeed.",
+      "classification": "named execution-path hypothesis (non-default APR0 minted allocation stop)",
+      "producer": "closure M3b-2; Source/Steps/StopApr0Mint.lean StopApr0MintPullReady and stopEpoch_apr0_minted_success",
+      "status": "explicit; universal journal readiness is a hypothesis"
+    },
+    {
+      "id": "A-M3b2-9",
+      "title": "Successful borrower pull on the cash registered-loss stop path",
+      "statement": "Steps.stopEpoch_loss_cash_success assumes StopLossCashPullReady: selfCall(getFundsFromBorrower(prepared active interest + loss-adjusted pending funding)) succeeds for every journal override of the exact preparation/accrual prefix. This selects the non-default continuation. The theorem takes the loss argument as a parameter and selects initial interest argument zero, cash mode and zero APR0 principal. It covers positive registered loss and zero loss; loss preview, initialization and loss bounds, checked arithmetic, partial/full collection, recovery-price storage, active token burn and forced accounting are derived from successful generated execution, not substituted as assumptions. Successful _stopEpoch alone does not imply borrower-call readiness because the default catch handler may also succeed.",
+      "classification": "named execution-path hypothesis (non-default cash registered-loss stop)",
+      "producer": "closure M3b-2; Source/Steps/StopLossNormal.lean StopLossCashPullReady and stopEpoch_loss_cash_success",
+      "status": "explicit; universal journal readiness is a hypothesis"
+    },
+    {
+      "id": "A-M3b2-10",
+      "title": "Successful borrower pull on the minted registered-loss stop path",
+      "statement": "Steps.stopEpoch_loss_minted_success assumes StopLossMintPullReady: selfCall(getFundsFromBorrower(zero + loss-adjusted pending funding)) succeeds for every journal override of the exact preparation/accrual prefix. This selects the non-default continuation. The theorem takes the loss argument as a parameter and selects initial interest argument zero, minted mode and zero APR0 principal. It covers positive registered loss and zero loss; loss preview, initialization and loss bounds, checked arithmetic, partial/full collection, recovery-price storage, active token burn and forced accounting are derived from successful generated execution, not substituted as assumptions. Successful _stopEpoch alone does not imply borrower-call readiness because the default catch handler may also succeed.",
+      "classification": "named execution-path hypothesis (non-default minted registered-loss stop)",
+      "producer": "closure M3b-2; Source/Steps/StopLossNormal.lean StopLossMintPullReady and stopEpoch_loss_minted_success",
+      "status": "explicit; universal journal readiness is a hypothesis"
     },
     {
       "id": "A-M4-Ledger",
