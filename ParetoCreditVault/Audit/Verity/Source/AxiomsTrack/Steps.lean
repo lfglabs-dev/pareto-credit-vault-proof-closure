@@ -276,3 +276,13 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_balances
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps._forceUpdateAccounting_fee_frame
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_fees
+
+-- M3c direct recovery shares and CDO accounting helpers.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalRecoveryWords_balance
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_shares
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.linkedBalance_read
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._erc20BalanceOf_token_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._erc20BalanceOf_strategy_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._managedContractValue_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._accrueManagementFee_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._virtualPriceAux_readonly
