@@ -114,6 +114,89 @@ theorem collect_fullDomain_sums {ctx : Contracts.ExecutableCallContext} {amount 
     apply Finset.sum_congr rfl <;> intro u _ <;>
     rw [collect_receipt hne h]
 
+/-- The existing collection CPS summary rejects a zero recovery multiplier. -/
+theorem recoveryFinish_nonzero {price : Uint256} {s t : ContractState} {k : Unit → Contract Unit}
+    (h : lossRecoveryFinishCps price k s = .success () t) : price ≠ 0 := by
+  intro hz
+  subst price
+  simp only [lossRecoveryFinishCps, beq_self_eq_true, if_true] at h
+  obtain ⟨x, u, hx, _⟩ := bind_success.mp h
+  exact revertCustomError_not_success hx
+
+/-- Nonzero price is a necessary condition of the checked scaled collection summary. -/
+theorem recoveryCalc_nonzero {amount basis : Uint256} {s t : ContractState} {k : Unit → Contract Unit}
+    (h : lossRecoveryCalcCps amount basis k s = .success () t) :
+    EVM.Uint256.div (EVM.Uint256.mul amount IdleCreditVault.RECOVERY_FULL) basis ≠ 0 := by
+  unfold lossRecoveryCalcCps lossRecoveryCalcScaledCps at h
+  peel prod u2 hm
+  obtain ⟨hma, hu2⟩ := mulU_success.mp hm
+  subst u2
+  peel price u3 hd
+  obtain ⟨hda, hu3⟩ := divU_success.mp hd
+  subst u3
+  have hn := recoveryFinish_nonzero h
+  rw [request_div_value hda, request_mul_value hma] at hn
+  exact hn
+
+/-- Successful partial generated collection rules out a price rounded to zero.
+The proof composes the existing CPS factorization rather than the generated body. -/
+theorem collect_partial_nonzero {ctx : Contracts.ExecutableCallContext} {amount : Uint256}
+    {s t : ContractState} (hPartial : amount < s.readSlot IdleCreditVault.pendingWithdraws.slot)
+    (h : IdleCreditVault.collectWithdrawFunds ctx amount s = .success () t) :
+    EVM.Uint256.div (EVM.Uint256.mul amount IdleCreditVault.RECOVERY_FULL)
+      (s.readSlot IdleCreditVault.pendingWithdraws.slot) ≠ 0 := by
+  rw [lossCollect_cps_segments] at h
+  peel ignored s1 hown
+  have hs1 := stopEpoch_onlyCdo_state _ _ _ hown
+  subst s1
+  peel basis s2 hb
+  obtain ⟨hv, hs2⟩ := getStorage_inv hb
+  subst s2
+  subst basis
+  rw [lossCollectBasisCps, if_pos hPartial] at h
+  unfold lossCollectPartialCps at h
+  exact recoveryCalc_nonzero (lossInitializedGuard_success h)
+
+/-- Zero-price partial funding has no successful generated collection poststate. -/
+theorem collect_zeroPrice_rejected {ctx : Contracts.ExecutableCallContext} {amount : Uint256}
+    {s : ContractState} (hPartial : amount < s.readSlot IdleCreditVault.pendingWithdraws.slot)
+    (hZero : EVM.Uint256.div (EVM.Uint256.mul amount IdleCreditVault.RECOVERY_FULL)
+      (s.readSlot IdleCreditVault.pendingWithdraws.slot) = 0) :
+    ¬ ∃ t, IdleCreditVault.collectWithdrawFunds ctx amount s = .success () t := by
+  rintro ⟨t, h⟩
+  exact collect_partial_nonzero hPartial h hZero
+
+/-- Partial funding also requires the actual recovery-initialization flag. -/
+theorem initializedGuard_nonzero {body : Contract Unit} {s t : ContractState}
+    (h : lossInitializedGuard body s = .success () t) :
+    s.readSlot IdleCreditVault.defaultRecoveryInitialized.slot ≠ 0 := by
+  intro hz
+  simp only [lossInitializedGuard, pure_bind_c] at h
+  peel initialized u hi
+  obtain ⟨hv, hu⟩ := getStorage_inv hi
+  subst u
+  rw [hv, hz] at h
+  simp only [beq_self_eq_true, if_true] at h
+  obtain ⟨x, v, hx, _⟩ := bind_success.mp h
+  exact revertCustomError_not_success hx
+
+/-- Successful generated partial funding cannot use an uninitialized recovery flag. -/
+theorem collect_partial_initialized {ctx : Contracts.ExecutableCallContext} {amount : Uint256}
+    {s t : ContractState} (hPartial : amount < s.readSlot IdleCreditVault.pendingWithdraws.slot)
+    (h : IdleCreditVault.collectWithdrawFunds ctx amount s = .success () t) :
+    s.readSlot IdleCreditVault.defaultRecoveryInitialized.slot ≠ 0 := by
+  rw [lossCollect_cps_segments] at h
+  peel ignored s1 hown
+  have hs1 := stopEpoch_onlyCdo_state _ _ _ hown
+  subst s1
+  peel basis s2 hb
+  obtain ⟨hv, hs2⟩ := getStorage_inv hb
+  subst s2
+  subst basis
+  rw [lossCollectBasisCps, if_pos hPartial] at h
+  unfold lossCollectPartialCps at h
+  exact initializedGuard_nonzero h
+
 namespace Witness
 open StopWitness StopFundedWitness StopRegisteredLossWitness
 set_option maxRecDepth 20000
@@ -187,6 +270,19 @@ theorem collection_nonvacuous :
     StopRegisteredLossWitness.run⟩ <;> decide +kernel
 
 theorem collection_differentEpoch : (1 : Uint256) ≠ collectionState.readSlot IdleCreditVault.epochNumber.slot := by
+  decide +kernel
+
+theorem collection_partial : (19 : Uint256) < collectionState.readSlot IdleCreditVault.pendingWithdraws.slot := by
+  rw [collection_nonvacuous.2.2.1]
+  decide +kernel
+
+/-- The zero-price rejection antecedents have a kernel witness at the same
+collection prestate, by attempting to fund zero of its nonzero pending basis. -/
+theorem collection_zeroPrice_case :
+    (0 : Uint256) < collectionState.readSlot IdleCreditVault.pendingWithdraws.slot ∧
+    EVM.Uint256.div (EVM.Uint256.mul 0 IdleCreditVault.RECOVERY_FULL)
+      (collectionState.readSlot IdleCreditVault.pendingWithdraws.slot) = 0 := by
+  rw [collection_nonvacuous.2.2.1]
   decide +kernel
 
 end Witness

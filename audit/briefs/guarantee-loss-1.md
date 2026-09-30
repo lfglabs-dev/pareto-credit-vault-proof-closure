@@ -147,3 +147,19 @@ propext, Classical.choice and Quot.sound across all 13 new theorem entries.
 These are collection-stage results. The equality between pending Q and the
 open receipt ghost sum, and transport through the complete stop, remain open.
 PR #18 is now merged into main at `9674a31`; M6 has merged that main commit.
+
+### Partial collection guards
+
+`collect_partial_nonzero` proves every successful generated partial collection
+has a nonzero computed recovery price. `collect_zeroPrice_rejected` rules out
+any successful poststate when that price is zero. `collect_partial_initialized`
+proves the actual recovery-initialization flag is nonzero. These results use
+the merged collection CPS factorization and checked stage summaries, without
+reopening the generated body. `Witness.collection_partial` inhabits the
+successful partial-funding selector at the concrete nonzero loss stop;
+`collection_zeroPrice_case` inhabits the rejection antecedents at its
+collection input by funding zero against Q=20. Spark targeted Loss track build
+exited 0 (1362 jobs); all 21 theorem audits use only the three allowed axioms.
+
+These guard results are about collection. The registered-loss preview's
+zero-basis/excess-loss rejection and full-stop propagation remain open.

@@ -39,3 +39,19 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.collect_oldPrice
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.collection_differentEpoch
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.recoveryFinish_nonzero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.recoveryCalc_nonzero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.collect_partial_nonzero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.collect_zeroPrice_rejected
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.collection_partial
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.initializedGuard_nonzero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.collect_partial_initialized
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.collection_zeroPrice_case
