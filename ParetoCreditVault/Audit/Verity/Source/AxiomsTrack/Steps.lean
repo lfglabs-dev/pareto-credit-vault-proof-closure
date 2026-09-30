@@ -250,3 +250,29 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.claimWithdrawRequest_finalized
 
 end ParetoCreditVault.Audit.Verity.Source
+
+-- M3c recovery finalization and CDO fee projections.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalRecoveryReserve_eq
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalRecoveryPrice_eq
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalActiveNAV_eq
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalBBNAV_eq
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryInitialized_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.activeInterestBasis_journal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.bbRecoveryBasis_journal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.pendingClaimBasis_journal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.prefundedInstantReserve_journal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.claimJournal_readMap
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.strategyMint_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryWriteSlot_this
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryFinalPost_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryCalculators_congr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryFinalPost_accounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryFinalPost_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_channels
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryFinalPost_balances
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryFinalPost_allowances
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_balances
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._forceUpdateAccounting_fee_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_fees
