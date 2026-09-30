@@ -90,6 +90,13 @@
       "statement": "The performance fee word is at most FULL_ALLOC = 100000 (setFeeParams caps it at MAX_FEE) and lastNAVBB is below 2^255 (int256 range of the signed gain arithmetic).",
       "classification": "named assumption (PRICE-1 revised)",
       "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)"
+    },
+    {
+      "id": "A-M3a-1",
+      "title": "No keyring configured (M3a step summaries of the deployed entry points)",
+      "statement": "The deployed IdleCDOEpochVariant entry points depositAA / depositBB (through the epoch _deposit override), depositDuringEpoch and requestWithdraw gate the caller on isWalletAllowed. With keyring = address(0) that check returns true; with a keyring configured it calls the third-party keyring credential interface (_keyringCheckCredential), which is not modelled. The Steps theorems epochDeposit*_success, depositDuringEpoch_success and cdo_requestWithdraw_success therefore take the hypothesis `s.readAddrSlot keyringSlot = zeroAddress`. The keyring case (keyring != address(0), responder answering true without state change) is not proved and remains open; whether the audited vaults run with a keyring is not established in this repository.",
+      "classification": "scope restriction (keyring-gated vaults excluded until the keyring case is proved; to be confirmed with the client)",
+      "producer": "closure M3a-2 (PR #9); source L984-987 isWalletAllowed, Source/Cdo/IdleCDOEpochVariant.lean _keyringCheckCredential"
     }
   ],
   "compiler_facts": {
