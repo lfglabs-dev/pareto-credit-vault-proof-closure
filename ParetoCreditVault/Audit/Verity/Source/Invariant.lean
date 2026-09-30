@@ -5316,6 +5316,538 @@ theorem cdo_depositDuringEpoch_preserves_DeployState {s t : ContractState}
 
 
 
+
+
+theorem tranche_burn_balance_guard {s t : ContractState} {a : Address}
+    {amount : Uint256} {v : Unit}
+    (h : Tokens.IdleCDOTranche.burn a amount s = .success v t) :
+    amount.val ≤ (s.readMap 0 a).val := by
+  unfold Tokens.IdleCDOTranche.burn at h
+  peel sender s1 hSender
+  obtain ⟨rfl, rfl⟩ := msgSender_inv hSender
+  peel minter s2 hMinter
+  obtain ⟨rfl, rfl⟩ := getStorageAddr_inv hMinter
+  peel authorized s3 hAuth
+  obtain ⟨_, rfl⟩ := require_inv hAuth
+  simp only [Tokens.IdleCDOTranche._burn, Tokens.IdleCDOTranche._beforeTokenTransfer,
+    pure_bind_c] at h
+  peel nonzero s4 hNonzero
+  obtain ⟨_, rfl⟩ := require_inv hNonzero
+  peel balance s5 hBalance
+  obtain ⟨rfl, rfl⟩ := getMapping_inv hBalance
+  peel enough s6 hEnough
+  obtain ⟨hEnough, rfl⟩ := require_inv hEnough
+  exact (Core.Uint256.le_def _ _).mp (of_decide_eq_true hEnough)
+
+theorem erc20Burn_balances {s : ContractState} {a : Address} {amount : Uint256}
+    (hb : amount.val ≤ (s.readMap 0 a).val) (u : Fin (2 ^ 160)) :
+    ((Steps.erc20Burn s a amount).readMap 0 (Core.Address.ofNat u.val)).val =
+      Function.update (fun v : Fin (2 ^ 160) => (s.readMap 0 (Core.Address.ofNat v.val)).val)
+        (addressIndex a) ((s.readMap 0 a).val - amount.val) u := by
+  by_cases hu : u = addressIndex a
+  · subst u
+    simp [Steps.erc20Burn, mapState, ContractState.readMap, ContractState.storageMap,
+      ContractState.writeSlot, ContractState.writeMap, address_of_index]
+    exact Core.Uint256.subNoWrap hb
+  · have haddr : Core.Address.ofNat u.val ≠ a := fun h => hu ((address_eq_index u a).mp h)
+    simp [Steps.erc20Burn, mapState, ContractState.readMap, ContractState.storageMap,
+      ContractState.writeSlot, ContractState.writeMap, Function.update_of_ne hu, haddr]
+
+theorem tranche_burn_preserves_activeTokenConsistency {s t : ContractState}
+    {a : Address} {amount : Uint256} {v : Unit} (hi : ActiveTokenConsistency s 0 2)
+    (h : Tokens.IdleCDOTranche.burn a amount s = .success v t) : ActiveTokenConsistency t 0 2 := by
+  have hb := tranche_burn_balance_guard h
+  have hs := hb.trans (active_balance_le_supply hi a)
+  have hj := Steps.tranche_burn_success h
+  rw [hj]
+  constructor
+  · change (∑ u : Fin (2 ^ 160),
+      ((Steps.erc20Burn s a amount).readMap 0 (Core.Address.ofNat u.val)).val) ≤
+      ((Steps.erc20Burn s a amount).readSlot 2).val
+    have hSupply : ((Steps.erc20Burn s a amount).readSlot 2).val =
+        (s.readSlot 2).val - amount.val := by
+      simpa [Steps.erc20Burn, mapState, ContractState.readSlot,
+        ContractState.writeMap, ContractState.writeSlot, ContractState.storage] using Core.Uint256.subNoWrap hs
+    rw [hSupply]
+    simp_rw [erc20Burn_balances hb]
+    have hsum := balanceSum_update_delta
+      (fun u : Fin (2 ^ 160) => (s.readMap 0 (Core.Address.ofNat u.val)).val)
+      (addressIndex a) ((s.readMap 0 a).val - amount.val)
+    simp only [address_of_index] at hsum
+    have hi := hi.balances_le_supply
+    omega
+  · exact ((Steps.erc20Burn s a amount).readSlot 2).isLt
+
+theorem tranche_burn_hop_preserves_underlyingTokenConsistency {s t : ContractState}
+    {tok a : Address} {amount : Uint256} {v : Unit}
+    (hne : s.thisAddress.toNat ≠ tok.toNat) (hi : TokenConsistency s tok 0 2)
+    (h : Contract.hopCall tok (Tokens.IdleCDOTranche.burn a amount) s = .success v t) :
+    TokenConsistency t tok 0 2 := by
+  exact hopCall_preserves_tokenConsistency hne hi
+    (fun _ _ _ hp hb => tranche_burn_preserves_activeTokenConsistency hp hb) h
+
+
+theorem erc20Burn_storageWords (s : ContractState) (a : Address) (amount : Uint256) (k : StorageKey)
+    (hslot : k ≠ .slot 2) (huser : k ≠ .map 0 a) :
+    (Steps.erc20Burn s a amount).storageWords k = s.storageWords k := by
+  simp [Steps.erc20Burn, mapState, ContractState.writeMap, ContractState.writeSlot, hslot, huser]
+
+theorem erc20Burn_addrKeep (s : ContractState) (a : Address) (amount : Uint256) :
+    Steps.AddrKeep s (Steps.erc20Burn s a amount) := by
+  exact (Steps.AddrKeep.mapState _ _ _ _).trans (Steps.AddrKeep.writeSlot _ _ _)
+
+theorem tranche_burn_hop_protected {s t : ContractState} {tr dst : Address}
+    {amount : Uint256} {v : Unit} (hne : s.thisAddress ≠ tr)
+    (h : Contract.hopCall tr (Tokens.IdleCDOTranche.burn dst amount) s = .success v t)
+    (k : StorageKey) (ha : ¬ Steps.OwnAlias s.thisAddress.toNat k)
+    (hp : Steps.HopKey tr.toNat k)
+    (hslot : Steps.toInner s.thisAddress.toNat tr.toNat k ≠ .slot 2)
+    (huser : Steps.toInner s.thisAddress.toNat tr.toNat k ≠ .map 0 dst)
+    :
+    t.storageWords k = s.storageWords k := by
+  have hj := Steps.hopCall_effect' (f := fun w => Steps.erc20Burn w dst amount) hne (fun _ _ hb => Steps.tranche_burn_success hb) h
+  rw [hj.sw]
+  exact Steps.hopEffect_sw k ha hp (erc20Burn_storageWords _ _ _ _ hslot huser)
+
+theorem tranche_burn_hop_rootSlot {s t : ContractState} {tr dst : Address}
+    {amount : Uint256} {v : Unit} (hne : s.thisAddress ≠ tr)
+    (h : Contract.hopCall tr (Tokens.IdleCDOTranche.burn dst amount) s = .success v t) (n : Nat) :
+    t.readSlot n = s.readSlot n := by
+  apply tranche_burn_hop_protected hne h (.slot n)
+  all_goals simp [Steps.OwnAlias, Steps.HopKey, Steps.toInner]
+
+theorem tranche_burn_hop_contractSlot {s t : ContractState} {tr dst other : Address}
+    {amount : Uint256} {v : Unit} (hne : s.thisAddress ≠ tr)
+    (ho : s.thisAddress ≠ other)
+    (h : Contract.hopCall tr (Tokens.IdleCDOTranche.burn dst amount) s = .success v t)
+    (n : Nat) (hn : n ≠ 2 ∨ other ≠ tr) :
+    t.storageWords (.contractSlot other.toNat n) = s.storageWords (.contractSlot other.toNat n) := by
+  have hnat : other.toNat ≠ s.thisAddress.toNat := Steps.natne ho.symm
+  apply tranche_burn_hop_protected hne h (.contractSlot other.toNat n)
+  · simpa [Steps.OwnAlias] using hnat
+  · trivial
+  all_goals by_cases hc : other.toNat = tr.toNat
+  all_goals simp only [Steps.toInner, hc, if_true, if_false]
+  all_goals first
+    | (simp; done)
+    | (rcases hn with hn | hn
+       · simpa using hn
+       · exact False.elim (hn (Core.Address.toNat_injective _ _ hc)))
+
+theorem tranche_burn_hop_map {s t : ContractState} {tr dst other : Address}
+    {amount : Uint256} {v : Unit} (hne : s.thisAddress ≠ tr)
+    (ho : s.thisAddress ≠ other)
+    (h : Contract.hopCall tr (Tokens.IdleCDOTranche.burn dst amount) s = .success v t)
+    (n : Nat) (u : Address) (hn : n ≠ 0 ∨ other ≠ tr) :
+    t.storageWords (.scoped other.toNat (.map n u)) = s.storageWords (.scoped other.toNat (.map n u)) := by
+  have hnat : other.toNat ≠ s.thisAddress.toNat := Steps.natne ho.symm
+  apply tranche_burn_hop_protected hne h (.scoped other.toNat (.map n u))
+  · simpa [Steps.OwnAlias] using hnat
+  · intro _; rfl
+  all_goals by_cases hc : other.toNat = tr.toNat
+  all_goals simp only [Steps.toInner, hc, if_true, if_false]
+  all_goals first
+    | (simp; done)
+    | (rcases hn with hn | hn
+       · simp [hn]
+       · exact False.elim (hn (Core.Address.toNat_injective _ _ hc)))
+
+theorem tranche_burn_hop_map2 {s t : ContractState} {tr dst other : Address}
+    {amount : Uint256} {v : Unit} (hne : s.thisAddress ≠ tr)
+    (ho : s.thisAddress ≠ other)
+    (h : Contract.hopCall tr (Tokens.IdleCDOTranche.burn dst amount) s = .success v t)
+    (n : Nat) (a b : Address) :
+    t.storageWords (.scoped other.toNat (.map2 n a b)) = s.storageWords (.scoped other.toNat (.map2 n a b)) := by
+  have hnat : other.toNat ≠ s.thisAddress.toNat := Steps.natne ho.symm
+  apply tranche_burn_hop_protected hne h (.scoped other.toNat (.map2 n a b))
+  · simpa [Steps.OwnAlias] using hnat
+  · intro _; rfl
+  all_goals by_cases hc : other.toNat = tr.toNat <;> simp [Steps.toInner, hc]
+
+theorem tranche_burn_hop_addrKeep {s t : ContractState} {tr dst : Address}
+    {amount : Uint256} {v : Unit} (hne : s.thisAddress ≠ tr)
+    (h : Contract.hopCall tr (Tokens.IdleCDOTranche.burn dst amount) s = .success v t) :
+    Steps.AddrKeep s t := by
+  have hj := Steps.hopCall_effect' (f := fun w => Steps.erc20Burn w dst amount) hne (fun _ _ hb => Steps.tranche_burn_success hb) h
+  exact Steps.AddrKeep.of_jrnl
+    (Steps.AddrKeep.hop (Steps.natne hne) (erc20Burn_addrKeep _ _ _)) hj
+
+
+/-- Every successful generated tranche burn preserves deployment obligations.
+A tranche may coincide with the underlying or strategy token. -/
+theorem tranche_burn_hop_preserves_DeployState {s t : ContractState} {tr dst : Address}
+    {amount : Uint256} {v : Unit} (hi : DeployState s) (hne : s.thisAddress ≠ tr)
+    (h : Contract.hopCall tr (Tokens.IdleCDOTranche.burn dst amount) s = .success v t) :
+    DeployState t := by
+  have ha := tranche_burn_hop_addrKeep hne h
+  have hst : strategyOf t = strategyOf s := congrArg wordToAddress (ha.keys (.addr 212) trivial)
+  have ht : tokenOf t = tokenOf s := congrArg wordToAddress (ha.keys (.addr 207) trivial)
+  have hsupply := tranche_burn_hop_contractSlot hne hi.deployment.cdo.ne_strat h 103 (Or.inl (by decide +kernel))
+  have hbal (u : Fin (2 ^ 160)) := tranche_burn_hop_map hne hi.deployment.cdo.ne_strat h 101
+    (Core.Address.ofNat u.val) (Or.inl (by decide +kernel))
+  refine ⟨deployment_of_keep hi.deployment ha (tranche_burn_hop_rootSlot hne h _), ?_, ?_, ?_, ?_⟩
+  · rw [ht]
+    by_cases htr : tr = tokenOf s
+    · subst tr
+      exact tranche_burn_hop_preserves_underlyingTokenConsistency (Steps.natne hi.deployment.cdo.ne_tok) hi.underlying h
+    · constructor
+      · have hm (u : Fin (2 ^ 160)) := tranche_burn_hop_map hne hi.deployment.cdo.ne_tok h 0
+          (Core.Address.ofNat u.val) (Or.inr (Ne.symm htr))
+        change (∑ u : Fin (2 ^ 160), (t.storageWords (.scoped (tokenOf s).toNat
+          (.map 0 (Core.Address.ofNat u.val)))).val) ≤ (t.storageWords (.contractSlot (tokenOf s).toNat 2)).val
+        simp_rw [hm]
+        rw [tranche_burn_hop_contractSlot hne hi.deployment.cdo.ne_tok h 2 (Or.inr (Ne.symm htr))]
+        exact hi.underlying.balances_le_supply
+      · exact (t.storageWords (.contractSlot (tokenOf s).toNat 2)).isLt
+  · rw [hst]
+    constructor
+    · change (∑ u : Fin (2 ^ 160), (t.storageWords (.scoped (strategyOf s).toNat
+        (.map 101 (Core.Address.ofNat u.val)))).val) ≤ (t.storageWords (.contractSlot (strategyOf s).toNat 103)).val
+      simp_rw [hbal]
+      rw [hsupply]
+      exact hi.strategy.balances_le_supply
+    · exact (t.storageWords (.contractSlot (strategyOf s).toNat 103)).isLt
+  · unfold RecoveryInitialized
+    rw [hst]
+    change t.storageWords (.contractSlot (strategyOf s).toNat 231) ≠ 0
+    rw [tranche_burn_hop_contractSlot hne hi.deployment.cdo.ne_strat h 231 (Or.inl (by decide +kernel))]
+    exact hi.initialized
+  · constructor
+    · rw [ht, hst, ha.this_eq, tranche_burn_hop_map2 hne hi.deployment.cdo.ne_tok h]
+      exact hi.allowances.underlying_to_strategy
+    · rw [hst, ha.this_eq, tranche_burn_hop_map2 hne hi.deployment.cdo.ne_strat h]
+      exact hi.allowances.shares_to_strategy
+    · rw [ht, hst, ha.this_eq, tranche_burn_hop_map2 hne hi.deployment.cdo.ne_tok h]
+      exact hi.allowances.no_reverse_underlying
+
+
+theorem cdoFixedDeployFrm_trancheBurn (cdo tok strat tr dst : Address) (amount : Uint256)
+    (hne : cdo ≠ tr) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (Contract.hopCall tr (Tokens.IdleCDOTranche.burn dst amount)) := by
+  intro s v t hi h
+  have hst : s.thisAddress ≠ tr := by rw [hi.2]; exact hne
+  exact cdoFixedDeployFrm_of hi (tranche_burn_hop_addrKeep hst h)
+    (tranche_burn_hop_preserves_DeployState hi.1.1 hst h)
+
+theorem cdoFixedDeployFrm_epoch_withdrawOps (cdo tok strat tr : Address)
+    (ctx : Contracts.ExecutableCallContext) (amount underlyings : Uint256) (hne : cdo ≠ tr) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._withdrawOps ctx amount underlyings tr) := by
+  simp -zeta only [IdleCDOEpochVariant._withdrawOps, IdleCDOEpochVariant._trancheBurn]
+  repeat' (first
+    | (deploy_call Contract.hopCall => with_reducible exact cdoFixedDeployFrm_trancheBurn _ _ _ _ _ _ hne)
+    | (deploy_call IdleCDOEpochVariant._getAARatio => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_getAARatio_instant _ _ _))
+    | (deploy_call IdleCDOEpochVariant._updateSplitRatio => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_updateSplitRatio _ _ _))
+    | deploy_assumption | deploy_join | with_reducible hoare_step)
+  all_goals exact cdoFixedDeployFrm_writeSlot _ _ _ _ _ (by decide +kernel)
+
+theorem cdoDeployFrm_strategyRequestWithdraw (tok strat : Address)
+    (ctx : Contracts.ExecutableCallContext) (amount principal : Uint256) (user : Address) :
+    Hoare (cdoDeployFrm tok strat) (Contract.hopCall strat (IdleCreditVault.requestWithdraw ctx amount user principal)) := by
+  intro s v t hi h
+  have hne : s.thisAddress ≠ strat := by rw [← hi.2.2]; exact hi.1.deployment.cdo.ne_strat
+  obtain ⟨u, hu, rfl⟩ := (hopCall_success hne).mp h
+  have hf := (strategy_requestWithdraw_protected ctx amount principal user) _ _ _ trivial hu
+  have ha : Steps.AddrKeep s (s.exitHop u s.thisAddress strat) := by
+    have hh := Steps.AddrKeep.hop (f := fun _ => u) (Steps.natne hne) (strategyRequestFrame_addrKeep hf.1)
+    exact ⟨rfl, rfl, hh.keys⟩
+  apply cdoDeployFrm_of hi ha
+  rw [← hi.2.2] at hu ⊢
+  exact strategy_requestWithdraw_preserves_DeployState hi.1 hu
+
+theorem cdoDeployFrm_strategyRequestInstantWithdraw (tok strat : Address)
+    (ctx : Contracts.ExecutableCallContext) (amount : Uint256) (user : Address) :
+    Hoare (cdoDeployFrm tok strat) (Contract.hopCall strat (IdleCreditVault.requestInstantWithdraw ctx amount user)) := by
+  intro s v t hi h
+  have hne : s.thisAddress ≠ strat := by rw [← hi.2.2]; exact hi.1.deployment.cdo.ne_strat
+  obtain ⟨u, hu, rfl⟩ := (hopCall_success hne).mp h
+  have hf := (strategy_requestInstantWithdraw_protected ctx amount user) _ _ _ trivial hu
+  have ha : Steps.AddrKeep s (s.exitHop u s.thisAddress strat) := by
+    have hh := Steps.AddrKeep.hop (f := fun _ => u) (Steps.natne hne) (strategyRequestFrame_addrKeep hf.1)
+    exact ⟨rfl, rfl, hh.keys⟩
+  apply cdoDeployFrm_of hi ha
+  rw [← hi.2.2] at hu ⊢
+  exact strategy_requestInstantWithdraw_preserves_DeployState hi.1 hu
+
+
+theorem cdoDeployFrm_epoch_managedContractValue (tok strat : Address) (ctx : Contracts.ExecutableCallContext) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._managedContractValue ctx) := by
+  simp -zeta only [IdleCDOEpochVariant._managedContractValue]
+  repeat' (first
+    | (deploy_call IdleCDOEpochVariant._contractTokenBalance => exact cdoDeployFrm_epoch_contractTokenBalance _ _ _ _)
+    | deploy_assumption | deploy_join | with_reducible hoare_step)
+
+theorem cdoDeployFrm_epoch_userTrancheBal (tok strat user tr : Address) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._userTrancheBal user tr) := by
+  simp only [IdleCDOEpochVariant._userTrancheBal]
+  repeat' (with_reducible hoare_step)
+  all_goals exact cdoDeployFrm_viewRet _ _
+
+theorem cdoDeployFrm_epoch_trancheToUnderlyings (tok strat tr : Address) (amount : Uint256) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._trancheToUnderlyings amount tr) := by
+  simp -zeta only [IdleCDOEpochVariant._trancheToUnderlyings, IdleCDOEpochVariant._tranchePrice]
+  repeat' (first
+    | (deploy_call IdleCDOEpochVariant._trancheSupply => exact cdoDeployFrm_epoch_trancheSupply _ _ _)
+    | deploy_assumption | deploy_join | with_reducible hoare_step)
+
+theorem cdoDeployFrm_epoch_withdrawRequestManagementFeeDuration (tok strat : Address) :
+    Hoare (cdoDeployFrm tok strat) IdleCDOEpochVariant._withdrawRequestManagementFeeDuration := by
+  simp -zeta only [IdleCDOEpochVariant._withdrawRequestManagementFeeDuration]
+  repeat' (first | deploy_assumption | deploy_join | with_reducible hoare_step)
+
+theorem cdoDeployFrm_epoch_totalWithdrawFees (tok strat : Address) (principal interest : Uint256) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._totalWithdrawFees principal interest) := by
+  simp -zeta only [IdleCDOEpochVariant._totalWithdrawFees]
+  repeat' (first
+    | (deploy_call IdleCDOEpochVariant._withdrawRequestManagementFeeDuration => exact cdoDeployFrm_epoch_withdrawRequestManagementFeeDuration _ _)
+    | (deploy_call IdleCDOEpochVariant._calculateManagementFee => exact cdoDeployFrm_epoch_calculateManagementFee _ _ _ _)
+    | (deploy_call IdleCDOEpochVariant._netGainAfterFees => exact cdoDeployFrm_epoch_netGainAfterFees _ _ _ _)
+    | deploy_assumption | deploy_join | with_reducible hoare_step)
+
+theorem cdoDeployFrm_epoch_calcInterestWithdrawRequest (tok strat tr : Address)
+    (ctx : Contracts.ExecutableCallContext) (amount : Uint256) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._calcInterestWithdrawRequest ctx amount tr) := by
+  simp -zeta only [IdleCDOEpochVariant._calcInterestWithdrawRequest]
+  repeat' (first
+    | (deploy_call IdleCDOEpochVariant._managedContractValue => exact cdoDeployFrm_epoch_managedContractValue _ _ _)
+    | (deploy_call IdleCDOEpochVariant._calcInterest => exact cdoDeployFrm_epoch_calcInterest _ _ _)
+    | (deploy_call IdleCDOEpochVariant._calcTrancheInterestShare => exact cdoDeployFrm_epoch_calcTrancheInterestShare _ _ _ _)
+    | (deploy_call IdleCDOEpochVariant._lastSavedNAV => exact cdoDeployFrm_epoch_lastSavedNAV _ _ _)
+    | deploy_assumption | deploy_join | with_reducible hoare_step)
+
+theorem cdoFixedDeployFrm_epoch_strategyRequestWithdraw_read (cdo tok strat target user : Address)
+    (ctx : Contracts.ExecutableCallContext) (amount principal : Uint256)
+    (hread : ∃ s, (cdoFixedDeployFrm cdo tok strat).I s ∧ target = s.readAddrSlot 212) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._strategyRequestWithdraw ctx target amount user principal) := by
+  obtain ⟨s, hi, he⟩ := hread
+  rw [he.trans (show s.readAddrSlot 212 = strat from hi.1.2.2)]
+  apply cdoFixedDeployFrm_lift
+  simp only [IdleCDOEpochVariant._strategyRequestWithdraw]
+  exact cdoDeployFrm_strategyRequestWithdraw _ _ _ _ _ _
+
+theorem cdoFixedDeployFrm_epoch_strategyRequestInstantWithdraw_read (cdo tok strat target user : Address)
+    (ctx : Contracts.ExecutableCallContext) (amount : Uint256)
+    (hread : ∃ s, (cdoFixedDeployFrm cdo tok strat).I s ∧ target = s.readAddrSlot 212) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._strategyRequestInstantWithdraw ctx target amount user) := by
+  obtain ⟨s, hi, he⟩ := hread
+  rw [he.trans (show s.readAddrSlot 212 = strat from hi.1.2.2)]
+  apply cdoFixedDeployFrm_lift
+  simp only [IdleCDOEpochVariant._strategyRequestInstantWithdraw]
+  exact cdoDeployFrm_strategyRequestInstantWithdraw _ _ _ _ _
+
+theorem cdoFixedDeployFrm_requestWithdraw (cdo tok strat tr : Address)
+    (ctx : Contracts.ExecutableCallContext) (amount : Uint256) (hne : cdo ≠ tr) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant.requestWithdraw ctx amount tr) := by
+  simp -zeta only [IdleCDOEpochVariant.requestWithdraw, IdleCDOEpochVariant._checkTranche,
+    IdleCDOEpochVariant._checkNotAllowed, IdleCDOEpochVariant._isInstantWithdrawEnabled,
+    IdleCDOEpochVariant._strategyUnscaledApr]
+  repeat' (first
+    | (deploy_call IdleCDOEpochVariant._withdrawOps => exact cdoFixedDeployFrm_epoch_withdrawOps _ _ _ _ _ _ _ hne)
+    | (deploy_call IdleCDOEpochVariant._skimDonatedAssets => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_skimDonatedAssets _ _ _))
+    | (deploy_call IdleCDOEpochVariant._updateAccounting => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_updateAccounting _ _ _))
+    | (deploy_call IdleCDOEpochVariant.isWalletAllowed => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_isWalletAllowed _ _ _))
+    | (deploy_call IdleCDOEpochVariant._userTrancheBal => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_userTrancheBal _ _ _ _))
+    | (deploy_call IdleCDOEpochVariant._trancheToUnderlyings => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_trancheToUnderlyings _ _ _ _))
+    | (deploy_call IdleCDOEpochVariant._calcInterestWithdrawRequest => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_calcInterestWithdrawRequest _ _ _ _ _))
+    | (deploy_call IdleCDOEpochVariant._totalWithdrawFees => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_totalWithdrawFees _ _ _ _))
+    | (deploy_call IdleCDOEpochVariant._strategyRequestWithdraw => (apply cdoFixedDeployFrm_epoch_strategyRequestWithdraw_read; simpa only [IdleCDOEpochVariant.strategy] using ha))
+    | (deploy_call IdleCDOEpochVariant._strategyRequestInstantWithdraw => (apply cdoFixedDeployFrm_epoch_strategyRequestInstantWithdraw_read; simpa only [IdleCDOEpochVariant.strategy] using ha))
+    | deploy_assumption | deploy_join | with_reducible hoare_step)
+  all_goals first
+    | exact cdoFixedDeployFrm_writeSlot _ _ _ _ _ (by decide +kernel)
+    | exact cdoFixedDeployFrm_viewRet _ _ _
+
+theorem cdo_requestWithdraw_preserves_DeployState {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {amount v : Uint256} {tr : Address}
+    (hi : DeployState s) (h : IdleCDOEpochVariant.requestWithdraw ctx amount tr s = .success v t) : DeployState t := by
+  have htr : tr = aaOf s ∨ tr = bbOf s := by
+    have hx := h
+    unfold IdleCDOEpochVariant.requestWithdraw at hx
+    obtain ⟨u, s1, hc, _⟩ := bindM_success.mp hx
+    exact (Steps.checkTranche_success hc).1
+  have hne : s.thisAddress ≠ tr := by
+    rcases htr with e | e
+    · rw [e]; exact hi.deployment.cdo.ne_aa
+    · rw [e]; exact hi.deployment.cdo.ne_bb
+  exact (cdoFixedDeployFrm_requestWithdraw s.thisAddress (tokenOf s) (strategyOf s) tr ctx amount hne
+    _ _ _ ⟨⟨hi, rfl, rfl⟩, rfl⟩ h).2.1.1
+
+
+theorem deployState_of_sameWords {s t : ContractState} (hi : DeployState s)
+    (hw : t.storageWords = s.storageWords) (ht : t.thisAddress = s.thisAddress) : DeployState t := by
+  have hr (n : Nat) : t.readAddrSlot n = s.readAddrSlot n := congrArg wordToAddress (congrFun hw (.addr n))
+  have hst : strategyOf t = strategyOf s := hr _
+  have htok : tokenOf t = tokenOf s := hr _
+  have haa : aaOf t = aaOf s := hr _
+  have hbb : bbOf t = bbOf s := hr _
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · constructor
+    · rw [hst, htok, haa, hbb]
+      constructor
+      · rw [hr]; exact hi.deployment.cdo.strat_eq
+      · rw [hr]; exact hi.deployment.cdo.stratTok_eq
+      · rw [hr]; exact hi.deployment.cdo.tok_eq
+      · rw [hr]; exact hi.deployment.cdo.aa_eq
+      · rw [hr]; exact hi.deployment.cdo.bb_eq
+      · rw [ht]; exact hi.deployment.cdo.ne_strat
+      · rw [ht]; exact hi.deployment.cdo.ne_tok
+      · rw [ht]; exact hi.deployment.cdo.ne_aa
+      · rw [ht]; exact hi.deployment.cdo.ne_bb
+      · exact hi.deployment.cdo.strat_ne_tok
+      · rw [hw, ht]; exact hi.deployment.cdo.strat_cdo
+      · rw [hw]; exact hi.deployment.cdo.strat_tok
+    · unfold parkedAddr; rw [hw, hst, htok]; exact hi.deployment.strategy_token
+    · unfold parkedAddr; rw [hw, haa, ht]; exact hi.deployment.aa_minter
+    · unfold parkedAddr; rw [hw, hbb, ht]; exact hi.deployment.bb_minter
+    · change t.storageWords (.slot _) = 0
+      rw [hw]; exact hi.deployment.programmable_zero
+  · rw [htok]; constructor
+    · rw [hw]; exact hi.underlying.balances_le_supply
+    · rw [hw]; exact hi.underlying.supply_lt_word
+  · rw [hst]; constructor
+    · rw [hw]; exact hi.strategy.balances_le_supply
+    · rw [hw]; exact hi.strategy.supply_lt_word
+  · unfold RecoveryInitialized; rw [hst, hw]; exact hi.initialized
+  · constructor
+    · rw [htok, hst, ht, hw]; exact hi.allowances.underlying_to_strategy
+    · rw [hst, ht, hw]; exact hi.allowances.shares_to_strategy
+    · rw [htok, hst, ht, hw]; exact hi.allowances.no_reverse_underlying
+
+theorem cdoFixedDeployFrm_selfCall {α : Type} (cdo tok strat : Address) (body : Contract α)
+    (hb : Hoare (cdoFixedDeployFrm cdo tok strat) body) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (Contract.selfCall body) := by
+  intro s v r hi h
+  obtain ⟨t, ht, rfl⟩ := selfCall_success.mp h
+  have he : (cdoFixedDeployFrm cdo tok strat).I
+      { s with sender := s.thisAddress, msgValue := 0, returndata := [] } := by
+    exact ⟨⟨deployState_of_sameWords hi.1.1 rfl rfl, hi.1.2.1, hi.1.2.2⟩, hi.2⟩
+  obtain ⟨ha, hd⟩ := hb _ _ _ he ht
+  have ha' : Steps.AddrKeep s
+      { t with sender := s.sender, thisAddress := s.thisAddress, msgValue := s.msgValue } := by
+    refine ⟨rfl, rfl, fun k hk => ?_⟩
+    exact ha.keys k hk
+  apply cdoFixedDeployFrm_of hi ha'
+  exact deployState_of_sameWords hd.1.1 rfl ha.this_eq.symm
+
+theorem cdoFixedDeployFrm_bindProgrammableZero {β : Type} (cdo tok strat : Address)
+    (k : Uint256 → Contract β) (hk : Hoare (cdoFixedDeployFrm cdo tok strat) (k 0)) :
+    Hoare (cdoFixedDeployFrm cdo tok strat)
+      (getStorage IdleCDOEpochVariant.isProgrammableBorrower >>= k) := by
+  intro s v t hi h
+  obtain ⟨a, s1, h1, h2⟩ := bindM_success.mp h
+  obtain ⟨rfl, e⟩ := getStorage_inv h1
+  subst s1
+  rw [show s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0 from hi.1.1.deployment.programmable_zero] at h2
+  exact hk _ _ _ hi h2
+
+
+theorem cdoFixedDeployFrm_authorize (cdo tok strat : Address) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) IdleCDOEpochVariant._checkOnlyOwnerOrManager := by
+  simp -zeta only [IdleCDOEpochVariant._checkOnlyOwnerOrManager, IdleCDOEpochVariant._checkNotAllowed,
+    IdleCDOEpochVariant._strategyManager, IdleCDOEpochVariant.owner]
+  repeat' (first | deploy_assumption | deploy_join | with_reducible hoare_step)
+  all_goals exact cdoFixedDeployFrm_viewRet _ _ _
+
+theorem cdoFixedDeployFrm_mode (cdo tok strat : Address) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) IdleCDOEpochVariant._checkProgrammableBorrowerMode := by
+  simp only [IdleCDOEpochVariant._checkProgrammableBorrowerMode]
+  apply cdoFixedDeployFrm_bindProgrammableZero
+  simp -zeta
+  with_reducible hoare_step
+
+theorem cdoFixedDeployFrm_resolveStopEpochInterest (cdo tok strat : Address) (interest : Uint256) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._resolveStopEpochInterest interest) := by
+  simp only [IdleCDOEpochVariant._resolveStopEpochInterest]
+  apply cdoFixedDeployFrm_bindProgrammableZero
+  simp -zeta
+  repeat' (with_reducible hoare_step)
+
+theorem cdoFixedDeployFrm_withEvent (cdo tok strat : Address) :
+    ∀ s e, (cdoFixedDeployFrm cdo tok strat).I s →
+      (cdoFixedDeployFrm cdo tok strat).R s (withEvent s e) ∧
+      (cdoFixedDeployFrm cdo tok strat).I (withEvent s e) := by
+  intro s e hi
+  obtain ⟨ha, hd⟩ := cdoDeployFrm_withEvent tok strat s e hi.1
+  exact ⟨ha, hd, ha.this_eq.trans hi.2⟩
+
+theorem cdoFixedDeployFrm_handleBorrowerDefault (cdo tok strat : Address) (ctx : Contracts.ExecutableCallContext) (funds : Uint256) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._handleBorrowerDefault ctx funds) := by
+  simp -zeta only [IdleCDOEpochVariant._handleBorrowerDefault, IdleCDOEpochVariant.paused, IdleCDOEpochVariant._pause, IdleCDOEpochVariant._msgSender]
+  repeat' (first
+    | (with_reducible apply cdoFixedDeployFrm_bindProgrammableZero; simp -zeta)
+    | deploy_assumption | deploy_join | with_reducible hoare_step)
+  all_goals first
+    | exact cdoFixedDeployFrm_writeSlot _ _ _ _ _ (by decide +kernel)
+    | exact cdoFixedDeployFrm_withEvent _ _ _
+
+theorem cdoFixedDeployFrm_getFundsFromBorrower (cdo tok strat : Address)
+    (ctx : Contracts.ExecutableCallContext) (amount : Uint256) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant.getFundsFromBorrower ctx amount) := by
+  simp -zeta only [IdleCDOEpochVariant.getFundsFromBorrower, IdleCDOEpochVariant._checkNotAllowed]
+  repeat' (first
+    | (deploy_call IdleCDOEpochVariant._borrower => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_borrower _ _))
+    | (deploy_call IdleCDOEpochVariant._transferUnderlyingsFrom => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_transferUnderlyingsFrom _ _ _ _ _ _))
+    | deploy_assumption | deploy_join | with_reducible hoare_step)
+
+theorem cdoFixedDeployFrm_feeReceiverAmount (cdo tok strat : Address) (amount : Uint256) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._feeReceiverAmount amount) := by
+  simp only [IdleCDOEpochVariant._feeReceiverAmount]
+  repeat' (with_reducible hoare_step)
+
+theorem cdoFixedDeployFrm_transferFeeUnderlyings (cdo tok strat : Address)
+    (ctx : Contracts.ExecutableCallContext) (amount : Uint256) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._transferFeeUnderlyings ctx amount) := by
+  simp -zeta only [IdleCDOEpochVariant._transferFeeUnderlyings, IdleCDOEpochVariant.owner]
+  repeat' (first
+    | (deploy_call IdleCDOEpochVariant._feeReceiverAmount => exact cdoFixedDeployFrm_feeReceiverAmount _ _ _ _)
+    | (deploy_call IdleCDOEpochVariant._transferUnderlyings => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_transferUnderlyings _ _ _ _ _))
+    | deploy_assumption | deploy_join | with_reducible hoare_step)
+
+theorem cdoFixedDeployFrm_previewLoss (cdo tok strat target : Address)
+    (ctx : Contracts.ExecutableCallContext) (loss : Uint256) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._strategyPreviewLossAdjustedWithdrawFunds ctx target loss) := by
+  simp only [IdleCDOEpochVariant._strategyPreviewLossAdjustedWithdrawFunds]
+  repeat' (with_reducible hoare_step)
+  all_goals exact cdoFixedDeployFrm_viewRet _ _ _
+
+theorem cdoFixedDeployFrm_strategyPrepareStopEpochWithApr0_read (cdo tok strat target : Address)
+    (ctx : Contracts.ExecutableCallContext) (interest : Uint256)
+    (hread : ∃ s, (cdoFixedDeployFrm cdo tok strat).I s ∧ target = s.readAddrSlot IdleCDOEpochVariant.strategy.slot) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx target interest) := by
+  obtain ⟨s, hi, he⟩ := hread
+  rw [he.trans hi.1.2.2]
+  apply cdoFixedDeployFrm_lift
+  simp only [IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0]
+  repeat' (with_reducible hoare_step)
+  exact cdoDeployFrm_strategyHop _ _ _ (fun cdo => strategyTokenFrm_prepareStopEpochWithApr0 cdo strat tok ctx interest)
+
+theorem cdoFixedDeployFrm_strategyCollectWithdrawFunds_read (cdo tok strat target : Address)
+    (ctx : Contracts.ExecutableCallContext) (amount : Uint256)
+    (hread : ∃ s, (cdoFixedDeployFrm cdo tok strat).I s ∧ target = s.readAddrSlot IdleCDOEpochVariant.strategy.slot) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._strategyCollectWithdrawFunds ctx target amount) := by
+  obtain ⟨s, hi, he⟩ := hread
+  rw [he.trans hi.1.2.2]
+  apply cdoFixedDeployFrm_lift
+  simp only [IdleCDOEpochVariant._strategyCollectWithdrawFunds]
+  exact cdoDeployFrm_strategyHop _ _ _ (fun cdo => strategyTokenFrm_collectWithdrawFunds cdo strat tok ctx amount)
+
+theorem cdoFixedDeployFrm_strategyBurnStrategyTokens_read (cdo tok strat target : Address) (ctx : Contracts.ExecutableCallContext) (amount : Uint256)
+    (hread : ∃ s, (cdoFixedDeployFrm cdo tok strat).I s ∧ target = s.readAddrSlot IdleCDOEpochVariant.strategy.slot) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._strategyBurnStrategyTokens ctx target amount) := by
+  obtain ⟨s, hi, he⟩ := hread
+  rw [he.trans hi.1.2.2]
+  apply cdoFixedDeployFrm_lift
+  simp only [IdleCDOEpochVariant._strategyBurnStrategyTokens]
+  exact cdoDeployFrm_strategyHop _ _ _ (fun cdo => strategyTokenFrm_burnStrategyTokens cdo strat tok amount)
+
+theorem cdoFixedDeployFrm_mintSharesAtCurrPrice_readAA (cdo tok strat tr dst : Address)
+    (ctx : Contracts.ExecutableCallContext) (amount : Uint256)
+    (hread : ∃ s, (cdoFixedDeployFrm cdo tok strat).I s ∧ tr = s.readAddrSlot IdleCDOEpochVariant.AATranche.slot) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._mintSharesAtCurrPrice ctx amount dst tr) := by
+  obtain ⟨s, hi, he⟩ := hread
+  apply cdoFixedDeployFrm_epoch_mintSharesAtCurrPrice
+  rw [← hi.2, he]
+  exact hi.1.1.deployment.cdo.ne_aa
+
 end DeploymentClosure
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant

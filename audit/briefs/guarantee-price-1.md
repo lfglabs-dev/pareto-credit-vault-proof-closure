@@ -563,8 +563,12 @@ also composes the generated epoch-interest/fee allocation and strategy mint.
 Its only public hypotheses are DeployState and generated success; tranche
 validity follows from the entry's successful check. This deployment result
 retains the A-P1 counterexample and does not establish remaining InvD fields.
-Full CDO request/stop composition and InvD remain
-open as the PR table records.
+`cdo_requestWithdraw_preserves_DeployState` now covers the complete generated
+normal/instant CDO request paths, deriving tranche validity from successful
+execution and composing the actual strategy request, tranche burn, fees and
+NAV/split-ratio updates. Its only public hypotheses are input DeployState
+and generated success; G28 still limits the generated-success coverage.
+Full CDO stop composition and InvD remain open as the PR table records.
 
 `ReceiptAlias.before_InvD` is a coherent pre-state with the CDO holding one
 billion strategy shares and an instant receipt of one billion. All corrected
