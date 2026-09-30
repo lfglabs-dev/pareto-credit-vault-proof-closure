@@ -561,7 +561,7 @@ theorem cdoInv_withCallsRd {strat tok : Address} {s : ContractState}
 
 /-- Successful default finalization closes the epoch and enables the generated
 post-default withdrawal modes. Recovery accounting is summarized separately. -/
-theorem finalizeDefault_success {strat tok : Address} {ctx : Contracts.ExecutableCallContext}
+theorem finalizeDefault_epochModes {strat tok : Address} {ctx : Contracts.ExecutableCallContext}
     {amount : Uint256} {source : Address} {s t : ContractState} {u : Unit}
     (hI : StepsCdo.CdoInv strat tok s)
     (h : Cdo.IdleCDOEpochVariant.finalizeDefault ctx amount source s = ContractResult.success u t) :
@@ -3659,5 +3659,421 @@ theorem forceAccounting_success {ctx : Contracts.ExecutableCallContext} {cdo str
     have he := (pure_success.mp h).2
     rw [← he]
     simpa [forcedAccountingState,← hb] using hj
+
+
+-- Full generated public CDO finalization: donation, recovery, accounting, epoch modes, APR.
+def defaultAprState (s : ContractState) (strat : Address) : ContractState :=
+  hopEffect s strat (fun q => (q.writeSlot Strategy.IdleCreditVault.unscaledApr.slot 0).writeSlot
+    Strategy.IdleCreditVault.lastApr.slot 0)
+
+set_option maxHeartbeats 1000000 in
+theorem setScaledApr_zero_success {ctx : Contracts.ExecutableCallContext} {s t : ContractState} {strat : Address} {u : Unit}
+    (hne : s.thisAddress ≠ strat) (hstrat : s.readAddrSlot 212 = strat)
+    (hduration : s.readSlot 287 = 0)
+    (h : IdleCDOEpochVariant._setScaledApr ctx 0 s = .success u t) :
+    Jrnl (defaultAprState s strat) t := by
+  simp only [IdleCDOEpochVariant._setScaledApr,IdleCDOEpochVariant._strategySetAprsWithBuffer,
+    bind_assoc_c,pure_bind_c] at h
+  peel target q1 htarget
+  obtain ⟨hv,hq1⟩ := getStorageAddr_inv htarget
+  subst q1
+  have ht : target = strat := by simpa [IdleCDOEpochVariant.strategy] using hv.trans hstrat
+  clear hv
+  subst target
+  peel duration q2 hdread
+  obtain ⟨hv,hq2⟩ := getStorage_inv hdread
+  subst q2
+  have hd : duration = 0 := by simpa [IdleCDOEpochVariant.epochDuration] using hv.trans hduration
+  clear hv
+  subst duration
+  peel buffer q3 hbuffer
+  obtain ⟨hv,hq3⟩ := getStorage_inv hbuffer
+  subst q3
+  unfold defaultAprState
+  apply hopCall_effect' hne ?_ h
+  intro q v hq
+  cases v
+  obtain ⟨scaled,hscaled,hstate⟩ := stopEpoch_setAprsWithBuffer_success 0 0 buffer _ _ hq
+  have hz : scaled = 0 := Core.Uint256.ext (by simpa using hscaled)
+  rw [hz] at hstate
+  rw [hstate]
+
+theorem defaultAprState_readSlot {s : ContractState} {strat : Address}
+    (hne : s.thisAddress ≠ strat) (n : Nat) :
+    (defaultAprState s strat).readSlot n = s.readSlot n := by
+  apply hopEffect_readSlot (fun e => hne (Core.Address.toNat_injective _ _ e))
+  exact ownWorld_trans (ownWorld_writeSlot _ _ _) (ownWorld_writeSlot _ _ _)
+
+theorem enteredAddr (s : ContractState) (caller callee : Address) (n : Nat) :
+    (s.enterHop caller callee).readAddrSlot n = wordToAddress (s.storageWords (.scoped callee.toNat (.addr n))) := rfl
+
+theorem forcedAccountingState_withJ (s : ContractState) e c r strat tok :
+    forcedAccountingState (withJ s e c r) strat tok = withJ (forcedAccountingState s strat tok) e c r := by
+  unfold forcedAccountingState
+  simp only [writeSlot_withJ,uaShutdown_withJ,updateAccountingState_withJ sdEpoch sdEpoch_withJ,withJ_readSlot]
+  split <;> rfl
+
+theorem defaultAprState_withJ (s : ContractState) e c r strat :
+    defaultAprState (withJ s e c r) strat = withJ (defaultAprState s strat) e c r := by
+  unfold defaultAprState
+  exact hopEffect_withJ (fun X e c r => by simp only [writeSlot_withJ]) s e c r strat
+
+set_option hygiene false in
+macro "default_set" : tactic => `(tactic|
+  (rw [bindM_success] at h; obtain ⟨_,q,hwrite,h⟩ := h;
+   have he := setStorage_inv hwrite; subst q; clear hwrite))
+
+def defaultAccountingSeed (s : ContractState) (strat : Address) (bb : Uint256) : ContractState :=
+  ((((((s.writeSlot 227 0).writeSlot 241 0).writeSlot 225 0).writeSlot 204 s.blockTimestamp).writeSlot
+    223 bb).writeSlot 222 (s.storageWords (.scoped strat.toNat (.map 101 s.thisAddress)) - bb))
+
+def defaultEpochTail (s : ContractState) : ContractState :=
+  ((((((((s.writeSlot 289 0).writeSlot 294 0).writeSlot 1286001 1).writeSlot 1286002 1).writeSlot
+    296 1).writeSlot 1296001 1).writeSlot 287 0).writeSlot 290 0)
+
+def CdoFinalizePost (s t : ContractState) (strat tok : Address) (amount : Uint256) (source : Address) : Prop :=
+  ∃ a d z : ContractState, ∃ bb : Uint256,
+    Jrnl s a ∧ Jrnl (skimState a tok) d ∧
+    RecoveryFinalPost (d.enterHop d.thisAddress strat) z source amount bb ∧
+    let m := d.exitHop z d.thisAddress strat
+    Jrnl (defaultAprState (defaultEpochTail (forcedAccountingState (defaultAccountingSeed m strat bb) strat tok)) strat) t
+
+set_option maxHeartbeats 4000000 in
+theorem finalizeDefault_success {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}
+    {s t : ContractState} {amount : Uint256} {source : Address} {u : Unit}
+    (href : RefinesPareto ctx s.thisAddress strat tok)
+    (hI : StepsCdo.CdoInv strat tok s) (hw : CdoWired strat tok aa bb s)
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success u t) :
+    CdoFinalizePost s t strat tok amount source := by
+  simp only [IdleCDOEpochVariant.finalizeDefault,IdleCDOEpochVariant._strategyFinalizeDefaultRecovery,
+    bind_assoc_c,pure_bind_c] at h
+  peel auth a hauth
+  have hc := hoare_result (_checkOnlyOwnerOrManager_frame strat tok FinalizeCdoKeep) hauth hI
+  have hAuthState := stopEpoch_authorize_state s a (by cases auth; exact hauth)
+  obtain ⟨rd,hA⟩ := hAuthState
+  have jAuth : Jrnl s a := by rw [hA]; rfl
+  have hwA : CdoWired strat tok aa bb a := by
+    rw [hA]
+    exact hw.withJ' (e := s.events) (c := s.calls) (r := rd)
+  have hrefA : RefinesPareto ctx a.thisAddress strat tok := by simpa only [hA] using href
+  peel skim d hskim
+  have jSkim := skim_success hrefA hwA hskim
+  have hk := hoare_result (_skimDonatedAssets_frame strat tok FinalizeCdoKeep ctx) hskim hc.2
+  peel target q1 htarget
+  obtain ⟨hv,hq1⟩ := getStorageAddr_inv htarget
+  subst q1
+  have heTarget : target = strat := hv.trans hk.2.strat_eq
+  clear hv
+  subst target
+  peel bbNAV m hrecover
+  have hr := hoare_result (StepsCdo.cdo_hop_strategy (strat := strat) (tok := tok)
+    (keep := FinalizeCdoKeep) (fun x => finalizeDefaultRecovery_wiring_frame x ctx amount source)) hrecover hk.2
+  obtain ⟨z,hz,hm⟩ := (hopCall_success hk.2.this_ne_strat).mp hrecover
+  have hthisD : d.thisAddress = s.thisAddress := hk.1.this_eq.trans hc.1.this_eq
+  have hdKeep : AddrKeep a d := by
+    obtain ⟨e,c,r,hd⟩ := jSkim.exists'
+    rw [hd]
+    exact (keep_underlyingsTo a _ _ (fun e => hwA.ne_tok (Core.Address.toNat_injective _ _
+      (e.trans (congrArg Core.Address.toNat hwA.tok_eq))))).trans (keep_withJ _ e c r)
+  have hwD := hwA.of_keep hdKeep
+  have hAddrC : (d.enterHop d.thisAddress strat).readAddrSlot 205 = d.thisAddress :=
+    (enteredAddr d d.thisAddress strat 205).trans hwD.strat_cdo
+  have hAddrU : (d.enterHop d.thisAddress strat).readAddrSlot 204 = tok :=
+    (enteredAddr d d.thisAddress strat 204).trans hwD.strat_tok
+  have hAddrS : (d.enterHop d.thisAddress strat).thisAddress = strat := rfl
+  have hrefR : RefinesPareto ctx ((d.enterHop d.thisAddress strat).readAddrSlot 205)
+      (d.enterHop d.thisAddress strat).thisAddress ((d.enterHop d.thisAddress strat).readAddrSlot 204) := by
+    rw [hAddrC,hAddrU,hAddrS,hthisD]
+    exact href
+  have hp := finalizeDefaultRecovery_success hrefR
+    (by simpa only [hAddrS,hAddrC] using hk.2.this_ne_strat.symm)
+    (by simpa only [hAddrS,hAddrU] using
+      fun e => hw.strat_ne_tok (Core.Address.toNat_injective _ _ e)) hz
+  simp only [IdleCDOEpochVariant.fee,IdleCDOEpochVariant.managementFee,
+    IdleCDOEpochVariant.unclaimedFees,IdleCDOEpochVariant.latestHarvestBlock,
+    IdleCDOEpochVariant.lastNAVAA,IdleCDOEpochVariant.lastNAVBB,IdleCDOEpochVariant.strategyToken,
+    IdleCDOEpochVariant.expectedEpochInterest,IdleCDOEpochVariant.pendingWithdrawFees,
+    IdleCDOEpochVariant.allowAAWithdrawRequest,IdleCDOEpochVariant.allowBBWithdrawRequest,
+    IdleCDOEpochVariant.allowInstantWithdraw,IdleCDOEpochVariant.disableInstantWithdraw,
+    IdleCDOEpochVariant.epochDuration,IdleCDOEpochVariant.epochEndDate] at h
+  default_set
+  default_set
+  default_set
+  peel now qtime htime
+  obtain ⟨hv,hqt⟩ := blockTimestamp_inv htime
+  subst qtime
+  subst now
+  default_set
+  default_set
+  peel strategyToken qr hsToken
+  obtain ⟨hv,hqr⟩ := getStorageAddr_inv hsToken
+  subst qr
+  have hsTok : strategyToken = strat := by
+    rw [hv]
+    simp only [readAddrSlot_writeSlot]
+    rw [hr.1.addr_eq,hk.1.addr_eq,hc.1.addr_eq]
+    exact hw.stratTok_eq
+  clear hv
+  subst strategyToken
+  peel balance p hbalance
+  have hb0 := accounting_strategyBalance_value (strat := strat) (tok := tok) href (h := hbalance)
+  have hb := hb0 (by simpa [ContractState.writeSlot,ContractState.withStorageWords] using hr.2.this_ne_strat)
+    hw.strat_ne_tok
+  obtain ⟨hval,c,r,hpstate⟩ := hb
+  subst p
+  have hv : balance = m.storageWords (.scoped strat.toNat (.map 101 m.thisAddress)) := by
+    simpa [ContractState.writeSlot,ContractState.withStorageWords] using hval
+  clear hval
+  subst balance
+  peel navAA qnav hnav
+  claims_prim hnav
+  default_set
+  peel forced f hForce
+  change IdleCDOEpochVariant._forceUpdateAccounting ctx
+    (withJ (defaultAccountingSeed m strat bbNAV) m.events c r) = .success forced f at hForce
+  have hSeedI : StepsCdo.CdoInv strat tok (withJ (defaultAccountingSeed m strat bbNAV) m.events c r) := by
+    repeat' (first | exact hr.2 | apply cdoInv_withCallsRd | (apply cdoInv_writeSlot; on_goal 1 => decide))
+  have hForceFrame := hoare_result (_forceUpdateAccounting_frame strat tok ctx) hForce hSeedI
+  have hj0 := forceAccounting_success href (h := hForce)
+  have hj := hj0 hSeedI.this_ne_strat hSeedI.this_ne_tok hw.strat_ne_tok
+    (by simp only [withJ_readAddrSlot,defaultAccountingSeed,readAddrSlot_writeSlot];
+        rw [hr.1.addr_eq,hk.1.addr_eq,hc.1.addr_eq]; exact hw.stratTok_eq)
+    (by simp only [withJ_readAddrSlot,defaultAccountingSeed,readAddrSlot_writeSlot];
+        rw [hr.1.addr_eq,hk.1.addr_eq,hc.1.addr_eq]; exact hw.tok_eq)
+  rw [forcedAccountingState_withJ] at hj
+  have jForce := hj.of_withJ
+  default_set
+  default_set
+  default_set
+  default_set
+  default_set
+  default_set
+  default_set
+  default_set
+  change IdleCDOEpochVariant._setScaledApr ctx 0 (defaultEpochTail f) = .success u t at h
+  have jApr := setScaledApr_zero_success (h := h)
+    (by simpa [defaultEpochTail,ContractState.writeSlot,ContractState.withStorageWords] using hForceFrame.2.this_ne_strat)
+    (by simpa [defaultEpochTail,readAddrSlot_writeSlot,StepsCdo.strategySlot,IdleCDOEpochVariant.strategy]
+      using hForceFrame.2.strat_eq)
+    (by simp [defaultEpochTail,ContractState.readSlot,ContractState.storage,
+      ContractState.writeSlot,ContractState.withStorageWords])
+  have jTail : Jrnl (defaultEpochTail (forcedAccountingState (defaultAccountingSeed m strat bbNAV) strat tok))
+      (defaultEpochTail f) := by
+    exact ((((((((jForce.write 289 0).write 294 0).write 1286001 1).write 1286002 1).write
+      296 1).write 1296001 1).write 287 0).write 290 0)
+  obtain ⟨e1,c1,r1,heTail⟩ := jTail.exists'
+  rw [heTail,defaultAprState_withJ] at jApr
+  refine ⟨a,d,z,bbNAV,jAuth,jSkim,hp,?_⟩
+  simpa only [← hm] using jApr.of_withJ
+
+
+-- Named CDO NAV and price projections of the full finalizer summary.
+theorem skimState_this (s : ContractState) (tok : Address) :
+    (skimState s tok).thisAddress = s.thisAddress := by
+  unfold skimState underlyingsToState
+  split <;> rfl
+
+theorem forcedAccountingState_this (s : ContractState) (strat tok : Address) :
+    (forcedAccountingState s strat tok).thisAddress = s.thisAddress := by
+  unfold forcedAccountingState updateAccountingState uaNavState uaFeeState managementAccruedState sdEpoch
+  dsimp only
+  split_ifs <;> rfl
+
+theorem forcedAccountingState_readNAV (s : ContractState) (strat tok : Address) :
+    let q := s.writeSlot 1211023 1
+    (forcedAccountingState s strat tok).readSlot 222 = uaNewNavAA q strat tok ∧
+    (forcedAccountingState s strat tok).readSlot 223 = uaNewNavBB q strat tok ∧
+    (forcedAccountingState s strat tok).readSlot 220 =
+      (if uaShutdown q strat tok && uaNav q strat tok == 0 then 0 else (uaAA q strat tok).1) ∧
+    (forcedAccountingState s strat tok).readSlot 221 = (uaBB q strat tok).1 := by
+  dsimp only
+  unfold forcedAccountingState updateAccountingState uaNavState sdEpoch
+  dsimp only
+  split_ifs <;>
+    simp [skipDefaultCheckSlot,pausedSlot,allowBBWithdrawRequestSlot,lastNAVAASlot,lastNAVBBSlot,
+      priceAASlot,priceBBSlot,IdleCDOCreditVault.skipDefaultCheck,
+      IdleCDOCreditVault.lastNAVAA,IdleCDOCreditVault.lastNAVBB,IdleCDOCreditVault.priceAA,
+      IdleCDOCreditVault.priceBB,IdleCDOEpochVariant.allowBBWithdrawRequest,
+      ContractState.readSlot,ContractState.storage,ContractState.writeSlot,ContractState.withStorageWords]
+
+theorem defaultEpochTail_accounting (s : ContractState) (n : Nat)
+    (hkeep : n = 222 ∨ n = 223 ∨ n = 220 ∨ n = 221) :
+    (defaultEpochTail s).readSlot n = s.readSlot n := by
+  rcases hkeep with rfl | rfl | rfl | rfl <;>
+    simp [defaultEpochTail,ContractState.readSlot,ContractState.storage,
+      ContractState.writeSlot,ContractState.withStorageWords]
+
+set_option maxHeartbeats 2000000 in
+theorem cdoFinalizePost_accounting {s t : ContractState} {strat tok : Address} {amount : Uint256} {source : Address}
+    (hne : s.thisAddress ≠ strat) (hp : CdoFinalizePost s t strat tok amount source) :
+    ∃ a d z : ContractState, ∃ bb : Uint256,
+      Jrnl s a ∧ Jrnl (skimState a tok) d ∧
+      RecoveryFinalPost (d.enterHop d.thisAddress strat) z source amount bb ∧
+      let m := d.exitHop z d.thisAddress strat
+      let q := (defaultAccountingSeed m strat bb).writeSlot 1211023 1
+      t.readSlot IdleCDOEpochVariant.lastNAVAA.slot = uaNewNavAA q strat tok ∧
+      t.readSlot IdleCDOEpochVariant.lastNAVBB.slot = uaNewNavBB q strat tok ∧
+      t.readSlot IdleCDOEpochVariant.priceAA.slot =
+        (if uaShutdown q strat tok && uaNav q strat tok == 0 then 0 else (uaAA q strat tok).1) ∧
+      t.readSlot IdleCDOEpochVariant.priceBB.slot = (uaBB q strat tok).1 := by
+  obtain ⟨a,d,z,bb,ja,jd,hr,hfinal⟩ := hp
+  dsimp only at hfinal
+  refine ⟨a,d,z,bb,ja,jd,hr,?_⟩
+  dsimp only
+  simp only [IdleCDOEpochVariant.lastNAVAA,IdleCDOEpochVariant.lastNAVBB,
+    IdleCDOEpochVariant.priceAA,IdleCDOEpochVariant.priceBB]
+  have ha := congrArg ContractState.thisAddress ja
+  change a.thisAddress = s.thisAddress at ha
+  have hd0 := congrArg ContractState.thisAddress jd
+  change d.thisAddress = (skimState a tok).thisAddress at hd0
+  have hd := hd0.trans ((skimState_this a tok).trans ha)
+  let m := d.exitHop z d.thisAddress strat
+  have hm : m.thisAddress = d.thisAddress := rfl
+  generalize hSeed : defaultAccountingSeed m strat bb = seed at hfinal ⊢
+  generalize hF : forcedAccountingState seed strat tok = f at hfinal
+  generalize hTail : defaultEpochTail f = tail at hfinal
+  generalize hApr : defaultAprState tail strat = out at hfinal
+  have hSeedThis : seed.thisAddress = s.thisAddress := by
+    rw [← hSeed]
+    exact hm.trans hd
+  have hf0 := forcedAccountingState_this seed strat tok
+  rw [hF] at hf0
+  have hf := hf0.trans hSeedThis
+  have hnTail : tail.thisAddress ≠ strat := by
+    have he : tail.thisAddress = f.thisAddress := by rw [← hTail]; rfl
+    rw [he,hf]
+    exact hne
+  have ht := fun n => congrArg (fun st : ContractState => st.readSlot n) hfinal
+  have he : ∀ n, (n = 222 ∨ n = 223 ∨ n = 220 ∨ n = 221) → t.readSlot n = f.readSlot n := by
+    intro n hk
+    have ht' := ht n
+    change t.readSlot n = out.readSlot n at ht'
+    have hAprRead := defaultAprState_readSlot (s := tail) (strat := strat) hnTail n
+    rw [hApr] at hAprRead
+    have hTailRead := defaultEpochTail_accounting f n hk
+    rw [hTail] at hTailRead
+    exact ht'.trans (hAprRead.trans hTailRead)
+  have hv := forcedAccountingState_readNAV seed strat tok
+  dsimp only at hv
+  rw [hF] at hv
+  exact ⟨(he 222 (Or.inl rfl)).trans hv.1,
+    (he 223 (Or.inr (Or.inl rfl))).trans hv.2.1,
+    (he 220 (Or.inr (Or.inr (Or.inl rfl)))).trans hv.2.2.1,
+    (he 221 (Or.inr (Or.inr (Or.inr rfl)))).trans hv.2.2.2⟩
+
+theorem finalizeDefault_accounting {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}
+    {s t : ContractState} {amount : Uint256} {source : Address} {u : Unit}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StepsCdo.CdoInv strat tok s)
+    (hw : CdoWired strat tok aa bb s)
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success u t) :
+    ∃ a d z : ContractState, ∃ bbNAV : Uint256,
+      Jrnl s a ∧ Jrnl (skimState a tok) d ∧
+      RecoveryFinalPost (d.enterHop d.thisAddress strat) z source amount bbNAV ∧
+      let m := d.exitHop z d.thisAddress strat
+      let q := (defaultAccountingSeed m strat bbNAV).writeSlot 1211023 1
+      t.readSlot IdleCDOEpochVariant.lastNAVAA.slot = uaNewNavAA q strat tok ∧
+      t.readSlot IdleCDOEpochVariant.lastNAVBB.slot = uaNewNavBB q strat tok ∧
+      t.readSlot IdleCDOEpochVariant.priceAA.slot =
+        (if uaShutdown q strat tok && uaNav q strat tok == 0 then 0 else (uaAA q strat tok).1) ∧
+      t.readSlot IdleCDOEpochVariant.priceBB.slot = (uaBB q strat tok).1 :=
+  cdoFinalizePost_accounting hI.this_ne_strat (finalizeDefault_success href hI hw h)
+
+set_option maxHeartbeats 2000000 in
+theorem forcedAccountingState_scoped (s : ContractState) (strat tok : Address) (c : Nat) (k : StorageKey) :
+    (forcedAccountingState s strat tok).storageWords (.scoped c k) = s.storageWords (.scoped c k) := by
+  unfold forcedAccountingState updateAccountingState uaNavState uaFeeState managementAccruedState sdEpoch
+  dsimp only
+  split_ifs <;> simp [ContractState.writeSlot,ContractState.withStorageWords]
+
+theorem defaultAccountingSeed_scoped (s : ContractState) (strat : Address) (bb : Uint256) (c : Nat) (k : StorageKey) :
+    (defaultAccountingSeed s strat bb).storageWords (.scoped c k) = s.storageWords (.scoped c k) := by
+  simp [defaultAccountingSeed,ContractState.writeSlot,ContractState.withStorageWords]
+
+theorem defaultEpochTail_scoped (s : ContractState) (c : Nat) (k : StorageKey) :
+    (defaultEpochTail s).storageWords (.scoped c k) = s.storageWords (.scoped c k) := by
+  simp [defaultEpochTail,ContractState.writeSlot,ContractState.withStorageWords]
+
+theorem defaultAprState_ubal {s : ContractState} {strat tok : Address} (a : Address)
+    (hUS : tok.toNat ≠ strat.toNat) (hUC : tok.toNat ≠ s.thisAddress.toNat) :
+    ubal (defaultAprState s strat) tok a = ubal s tok a := by
+  simp [defaultAprState,hopEffect,ubal,ContractState.exitHop,ContractState.enterHop,
+    ContractState.switchSlotWorld,ContractState.withStorageWords,ContractState.writeSlot,
+    StorageKey.isPlainNonSlot,hUS,hUC,Ne.symm hUS,Ne.symm hUC]
+
+theorem enterHop_foreign_ubal {s : ContractState} {strat tok : Address} (a : Address)
+    (hUS : tok.toNat ≠ strat.toNat) (hUC : tok.toNat ≠ s.thisAddress.toNat) :
+    ubal (s.enterHop s.thisAddress strat) tok a = ubal s tok a := by
+  simp [ubal,ContractState.enterHop,ContractState.switchSlotWorld,
+    ContractState.withStorageWords,StorageKey.isPlainNonSlot,hUS,hUC,Ne.symm hUS,Ne.symm hUC]
+
+theorem exitHop_foreign_ubal {s z : ContractState} {strat tok : Address} (a : Address)
+    (hUS : tok.toNat ≠ strat.toNat) (hUC : tok.toNat ≠ s.thisAddress.toNat) :
+    ubal (s.exitHop z s.thisAddress strat) tok a = ubal z tok a := by
+  simp [ubal,ContractState.exitHop,ContractState.switchSlotWorld,
+    ContractState.withStorageWords,StorageKey.isPlainNonSlot,hUS,hUC,Ne.symm hUS,Ne.symm hUC]
+
+set_option maxHeartbeats 2000000 in
+theorem cdoFinalizePost_balances {s t : ContractState} {strat tok aa bb : Address}
+    {amount : Uint256} {source : Address}
+    (hw : CdoWired strat tok aa bb s) (hp : CdoFinalizePost s t strat tok amount source) :
+    ∃ a d z : ContractState, ∃ bbNAV : Uint256,
+      Jrnl s a ∧ Jrnl (skimState a tok) d ∧
+      RecoveryFinalPost (d.enterHop d.thisAddress strat) z source amount bbNAV ∧
+      ∀ user, ubal t tok user = xferMap (ubal d tok) source strat amount user := by
+  obtain ⟨a,d,z,bbNAV,ja,jd,hr,hfinal⟩ := hp
+  refine ⟨a,d,z,bbNAV,ja,jd,hr,?_⟩
+  have hwA : CdoWired strat tok aa bb a := by
+    obtain ⟨e,c,r,ha⟩ := ja.exists'
+    rw [ha]; exact hw.withJ'
+  have hdKeep : AddrKeep a d := by
+    obtain ⟨e,c,r,hd⟩ := jd.exists'
+    rw [hd]
+    exact (keep_underlyingsTo a _ _ (fun e => hwA.ne_tok (Core.Address.toNat_injective _ _
+      (e.trans (congrArg Core.Address.toNat hwA.tok_eq))))).trans (keep_withJ _ e c r)
+  have hwD := hwA.of_keep hdKeep
+  have hUS : tok.toNat ≠ strat.toNat := fun he => hw.strat_ne_tok (Core.Address.toNat_injective _ _ he.symm)
+  have hUC : tok.toNat ≠ d.thisAddress.toNat := fun he => hwD.ne_tok (Core.Address.toNat_injective _ _ he.symm)
+  have hu : (d.enterHop d.thisAddress strat).readAddrSlot 204 = tok := by
+    rw [enteredAddr]; exact hwD.strat_tok
+  have hb := fun user => recoveryFinalPost_balances hr user
+  simp only [hu] at hb
+  have hEntered : ∀ user, ubal (d.enterHop d.thisAddress strat) tok user = ubal d tok user :=
+    fun user => enterHop_foreign_ubal user hUS hUC
+  have hMaps : ubal (d.enterHop d.thisAddress strat) tok = ubal d tok := funext hEntered
+  rw [hMaps] at hb
+  change ∀ user, ubal z tok user = xferMap (ubal d tok) source strat amount user at hb
+  dsimp only at hfinal
+  let m := d.exitHop z d.thisAddress strat
+  generalize hSeed : defaultAccountingSeed m strat bbNAV = seed at hfinal
+  generalize hF : forcedAccountingState seed strat tok = f at hfinal
+  generalize hTail : defaultEpochTail f = tail at hfinal
+  generalize hApr : defaultAprState tail strat = out at hfinal
+  have hfThis : f.thisAddress = d.thisAddress := by
+    rw [← hF,forcedAccountingState_this,← hSeed]; rfl
+  have hTailThis : tail.thisAddress = d.thisAddress := by rw [← hTail]; exact hfThis
+  intro user
+  have ht := congrArg (fun st : ContractState => ubal st tok user) hfinal
+  change ubal t tok user = ubal out tok user at ht
+  have hAprBal := defaultAprState_ubal (s := tail) user hUS (by rw [hTailThis]; exact hUC)
+  rw [hApr] at hAprBal
+  have hTailBal := defaultEpochTail_scoped f tok.toNat (.map 0 user)
+  rw [hTail] at hTailBal
+  have hFBal := forcedAccountingState_scoped seed strat tok tok.toNat (.map 0 user)
+  rw [hF] at hFBal
+  have hSeedBal := defaultAccountingSeed_scoped m strat bbNAV tok.toNat (.map 0 user)
+  rw [hSeed] at hSeedBal
+  exact ht.trans (hAprBal.trans (hTailBal.trans (hFBal.trans (hSeedBal.trans
+    ((exitHop_foreign_ubal user hUS hUC).trans (hb user))))))
+
+theorem finalizeDefault_balances {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}
+    {s t : ContractState} {amount : Uint256} {source : Address} {u : Unit}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StepsCdo.CdoInv strat tok s)
+    (hw : CdoWired strat tok aa bb s)
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success u t) :
+    ∃ a d z : ContractState, ∃ bbNAV : Uint256,
+      Jrnl s a ∧ Jrnl (skimState a tok) d ∧
+      RecoveryFinalPost (d.enterHop d.thisAddress strat) z source amount bbNAV ∧
+      ∀ user, ubal t tok user = xferMap (ubal d tok) source strat amount user :=
+  cdoFinalizePost_balances hw (finalizeDefault_success href hI hw h)
 
 end ParetoCreditVault.Audit.Verity.Source.Steps

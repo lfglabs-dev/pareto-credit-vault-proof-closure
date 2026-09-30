@@ -947,3 +947,28 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps._forceUpdateAccounting_clock
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_harvest
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.forceAccounting_success
+
+-- M3c full public CDO default finalization.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_epochModes
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.setScaledApr_zero_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.defaultAprState_readSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.enteredAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.forcedAccountingState_withJ
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.defaultAprState_withJ
+
+-- M3c named final CDO accounting channels.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.skimState_this
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.forcedAccountingState_this
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.forcedAccountingState_readNAV
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.defaultEpochTail_accounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.cdoFinalizePost_accounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_accounting
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.forcedAccountingState_scoped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.defaultAccountingSeed_scoped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.defaultEpochTail_scoped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.defaultAprState_ubal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.enterHop_foreign_ubal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.exitHop_foreign_ubal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.cdoFinalizePost_balances
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_balances
