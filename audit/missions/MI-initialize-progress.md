@@ -1,4 +1,4 @@
-# MI initialization: proved components and remaining obligations
+# MI initialization: full deployment establishment
 
 The source and Verity pins remain `54502d1` and `600014d5`.
 `mi/initialize` is rebased onto `main` head `0c980d6` after M4 PR #17
@@ -91,25 +91,39 @@ Proved on generated bodies:
   full initial invariant predicates. Receipt and APR0 sums cover their full
   finite domains; no requester or epoch domain is truncated.
 
-`audit/assumptions.yaml` discharges both token-consistency components and
-`RecoveryInitialized` for general successful deployment, and records full
-fresh initial `Inv'` and receipt-accounting establishment. The concrete witness is identified
-as concrete evidence, not a universal establishment theorem.
+All reviewed deployment and initial invariant components are now proved universally:
 
-Remaining exact goals:
+- `InitializationAllowanceFrame.initialize_underlying_row` and
+  `initialize_shares_row`: the generated checked allowance increase and approval
+  establish MAX_UINT256 in the actual standard/upgradeable ERC20 layouts, and
+  the remaining generated initializer and epoch hook preserve those rows.
+- `initialize_reverse_profile`: neither generated approval changes the reverse
+  underlying row. Strategy setup preserves the complete allowance profile;
+  globally fresh storage establishes its zero value.
+- `Deployment.run_deploymentAllowances`: all three reviewed allowance fields
+  survive the complete transaction sequence and final CDO-world observation.
+- `Deployment.run_DeployState`: the entire reviewed A-DEPLOY-1 is established.
+- `Deployment.run_initialInvD`: full initial DeployState and Inv' compose.
+- `Deployment.run_fresh_distinct`: fresh global storage, pairwise-distinct
+  `[cdo,strategy,token,aa,bb,owner,zeroAddress]`, and successful generated
+  deployment imply complete `DeployState`, `Inv`, and `InvD`. The list includes
+  zeroAddress to express nonzero contract scopes. Driver = owner and final
+  wiring identities are derived; no allowance, post-state wiring, or invariant
+  hypothesis is assumed.
+- `Deployment.Witness.after_deployState_from_run` and `after_invD_from_run`:
+  the universal theorems apply to the actual kernel-checked generated success.
 
-1. Faithful `_concat` and initialization metadata transcription. The fixed
-   DSL rejects String-returning internal helpers, String storage, and direct
-   contract creation. G29 and Verity issue
-   <https://github.com/lfglabs-dev/verity/issues/2465> contain minimal repros.
-   This item has remained blocked since 2026-09-30 13:39 UTC, over two hours.
-2. Prove all three `DeploymentAllowances` fields (`underlying_to_strategy`,
-   `shares_to_strategy`, `no_reverse_underlying`) and compose the universal
-   full `DeployState` theorem. Every `DeploymentWiring` field, including both
-   generated constructor minters, is now proved universally.
-3. Compose `InvD` once deployment allowances are proved. Full universal initial
-   `Inv`, `Inv'` and `ReceiptAccounting` are proved, as are the concrete generated
-   `DeployState` and `InvD` witnesses.
+`audit/assumptions.yaml` marks A-DEPLOY-1 discharged by these universal theorems
+within the documented generated numeric/address projection. Receipt identities
+and both token sums cover their full address/epoch domains.
+
+The only remaining transcription boundary is G29: faithful `_concat` and
+String initialization metadata (including direct CREATE address derivation)
+are unsupported at the unchanged Verity pin. Three minimal repros are in
+`audit/repros/MI/`; upstream issue
+<https://github.com/lfglabs-dev/verity/issues/2465> is open. This exact item has
+been blocked since 2026-09-30 13:39 UTC, over two hours. All requested proof
+obligations on the deferred-constructor numeric/address model are discharged.
 
 Existing operational bodies are unchanged. Build fixes consist of the two
 source-order CEI annotations, updating the APR writer inventory to include
@@ -122,9 +136,6 @@ The PR is a draft under the common mission rule for an obligation blocked
 for more than two hours. The full build receipt and axiom transcript are
 committed in `audit/receipts/`.
 
-Latest validation: source commit `cd67e4967df3f11339703f79067e2533cd1178ff`,
-`lake exe cache get && lake build ParetoCreditVault` exit 0, 1,468 jobs
-on the Spark (11 seconds with the existing build cache). All 242 MI theorems
-and all 715 axiom-track entries contain only permitted axioms or no axioms.
-Current receipt: `audit/receipts/mission-MI-cd67e49-build.json`; standalone
-axiom transcript: `audit/receipts/mission-MI-cd67e49-axioms.txt`.
+Latest validation will be recorded in the receipt for the final source commit.
+All 300 MI theorems have axiom-audit entries; the full Spark build and standalone
+track audit must pass before the receipt is committed.

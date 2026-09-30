@@ -5,13 +5,13 @@ import ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame
 import ParetoCreditVault.Audit.Verity.Source.InitializationAPR0Frame
 import ParetoCreditVault.Audit.Verity.Source.InitializationWiring
 import ParetoCreditVault.Audit.Verity.Source.InitializationMinterFrame
+import ParetoCreditVault.Audit.Verity.Source.InitializationAllowanceFrame
 import ParetoCreditVault.Audit.Verity.Source.Invariant
 
 /-!
-Deployment components against the reviewed M4 DeployState. Universal full
-DeployState and InvD composition remain open pending allowances. Full initial
-Inv, Inv', DeploymentWiring and RecoveryInitialized are established universally below. The concrete
-generated deployment satisfies both DeployState and the initial invariants. The driver below
+Deployment establishment against the reviewed M4 DeployState. Full DeployState,
+InvD, Inv, Inv', DeploymentWiring and RecoveryInitialized are proved universally.
+The kernel-generated deployment witness applies to these universal theorems. The driver below
 composes generated entrypoints through the existing cross-contract hop
 semantics; it does not define replacement storage transitions. The owner
 configuration transaction is required because initialize does not set idleCDO.
@@ -716,6 +716,185 @@ theorem run_initialInv
     decimals apr limit split name hfresh howner hocdo hcstr.symm h
   exact ⟨hw, hi.aa, hi.bb, hi.fee, hr, hi.reserve⟩
 
+/-- Underlying MAX approval established by full generated deployment. -/
+theorem run_underlying_allowance
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
+    (hct : cdo ≠ token) (hcs : cdo ≠ strategy) (hst : strategy ≠ token)
+    (hc0 : cdo ≠ zeroAddress) (hs0 : strategy ≠ zeroAddress) (hto : token ≠ owner)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    InitializationAllowanceFrame.ParkedRow token 1 cdo strategy Tokens.ERC20.MAX_UINT256
+      (t.enterHop owner cdo) := by
+  rw [run_eq_setup] at h
+  obtain ⟨_, middle, hsetup, hcdo⟩ := bindM_success.mp h
+  have hdr := InitializationWiring.strategySetup_driver_owner howner hsetup
+  have hm := InitializationWiring.strategySetup_this hsetup
+  have hn : middle.thisAddress ≠ cdo := by rw [hm, hdr]; exact hocdo
+  obtain ⟨last, hinit, rfl⟩ := (hopCall_success hn).mp hcdo
+  have hf := InitializationAllowanceFrame.initialize_underlying_row
+    cdo strategy token aa bb decimals limit fund owner split hct hcs hst hc0 hs0 rfl hinit
+  exact InitializationAllowanceFrame.row_observe token cdo owner 1 cdo strategy
+    Tokens.ERC20.MAX_UINT256 middle last hct.symm hto hf
+
+/-- Share-token MAX approval established by full generated deployment. -/
+theorem run_shares_allowance
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
+    (hct : cdo ≠ token) (hcs : cdo ≠ strategy) (hst : strategy ≠ token)
+    (hc0 : cdo ≠ zeroAddress) (hs0 : strategy ≠ zeroAddress)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    InitializationAllowanceFrame.ParkedRow strategy 102 cdo strategy Strategy.ERC20Upgradeable.MAX_UINT256
+      (t.enterHop owner cdo) := by
+  rw [run_eq_setup] at h
+  obtain ⟨_, middle, hsetup, hcdo⟩ := bindM_success.mp h
+  have hdr := InitializationWiring.strategySetup_driver_owner howner hsetup
+  have hm := InitializationWiring.strategySetup_this hsetup
+  have hn : middle.thisAddress ≠ cdo := by rw [hm, hdr]; exact hocdo
+  obtain ⟨last, hinit, rfl⟩ := (hopCall_success hn).mp hcdo
+  have hf := InitializationAllowanceFrame.initialize_shares_row
+    cdo strategy token aa bb decimals limit fund owner split hct hcs hst hc0 hs0 rfl hinit
+  exact InitializationAllowanceFrame.row_observe strategy cdo owner 102 cdo strategy
+    Strategy.ERC20Upgradeable.MAX_UINT256 middle last hcs.symm howner.symm hf
+
+/-- Fresh generated strategy setup and CDO initialization leave the reverse
+underlying allowance zero, including across both transaction/world boundaries. -/
+theorem run_reverse_allowance
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Fresh s)
+    (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
+    (hct : cdo ≠ token) (hcs : cdo ≠ strategy) (hst : strategy ≠ token)
+    (hc0 : cdo ≠ zeroAddress) (hs0 : strategy ≠ zeroAddress) (hto : token ≠ owner)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    InitializationAllowanceFrame.ParkedRow token 1 strategy cdo 0 (t.enterHop owner cdo) := by
+  rw [run_eq_setup] at h
+  obtain ⟨_, middle, hsetup, hcdo⟩ := bindM_success.mp h
+  have hdr := InitializationWiring.strategySetup_driver_owner howner hsetup
+  have hm := InitializationWiring.strategySetup_this hsetup
+  have hn : middle.thisAddress ≠ cdo := by rw [hm, hdr]; exact hocdo
+  obtain ⟨last, hinit, rfl⟩ := (hopCall_success hn).mp hcdo
+  have hi : InitializationAllowanceFrame.ValueProfile 1 strategy cdo (fun _ => 0) s :=
+    ⟨hfresh _, fun c _ => hfresh _⟩
+  have hmiddle := (InitializationAllowanceFrame.profile_strategySetup
+    (n := 1) (account := strategy) (spender := cdo) (values := fun _ => 0)
+    (Links.initializationCtx cdo strategy token aa bb decimals)
+    strategy token owner manager borrower cdo name apr s _ middle hi hsetup).2
+  change InitializationAllowanceFrame.ValueProfile 1 strategy cdo (fun _ => 0) middle at hmiddle
+  have hent := InitializationAllowanceFrame.profile_enter middle cdo hn hmiddle
+  have hlast := InitializationAllowanceFrame.initialize_reverse_profile
+    cdo strategy token aa bb decimals limit fund owner split hct hcs hst hc0 hs0 rfl hent hinit
+  have hlthis := (InitializationAddressFrame.address_observations (fieldIndex := 0) _
+    (fun _ => InitializationAddressFrame.profile_initializeCdo (by simp [InitializationAddressFrame.CdoProtected])
+      cdo strategy token aa bb decimals limit fund owner split) hinit).1
+  have hr : InitializationAllowanceFrame.ParkedRow token 1 strategy cdo 0 last := by
+    exact hlast.2 token.toNat (by
+      rw [hlthis]; change token.toNat ≠ cdo.toNat
+      intro he; exact hct (Core.Address.toNat_injective _ _ he.symm))
+  exact InitializationAllowanceFrame.row_observe token cdo owner 1 strategy cdo 0
+    middle last hct.symm hto hr
+
+/-- All three reviewed allowance fields follow from successful generated
+deployment, with the correct generated ERC20 layouts and actual caller rows. -/
+theorem run_deploymentAllowances
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Fresh s)
+    (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
+    (hct : cdo ≠ token) (hcs : cdo ≠ strategy) (hst : strategy ≠ token)
+    (hc0 : cdo ≠ zeroAddress) (hs0 : strategy ≠ zeroAddress) (hto : token ≠ owner)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    Invariant.DeploymentAllowances (t.enterHop owner cdo) := by
+  have ht := run_token_field cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner hocdo h
+  have hs := run_strategy_field cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner hocdo h
+  constructor
+  · rw [ht, hs]
+    exact run_underlying_allowance cdo strategy token aa bb owner manager borrower fund
+      decimals apr limit split name howner hocdo hct hcs hst hc0 hs0 hto h
+  · rw [hs]
+    exact run_shares_allowance cdo strategy token aa bb owner manager borrower fund
+      decimals apr limit split name howner hocdo hct hcs hst hc0 hs0 h
+  · rw [ht, hs]
+    exact run_reverse_allowance cdo strategy token aa bb owner manager borrower fund
+      decimals apr limit split name hfresh howner hocdo hct hcs hst hc0 hs0 hto h
+
+/-- A-DEPLOY-1: every fresh successful generated deployment establishes the
+entire reviewed DeployState, including all full-domain sums and allowance rows.
+The scope hypotheses are distinct deployment worlds and nonzero contracts. -/
+theorem run_DeployState
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Fresh s)
+    (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
+    (hcstr : cdo ≠ strategy) (hctok : cdo ≠ token)
+    (hcaa : cdo ≠ aa) (hcbb : cdo ≠ bb) (hstok : strategy ≠ token)
+    (haaowner : aa ≠ owner) (hbbowner : bb ≠ owner)
+    (hc0 : cdo ≠ zeroAddress) (hs0 : strategy ≠ zeroAddress) (hto : token ≠ owner)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    Invariant.DeployState (t.enterHop owner cdo) := by
+  have hw := run_deploymentWiring cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name hfresh howner hocdo hcstr hctok hcaa hcbb hstok haaowner hbbowner h
+  have ht := run_tokenConsistency cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name hfresh h
+  exact ⟨hw, ht.1, ht.2,
+    run_recoveryInitialized cdo strategy token aa bb owner manager borrower fund
+      decimals apr limit split name howner hocdo h,
+    run_deploymentAllowances cdo strategy token aa bb owner manager borrower fund
+      decimals apr limit split name hfresh howner hocdo hctok hcstr hstok hc0 hs0 hto h⟩
+
+/-- The deployment theorem also establishes the full initial InvD. -/
+theorem run_initialInvD
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Fresh s)
+    (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
+    (hcstr : cdo ≠ strategy) (hctok : cdo ≠ token)
+    (hcaa : cdo ≠ aa) (hcbb : cdo ≠ bb) (hstok : strategy ≠ token)
+    (haaowner : aa ≠ owner) (hbbowner : bb ≠ owner)
+    (hc0 : cdo ≠ zeroAddress) (hs0 : strategy ≠ zeroAddress) (hto : token ≠ owner)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    Invariant.InvD (t.enterHop owner cdo) := by
+  exact ⟨run_DeployState cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name hfresh howner hocdo hcstr hctok hcaa hcbb hstok haaowner hbbowner
+    hc0 hs0 hto h,
+    run_initialInv' cdo strategy token aa bb owner manager borrower fund
+      decimals apr limit split name hfresh howner hocdo hcstr.symm h⟩
+
+/-- Public fresh-deployment theorem: pairwise-distinct nonzero deployment
+addresses discharge every wiring/scope premise of the reviewed predicates. -/
+theorem run_fresh_distinct
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Fresh s)
+    (hd : List.Pairwise (· ≠ ·) [cdo, strategy, token, aa, bb, owner, zeroAddress])
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    let after := t.enterHop owner cdo
+    Invariant.DeployState after ∧ Invariant.Inv after ∧ Invariant.InvD after := by
+  have hn : owner ≠ strategy ∧ owner ≠ cdo ∧ cdo ≠ strategy ∧ cdo ≠ token ∧
+      cdo ≠ aa ∧ cdo ≠ bb ∧ strategy ≠ token ∧ aa ≠ owner ∧ bb ≠ owner ∧
+      cdo ≠ zeroAddress ∧ strategy ≠ zeroAddress ∧ token ≠ owner := by
+    clear h hfresh
+    simp only [List.pairwise_cons, List.mem_cons,
+      forall_eq_or_imp] at hd
+    aesop
+  obtain ⟨hos, hoc, hcs, hct, hca, hcb, hst, hao, hbo, hc0, hs0, hto⟩ := hn
+  exact ⟨run_DeployState cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name hfresh hos hoc hcs hct hca hcb hst hao hbo hc0 hs0 hto h,
+    run_initialInv cdo strategy token aa bb owner manager borrower fund
+      decimals apr limit split name hfresh hos hoc hcs hct hca hcb hst hao hbo h,
+    run_initialInvD cdo strategy token aa bb owner manager borrower fund
+      decimals apr limit split name hfresh hos hoc hcs hct hca hcb hst hao hbo hc0 hs0 hto h⟩
+
 namespace Witness
 open Initialization.Witness
 
@@ -776,6 +955,30 @@ theorem after_inv_from_run : Invariant.Inv after := by
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
       (by decide +kernel) (by decide +kernel) (by decide +kernel)
       (by decide +kernel) (by decide +kernel) h) hs
+
+/-- The universal full deployment theorem applies to the concrete generated success. -/
+theorem after_deployState_from_run : Invariant.DeployState after := by
+  have hs := succeeds_true
+  unfold succeeds at hs
+  exact resultState_property program fresh (fun t => Invariant.DeployState (t.enterHop owner cdo))
+    (fun _ _ h => run_DeployState cdo strategy underlying aa bb owner manager borrower fund
+      6 0 0 100000 "Borrower" (fun _ => rfl)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) h) hs
+
+/-- The full initial InvD theorem applies to the same kernel-checked deployment. -/
+theorem after_invD_from_run : Invariant.InvD after := by
+  have hs := succeeds_true
+  unfold succeeds at hs
+  exact resultState_property program fresh (fun t => Invariant.InvD (t.enterHop owner cdo))
+    (fun _ _ h => run_initialInvD cdo strategy underlying aa bb owner manager borrower fund
+      6 0 0 100000 "Borrower" (fun _ => rfl)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) h) hs
 
 /-- Concrete addresses produced by the generated initializer. -/
 theorem after_addresses : Invariant.tokenOf after = underlying ∧
