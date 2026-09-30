@@ -35,6 +35,13 @@ theorem checkedSub_value {a b v : Uint256}
   unfold Verity.Stdlib.Math.safeSub at h
   split at h <;> simp_all
 
+theorem checkedSub_bound {a b v : Uint256} (h : Stdlib.Math.safeSub a b = some v) : b ≤ a := by
+  unfold Stdlib.Math.safeSub at h
+  split at h
+  · contradiction
+  · simp only [Core.Uint256.le_def]; omega
+
+
 /-- Successful checked multiplication has the ordinary word product as its result. -/
 theorem checkedMul_value {a b v : Uint256}
     (h : Verity.Stdlib.Math.safeMul a b = some v) : v = a * b := by
@@ -298,18 +305,28 @@ theorem _transferFundedClaim_post {ctx : Contracts.ExecutableCallContext}
 The intermediate state fixes the accounting before the token hop; it carries
 no opaque execution premise. `FundedPayment` gives the final token balances
 and the external-world frame. -/
-def FundedPost (s t : ContractState) (user : Address) (amount : Uint256) : Prop :=
+def FundedPostWorld (s t : ContractState) (user : Address) (amount : Uint256) : Prop :=
   amount = fundedAmount s user ∧ ∃ m : ContractState,
     (∀ k, m.storageWords k = fundedWords s user k) ∧
     m.thisAddress = s.thisAddress ∧ m.sender = s.sender ∧ FundedPayment m t user amount
 
+/-- Faithful-context eligibility for Solidity L326. Arbitrary contexts still
+have the world summary; this guard is activated by the deployment refinement. -/
+def FundedPost (ctx : Contracts.ExecutableCallContext) (s t : ContractState)
+    (user : Address) (amount : Uint256) : Prop :=
+  FundedPostWorld s t user amount ∧
+  (RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204) →
+    s.thisAddress ≠ s.readAddrSlot 205 →
+    s.storageWords (.contractSlot (s.readAddrSlot 205).toNat Cdo.IdleCDOEpochVariant.epochEndDate.slot) = 0 ∨
+      s.readMap IdleCreditVault.lastWithdrawRequest.slot user < s.readSlot IdleCreditVault.epochNumber.slot)
+
 /-- Eliminate the accounting intermediate: every final underlying balance
 is given directly by the original balance map and the returned payout. -/
-theorem fundedPost_balances {s t : ContractState} {user : Address} {amount : Uint256}
-    (hf : FundedPost s t user amount) (a : Address) :
+theorem fundedPost_balances {ctx : Contracts.ExecutableCallContext} {s t : ContractState} {user : Address} {amount : Uint256}
+    (hf : FundedPost ctx s t user amount) (a : Address) :
     ubal t (s.readAddrSlot 204) a =
       xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user amount a := by
-  obtain ⟨hamt, m, hm, ha, _, hp⟩ := hf
+  obtain ⟨hamt, m, hm, ha, _, hp⟩ := hf.1
   clear hamt
   have hU : m.readAddrSlot 204 = s.readAddrSlot 204 := by
     show wordToAddress (m.storageWords (.addr 204)) = wordToAddress (s.storageWords (.addr 204))
@@ -333,12 +350,12 @@ set_option maxHeartbeats 4000000 in
 /-- Generated funded claim: exact payout, receipts, strategy-token burn and
 underlying-token movement. This holds for every executable call context;
 the CDO view response affects eligibility, not the successful post-values. -/
-theorem _claimFundedWithdrawRequest_success {ctx : Contracts.ExecutableCallContext}
+theorem _claimFundedWithdrawRequest_world {ctx : Contracts.ExecutableCallContext}
     {user : Address} {amount : Uint256} {s t : ContractState}
     (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
     (h : IdleCreditVault._claimFundedWithdrawRequest ctx user s = ContractResult.success amount t) :
-    FundedPost s t user amount := by
-  unfold FundedPost
+    FundedPostWorld s t user amount := by
+  unfold FundedPostWorld
   simp only [IdleCreditVault._claimFundedWithdrawRequest, IdleCreditVault._cdoEpochEndDate,
     IdleCreditVault.structMember, IdleCreditVault.setStructMember, bind_assoc_c, pure_bind_c] at h
   claims_run
@@ -392,6 +409,48 @@ theorem _claimFundedWithdrawRequest_success {ctx : Contracts.ExecutableCallConte
       · subst k; simp_all
       simp_all
 
+theorem _claimFundedWithdrawRequest_eligibility {ctx : Contracts.ExecutableCallContext} {s t : ContractState}
+    {user : Address} {amount : Uint256}
+    (href : RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204))
+    (hne : s.thisAddress ≠ s.readAddrSlot 205)
+    (h : IdleCreditVault._claimFundedWithdrawRequest ctx user s = .success amount t) :
+    s.storageWords (.contractSlot (s.readAddrSlot 205).toNat Cdo.IdleCDOEpochVariant.epochEndDate.slot) = 0 ∨
+    s.readMap IdleCreditVault.lastWithdrawRequest.slot user < s.readSlot IdleCreditVault.epochNumber.slot := by
+  simp only [IdleCreditVault._claimFundedWithdrawRequest,bind_assoc_c,pure_bind_c] at h
+  peel cdo q1 hcdo
+  obtain ⟨rfl,rfl⟩ := getStorageAddr_inv hcdo
+  peel endDate q2 hend
+  have hv := request_endDate_value href hne hend
+  simp only [IdleCreditVault._cdoEpochEndDate] at hend
+  rw [bindM_success] at hend
+  obtain ⟨v,qend,hcall,hend⟩ := hend
+  obtain ⟨rfl,rfl⟩ := pure_success.mp hend
+  obtain ⟨c,r,rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hcall
+  peel epoch q3 hepoch
+  obtain ⟨rfl,rfl⟩ := getStorage_inv hepoch
+  peel last q4 hlast
+  obtain ⟨rfl,rfl⟩ := getMapping_inv hlast
+  split at h
+  · peel bad q hbad; exact absurd hbad revertCustomError_not_success
+  · simp only [Bool.and_eq_true,Bool.not_eq_true,Core.Uint256.le_def] at *
+    simp only [IdleCreditVault.epochNumber,IdleCreditVault.lastWithdrawRequest,
+      Cdo.IdleCDOEpochVariant.epochEndDate,withCallsRd_readSlot,withCallsRd] at *
+    change q1.storageWords (.contractSlot (q1.readAddrSlot 205).toNat 290) = 0 ∨ q1.readMap 215 user < q1.readSlot 216
+    by_cases he : v = 0
+    · left; exact hv.symm.trans he
+    · right
+      simp only [Core.Uint256.lt_def]
+      simp_all [withCallsRd,ContractState.readMap,ContractState.storageMap,
+        ContractState.readSlot,ContractState.storage]
+
+theorem _claimFundedWithdrawRequest_success {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._claimFundedWithdrawRequest ctx user s = .success amount t) :
+    FundedPost ctx s t user amount :=
+  ⟨_claimFundedWithdrawRequest_world hSU h,
+    fun href hne => _claimFundedWithdrawRequest_eligibility href hne h⟩
+
 /-- All strategy-local keys outside the funded receipt/burn footprint are
 unchanged, including reserve, recovery price and every finalized flag. -/
 theorem _claimFundedWithdrawRequest_frame {ctx : Contracts.ExecutableCallContext}
@@ -400,7 +459,7 @@ theorem _claimFundedWithdrawRequest_frame {ctx : Contracts.ExecutableCallContext
     (h : IdleCreditVault._claimFundedWithdrawRequest ctx user s = ContractResult.success amount t)
     (k : StorageKey) (hplain : IsPlain k) (hkeep : ¬ FundedKey user k) :
     t.storageWords k = s.storageWords k := by
-  obtain ⟨_, m, hm, _, _, hp⟩ := _claimFundedWithdrawRequest_success hSU h
+  obtain ⟨_, m, hm, _, _, hp⟩ := (_claimFundedWithdrawRequest_success hSU h).1
   have he : t.storageWords k = m.storageWords k := by
     rcases hp.1 with ⟨_, rfl⟩ | ⟨_, _, _, ht⟩
     · rfl
@@ -418,7 +477,7 @@ theorem _claimFundedWithdrawRequest_balances {ctx : Contracts.ExecutableCallCont
     ubal t (s.readAddrSlot 204) a =
       xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user (fundedAmount s user) a := by
   have hp := _claimFundedWithdrawRequest_success hSU h
-  rw [← hp.1]
+  rw [← hp.1.1]
   exact fundedPost_balances hp a
 
 set_option maxHeartbeats 2000000 in
@@ -875,7 +934,7 @@ theorem _withdrawClaimAmountsForEpoch_success
   funext a b
   simp [uallow, ContractState.writeSlot, ContractState.withStorageWords]
 set_option maxHeartbeats 2000000 in
-theorem _transferDefaultRecovery_success {ctx : Contracts.ExecutableCallContext}
+theorem _transferDefaultRecovery_world {ctx : Contracts.ExecutableCallContext}
     {user : Address} {amount : Uint256} {s t : ContractState} {u : Unit}
     (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
     (h : IdleCreditVault._transferDefaultRecovery ctx user amount s = ContractResult.success u t) :
@@ -898,6 +957,43 @@ theorem _transferDefaultRecovery_success {ctx : Contracts.ExecutableCallContext}
     ContractState.readAddrSlot, ContractState.storageAddr, ContractState.readSlot,
     ContractState.storage, ubal, uallow,
     IdleCreditVault.defaultRecoveryReserve, IdleCreditVault.underlyingToken] using ht.2.2
+theorem _transferDefaultRecovery_bounds {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState} {u : Unit}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._transferDefaultRecovery ctx user amount s = .success u t)
+    (hn : amount ≠ 0) :
+    amount ≤ s.readSlot IdleCreditVault.defaultRecoveryReserve.slot ∧
+    user ≠ zeroAddress ∧ amount ≤ ubal s (s.readAddrSlot 204) s.thisAddress := by
+  simp only [IdleCreditVault._transferDefaultRecovery,bind_assoc_c,pure_bind_c] at h
+  split at h
+  · simp_all
+  · peel reserve q1 hr
+    obtain ⟨rfl,rfl⟩ := getStorage_inv hr
+    peel newReserve q2 hsub
+    obtain ⟨hv,rfl⟩ := subU_success.mp hsub
+    have hb := checkedSub_bound hv
+    peel write q3 hw
+    obtain rfl := setStorage_inv hw
+    peel underlying q4 hu
+    obtain ⟨rfl,rfl⟩ := getStorageAddr_inv hu
+    have ht := safeTransfer_spec (h := h) (by simpa [IdleCreditVault.underlyingToken,readAddrSlot_writeSlot] using hSU)
+    exact ⟨hb,ht.2.1,ht.1⟩
+
+/-- A nonzero recovery payout satisfies both checked reserve subtraction and
+native ERC-20 transfer guards; zero payouts preserve the entire state. -/
+theorem _transferDefaultRecovery_success {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState} {u : Unit}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault._transferDefaultRecovery ctx user amount s = .success u t) :
+    ((amount = 0 ∧ t = s) ∨
+      (amount ≠ 0 ∧ TokenHop
+        (s.writeSlot 222 (s.readSlot 222 - amount)) t (s.readAddrSlot 204)
+        (xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user amount)
+        (uallow s (s.readAddrSlot 204)))) ∧
+    (amount ≠ 0 → amount ≤ s.readSlot IdleCreditVault.defaultRecoveryReserve.slot ∧
+      user ≠ zeroAddress ∧ amount ≤ ubal s (s.readAddrSlot 204) s.thisAddress) :=
+  ⟨_transferDefaultRecovery_world hSU h, _transferDefaultRecovery_bounds hSU h⟩
+
 theorem _transferDefaultRecovery_frame {ctx : Contracts.ExecutableCallContext}
     {user : Address} {amount : Uint256} {s t : ContractState} {u : Unit}
     (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
@@ -905,7 +1001,7 @@ theorem _transferDefaultRecovery_frame {ctx : Contracts.ExecutableCallContext}
     (∀ n, n ≠ IdleCreditVault.defaultRecoveryReserve.slot → t.readSlot n = s.readSlot n) ∧
     (∀ k, k.isPlainNonSlot = true → t.storageWords k = s.storageWords k) ∧
     t.thisAddress = s.thisAddress ∧ t.sender = s.sender := by
-  rcases _transferDefaultRecovery_success hSU h with ⟨_, rfl⟩ | ⟨_, hp⟩
+  rcases (_transferDefaultRecovery_success hSU h).1 with ⟨_, rfl⟩ | ⟨_, hp⟩
   · exact ⟨fun _ _ => rfl, fun _ _ => rfl, rfl, rfl⟩
   · refine ⟨?_, ?_, hp.hthis, hp.hsender⟩
     · intro n hn
@@ -925,7 +1021,7 @@ theorem _transferDefaultRecovery_reserve {ctx : Contracts.ExecutableCallContext}
     (h : IdleCreditVault._transferDefaultRecovery ctx user amount s = ContractResult.success u t) :
     t.readSlot IdleCreditVault.defaultRecoveryReserve.slot =
       s.readSlot IdleCreditVault.defaultRecoveryReserve.slot - amount := by
-  rcases _transferDefaultRecovery_success hSU h with ⟨hz, rfl⟩ | ⟨_, hp⟩
+  rcases (_transferDefaultRecovery_success hSU h).1 with ⟨hz, rfl⟩ | ⟨_, hp⟩
   · simp [hz, Core.Uint256.sub_zero]
   · unfold ContractState.readSlot ContractState.storage
     rw [hp.hslot]
@@ -940,11 +1036,13 @@ def postDefaultBurnWords (s : ContractState) (user : Address) (k : StorageKey) :
   else s.storageWords k
 
 def RecoveryPayment (s t : ContractState) (user : Address) (amount : Uint256) : Prop :=
-  (amount = 0 ∧ t = s) ∨
+  ((amount = 0 ∧ t = s) ∨
     (amount ≠ 0 ∧ TokenHop
       (s.writeSlot 222 (s.readSlot 222 - amount)) t (s.readAddrSlot 204)
       (xferMap (ubal s (s.readAddrSlot 204)) s.thisAddress user amount)
-      (uallow s (s.readAddrSlot 204)))
+      (uallow s (s.readAddrSlot 204)))) ∧
+    (amount ≠ 0 → amount ≤ s.readSlot IdleCreditVault.defaultRecoveryReserve.slot ∧
+      user ≠ zeroAddress ∧ amount ≤ ubal s (s.readAddrSlot 204) s.thisAddress)
 
 def PostDefaultClaimPost (s t : ContractState) (user : Address) (amount : Uint256) : Prop :=
   amount = s.readMap 227 user ∧
@@ -988,7 +1086,7 @@ theorem _claimPostDefaultWithdrawRequest_frame {ctx : Contracts.ExecutableCallCo
   rcases hp with ⟨_, rfl⟩ | ⟨_, m, hm, ha, hs, hp⟩
   · rfl
   · have he : t.storageWords k = m.storageWords k := by
-      rcases hp with ⟨_, rfl⟩ | ⟨_, ht⟩
+      rcases hp.1 with ⟨_, rfl⟩ | ⟨_, ht⟩
       · rfl
       · have hn : k ≠ .slot 222 := by simpa [PostDefaultKey] using fun he => hkeep (Or.inr (Or.inr (Or.inr he)))
         rcases hplain with hslot | hp
@@ -1011,7 +1109,7 @@ theorem _claimPostDefaultWithdrawRequest_local {ctx : Contracts.ExecutableCallCo
   obtain ⟨_, hp⟩ := _claimPostDefaultWithdrawRequest_success hSU h
   rcases hp with ⟨hz, rfl⟩ | ⟨hn, m, hm, ha, hs, hp⟩
   · simp [hz]
-  · rcases hp with ⟨hz, _⟩ | ⟨_, ht⟩
+  · rcases hp.1 with ⟨hz, _⟩ | ⟨_, ht⟩
     · exact absurd hz hn
     · have he : t.storageWords k =
           if k = .slot 222 then m.readSlot 222 - amount else m.storageWords k := by
@@ -1063,7 +1161,7 @@ theorem _claimPostDefaultWithdrawRequest_balances {ctx : Contracts.ExecutableCal
     have hbal : ∀ U a, ubal m U a = ubal s U a := by
       intro U a
       simp [ubal, hm, postDefaultBurnWords]
-    rcases hp with ⟨hz, _⟩ | ⟨_, ht⟩
+    rcases hp.1 with ⟨hz, _⟩ | ⟨_, ht⟩
     · exact absurd hz hn
     · simpa only [hU, ha, xferMap, ubal_writeSlot, hbal] using ht.hbal a
 
@@ -1074,7 +1172,7 @@ theorem _claimFundedWithdrawRequest_local {ctx : Contracts.ExecutableCallContext
     (h : IdleCreditVault._claimFundedWithdrawRequest ctx user s = ContractResult.success amount t)
     (k : StorageKey) (hplain : IsPlain k) :
     t.storageWords k = fundedWords s user k := by
-  obtain ⟨_, m, hm, _, _, hp⟩ := _claimFundedWithdrawRequest_success hSU h
+  obtain ⟨_, m, hm, _, _, hp⟩ := (_claimFundedWithdrawRequest_success hSU h).1
   have he : t.storageWords k = m.storageWords k := by
     rcases hp.1 with ⟨_, rfl⟩ | ⟨_, _, _, ht⟩
     · rfl
@@ -1124,6 +1222,7 @@ def fundedWitnessState : ContractState :=
       else if k = .slot 103 then 1
       else if k = .map 101 (Core.Address.ofNat 1) then 1
       else if k = .map 209 (Core.Address.ofNat 1) then 1
+      else if k = .contractSlot 3 2 then 2
       else if k = .scoped 3 (.map 0 (Core.Address.ofNat 2)) then 1
       else 0 }
 
@@ -1310,7 +1409,7 @@ theorem _claimDefaultedWithdrawRequest_success {ctx : Contracts.ExecutableCallCo
   simp only [IdleCreditVault._claimDefaultedWithdrawRequest, bind_assoc_c, pure_bind_c] at h
   claims_run
   all_goals have hc := _clearWithdrawClaimForEpoch_success (h := by assumption)
-  · refine ⟨?_, _, ?_, hc.2.2.2.1, hc.2.2.2.2, Or.inl ⟨rfl, rfl⟩⟩
+  · refine ⟨?_, _, ?_, hc.2.2.2.1, hc.2.2.2.2, ⟨Or.inl ⟨rfl,rfl⟩,fun hn => False.elim (hn rfl)⟩⟩
     · simp_all [defaultedAmount, defaultedBasis, IdleCreditVault.defaultRecoveryEpoch]
     · intro k
       simp_all [defaultedBurnWords, defaultedBasis, IdleCreditVault.defaultRecoveryEpoch]
@@ -1343,7 +1442,7 @@ theorem _claimDefaultedWithdrawRequest_local {ctx : Contracts.ExecutableCallCont
   obtain ⟨_, m, hm, ha, hs, hp⟩ := _claimDefaultedWithdrawRequest_success hSU h
   have hr : m.readSlot 222 = s.readSlot 222 := by
     simp [ContractState.readSlot, ContractState.storage, hm, defaultedBurnWords, clearedWords]
-  rcases hp with ⟨hz, rfl⟩ | ⟨_, ht⟩
+  rcases hp.1 with ⟨hz, rfl⟩ | ⟨_, ht⟩
   · by_cases hk : k = .slot 222
     · subst k
       simpa [hz, Core.Uint256.sub_zero, ContractState.readSlot, ContractState.storage] using hr
@@ -1412,7 +1511,7 @@ theorem _claimDefaultedWithdrawRequest_balances {ctx : Contracts.ExecutableCallC
   have hbal : ∀ U a, ubal m U a = ubal s U a := by
     intro U a
     simp [ubal, hm, defaultedBurnWords, clearedWords]
-  rcases hp with ⟨hz, rfl⟩ | ⟨_, ht⟩
+  rcases hp.1 with ⟨hz, rfl⟩ | ⟨_, ht⟩
   · rw [hbal]
     have hsub : ∀ x : Uint256, EVM.Uint256.sub x 0 = x := fun x => Core.Uint256.sub_zero x
     have hadd : ∀ x : Uint256, EVM.Uint256.add x 0 = x := fun x => Core.Uint256.add_zero x
@@ -1660,8 +1759,8 @@ theorem _claimDefaultedInstantWithdrawRequest_success {ctx : Contracts.Executabl
   simp only [IdleCreditVault._claimDefaultedInstantWithdrawRequest,bind_assoc_c,pure_bind_c] at h
   claims_run
   all_goals try (solve |
-    refine ⟨rfl,_,?_,rfl,rfl,Or.inl ⟨?_,rfl⟩⟩
-    all_goals simp_all [defaultInstantBurnWords,defaultInstantPayout,defaultInstantBasis,
+    refine ⟨rfl,_,?_,rfl,rfl,?_⟩
+    all_goals simp_all [RecoveryPayment,defaultInstantBurnWords,defaultInstantPayout,defaultInstantBasis,
       IdleCreditVault.instantWithdrawsRequestsByEpoch,IdleCreditVault.defaultRecoveryEpoch,
       ContractState.readMapChain,ContractState.storageMapChain])
   all_goals
@@ -1699,7 +1798,7 @@ theorem _claimDefaultedInstantWithdrawRequest_local {ctx : Contracts.ExecutableC
   obtain ⟨_, m, hm, ha, hs, hp⟩ := _claimDefaultedInstantWithdrawRequest_success hSU h
   have hr : m.readSlot 222 = s.readSlot 222 := by
     simp [ContractState.readSlot, ContractState.storage, hm, defaultInstantBurnWords, clearedWords]
-  rcases hp with ⟨hz, rfl⟩ | ⟨_, ht⟩
+  rcases hp.1 with ⟨hz, rfl⟩ | ⟨_, ht⟩
   · by_cases hk : k = .slot 222
     · subst k
       simpa [hz, Core.Uint256.sub_zero, ContractState.readSlot, ContractState.storage] using hr
@@ -1794,7 +1893,7 @@ theorem _claimDefaultedInstantWithdrawRequest_balances {ctx : Contracts.Executab
   have hbal : ∀ U a, ubal m U a = ubal s U a := by
     intro U a
     simp [ubal, hm, defaultInstantBurnWords]
-  rcases hp with ⟨hz, rfl⟩ | ⟨_, ht⟩
+  rcases hp.1 with ⟨hz, rfl⟩ | ⟨_, ht⟩
   · rw [hbal]
     have hsub : ∀ x : Uint256, EVM.Uint256.sub x 0 = x := fun x => Core.Uint256.sub_zero x
     have hadd : ∀ x : Uint256, EVM.Uint256.add x 0 = x := fun x => Core.Uint256.add_zero x
@@ -1912,7 +2011,7 @@ theorem fundedPayment_wiring {s t : ContractState} {user : Address} {amount : Ui
 
 theorem recoveryPayment_wiring {s t : ContractState} {user : Address} {amount : Uint256}
     (h : RecoveryPayment s t user amount) : WiringFrame s t := by
-  rcases h with ⟨_,rfl⟩ | ⟨_,ht⟩
+  rcases h.1 with ⟨_,rfl⟩ | ⟨_,ht⟩
   · exact ⟨rfl,rfl,fun _ => rfl⟩
   · refine ⟨ht.hthis,ht.hsender,?_⟩
     intro n
@@ -1920,9 +2019,9 @@ theorem recoveryPayment_wiring {s t : ContractState} {user : Address} {amount : 
     rw [ht.hplain (.addr n) rfl]
     simp [ContractState.writeSlot]
 
-theorem fundedPost_wiring {s t : ContractState} {user : Address} {amount : Uint256}
-    (h : FundedPost s t user amount) : WiringFrame s t := by
-  obtain ⟨_,m,hm,ha,hs,hp⟩ := h
+theorem fundedPost_wiring {ctx : Contracts.ExecutableCallContext} {s t : ContractState} {user : Address} {amount : Uint256}
+    (h : FundedPost ctx s t user amount) : WiringFrame s t := by
+  obtain ⟨_,m,hm,ha,hs,hp⟩ := h.1
   apply WiringFrame.trans (m := m) ?_ (fundedPayment_wiring hp)
   refine ⟨ha,hs,?_⟩
   intro n
@@ -1971,13 +2070,13 @@ theorem postDefaultClaimPost_zero_branch {s t : ContractState} {user : Address} 
   subst amount
   exact ⟨postDefaultClaimPost_zero h,h.1.symm⟩
 
-def WithdrawClaimPost (s t : ContractState) (user : Address) (amount : Uint256) : Prop :=
+def WithdrawClaimPost (ctx : Contracts.ExecutableCallContext) (s t : ContractState) (user : Address) (amount : Uint256) : Prop :=
   s.sender = s.readAddrSlot IdleCreditVault.idleCDO.slot ∧
   ((s.readSlot 225 ≠ 0 ∧ amount ≠ 0 ∧ PostDefaultClaimPost s t user amount) ∨
     ∃ d l : ContractState, ∃ aD aL aF : Uint256,
       ((s.readSlot 225 = 0 ∧ d = s ∧ aD = 0) ∨
         (s.readSlot 225 ≠ 0 ∧ s.readMap 227 user = 0 ∧ DefaultedClaimPost s d user aD)) ∧
-      LossAdjustedClaimPost d l user aL ∧ FundedPost l t user aF ∧
+      LossAdjustedClaimPost d l user aL ∧ FundedPost ctx l t user aF ∧
       amount = (aD + aL) + aF)
 
 set_option maxHeartbeats 4000000 in
@@ -1985,7 +2084,7 @@ theorem claimWithdrawRequest_success {ctx : Contracts.ExecutableCallContext}
     {user : Address} {amount : Uint256} {s t : ContractState}
     (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
     (h : IdleCreditVault.claimWithdrawRequest ctx user s = ContractResult.success amount t) :
-    WithdrawClaimPost s t user amount := by
+    WithdrawClaimPost ctx s t user amount := by
   unfold WithdrawClaimPost
   simp only [IdleCreditVault.claimWithdrawRequest,bind_assoc_c,pure_bind_c] at h
   claims_run
@@ -2015,10 +2114,10 @@ theorem claimWithdrawRequest_success {ctx : Contracts.ExecutableCallContext}
     · simp_all [IdleCreditVault.defaultRecoveryFinalized]
     · simp [Core.Uint256.zero_add]
 
-theorem fundedPost_frame {s t : ContractState} {user : Address} {amount : Uint256}
-    (hf : FundedPost s t user amount) (k : StorageKey) (hplain : IsPlain k)
+theorem fundedPost_frame {ctx : Contracts.ExecutableCallContext} {s t : ContractState} {user : Address} {amount : Uint256}
+    (hf : FundedPost ctx s t user amount) (k : StorageKey) (hplain : IsPlain k)
     (hkeep : ¬ FundedKey user k) : t.storageWords k = s.storageWords k := by
-  obtain ⟨_, m, hm, _, _, hp⟩ := hf
+  obtain ⟨_, m, hm, _, _, hp⟩ := hf.1
   have he : t.storageWords k = m.storageWords k := by
     rcases hp.1 with ⟨_, rfl⟩ | ⟨_, _, _, ht⟩
     · rfl
@@ -2035,7 +2134,7 @@ theorem postDefaultClaimPost_frame {s t : ContractState} {user : Address} {amoun
   rcases hp with ⟨_, rfl⟩ | ⟨_, m, hm, ha, hs, hp⟩
   · rfl
   · have he : t.storageWords k = m.storageWords k := by
-      rcases hp with ⟨_, rfl⟩ | ⟨_, ht⟩
+      rcases hp.1 with ⟨_, rfl⟩ | ⟨_, ht⟩
       · rfl
       · have hn : k ≠ .slot 222 := by simpa [PostDefaultKey] using fun he => hkeep (Or.inr (Or.inr (Or.inr he)))
         rcases hplain with hslot | hp
@@ -2056,7 +2155,7 @@ theorem defaultedClaimPost_local {s t : ContractState} {user : Address} {amount 
   obtain ⟨_, m, hm, ha, hs, hp⟩ := hf
   have hr : m.readSlot 222 = s.readSlot 222 := by
     simp [ContractState.readSlot, ContractState.storage, hm, defaultedBurnWords, clearedWords]
-  rcases hp with ⟨hz, rfl⟩ | ⟨_, ht⟩
+  rcases hp.1 with ⟨hz, rfl⟩ | ⟨_, ht⟩
   · by_cases hk : k = .slot 222
     · subst k
       simpa [hz, Core.Uint256.sub_zero, ContractState.readSlot, ContractState.storage] using hr
@@ -2131,7 +2230,7 @@ theorem postDefaultClaimPost_balances {user : Address} {amount : Uint256} {s t :
     have hbal : ∀ U a, ubal m U a = ubal s U a := by
       intro U a
       simp [ubal, hm, postDefaultBurnWords]
-    rcases hp with ⟨hz, _⟩ | ⟨_, ht⟩
+    rcases hp.1 with ⟨hz, _⟩ | ⟨_, ht⟩
     · exact absurd hz hn
     · simpa only [hU, ha, xferMap, ubal_writeSlot, hbal] using ht.hbal a
 
@@ -2146,7 +2245,7 @@ theorem defaultedClaimPost_balances {user : Address} {amount : Uint256} {s t : C
   have hbal : ∀ U a, ubal m U a = ubal s U a := by
     intro U a
     simp [ubal, hm, defaultedBurnWords, clearedWords]
-  rcases hp with ⟨hz, rfl⟩ | ⟨_, ht⟩
+  rcases hp.1 with ⟨hz, rfl⟩ | ⟨_, ht⟩
   · rw [hbal]
     have hsub : ∀ x : Uint256, EVM.Uint256.sub x 0 = x := fun x => Core.Uint256.sub_zero x
     have hadd : ∀ x : Uint256, EVM.Uint256.add x 0 = x := fun x => Core.Uint256.add_zero x
@@ -2280,7 +2379,7 @@ theorem defaultInstantClaimPost_local {user : Address} {basis : Uint256} {s t : 
   obtain ⟨_, m, hm, ha, hs, hp⟩ := hf
   have hr : m.readSlot 222 = s.readSlot 222 := by
     simp [ContractState.readSlot, ContractState.storage, hm, defaultInstantBurnWords, clearedWords]
-  rcases hp with ⟨hz, rfl⟩ | ⟨_, ht⟩
+  rcases hp.1 with ⟨hz, rfl⟩ | ⟨_, ht⟩
   · by_cases hk : k = .slot 222
     · subst k
       simpa [hz, Core.Uint256.sub_zero, ContractState.readSlot, ContractState.storage] using hr
@@ -2315,7 +2414,7 @@ theorem defaultInstantClaimPost_balances {user : Address} {basis : Uint256} {s t
   have hbal : ∀ U a, ubal m U a = ubal s U a := by
     intro U a
     simp [ubal, hm, defaultInstantBurnWords]
-  rcases hp with ⟨hz, rfl⟩ | ⟨_, ht⟩
+  rcases hp.1 with ⟨hz, rfl⟩ | ⟨_, ht⟩
   · rw [hbal]
     have hsub : ∀ x : Uint256, EVM.Uint256.sub x 0 = x := fun x => Core.Uint256.sub_zero x
     have hadd : ∀ x : Uint256, EVM.Uint256.add x 0 = x := fun x => Core.Uint256.add_zero x
@@ -2446,7 +2545,7 @@ theorem cdo_claimWithdrawRequest_success {ctx : Contracts.ExecutableCallContext}
     (hI : (StepsCdo.cdoFrm strat tok (fun _ => True)).I s)
     (hSU : strat.toNat ≠ (StepsCdo.stratTok s strat 204).toNat)
     (h : Cdo.IdleCDOEpochVariant.claimWithdrawRequest ctx s = ContractResult.success u t) :
-    ∃ amount q, WithdrawClaimPost (s.enterHop s.thisAddress strat) q s.sender amount ∧
+    ∃ amount q, WithdrawClaimPost ctx (s.enterHop s.thisAddress strat) q s.sender amount ∧
       t = s.exitHop q s.thisAddress strat := by
   simp only [Cdo.IdleCDOEpochVariant.claimWithdrawRequest,
     Cdo.IdleCDOEpochVariant._strategyClaimWithdrawRequest,bind_assoc_c,pure_bind_c] at h
@@ -2582,7 +2681,7 @@ theorem postDefaultClaimPost_local {user : Address} {amount : Uint256} {s t : Co
   obtain ⟨_, hp⟩ := hf
   rcases hp with ⟨hz, rfl⟩ | ⟨hn, m, hm, ha, hs, hp⟩
   · simp [hz]
-  · rcases hp with ⟨hz, _⟩ | ⟨_, ht⟩
+  · rcases hp.1 with ⟨hz, _⟩ | ⟨_, ht⟩
     · exact absurd hz hn
     · have he : t.storageWords k =
           if k = .slot 222 then m.readSlot 222 - amount else m.storageWords k := by
@@ -2598,7 +2697,46 @@ def withdrawRecoveryPayout (s : ContractState) (user : Address) : Uint256 :=
   if s.readSlot 225 = 0 then 0
   else if s.readMap 227 user = 0 then defaultedAmount s user else s.readMap 227 user
 
-theorem claimWithdrawRequest_reserve {ctx : Contracts.ExecutableCallContext}
+/-- Successful nonzero post-default payments retain their pre-state guards. -/
+theorem postDefaultClaimPost_bounds {s t : ContractState} {user : Address} {amount : Uint256}
+    (hp : PostDefaultClaimPost s t user amount) (hn : amount ≠ 0) :
+    amount ≤ s.readSlot IdleCreditVault.defaultRecoveryReserve.slot ∧
+    user ≠ zeroAddress ∧ amount ≤ ubal s (s.readAddrSlot 204) s.thisAddress := by
+  obtain ⟨_,hc⟩ := hp
+  rcases hc with ⟨hz,_⟩ | ⟨_,m,hm,ha,hs,hpay⟩
+  · exact False.elim (hn hz)
+  · simpa [ContractState.readSlot,ContractState.storage,ContractState.readAddrSlot,
+      ContractState.storageAddr,ubal,hm,postDefaultBurnWords,ha,IdleCreditVault.defaultRecoveryReserve] using hpay.2 hn
+
+theorem defaultedClaimPost_bounds {s t : ContractState} {user : Address} {amount : Uint256}
+    (hp : DefaultedClaimPost s t user amount) (hn : amount ≠ 0) :
+    amount ≤ s.readSlot IdleCreditVault.defaultRecoveryReserve.slot ∧
+    user ≠ zeroAddress ∧ amount ≤ ubal s (s.readAddrSlot 204) s.thisAddress := by
+  obtain ⟨_,m,hm,ha,hs,hpay⟩ := hp
+  simpa [ContractState.readSlot,ContractState.storage,ContractState.readAddrSlot,
+    ContractState.storageAddr,ubal,hm,defaultedBurnWords,clearedWords,ha,IdleCreditVault.defaultRecoveryReserve] using hpay.2 hn
+
+theorem claimWithdrawRequest_recoveryBounds {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.claimWithdrawRequest ctx user s = .success amount t)
+    (hn : withdrawRecoveryPayout s user ≠ 0) :
+    withdrawRecoveryPayout s user ≤ s.readSlot IdleCreditVault.defaultRecoveryReserve.slot ∧
+    user ≠ zeroAddress ∧ withdrawRecoveryPayout s user ≤ ubal s (s.readAddrSlot 204) s.thisAddress := by
+  obtain ⟨_,hp⟩ := claimWithdrawRequest_success hSU h
+  rcases hp with ⟨hfinalized,hAmount,hp⟩ | ⟨d,l,aD,aL,aF,hd,hl,hf,_⟩
+  · have hreq : s.readMap 227 user ≠ 0 := by rw [← hp.1]; exact hAmount
+    have ep : withdrawRecoveryPayout s user = amount := by
+      simp [withdrawRecoveryPayout,hfinalized,hreq,← hp.1,hAmount]
+    simpa only [ep] using postDefaultClaimPost_bounds hp hAmount
+  · rcases hd with ⟨hz,rfl,_⟩ | ⟨hfinalized,hreq,hd⟩
+    · simp [withdrawRecoveryPayout,hz] at hn
+    · have ep : withdrawRecoveryPayout s user = aD := by
+        simp [withdrawRecoveryPayout,hfinalized,hreq,hd.1]
+      have hAmount : aD ≠ 0 := by rw [← ep]; exact hn
+      simpa only [ep] using defaultedClaimPost_bounds hd hAmount
+
+theorem claimWithdrawRequest_reserve_value {ctx : Contracts.ExecutableCallContext}
     {user : Address} {amount : Uint256} {s t : ContractState}
     (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
     (h : IdleCreditVault.claimWithdrawRequest ctx user s = ContractResult.success amount t) :
@@ -2625,6 +2763,23 @@ theorem claimWithdrawRequest_reserve {ctx : Contracts.ExecutableCallContext}
         simp [withdrawRecoveryPayout,hn,hreq,hd.1]
       rw [ep]
       simpa [ContractState.readSlot,ContractState.storage] using he
+
+/-- Recovery payout is bounded by both the isolated reserve and actual token
+balance; only nonzero payments require a nonzero recipient. -/
+theorem claimWithdrawRequest_reserve {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {amount : Uint256} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.claimWithdrawRequest ctx user s = .success amount t) :
+    t.readSlot IdleCreditVault.defaultRecoveryReserve.slot =
+      s.readSlot IdleCreditVault.defaultRecoveryReserve.slot - withdrawRecoveryPayout s user ∧
+    withdrawRecoveryPayout s user ≤ s.readSlot IdleCreditVault.defaultRecoveryReserve.slot ∧
+    withdrawRecoveryPayout s user ≤ ubal s (s.readAddrSlot 204) s.thisAddress ∧
+    (withdrawRecoveryPayout s user ≠ 0 → user ≠ zeroAddress) := by
+  refine ⟨claimWithdrawRequest_reserve_value hSU h,?_⟩
+  by_cases hz : withdrawRecoveryPayout s user = 0
+  · simp [hz,Core.Uint256.le_def]
+  · have hb := claimWithdrawRequest_recoveryBounds hSU h hz
+    exact ⟨hb.1,hb.2.2,fun _ => hb.2.1⟩
 
 theorem claimWithdrawRequest_finalized {ctx : Contracts.ExecutableCallContext}
     {user : Address} {amount : Uint256} {s t : ContractState}
@@ -2700,13 +2855,29 @@ def RecoveryCollection (s t : ContractState) (source : Address) (amount : Uint25
       then EVM.Uint256.sub (uallow s (s.readAddrSlot 204) source s.thisAddress) amount
       else uallow s (s.readAddrSlot 204) a b))
 
-def RecoveryFinalPost (s t : ContractState) (source : Address) (recovered nav : Uint256) : Prop :=
+def recoverySnapshot (s : ContractState) : ContractState :=
+  { s with storageWords := recoveryInitializedWords s }
+
+def RecoveryFinalPostWorld (s t : ContractState) (source : Address) (recovered nav : Uint256) : Prop :=
   s.sender = s.readAddrSlot 205 ∧
   ∃ i m : ContractState, (∀ k, i.storageWords k = recoveryInitializedWords s k) ∧
     i.thisAddress = s.thisAddress ∧ i.sender = s.sender ∧
     nav = finalBBNAV i (s.readAddrSlot 205) recovered ∧
     (∀ k, m.storageWords k = finalRecoveryWords i (s.readAddrSlot 205) recovered k) ∧
     m.thisAddress = s.thisAddress ∧ m.sender = s.sender ∧ RecoveryCollection m t source recovered
+
+/-- Solidity L666/L667/L681 guards, expressed using the original world and
+its deterministic lazy-initialization snapshot. -/
+def RecoveryFinalGuards (s : ContractState) (source : Address) (recovered : Uint256) : Prop :=
+  s.readSlot IdleCreditVault.defaultRecoveryFinalized.slot = 0 ∧
+  cdoWord s (s.readAddrSlot 205) Cdo.IdleCDOEpochVariant.defaulted.slot ≠ 0 ∧
+  (recovered ≠ 0 → source ≠ zeroAddress) ∧
+  (((recoverySnapshot s).readMap IdleCreditVault._balances.slot (s.readAddrSlot 205) +
+    activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)) +
+    pendingClaimBasis (recoverySnapshot s)) ≠ 0
+
+def RecoveryFinalPost (s t : ContractState) (source : Address) (recovered nav : Uint256) : Prop :=
+  RecoveryFinalPostWorld s t source recovered nav ∧ RecoveryFinalGuards s source recovered
 
 theorem recoveryInitialized_wiring {s t : ContractState}
     (h : (∀ k, t.storageWords k = recoveryInitializedWords s k) ∧
@@ -2746,7 +2917,7 @@ macro "recovery_run" : tactic => `(tactic| repeat' (first
 theorem recoveryWriteSlot_this (s : ContractState) (n : Nat) (v : Uint256) :
     (s.writeSlot n v).thisAddress = s.thisAddress := rfl
 
-theorem recoveryFinalPost_zero {s t i : ContractState} {source : Address} {recovered nav : Uint256}
+theorem recoveryFinalPostWorld_zero {s t i : ContractState} {source : Address} {recovered nav : Uint256}
     (hcaller : s.sender = s.readAddrSlot 205)
     (hi : (∀ k, i.storageWords k = recoveryInitializedWords s k) ∧
       i.thisAddress = s.thisAddress ∧ i.sender = s.sender)
@@ -2754,7 +2925,7 @@ theorem recoveryFinalPost_zero {s t i : ContractState} {source : Address} {recov
     (hnav : nav = finalBBNAV i (s.readAddrSlot 205) recovered)
     (hw : ∀ k, t.storageWords k = finalRecoveryWords i (s.readAddrSlot 205) recovered k)
     (ha : t.thisAddress = s.thisAddress) (hs : t.sender = s.sender) :
-    RecoveryFinalPost s t source recovered nav :=
+    RecoveryFinalPostWorld s t source recovered nav :=
   ⟨hcaller,i,t,hi.1,hi.2.1,hi.2.2,hnav,hw,ha,hs,Or.inl ⟨hzero,rfl⟩⟩
 
 macro "recovery_clear_context" : tactic => `(tactic| run_tac
@@ -2803,7 +2974,7 @@ macro "recovery_finish_shares" : tactic => `(tactic| first
        have ho : ∀ x : Uint256, Core.Uint256.ofNat x.val = x := fun x =>
          Core.Uint256.ext (Nat.mod_eq_of_lt x.isLt)
        simp only [ho]))
-  | (refine recoveryFinalPost_zero hcaller hinit (by simpa using hc) ?_ ?_ ?_ ?_
+  | (refine recoveryFinalPostWorld_zero hcaller hinit (by simpa using hc) ?_ ?_ ?_ ?_
      all_goals recovery_clear_context
      all_goals simp [ha,hs,hw,wi.2.2 205,wi.1,wi.2.1,finalRecoveryWords,
        ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,
@@ -2873,7 +3044,7 @@ macro "recovery_finish_plain" : tactic => `(tactic| first
        have ho : ∀ x : Uint256, Core.Uint256.ofNat x.val = x := fun x =>
          Core.Uint256.ext (Nat.mod_eq_of_lt x.isLt)
        simp only [ho]))
-  | (refine recoveryFinalPost_zero hcaller hinit (by simpa using hc) ?_ ?_ ?_ ?_
+  | (refine recoveryFinalPostWorld_zero hcaller hinit (by simpa using hc) ?_ ?_ ?_ ?_
      all_goals recovery_clear_context
      all_goals simp [wi.2.2 205,wi.1,wi.2.1,finalRecoveryWords,
        ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,
@@ -2891,13 +3062,13 @@ macro "recovery_finish_plain" : tactic => `(tactic| first
        simp only [ho])))
 
 set_option maxHeartbeats 4000000 in
-theorem finalizeDefaultRecovery_success {ctx : Contracts.ExecutableCallContext}
+theorem finalizeDefaultRecovery_world {ctx : Contracts.ExecutableCallContext}
     {s t : ContractState} {source : Address} {recovered nav : Uint256}
     (href : RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204))
     (hne : s.thisAddress ≠ s.readAddrSlot 205)
     (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
     (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = ContractResult.success nav t) :
-    RecoveryFinalPost s t source recovered nav := by
+    RecoveryFinalPostWorld s t source recovered nav := by
   simp only [IdleCreditVault.finalizeDefaultRecovery,bind_assoc_c,pure_bind_c] at h
   peel auth a ha
   obtain ⟨hcaller,rfl⟩ := _onlyIdleCDO_success ha
@@ -2977,8 +3148,142 @@ theorem finalizeDefaultRecovery_success {ctx : Contracts.ExecutableCallContext}
             | recovery_finish_plain
 
 
-def recoverySnapshot (s : ContractState) : ContractState :=
-  { s with storageWords := recoveryInitializedWords s }
+theorem _cdoDefaulted_value {ctx : Contracts.ExecutableCallContext} {C S U : Address}
+    (href : RefinesPareto ctx C S U) {s t : ContractState} {v : Bool} (hne : s.thisAddress ≠ C)
+    (h : IdleCreditVault._cdoDefaulted ctx C s = .success v t) :
+    v = (cdoWord s C Cdo.IdleCDOEpochVariant.defaulted.slot != 0) := by
+  simp only [IdleCreditVault._cdoDefaulted] at h
+  rw [bindM_success] at h
+  obtain ⟨b,q,hcall,h⟩ := h
+  obtain ⟨rfl,rfl⟩ := pure_success.mp h
+  have hl : Links.paretoLinks C S U "IIdleCDOEpochVariant.defaulted" C =
+      some (Links.boolFieldLink Cdo.IdleCDOEpochVariant.defaulted) := by
+    simp [Links.paretoLinks,Links.cdoLinks]
+  have hres : ctx.adversary.result
+      (Contracts.linkedCallSite "IIdleCDOEpochVariant.defaulted" [].flatten 1 .staticcall C.toNat 0 [] 10) s =
+      .success [if (cdoWord s C Cdo.IdleCDOEpochVariant.defaulted.slot != 0) then 1 else 0] := by
+    rw [(href _ s (by simpa [Contracts.linkedCallSite,StepsLinks.addr_ofNat_toNat,hl])).1]
+    simp only [Links.paretoCtx,Contracts.ExecutableCallContext.withLinks_adversary,
+      Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withLinks,
+      Contracts.linkedCallSite,StepsLinks.addr_ofNat_toNat,hl]
+    change (match Contract.hopCallView C (Links.boolFieldLink Cdo.IdleCDOEpochVariant.defaulted []) s with
+      | .success words _ => Compiler.CompilationModel.DenoteExternalCalls.ExternalCallResult.success (words.map Core.Uint256.val)
+      | .revert _ _ => Compiler.CompilationModel.DenoteExternalCalls.ExternalCallResult.revert []) = _
+    rw [boolField_hop _ _ _ hne]
+    dsimp only
+    split_ifs <;> rfl
+  have hv := staticCall_value _ _ _ _ _ _ _ _ _ _ hres hcall
+  rw [hv]
+  simp only [List.take,List.map]
+  by_cases hw : cdoWord s C Cdo.IdleCDOEpochVariant.defaulted.slot = 0
+  · simp [hw,Contracts.ExternalResult.fromWords,Contracts.ExternalResult.fromWord]
+  · have h1 : ((1 : Uint256) != 0) = true := by decide
+    simp [hw,Contracts.ExternalResult.fromWords,Contracts.ExternalResult.fromWord,h1]
+
+set_option maxHeartbeats 2000000 in
+theorem finalizeDefaultRecovery_guards {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {source : Address} {recovered nav : Uint256}
+    (href : RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204))
+    (hne : s.thisAddress ≠ s.readAddrSlot 205)
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = ContractResult.success nav t) :
+    s.readSlot IdleCreditVault.defaultRecoveryFinalized.slot = 0 ∧
+    cdoWord s (s.readAddrSlot 205) Cdo.IdleCDOEpochVariant.defaulted.slot ≠ 0 ∧
+    (recovered ≠ 0 → source ≠ zeroAddress) ∧
+    (((recoverySnapshot s).readMap 101 (s.readAddrSlot 205) +
+      activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)) + pendingClaimBasis (recoverySnapshot s)) ≠ 0 := by
+  simp only [IdleCreditVault.finalizeDefaultRecovery,bind_assoc_c,pure_bind_c] at h
+  peel auth a ha
+  obtain ⟨hcaller,hAuth⟩ := _onlyIdleCDO_success ha
+  subst a
+  peel initialized i hi
+  have hinit := _ensureDefaultRecoveryInitialized_success hi
+  peel cdo j hcdo
+  obtain ⟨rfl,rfl⟩ := getStorageAddr_inv hcdo
+  peel finalized j hfinalized
+  obtain ⟨rfl,rfl⟩ := getStorage_inv hfinalized
+  have hh := contractIte_success h
+  clear h
+  obtain ⟨hg,h⟩ | ⟨hg,h⟩ := hh
+  · peel bad j hbad
+    exact absurd hbad revertCustomError_not_success
+  · peel defaulted j2 hd
+    simp only [IdleCreditVault._cdoDefaulted,bind_assoc_c,pure_bind_c] at hd
+    rw [bindM_success] at hd
+    obtain ⟨b,j3,hread,hpure⟩ := hd
+    obtain ⟨rfl,rfl⟩ := pure_success.mp hpure
+    have wi := recoveryInitialized_wiring hinit
+    have hrD : RefinesPareto ctx (j.readAddrSlot 205) j.thisAddress (j.readAddrSlot 204) := by
+      simpa only [wi.1,wi.2.2 205,wi.2.2 204] using href
+    have hneD : j.thisAddress ≠ j.readAddrSlot 205 := by
+      simpa only [wi.1,wi.2.2 205] using hne
+    have hDefaulted := _cdoDefaulted_value hrD hneD (by
+      simp only [IdleCreditVault._cdoDefaulted,bindM_success]
+      exact ⟨b,j3,hread,by rfl⟩)
+    obtain ⟨cs,rs,rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hread
+    have hh := contractIte_success h
+    clear h
+    obtain ⟨hb,h⟩ | ⟨hb,h⟩ := hh
+    · peel bad j3 hbad
+      exact absurd hbad revertCustomError_not_success
+    · have hh := contractIte_success h
+      clear h
+      obtain ⟨hsource,h⟩ | ⟨hsource,h⟩ := hh
+      · peel bad j3 hbad
+        exact absurd hbad revertCustomError_not_success
+      · peel activeBalance j3 hbal
+        obtain ⟨rfl,rfl⟩ := getMapping_inv hbal
+        peel activeInterest j3 hinterest
+        have wi := recoveryInitialized_wiring hinit
+        have hr : RefinesPareto ctx (j.readAddrSlot 205) j.thisAddress (j.readAddrSlot 204) := by
+          simpa only [wi.1,wi.2.2 205,wi.2.2 204] using href
+        have hneJ : j.thisAddress ≠ j.readAddrSlot 205 := by
+          simpa only [wi.1,wi.2.2 205] using hne
+        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd j cs rs) hr hneJ hinterest
+        obtain ⟨rfl,cI,rI,rfl⟩ := heI
+        peel activeBasis j3 hactive
+        claims_prim hactive
+        peel bbBasis j3 hbb
+        have heBB := _defaultBBBasis_refined_success
+          (s := withCallsRd (withCallsRd j cs rs) cI rI) hr hneJ hbb
+        obtain ⟨rfl,cB,rB,rfl⟩ := heBB
+        peel pending j3 hpending
+        obtain ⟨rfl,rfl⟩ := defaultPendingClaimBasis_success hpending
+        peel total j3 htotal
+        claims_prim htotal
+        have hh := contractIte_success h
+        clear h
+        obtain ⟨hzero,h⟩ | ⟨hzero,h⟩ := hh
+        · peel bad j3 hbad
+          exact absurd hbad revertCustomError_not_success
+        · peel prefunded j3 hprefunded
+          obtain ⟨rfl,rfl⟩ := _defaultPrefundedInstantReserve_success hprefunded
+          refine ⟨?_,?_,?_,?_⟩
+          · simpa [IdleCreditVault.defaultRecoveryFinalized,ContractState.readSlot,
+              ContractState.storage,hinit.1,recoveryInitializedWords] using hg
+          · have hv : b = true := by simpa using hb
+            have hwDef : cdoWord j (j.readAddrSlot 205) Cdo.IdleCDOEpochVariant.defaulted.slot ≠ 0 := by
+              simpa [hv] using hDefaulted.symm
+            simpa [cdoWord,wi.2.2 205,hinit.1,recoveryInitializedWords] using hwDef
+          · intro hn hz
+            simp [hn,hz] at hsource
+          · have hTotal : ((j.readMap 101 (j.readAddrSlot 205) + activeInterestBasis j (j.readAddrSlot 205)) +
+                pendingClaimBasis j) ≠ 0 := by
+              simpa [activeInterestBasis_journal,pendingClaimBasis_journal,claimJournal_readMap,
+                IdleCreditVault._balances,IdleCreditVault.idleCDO] using hzero
+            have hWords : j.storageWords = (recoverySnapshot s).storageWords := funext hinit.1
+            simpa [recoverySnapshot,activeInterestBasis,pendingClaimBasis,cdoWord,wi.2.2 205,
+              ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,
+              ContractState.readMapUint,ContractState.storageMapUint,hinit.1] using hTotal
+theorem finalizeDefaultRecovery_success {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {source : Address} {recovered nav : Uint256}
+    (href : RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204))
+    (hne : s.thisAddress ≠ s.readAddrSlot 205)
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = .success nav t) :
+    RecoveryFinalPost s t source recovered nav :=
+  ⟨finalizeDefaultRecovery_world href hne hSU h,
+    finalizeDefaultRecovery_guards href hne hSU h⟩
 
 theorem recoveryCalculators_congr {s t : ContractState} (hw : s.storageWords = t.storageWords)
     (C : Address) (recovered : Uint256) :
@@ -3001,7 +3306,7 @@ theorem recoveryFinalPost_accounting {s t : ContractState} {source : Address} {r
     nav = finalBBNAV (recoverySnapshot s) (s.readAddrSlot 205) recovered ∧
     ∀ k, IsPlain k → t.storageWords k =
       finalRecoveryWords (recoverySnapshot s) (s.readAddrSlot 205) recovered k := by
-  obtain ⟨_,i,m,hi,_,_,hv,hm,_,_,hp⟩ := hf
+  obtain ⟨_,i,m,hi,_,_,hv,hm,_,_,hp⟩ := hf.1
   have he : i.storageWords = (recoverySnapshot s).storageWords := funext hi
   have hc := recoveryCalculators_congr he (s.readAddrSlot 205) recovered
   refine ⟨hv.trans hc.1,?_⟩
@@ -3067,7 +3372,7 @@ theorem recoveryFinalPost_balances {s t : ContractState} {source : Address} {rec
     (hf : RecoveryFinalPost s t source recovered nav) (a : Address) :
     ubal t (s.readAddrSlot 204) a =
       xferMap (ubal s (s.readAddrSlot 204)) source s.thisAddress recovered a := by
-  obtain ⟨_,i,m,hi,_,_,_,hm,ha,_,hp⟩ := hf
+  obtain ⟨_,i,m,hi,_,_,_,hm,ha,_,hp⟩ := hf.1
   have hu : m.readAddrSlot 204 = s.readAddrSlot 204 := by
     simp [ContractState.readAddrSlot,ContractState.storageAddr,hm,finalRecoveryWords,hi,recoveryInitializedWords]
   have hb : ubal m (s.readAddrSlot 204) = ubal s (s.readAddrSlot 204) := by
@@ -3084,7 +3389,7 @@ theorem recoveryFinalPost_allowances {s t : ContractState} {source : Address} {r
         uallow s (s.readAddrSlot 204) source s.thisAddress ≠ Tokens.ERC20.MAX_UINT256
       then EVM.Uint256.sub (uallow s (s.readAddrSlot 204) source s.thisAddress) recovered
       else uallow s (s.readAddrSlot 204) a b := by
-  obtain ⟨_,i,m,hi,_,_,_,hm,ha,_,hp⟩ := hf
+  obtain ⟨_,i,m,hi,_,_,_,hm,ha,_,hp⟩ := hf.1
   have hu : m.readAddrSlot 204 = s.readAddrSlot 204 := by
     simp [ContractState.readAddrSlot,ContractState.storageAddr,hm,finalRecoveryWords,hi,recoveryInitializedWords]
   have hb : ∀ x y, uallow m (s.readAddrSlot 204) x y = uallow s (s.readAddrSlot 204) x y := by
@@ -3736,6 +4041,7 @@ def CdoFinalizePost (s t : ContractState) (strat tok : Address) (amount : Uint25
     Jrnl s a ∧ Jrnl (skimState a tok) d ∧
     RecoveryFinalPost (d.enterHop d.thisAddress strat) z source amount bb ∧
     let m := d.exitHop z d.thisAddress strat
+    bb ≤ m.storageWords (.scoped strat.toNat (.map 101 m.thisAddress)) ∧
     Jrnl (defaultAprState (defaultEpochTail (forcedAccountingState (defaultAccountingSeed m strat bb) strat tok)) strat) t
 
 set_option maxHeartbeats 4000000 in
@@ -3826,6 +4132,7 @@ theorem finalizeDefault_success {ctx : Contracts.ExecutableCallContext} {strat t
   clear hval
   subst balance
   peel navAA qnav hnav
+  have hSeedBound := checkedSub_bound (subU_success.mp hnav).1
   claims_prim hnav
   default_set
   peel forced f hForce
@@ -3863,8 +4170,9 @@ theorem finalizeDefault_success {ctx : Contracts.ExecutableCallContext} {strat t
       296 1).write 1296001 1).write 287 0).write 290 0)
   obtain ⟨e1,c1,r1,heTail⟩ := jTail.exists'
   rw [heTail,defaultAprState_withJ] at jApr
-  refine ⟨a,d,z,bbNAV,jAuth,jSkim,hp,?_⟩
-  simpa only [← hm] using jApr.of_withJ
+  refine ⟨a,d,z,bbNAV,jAuth,jSkim,hp,?_,?_⟩
+  · simpa only [← hm] using hSeedBound
+  · simpa only [← hm] using jApr.of_withJ
 
 
 -- Named CDO NAV and price projections of the full finalizer summary.
@@ -3916,8 +4224,8 @@ theorem cdoFinalizePost_accounting {s t : ContractState} {strat tok : Address} {
       t.readSlot IdleCDOEpochVariant.priceAA.slot =
         (if uaShutdown q strat tok && uaNav q strat tok == 0 then 0 else (uaAA q strat tok).1) ∧
       t.readSlot IdleCDOEpochVariant.priceBB.slot = (uaBB q strat tok).1 := by
-  obtain ⟨a,d,z,bb,ja,jd,hr,hfinal⟩ := hp
-  dsimp only at hfinal
+  obtain ⟨a,d,z,bb,ja,jd,hr,hBound,hfinal⟩ := hp
+  try dsimp only at hfinal
   refine ⟨a,d,z,bb,ja,jd,hr,?_⟩
   dsimp only
   simp only [IdleCDOEpochVariant.lastNAVAA,IdleCDOEpochVariant.lastNAVBB,
@@ -3961,6 +4269,10 @@ theorem cdoFinalizePost_accounting {s t : ContractState} {strat tok : Address} {
     (he 220 (Or.inr (Or.inr (Or.inl rfl)))).trans hv.2.2.1,
     (he 221 (Or.inr (Or.inr (Or.inr rfl)))).trans hv.2.2.2⟩
 
+/-- Exact NAV and price values relative to the successful execution's
+post-skim/post-recovery accounting seed `q`. The witnesses specify the
+intermediate worlds through journals, `skimState`, and `RecoveryFinalPost`.
+The equations use main's generated-accounting summary at that seed. -/
 theorem finalizeDefault_accounting {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}
     {s t : ContractState} {amount : Uint256} {source : Address} {u : Unit}
     (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StepsCdo.CdoInv strat tok s)
@@ -4020,7 +4332,7 @@ theorem cdoFinalizePost_balances {s t : ContractState} {strat tok aa bb : Addres
       Jrnl s a ∧ Jrnl (skimState a tok) d ∧
       RecoveryFinalPost (d.enterHop d.thisAddress strat) z source amount bbNAV ∧
       ∀ user, ubal t tok user = xferMap (ubal d tok) source strat amount user := by
-  obtain ⟨a,d,z,bbNAV,ja,jd,hr,hfinal⟩ := hp
+  obtain ⟨a,d,z,bbNAV,ja,jd,hr,hBound,hfinal⟩ := hp
   refine ⟨a,d,z,bbNAV,ja,jd,hr,?_⟩
   have hwA : CdoWired strat tok aa bb a := by
     obtain ⟨e,c,r,ha⟩ := ja.exists'
@@ -4042,7 +4354,7 @@ theorem cdoFinalizePost_balances {s t : ContractState} {strat tok aa bb : Addres
   have hMaps : ubal (d.enterHop d.thisAddress strat) tok = ubal d tok := funext hEntered
   rw [hMaps] at hb
   change ∀ user, ubal z tok user = xferMap (ubal d tok) source strat amount user at hb
-  dsimp only at hfinal
+  try dsimp only at hfinal
   let m := d.exitHop z d.thisAddress strat
   generalize hSeed : defaultAccountingSeed m strat bbNAV = seed at hfinal
   generalize hF : forcedAccountingState seed strat tok = f at hfinal
@@ -4075,5 +4387,158 @@ theorem finalizeDefault_balances {ctx : Contracts.ExecutableCallContext} {strat 
       RecoveryFinalPost (d.enterHop d.thisAddress strat) z source amount bbNAV ∧
       ∀ user, ubal t tok user = xferMap (ubal d tok) source strat amount user :=
   cdoFinalizePost_balances hw (finalizeDefault_success href hI hw h)
+
+/-- The BB NAV returned by recovery fits the strategy-token balance at the
+actual post-skim, post-recovery seed. This is the generated checked subtraction. -/
+theorem finalizeDefault_seedBound {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}
+    {s t : ContractState} {amount : Uint256} {source : Address} {u : Unit}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StepsCdo.CdoInv strat tok s)
+    (hw : CdoWired strat tok aa bb s)
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success u t) :
+    ∃ a d z : ContractState, ∃ bbNAV : Uint256,
+      Jrnl s a ∧ Jrnl (skimState a tok) d ∧
+      RecoveryFinalPost (d.enterHop d.thisAddress strat) z source amount bbNAV ∧
+      let m := d.exitHop z d.thisAddress strat
+      bbNAV ≤ m.storageWords (.scoped strat.toNat (.map 101 m.thisAddress)) := by
+  obtain ⟨a,d,z,b,jA,jD,hR,hB,_⟩ := finalizeDefault_success href hI hw h
+  exact ⟨a,d,z,b,jA,jD,hR,hB⟩
+
+/-! Concrete public-entry witnesses. The CDO invariant and wiring describe
+one deployed CDO world. Strategy entry points execute in that world's native
+strategy-hop view, with the CDO as sender. Each call starts from the same
+pre-state independently. Both claims pay one word; each finalizer collects one
+word from a nonzero source with allowance one and nonzero total basis. -/
+def publicWitnessState : ContractState :=
+  { storageArray := fun _ => []
+    msgValue := 0
+    blockTimestamp := 0
+    knownAddresses := fun _ => Core.FiniteAddressSet.empty
+    thisAddress := Core.Address.ofNat 4
+    sender := Core.Address.ofNat 1
+    storageWords := fun k =>
+      if k = .addr 212 then 2
+      else if k = .addr 213 then 2
+      else if k = .addr 207 then 3
+      else if k = .addr 214 then 5
+      else if k = .addr 215 then 6
+      else if k = .addr 228 then 7
+      else if k = .addr 101 then 1
+      else if k = .slot 1296002 then 1
+      else if k = .scoped 2 (.addr 203) then 3
+      else if k = .scoped 2 (.addr 204) then 3
+      else if k = .scoped 2 (.addr 205) then 4
+      else if k = .contractSlot 2 231 then 1
+      else if k = .contractSlot 2 103 then 2
+      else if k = .scoped 2 (.map 101 (Core.Address.ofNat 1)) then 1
+      else if k = .scoped 2 (.map 101 (Core.Address.ofNat 4)) then 1
+      else if k = .scoped 2 (.map 209 (Core.Address.ofNat 1)) then 1
+      else if k = .scoped 2 (.map 210 (Core.Address.ofNat 1)) then 1
+      else if k = .contractSlot 3 2 then 2
+      else if k = .scoped 3 (.map 0 (Core.Address.ofNat 2)) then 1
+      else if k = .scoped 3 (.map 0 (Core.Address.ofNat 1)) then 1
+      else if k = .scoped 3 (.map2 1 (Core.Address.ofNat 1) (Core.Address.ofNat 2)) then 1
+      else 0 }
+
+abbrev publicWitnessCtx := Links.paretoCtx (Core.Address.ofNat 4) (Core.Address.ofNat 2) (Core.Address.ofNat 3)
+abbrev publicWitnessStrategy := publicWitnessState.enterHop publicWitnessState.thisAddress (Core.Address.ofNat 2)
+
+def ResultValue {α : Type} (r : ContractResult α) (v : α) : Prop :=
+  match r with
+  | .success w _ => w = v
+  | .revert _ _ => False
+
+instance resultValueDecidable {α : Type} [DecidableEq α] (r : ContractResult α) (v : α) :
+    Decidable (ResultValue r v) :=
+  match r with
+  | .success w _ => inferInstanceAs (Decidable (w = v))
+  | .revert _ _ => inferInstanceAs (Decidable False)
+
+theorem resultValue_success {α : Type} {r : ContractResult α} {v : α}
+    (h : ResultValue r v) : ∃ t, r = .success v t := by
+  cases r with
+  | success w t => obtain rfl := h; exact ⟨t,rfl⟩
+  | «revert» msg t => exact False.elim h
+
+theorem publicWitness_refines : RefinesPareto publicWitnessCtx
+    (Core.Address.ofNat 4) (Core.Address.ofNat 2) (Core.Address.ofNat 3) :=
+  pareto_refines (Core.Address.ofNat 4) (Core.Address.ofNat 2) (Core.Address.ofNat 3)
+
+theorem publicWitness_cdoInv : StepsCdo.CdoInv (Core.Address.ofNat 2) (Core.Address.ofNat 3) publicWitnessState := by
+  constructor
+  · rfl
+  · rfl
+  · decide
+  · decide
+  · decide
+  · constructor <;> decide
+  · rfl
+
+theorem publicWitness_cdoWired : CdoWired (Core.Address.ofNat 2) (Core.Address.ofNat 3)
+    (Core.Address.ofNat 5) (Core.Address.ofNat 6) publicWitnessState := by
+  constructor
+  · rfl
+  · rfl
+  · rfl
+  · rfl
+  · rfl
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · rfl
+  · rfl
+
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 4000000 in
+theorem claimWithdrawRequest_nonvacuous : ∃ t : ContractState,
+    RefinesPareto publicWitnessCtx (Core.Address.ofNat 4) (Core.Address.ofNat 2) (Core.Address.ofNat 3) ∧
+    StepsCdo.CdoInv (Core.Address.ofNat 2) (Core.Address.ofNat 3) publicWitnessState ∧
+    CdoWired (Core.Address.ofNat 2) (Core.Address.ofNat 3) (Core.Address.ofNat 5) (Core.Address.ofNat 6) publicWitnessState ∧
+    IdleCreditVault.claimWithdrawRequest publicWitnessCtx (Core.Address.ofNat 1) publicWitnessStrategy = .success 1 t := by
+  have hExec : ∃ t, IdleCreditVault.claimWithdrawRequest publicWitnessCtx (Core.Address.ofNat 1) publicWitnessStrategy = .success 1 t := by
+    apply resultValue_success
+    decide +kernel
+  obtain ⟨t,ht⟩ := hExec
+  exact ⟨t,publicWitness_refines,publicWitness_cdoInv,publicWitness_cdoWired,ht⟩
+
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 4000000 in
+theorem claimInstantWithdrawRequest_nonvacuous : ∃ t : ContractState,
+    RefinesPareto publicWitnessCtx (Core.Address.ofNat 4) (Core.Address.ofNat 2) (Core.Address.ofNat 3) ∧
+    StepsCdo.CdoInv (Core.Address.ofNat 2) (Core.Address.ofNat 3) publicWitnessState ∧
+    CdoWired (Core.Address.ofNat 2) (Core.Address.ofNat 3) (Core.Address.ofNat 5) (Core.Address.ofNat 6) publicWitnessState ∧
+    IdleCreditVault.claimInstantWithdrawRequest publicWitnessCtx (Core.Address.ofNat 1) publicWitnessStrategy = .success () t := by
+  have hExec : ∃ t, IdleCreditVault.claimInstantWithdrawRequest publicWitnessCtx (Core.Address.ofNat 1) publicWitnessStrategy = .success () t := by
+    apply resultValue_success
+    decide +kernel
+  obtain ⟨t,ht⟩ := hExec
+  exact ⟨t,publicWitness_refines,publicWitness_cdoInv,publicWitness_cdoWired,ht⟩
+
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 4000000 in
+theorem finalizeDefaultRecovery_nonvacuous : ∃ t : ContractState,
+    RefinesPareto publicWitnessCtx (Core.Address.ofNat 4) (Core.Address.ofNat 2) (Core.Address.ofNat 3) ∧
+    StepsCdo.CdoInv (Core.Address.ofNat 2) (Core.Address.ofNat 3) publicWitnessState ∧
+    CdoWired (Core.Address.ofNat 2) (Core.Address.ofNat 3) (Core.Address.ofNat 5) (Core.Address.ofNat 6) publicWitnessState ∧
+    IdleCreditVault.finalizeDefaultRecovery publicWitnessCtx 1 (Core.Address.ofNat 1) publicWitnessStrategy = .success 0 t := by
+  have hExec : ∃ t, IdleCreditVault.finalizeDefaultRecovery publicWitnessCtx 1 (Core.Address.ofNat 1) publicWitnessStrategy = .success 0 t := by
+    apply resultValue_success
+    decide +kernel
+  obtain ⟨t,ht⟩ := hExec
+  exact ⟨t,publicWitness_refines,publicWitness_cdoInv,publicWitness_cdoWired,ht⟩
+
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 4000000 in
+theorem finalizeDefault_nonvacuous : ∃ t : ContractState,
+    RefinesPareto publicWitnessCtx (Core.Address.ofNat 4) (Core.Address.ofNat 2) (Core.Address.ofNat 3) ∧
+    StepsCdo.CdoInv (Core.Address.ofNat 2) (Core.Address.ofNat 3) publicWitnessState ∧
+    CdoWired (Core.Address.ofNat 2) (Core.Address.ofNat 3) (Core.Address.ofNat 5) (Core.Address.ofNat 6) publicWitnessState ∧
+    IdleCDOEpochVariant.finalizeDefault publicWitnessCtx 1 (Core.Address.ofNat 1) publicWitnessState = .success () t := by
+  have hExec : ∃ t, IdleCDOEpochVariant.finalizeDefault publicWitnessCtx 1 (Core.Address.ofNat 1) publicWitnessState = .success () t := by
+    apply resultValue_success
+    decide +kernel
+  obtain ⟨t,ht⟩ := hExec
+  exact ⟨t,publicWitness_refines,publicWitness_cdoInv,publicWitness_cdoWired,ht⟩
 
 end ParetoCreditVault.Audit.Verity.Source.Steps
