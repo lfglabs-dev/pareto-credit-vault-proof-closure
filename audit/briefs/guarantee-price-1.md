@@ -558,7 +558,12 @@ are handled by the affected token-world conservation proof. No separation
 assumption is added. The full deployment proofs handle the generated
 credential check's read-only state frame, so they do not require A-M3a-1 or
 responder refinement. The older ledger/checkpoint component summaries retain
-their stated assumptions. Full CDO request/stop composition and InvD remain
+their stated assumptions. `cdo_depositDuringEpoch_preserves_DeployState`
+also composes the generated epoch-interest/fee allocation and strategy mint.
+Its only public hypotheses are DeployState and generated success; tranche
+validity follows from the entry's successful check. This deployment result
+retains the A-P1 counterexample and does not establish remaining InvD fields.
+Full CDO request/stop composition and InvD remain
 open as the PR table records.
 
 `ReceiptAlias.before_InvD` is a coherent pre-state with the CDO holding one

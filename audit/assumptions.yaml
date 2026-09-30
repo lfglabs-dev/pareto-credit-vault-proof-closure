@@ -184,7 +184,7 @@
       "statement": "Invariant.DeployState s contains DeploymentWiring; A-TOK-1 for underlying (balances 0, totalSupply 2) and strategy (balances 101, totalSupply 103); RecoveryInitialized (strategy defaultRecoveryInitialized != 0); and DeploymentAllowances (CDO-to-strategy MAX_UINT256 approval on underlying and strategy token, strategy-to-CDO underlying approval zero). The strategy gate's configured CDO is DeploymentWiring.cdo.strat_cdo; a user's CDO caller address is unrestricted. APR0 current-epoch accounting and NoOrphanReceipts belong to Inv' and are proof obligations, not assumptions. No initializer is added.",
       "classification": "named deployment-state assumption; to be discharged by the initialize transcription",
       "producer": "closure M4 part 3; corrected controller review of PR #17",
-      "status": "corrected predicate; full deployment preservation proved for strategy requests, deposit, mint/burn, claims, fund collections and default recovery, and both variants of CDO depositAA/depositBB, both CDO claim entry points and finalizeDefault; remaining entry-point preservation open; initialization transcription deferred",
+      "status": "corrected predicate; full deployment preservation proved for strategy requests, deposit, mint/burn, claims, fund collections and default recovery, and both variants of CDO depositAA/depositBB and depositDuringEpoch, both CDO claim entry points and finalizeDefault; remaining entry-point preservation open; initialization transcription deferred",
       "components": [
         "A-TOK-1",
         "RecoveryInitialized",
@@ -221,7 +221,8 @@
         "cdo_depositAA_preserves_DeployState",
         "cdo_depositBB_preserves_DeployState",
         "cdo_epochDepositAA_preserves_DeployState",
-        "cdo_epochDepositBB_preserves_DeployState"
+        "cdo_epochDepositBB_preserves_DeployState",
+        "cdo_depositDuringEpoch_preserves_DeployState"
       ],
       "initialization_note": "Pinned Solidity IdleCreditVault.initialize L147 sets defaultRecoveryInitialized true. EpochVariant._additionalInit L75 sets epochEndDate to block.timestamp minus five days, nonzero on the deployment timestamp domain. Terminal states may have epochEndDate zero; A-DEPLOY-1 imposes no epochEndDate constraint.",
       "legacy_proxy_scope": "The recovery flag component excludes upgraded legacy proxies whose added flag defaults to false. This is the selected scope for this proof; client confirmation remains pending. The mission does not initialize or migrate those proxies."

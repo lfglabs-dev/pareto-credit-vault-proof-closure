@@ -449,3 +449,15 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_epoch_depositBB
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_epochDepositAA_preserves_DeployState
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_epochDepositBB_preserves_DeployState
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_epoch_strategyMint_read
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_calcInterest
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_calculateManagementFee
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_netGainAfterFees
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_calcTrancheInterestShare
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_lastSavedNAV
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_borrower
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_trancheSupply
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_isWalletAllowed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_depositDuringEpoch
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_depositDuringEpoch_preserves_DeployState
