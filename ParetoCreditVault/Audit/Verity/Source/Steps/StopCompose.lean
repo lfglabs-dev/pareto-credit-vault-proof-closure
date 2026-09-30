@@ -1,4 +1,6 @@
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopFrame
+import Lean
+import ParetoCreditVault.Audit.Verity.Source.Steps.RequestCommon
 
 /-!
 Literal segments of the elaborated generated `_stopEpoch` body. Each definition
@@ -437,5 +439,314 @@ theorem stopEpoch_segments (ctx : Contracts.ExecutableCallContext)
     (apr interest loss : Uint256) :
     IdleCDOEpochVariant._stopEpoch ctx apr interest loss = stopS0 ctx apr interest loss := by
   rfl
+
+open Lean Meta Elab Tactic
+elab "stop_zeta_scalar" : tactic => do
+  let target ← getMainTarget
+  unless target.getAppFn.isConstOf ``Hoare do throwError "not Hoare"
+  let args := target.getAppArgs
+  let c := args.back!.consumeMData
+  unless c.isLet do throwError "no scalar let"
+  let vt ← whnf (← inferType c.letValue!)
+  if vt.isForall then throwError "function let"
+  let newC := c.letBody!.instantiate1 c.letValue!
+  let newT := mkAppN target.getAppFn (args.set! (args.size - 1) newC)
+  let goal ← getMainGoal
+  let goal ← goal.replaceTargetDefEq newT
+  replaceMainGoal [goal]
+
+private partial def stopHead (e : Expr) : Expr :=
+  match e with
+  | .app f _ => stopHead f
+  | .mdata _ a => stopHead a
+  | _ => e
+set_option hygiene false in
+/-- Handle one top-level join point of a `Hoare` goal: lift it to a local
+definition `jp`, prove its body once (first goal, `jp` unfolded), and use the
+resulting hypothesis at its call sites (second goal, `jp` opaque). -/
+macro "stop_jp_strict" : tactic => `(tactic| (lift_lets; extract_lets jp; first
+  | (refine ParetoCreditVault.Audit.Common.Exec.Hoare.jp1 (j := jp) ?_ ?_; (on_goal 2 => (intro hjp; clear_value jp)); (on_goal 1 => (intro _; dsimp -zeta only [jp])))
+  | (refine ParetoCreditVault.Audit.Common.Exec.Hoare.jp2 (j := jp) ?_ ?_; (on_goal 2 => (intro hjp; clear_value jp)); (on_goal 1 => (intro _ _; dsimp -zeta only [jp])))
+  | (refine ParetoCreditVault.Audit.Common.Exec.Hoare.jp3 (j := jp) ?_ ?_; (on_goal 2 => (intro hjp; clear_value jp)); (on_goal 1 => (intro _ _ _; dsimp -zeta only [jp])))
+  | (refine ParetoCreditVault.Audit.Common.Exec.Hoare.jp4 (j := jp) ?_ ?_; (on_goal 2 => (intro hjp; clear_value jp)); (on_goal 1 => (intro _ _ _ _; dsimp -zeta only [jp])))
+  | (refine ParetoCreditVault.Audit.Common.Exec.Hoare.jp5 (j := jp) ?_ ?_; (on_goal 2 => (intro hjp; clear_value jp)); (on_goal 1 => (intro _ _ _ _ _; dsimp -zeta only [jp])))))
+
+
+
+
+elab "stop_guarded_jp" : tactic => do
+  let target ← getMainTarget
+  unless target.getAppFn.isConstOf ``Hoare do throwError "not Hoare"
+  let c := target.getAppArgs.back!.consumeMData
+  unless c.isLet do throwError "no join"
+  let t ← inferType c.letValue!
+  unless t.isForall do throwError "scalar let"
+  evalTactic (← `(tactic| stop_jp_strict))
+
+elab "stop_structural" : tactic => do
+  let target ← getMainTarget
+  unless target.getAppFn.isConstOf ``Hoare do throwError "not Hoare"
+  let c := target.getAppArgs.back!.consumeMData
+  let h := stopHead c
+  unless h.isConst do throwError "not application"
+  if h.constName! == ``Bind.bind || h.constName! == ``Verity.bind then
+    let bound := c.getAppArgs[c.getAppArgs.size - 2]!
+    if (stopHead bound).isConstOf ``Verity.getStorageAddr then
+      evalTactic (← `(tactic| refine Hoare.bindAddr _ (fun a ha => ?_)))
+    else
+      let bt ← inferType bound
+      if bt.getAppArgs.size > 0 && bt.getAppArgs.back!.getAppFn.isConstOf ``Prod then
+        evalTactic (← `(tactic| refine Hoare.bind' ?_ (fun ⟨p, q⟩ => ?_)))
+      else
+        evalTactic (← `(tactic| refine Hoare.bind' ?_ (fun _ => ?_)))
+  else if h.constName! == ``ite then
+    evalTactic (← `(tactic| refine Hoare.ite' ?_ ?_))
+  else throwError "not structural"
+
+set_option maxHeartbeats 1000000 in
+set_option maxRecDepth 10000 in
+theorem stopS7_frame {strat tok aa : Address}
+    (x : Contracts.ExecutableCallContext)
+    (_newApr : Verity.Uint256)
+    (_isRequestingAllFunds : Bool)
+    (_strategy : Verity.Address)
+    (_pendingWithdrawFees : Verity.Uint256)
+    (_expectedInterest : Verity.Uint256)
+    (_totBorrowed : Verity.Uint256)
+    (_grossInterest : Verity.Uint256)
+    (_mintInterest : Bool)
+    (_lossAmount : Verity.Uint256)
+    (_fees : Verity.Uint256)
+    (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ _strategy = s.readAddrSlot strategySlot) :
+    Hoare (stopFrm strat tok aa stopKeep) (stopS7 x _newApr _isRequestingAllFunds _strategy _pendingWithdrawFees _expectedInterest _totBorrowed _grossInterest _mintInterest _lossAmount _fees) := by
+  simp -zeta only [stopS7]
+  repeat' (first
+    | stop_zeta_scalar
+    | stop_guarded_jp
+    | stop_structural
+    | exact stop_stratDeposit_frame _ _ _ ha
+    | exact stop_stratUnscaled_frame _
+    | exact stop_of_cdo (stopEpoch_setScaledApr_frame _ _ _ _ _)
+    | exact stop_unpause_frame
+    | exact stop_burnStrategy_frame _ _ _ ha
+    | exact stop_forceUpdateAccounting_frame _
+    | stop_slot
+    | apply_assumption
+    | hoare_step)
+
+
+set_option maxHeartbeats 1500000 in
+set_option maxRecDepth 10000 in
+theorem stopS6_frame {strat tok aa : Address}
+    (x : Contracts.ExecutableCallContext)
+    (_newApr : Verity.Uint256)
+    (_isRequestingAllFunds : Bool)
+    (_strategy : Verity.Address)
+    (_pendingWithdrawFees : Verity.Uint256)
+    (_expectedInterest : Verity.Uint256)
+    (_totBorrowed : Verity.Uint256)
+    (_grossInterest : Verity.Uint256)
+    (_mintInterest : Bool)
+    (_lossAmount : Verity.Uint256)
+    (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ _strategy = s.readAddrSlot strategySlot) :
+    Hoare (stopFrm strat tok aa stopKeep) (stopS6 x _newApr _isRequestingAllFunds _strategy _pendingWithdrawFees _expectedInterest _totBorrowed _grossInterest _mintInterest _lossAmount) := by
+  simp -zeta only [stopS6]
+  repeat' (first
+    | stop_zeta_scalar
+    | stop_guarded_jp
+    | stop_structural
+    | (apply stopS7_frame; exact ha)
+    | exact stop_updateAccounting_frame _
+    | exact stop_of_cdo (stopEpoch_feeReceiverAmount_frame _ _ _ _)
+    | exact stop_mintSharesAtCurrPrice_frame _ _ _ _ (by assumption)
+    | exact stop_owner_frame
+    | exact stop_getAARatio_frame _ _
+    | exact stop_updateSplitRatio_frame _
+    | exact stop_transferFeeUnderlyings_frame _ _
+    | stop_slot
+    | apply_assumption
+    | hoare_step)
+
+
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 10000 in
+theorem stopS5_frame {strat tok aa : Address}
+    (x : Contracts.ExecutableCallContext)
+    (_newApr : Verity.Uint256)
+    (_isRequestingAllFunds : Bool)
+    (_strategy : Verity.Address)
+    (_pendingWithdrawFees : Verity.Uint256)
+    (_expectedInterest : Verity.Uint256)
+    (_totBorrowed : Verity.Uint256)
+    (_grossInterest : Verity.Uint256)
+    (_mintInterest : Bool)
+    (_pendingWithdraws : Verity.Uint256)
+    (_lossAmount : Verity.Uint256)
+    (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ _strategy = s.readAddrSlot strategySlot)
+    : Hoare (stopFrm strat tok aa stopKeep) (stopS5 x _newApr _isRequestingAllFunds _strategy _pendingWithdrawFees _expectedInterest _totBorrowed _grossInterest _mintInterest _pendingWithdraws _lossAmount 0) := by
+  simp -zeta only [stopS5]
+  simp -zeta only [bne_self_eq_false, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+  repeat' (first
+    | stop_zeta_scalar
+    | stop_guarded_jp
+    | stop_structural
+    | (apply stopS6_frame; exact ha)
+    | exact stop_collect_frame _ _ _ ha
+    | exact stop_transferFeeUnderlyings_frame _ _
+    | exact stop_transferUnderlyings_frame _ _ _
+    | exact stop_mintStrategy_frame _ _ _ ha
+    | stop_slot
+    | apply_assumption
+    | hoare_step)
+
+
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 10000 in
+theorem stopS4_frame {strat tok aa : Address}
+    (x : Contracts.ExecutableCallContext)
+    (_newApr : Verity.Uint256)
+    (_isRequestingAllFunds : Bool)
+    (_strategy : Verity.Address)
+    (_pendingWithdrawFees : Verity.Uint256)
+    (_expectedInterest : Verity.Uint256)
+    (_totBorrowed : Verity.Uint256)
+    (_grossInterest : Verity.Uint256)
+    (_mintInterest : Bool)
+    (_amountToPullFromBorrower : Verity.Uint256)
+    (_pendingWithdraws : Verity.Uint256)
+    (_lossAmount : Verity.Uint256)
+    (toPull : Verity.Uint256)
+    (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ _strategy = s.readAddrSlot strategySlot)
+    : Hoare (stopFrm strat tok aa stopKeep) (stopS4 x _newApr _isRequestingAllFunds _strategy _pendingWithdrawFees _expectedInterest _totBorrowed _grossInterest _mintInterest _amountToPullFromBorrower _pendingWithdraws _lossAmount 0 toPull) := by
+  simp -zeta only [stopS4]
+  repeat' (first
+    | stop_zeta_scalar
+    | stop_guarded_jp
+    | stop_structural
+    | (apply stopS5_frame; exact ha)
+    | exact stop_selfCall (stop_getFunds_frame _ _)
+    | exact stop_handleDefault_frame _ _
+    | (refine Hoare.tryWith' ?_ (fun _ => ?_) (fun _ => ?_))
+    | stop_slot
+    | apply_assumption
+    | hoare_step)
+
+
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 10000 in
+theorem stopS3_frame {strat tok aa : Address}
+    (x : Contracts.ExecutableCallContext)
+    (_newApr : Verity.Uint256)
+    (_isRequestingAllFunds : Bool)
+    (_strategy : Verity.Address)
+    (_pendingWithdrawFees : Verity.Uint256)
+    (_expectedInterest : Verity.Uint256)
+    (_totBorrowed : Verity.Uint256)
+    (_grossInterest : Verity.Uint256)
+    (_mintInterest : Bool)
+    (_amountToPullFromBorrower : Verity.Uint256)
+    (_pendingWithdraws : Verity.Uint256)
+    (_lossAmount : Verity.Uint256)
+    (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ _strategy = s.readAddrSlot strategySlot)
+    : Hoare (stopFrm strat tok aa stopKeep) (stopS3 x _newApr _isRequestingAllFunds _strategy _pendingWithdrawFees _expectedInterest _totBorrowed _grossInterest _mintInterest _amountToPullFromBorrower _pendingWithdraws _lossAmount) := by
+  simp -zeta only [stopS3]
+  apply stop_bind_pb0
+  simp -zeta only [bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
+  repeat' (first
+    | stop_zeta_scalar
+    | stop_guarded_jp
+    | stop_structural
+    | (apply stopS4_frame; exact ha)
+    | stop_slot
+    | apply_assumption
+    | hoare_step)
+
+
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 10000 in
+theorem stopS2_frame {strat tok aa : Address}
+    (x : Contracts.ExecutableCallContext)
+    (_newApr : Verity.Uint256)
+    (_lossAmount0 : Verity.Uint256)
+    (_isRequestingAllFunds : Bool)
+    (_strategy : Verity.Address)
+    (_interest : Verity.Uint256)
+    (_pendingWithdrawFees : Verity.Uint256)
+    (_expectedInterest : Verity.Uint256)
+    (_totBorrowed : Verity.Uint256)
+    (_grossInterest : Verity.Uint256)
+    (_mintInterest : Bool)
+    (_amountToPullFromBorrower : Verity.Uint256)
+    (_pendingWithdraws : Verity.Uint256)
+    (y : PUnit.{1})
+    (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ _strategy = s.readAddrSlot strategySlot)
+    : Hoare (stopFrm strat tok aa stopKeep) (stopS2 x _newApr _lossAmount0 _isRequestingAllFunds _strategy _interest _pendingWithdrawFees _expectedInterest _totBorrowed _grossInterest _mintInterest _amountToPullFromBorrower _pendingWithdraws y) := by
+  simp -zeta only [stopS2]
+  repeat' (first
+    | stop_zeta_scalar
+    | stop_guarded_jp
+    | stop_structural
+    | (apply stopS3_frame; exact ha)
+    | exact stop_stratMaxApr_frame _
+    | exact stop_of_cdo (stopEpoch_contractValue_frame _ _ _ _)
+    | exact stop_calcInterestWithApr_frame _ _
+    | exact stop_checkNotAllowed_frame _
+    | exact stop_accrue_frame _
+    | exact stop_preview_frame _ _ _
+    | stop_slot
+    | apply_assumption
+    | hoare_step)
+
+
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 10000 in
+theorem stopS1_frame {strat tok aa : Address}
+    (x : Contracts.ExecutableCallContext)
+    (_newApr : Verity.Uint256)
+    (_interest0 : Verity.Uint256)
+    (_lossAmount0 : Verity.Uint256)
+    (_isRequestingAllFunds : Bool)
+    (_strategy : Verity.Address)
+    (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ _strategy = s.readAddrSlot strategySlot)
+    : Hoare (stopFrm strat tok aa stopKeep) (stopS1 x _newApr _interest0 _lossAmount0 _isRequestingAllFunds _strategy) := by
+  simp -zeta only [stopS1]
+  repeat' (first
+    | stop_zeta_scalar
+    | stop_guarded_jp
+    | stop_structural
+    | (apply stopS2_frame; exact ha)
+    | exact stop_beforeStop_frame _
+    | exact stop_skim_frame _
+    | exact stop_of_cdo (stopEpoch_resolveInterest_frame _ _ _ _)
+    | exact stop_prepare_frame _ _ _ ha
+    | exact stop_stratPending_frame _
+    | exact stop_contractTokenBalance_frame _ _
+    | stop_slot
+    | apply_assumption
+    | hoare_step)
+
+
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 10000 in
+theorem stopS0_frame {strat tok aa : Address}
+    (x : Contracts.ExecutableCallContext)
+    (_newApr : Verity.Uint256)
+    (_interest0 : Verity.Uint256)
+    (_lossAmount0 : Verity.Uint256)
+    : Hoare (stopFrm strat tok aa stopKeep) (stopS0 x _newApr _interest0 _lossAmount0) := by
+  simp -zeta only [stopS0]
+  repeat' (first
+    | stop_zeta_scalar
+    | stop_guarded_jp
+    | stop_structural
+    | (apply stopS1_frame; assumption)
+    | exact stop_authorize_frame
+    | exact stop_mode_frame
+    | exact stop_pendingInstant_frame
+    | exact stop_checkNotAllowed_frame _
+    | stop_slot
+    | apply_assumption
+    | hoare_step)
+
 
 end ParetoCreditVault.Audit.Verity.Source.Steps

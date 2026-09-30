@@ -725,4 +725,13 @@ namespace ParetoCreditVault.Audit.Verity.Source
 
 #print axioms Steps.stopEpoch_segments
 
+#print axioms Steps.stopS7_frame
+#print axioms Steps.stopS6_frame
+#print axioms Steps.stopS5_frame
+#print axioms Steps.stopS4_frame
+#print axioms Steps.stopS3_frame
+#print axioms Steps.stopS2_frame
+#print axioms Steps.stopS1_frame
+#print axioms Steps.stopS0_frame
+
 end ParetoCreditVault.Audit.Verity.Source
