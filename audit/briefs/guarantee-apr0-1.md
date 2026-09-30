@@ -159,3 +159,14 @@ interaction are still being completed. APR0-1 remains OPEN.
 Targeted Spark build of `Source.AxiomsTrack.Apr0` exits 0 (1306 jobs).
 Every new theorem is audited there; only propext/Classical.choice/Quot.sound
 occur. The final full-library receipt will supersede this interim evidence.
+
+`epochPrincipalSum` now reads open principal 219/0 only for addresses whose
+219/1 stamp equals the specified epoch, over all `Fin (2^160)` addresses.
+`full_domain_rounding` and `full_domain_residue` prove the arbitrary-state
+Nat rounding bound and exact allocation residue with that sum as the rate
+denominator. No hidden participant list or hash-injectivity premise is used.
+This is not yet a generated stored-bucket theorem: equality of slot 218 with
+the current-epoch sum is the revised `OpenAPR0Accounting` code invariant in
+PR #17, outside A-DEPLOY-1, whose establishment/preservation remains open.
+M8 does not assume it. Spark track build passes (1342 jobs), with permitted
+axioms only for both new theorems.

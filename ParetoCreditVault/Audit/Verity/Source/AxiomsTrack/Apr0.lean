@@ -23,3 +23,5 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_settlement_once
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.settlementWitnessCheck_true
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_settlement_once_witness
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.full_domain_rounding
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.full_domain_residue

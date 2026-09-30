@@ -1,6 +1,8 @@
 import ParetoCreditVault.Audit.Verity.Source.Steps.Apr0Frame
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Values
 import ParetoCreditVault.Audit.Spec.Predicates
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 M8: APR0 accounting on the merged generated-step summaries.
@@ -125,5 +127,56 @@ theorem generated_settlement_once_witness :
     cases v
     exact ⟨t, rfl, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
   | «revert» msg t => simp [hr] at h
+
+
+open scoped BigOperators
+/-- All addresses, exactly once, with no participant list or hash-injectivity premise. -/
+abbrev AddressIndex := Fin (2 ^ 160)
+
+/-- Open principal of the specified epoch on the generated mapChain channel.
+This definition does not assert equality with the stored epoch bucket. -/
+noncomputable def epochPrincipalSum (s : ContractState) (e : Uint256) : Nat :=
+  ∑ a : AddressIndex,
+    if requestEpoch s (Core.Address.ofNat a.val) = e then
+      (principal s (Core.Address.ofNat a.val)).val else 0
+
+/-- The mathematical rounded sum over the same full domain. Connecting this
+Nat expression to EVM multiplication requires the explicit arithmetic bounds. -/
+noncomputable def epochInterestSum (s : ContractState) (e : Uint256) (rate : Nat) : Nat :=
+  ∑ a : AddressIndex,
+    (if requestEpoch s (Core.Address.ofNat a.val) = e then
+      (principal s (Core.Address.ofNat a.val)).val else 0) * rate / 1000000000000000000
+
+/-- Two-stage rounding never spends more than the allocation when the
+rate denominator is the actual full-domain principal sum. No stored-bucket
+consistency or deployment invariant is assumed by this arithmetic result. -/
+theorem full_domain_rounding (s : ContractState) (e : Uint256) (allocation : Nat) :
+    epochInterestSum s e (allocation * 1000000000000000000 / epochPrincipalSum s e)
+      ≤ allocation := by
+  classical
+  let p : AddressIndex → Nat := fun a =>
+    if requestEpoch s (Core.Address.ofNat a.val) = e then
+      (principal s (Core.Address.ofNat a.val)).val else 0
+  let P := ∑ a, p a
+  let R := allocation * 1000000000000000000 / P
+  change (∑ a, p a * R / 1000000000000000000) ≤ allocation
+  have hsum : (∑ a, p a * R / 1000000000000000000) * 1000000000000000000 ≤ P * R := by
+    rw [Finset.sum_mul]
+    calc
+      (∑ a, p a * R / 1000000000000000000 * 1000000000000000000)
+          ≤ ∑ a, p a * R := Finset.sum_le_sum (fun a _ => Nat.div_mul_le_self _ _)
+      _ = P * R := (Finset.sum_mul _ _ _).symm
+  have hr : P * R ≤ allocation * 1000000000000000000 := by
+    simpa [R, Nat.mul_comm] using Nat.div_mul_le_self (allocation * 1000000000000000000) P
+  have h := hsum.trans hr
+  omega
+
+/-- Residue is nonnegative and accounts for every unit not individually credited. -/
+theorem full_domain_residue (s : ContractState) (e : Uint256) (allocation : Nat) :
+    let credited := epochInterestSum s e
+      (allocation * 1000000000000000000 / epochPrincipalSum s e)
+    credited + (allocation - credited) = allocation := by
+  dsimp only
+  exact Nat.add_sub_of_le (full_domain_rounding s e allocation)
 
 end ParetoCreditVault.Audit.Verity.Source.Apr0Full
