@@ -59,3 +59,35 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.cash_repricing
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.cashRemainder_nonzero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.entry_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.preparation_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.accrual_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.pulled_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.funding_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.accounting_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.netted_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.finish_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.finished_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.accrual_pb0
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.run
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.stopInv
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.pullReady
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.bases
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.explicitAllocation
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.composedHypotheses

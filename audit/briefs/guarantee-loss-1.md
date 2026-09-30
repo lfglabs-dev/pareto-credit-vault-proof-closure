@@ -178,3 +178,20 @@ simultaneously at the nonzero L=20, A=181, Q=20 full generated cash stop.
 Spark targeted track build exited 0 (1362 jobs); all 23 audits use only allowed
 axioms. These exact accounting equations do not yet establish the natural-number
 BB-first loss inequalities or the universal independent allocation predicate.
+
+### Nonzero minted-loss stop
+
+`MintedWitness.run` composes the merged generated stage factorizations into
+a successful minted registered-loss stop, including live borrower pull,
+partial collection, strategy-interest mint, fee-share mint, active burn and
+forced accounting. `MintedWitness.bases` kernel checks actual A=200, Q=20,
+L=20, preview funding=19 and active remainder=19. `explicitAllocation`
+instantiates the independent predicate with those actual computed values.
+`composedHypotheses` establishes all minted composition premises
+simultaneously (refinement, StopInv, wiring, zero APR0 principal, nonzero minted
+selector, borrower pull readiness and complete generated success). Every stage
+check uses kernel decision; the targeted Spark build exited 0 (1363 jobs),
+with all 39 new theorem audits on the allowed axioms only.
+
+The minted non-vacuity obligation is now discharged. Universal independent
+allocation and the receipt-basis equality remain open in both representations.

@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintedWitness
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossFinalValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness
@@ -334,4 +335,123 @@ theorem cashRemainder_nonzero :
   decide +kernel
 
 end Witness
+namespace MintedWitness
+open StopWitness StopFundedWitness
+set_option maxRecDepth 20000
+set_option maxHeartbeats 6000000
+set_option Elab.async false
+
+def state := StopMintedWitness.state
+def entry := runStagePost (stopNormalEntry) state
+def preparation := runStagePost (stopNormalPreparation ctx stratAddr) entry
+def accrual := runStagePost (interest0Accrual ctx stratAddr 20 100 10) preparation
+def pulled := runStagePost (stopNormalPull ctx 0 19) accrual
+def funding := runStagePost (stopMintFunding ctx stratAddr 19 10 100) pulled
+def accounting := runStagePost (stopMintAccounting ctx) funding
+def netted := runStagePost (stopMintNet 100 19) accounting
+def finish := runStagePost (stopFinishWithDeposit ctx 7 stratAddr 100 0 19 81 0) netted
+def finished := runStagePost (stopLossFinal ctx stratAddr 19) finish
+
+theorem entry_check : runStageCheck (stopNormalEntry) stratAddr state = true := by decide +kernel
+
+theorem preparation_check : runStageCheck (stopNormalPreparation ctx stratAddr) (⟨0, 100, 10, 20, true⟩ : StopPreparationPacket) entry = true := by decide +kernel
+
+theorem accrual_check : runStageCheck (interest0Accrual ctx stratAddr 20 100 10) (19, 19) preparation = true := by decide +kernel
+
+theorem pulled_check : runStageCheck (stopNormalPull ctx 0 19) () accrual = true := by decide +kernel
+
+theorem funding_check : runStageCheck (stopMintFunding ctx stratAddr 19 10 100) () pulled = true := by decide +kernel
+
+theorem accounting_check : runStageCheck (stopMintAccounting ctx) 19 funding = true := by decide +kernel
+
+theorem netted_check : runStageCheck (stopMintNet 100 19) 81 accounting = true := by decide +kernel
+
+theorem finish_check : runStageCheck (stopFinishWithDeposit ctx 7 stratAddr 100 0 19 81 0) () netted = true := by decide +kernel
+
+theorem finished_check : runStageCheck (stopLossFinal ctx stratAddr 19) () finish = true := by decide +kernel
+
+theorem accrual_pb0 : accrual.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0 := by decide +kernel
+
+theorem run : IdleCDOEpochVariant._stopEpoch ctx 7 0 20 state = .success () finished := by
+  rw [stopEpoch_segments, stopS0_interest0_factor]
+  apply bindM_success.mpr
+  refine ⟨stratAddr, entry, runStage_success entry_check, ?_⟩
+  rw [stopS1_interest0_factor]
+  apply bindM_success.mpr
+  refine ⟨⟨0, 100, 10, 20, true⟩, preparation, runStage_success preparation_check, ?_⟩
+  dsimp only
+  rw [stopS2_interest0_factor]
+  apply bindM_success.mpr
+  refine ⟨(19, 19), accrual, runStage_success accrual_check, ?_⟩
+  dsimp only
+  apply stopS3_interest0_of_pull accrual_pb0 (runStage_success pulled_check)
+  rw [stopS5_loss_minted_factor]
+  apply bindM_success.mpr
+  refine ⟨(), funding, runStage_success funding_check, ?_⟩
+  rw [stopS6_loss_minted_factor]
+  apply bindM_success.mpr
+  refine ⟨19, accounting, runStage_success accounting_check, ?_⟩
+  rw [stopS7_loss_minted_factor]
+  apply bindM_success.mpr
+  refine ⟨81, netted, runStage_success netted_check, ?_⟩
+  apply bindM_success.mpr
+  exact ⟨(), finish, runStage_success finish_check, runStage_success finished_check⟩
+
+theorem stopInv : StopInv stratAddr tokAddr aaAddr state where
+  base := {
+    strat_eq := by decide +kernel
+    tok_eq := by decide +kernel
+    this_ne_strat := by decide +kernel
+    this_ne_tok := by decide +kernel
+    tok_ne_strat := by decide +kernel
+    wired := ⟨by decide +kernel, by decide +kernel⟩
+    pb0 := by decide +kernel }
+  aa_eq := by decide +kernel
+  this_ne_aa := by decide +kernel
+  aa_ne_strat := by decide +kernel
+
+theorem pullReady : StopLossMintPullReady ctx state stratAddr tokAddr 20 := by
+  intro e c r
+  exact ⟨_, rfl⟩
+
+theorem bases : activeBasis state stratAddr tokAddr = 200 ∧
+    pendingBasis state stratAddr tokAddr = 20 ∧
+    stopLossPreviewValue (stopNormalCashPrefixState state stratAddr tokAddr)
+      stratAddr tokAddr 20 = (19, 19) := by decide +kernel
+
+theorem explicitAllocation :
+    let preview := stopLossPreviewValue (stopNormalCashPrefixState state stratAddr tokAddr)
+      stratAddr tokAddr 20
+    Spec.ExplicitLossAllocation 20 (pendingBasis state stratAddr tokAddr).val
+      (activeBasis state stratAddr tokAddr).val
+      ((pendingBasis state stratAddr tokAddr).val - preview.1.val) preview.2.val := by
+  dsimp only
+  rw [bases.1, bases.2.1, bases.2.2]
+  unfold Spec.ExplicitLossAllocation
+  decide +kernel
+
+/-- All hypotheses of the minted composition hold simultaneously at a full
+successful generated loss stop, with nonzero actual L, A and Q. -/
+theorem composedHypotheses :
+    RefinesPareto ctx state.thisAddress stratAddr tokAddr ∧
+    StopInv stratAddr tokAddr aaAddr state ∧
+    state.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = stratAddr ∧
+    stratTok state stratAddr IdleCreditVault.idleCDO.slot = state.thisAddress ∧
+    stratAddr ≠ stratTok state stratAddr IdleCreditVault.underlyingToken.slot ∧
+    state.storageWords (.contractSlot stratAddr.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0 ∧
+    state.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0 ∧
+    StopLossMintPullReady ctx state stratAddr tokAddr 20 ∧
+    IdleCDOEpochVariant._stopEpoch ctx 7 0 20 state = .success () finished ∧
+    activeBasis state stratAddr tokAddr ≠ 0 ∧ pendingBasis state stratAddr tokAddr ≠ 0 := by
+  refine ⟨pareto_refines cdoAddr stratAddr tokAddr, stopInv,
+    ?_, ?_, ?_, ?_, ?_, pullReady, run, ?_, ?_⟩
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · rw [bases.1]; decide +kernel
+  · rw [bases.2.1]; decide +kernel
+
+end MintedWitness
 end ParetoCreditVault.Audit.Verity.Source.Loss1Full
