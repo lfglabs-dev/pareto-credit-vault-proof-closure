@@ -34,10 +34,13 @@ Translation conventions (every deviation is a VERITY-GAP recorded in
   zero-argument calls to them are spelled `f()` (G20).
 * SafeERC20 `safeTransfer`/`safeTransferFrom` are the plain ERC-20 calls whose
   `bool` result must be true (assumption A2).
-* `initialize`, `_additionalInit`, `_deployTranche`, `_concat` and
-  `_allowUnlimitedSpend` are initialization-only (contract deployment, string
-  concatenation, `symbol()`/`decimals()` reads) and outside the analysed domain
-  (assumption A1); they are not translated. `_emergencyShutdown` and
+* Initialization now transcribes the numeric/address projection, including
+  fresh proxy initializer bookkeeping. G29 projects out token name/symbol
+  storage consistently with the existing ERC-20/tranche model; `_concat`
+  cannot be declared with its source String result at this pin. Creation is
+  a typed deferred boundary (ITrancheDeployment.deploy), answered by executing
+  the generated tranche constructor at fresh addresses. No tranche storage
+  writes are inserted into the CDO body. `_emergencyShutdown` and
   `restoreOperations` have empty parent bodies and are overridden by
   `IdleCDOEpochVariant`.
 -/
@@ -58,8 +61,28 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     error Default()
     error AmountTooHigh()
 
+  constants
+    INITIAL_VERSION : Uint256 := 1
+    DEPLOY_MAX_UINT256 : Uint256 := 115792089237316195423570985008687907853269984665640564039457584007913129639935
+
   interfaces
+    -- G29: creation boundary; the responder executes the generated tranche
+    -- constructor at a fresh AA (kind=0) or BB (kind=1) address. Metadata is
+    -- projected away consistently with Tokens.IdleCDOTranche.
+    interface ITrancheDeployment where
+      function deploy(Uint256) returns (Address)
+    end
+    interface IDeploymentDecimals where
+      function decimals() view returns (Uint256)
+    end
+    -- Distinct interface needed for runtime dispatch to either underlying
+    -- ERC20 or strategy ERC20 (the layouts differ).
+    interface IDeploymentERC20 where
+      function allowance(Address, Address) view returns (Uint256)
+      function approve(Address, Uint256) returns (Bool)
+    end
     interface IIdleCDOStrategy where
+      function setAprsWithBuffer(Uint256, Uint256, Uint256)
       function strategyToken() view returns (Address)
       function getApr() view returns (Uint256)
       function price() view returns (Uint256)
@@ -103,6 +126,9 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
   -- (target a tranche, whose `balanceOf` is the inherited ERC-20 body) run the
   -- ERC-20 body at the call's runtime target.
   linked_contracts
+    trancheDeployment : ITrancheDeployment := deferred
+    deploymentDecimals : IDeploymentDecimals := deferred
+    deploymentERC20 : IDeploymentERC20 := deferred
     strategyBase : IIdleCDOStrategy := ParetoCreditVault.Audit.Verity.Source.Strategy.IdleCreditVault
     AATranche : IdleCDOTranche := ParetoCreditVault.Audit.Verity.Source.Tokens.IdleCDOTranche
     BBTranche : IdleCDOTranche := ParetoCreditVault.Audit.Verity.Source.Tokens.IdleCDOTranche
@@ -130,6 +156,13 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
   function internal reentrancy_trusted _safeTransferFrom (_token : IERC20Detailed, _from : Address, _to : Address, _amount : Uint256) : Unit := do
     let ok ← _token.transferFrom _from _to _amount
     require ok "SafeERC20: ERC20 operation did not succeed"
+
+  -- G6: hoisted initialization call wrapper so the override can use it
+  -- when re-elaborated at the parent's extension hook position.
+  function internal reentrancy_trusted _initStrategySetAprsWithBuffer
+      (_s : IIdleCDOStrategy, _apr : Uint256, _duration : Uint256,
+       _buffer : Uint256) : Unit := do
+    _s.setAprsWithBuffer _apr _duration _buffer
 
   function internal _strategyGetApr (_strategy : IIdleCDOStrategy) : Uint256 := do
     let apr ← _strategy.getApr
@@ -723,5 +756,86 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     _checkOnlyOwnerOrGuardian
     _beforeUnpause
     _unpause
+
+  -- L434-435: new IdleCDOTranche at the G29 deferred creation boundary.
+  -- kind selects the source AA/BB name prefixes; string metadata (including
+  -- _concat at L618-619) is outside the existing token storage projection.
+  function internal reentrancy_trusted _deployTranche
+      (_deployment : ITrancheDeployment, kind : Uint256) : Address := do
+    let deployed ← _deployment.deploy kind
+    return deployed
+
+  -- L573-575: SafeERC20.safeIncreaseAllowance(spender, type(uint256).max).
+  -- SafeERC20Upgradeable L60-65: checked sum of current allowance + value,
+  -- approve, then require the boolean result (standard ERC20, A2).
+  function internal reentrancy_trusted allow_post_interaction_writes _allowUnlimitedSpend
+      (_token : IDeploymentERC20, _spender : Address) : Unit := do
+    let self ← contractAddress
+    let current ← _token.allowance self _spender
+    let increased ← addPanic current DEPLOY_MAX_UINT256
+    let ok ← _token.approve _spender increased
+    require ok "SafeERC20: ERC20 operation did not succeed"
+
+  -- L89: initialization extension hook; the epoch variant overrides it.
+  function internal virtual _additionalInit () : Unit := do
+    pure ()
+
+  -- L44-86: fresh proxy initializer. Parent initialization bodies are
+  -- inlined in source order because they were previously omitted.
+  function reentrancy_trusted allow_post_interaction_writes virtual «initialize»
+      (_limit : Uint256, _guardedToken : IDeploymentDecimals,
+       _governanceFund : Address, _owner : Address, unused_ : Address,
+       _strategy : IIdleCDOStrategy, _trancheAPRSplitRatio : Uint256) : Unit := do
+    let version ← getStorage _initialized
+    require (version == 0) "Initializable: contract is already initialized"
+    setStorage _initialized 1
+    setStorage _initializing 1
+    -- L53-55
+    let previousToken ← getStorageAddr token
+    if previousToken != zeroAddress then
+      revert AlreadyInitialized()
+    else
+      pure ()
+    _checkIs0 (_strategy == zeroAddress || _guardedToken == zeroAddress)
+    _checkAmountTooHigh (_trancheAPRSplitRatio > FULL_ALLOC)
+    -- L57-59: Pausable / GuardedLaunch parent init.
+    setStorage _paused 0
+    _checkIs0 (_governanceFund == zeroAddress || _owner == zeroAddress)
+    let sender ← msgSender
+    _transferOwnership sender
+    setStorage _status 1
+    setStorage limit _limit
+    setStorageAddr governanceRecoveryFund _governanceFund
+    transferOwnership _owner
+    -- L61-67: strategy token and fresh tranches; G29 metadata projection.
+    let shareToken ← _strategy.strategyToken
+    let self ← contractAddress
+    let aa ← _deployTranche self 0
+    setStorageAddr AATranche aa
+    let bb ← _deployTranche self 1
+    setStorageAddr BBTranche bb
+    -- L69-76
+    setStorageAddr token _guardedToken
+    setStorageAddr strategy _strategy
+    setStorageAddr strategyToken shareToken
+    setStorage trancheAPRSplitRatio _trancheAPRSplitRatio
+    let decimals_ ← _guardedToken.decimals
+    require (decimals_ < 78) "Panic(0x11)"
+    let unit := pow 10 decimals_
+    setStorage oneToken unit
+    setStorage priceAA unit
+    setStorage priceBB unit
+    -- L79-85
+    _allowUnlimitedSpend _guardedToken _strategy
+    _allowUnlimitedSpend shareToken _strategy
+    setStorageAddr guardian _owner
+    setStorage isAYSActive 1
+    setStorage minAprSplitAYS AA_RATIO_LIM_DOWN
+    let now ← blockTimestamp
+    setStorage latestHarvestBlock now
+    -- L86: dispatches the epoch-variant override in the generated child.
+    _additionalInit()
+    setStorage _initializing 0
+    emit "Initialized" [INITIAL_VERSION]
 
 end ParetoCreditVault.Audit.Verity.Source.Cdo

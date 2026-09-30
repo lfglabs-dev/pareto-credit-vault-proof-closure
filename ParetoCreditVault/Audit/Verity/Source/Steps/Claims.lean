@@ -3160,7 +3160,7 @@ theorem _cdoDefaulted_value {ctx : Contracts.ExecutableCallContext} {C S U : Add
       some (Links.boolFieldLink Cdo.IdleCDOEpochVariant.defaulted) := by
     simp [Links.paretoLinks,Links.cdoLinks]
   have hres : ctx.adversary.result
-      (Contracts.linkedCallSite "IIdleCDOEpochVariant.defaulted" [].flatten 1 .staticcall C.toNat 0 [] 10) s =
+      (Contracts.linkedCallSite "IIdleCDOEpochVariant.defaulted" [].flatten 1 .staticcall C.toNat 0 [] 11) s =
       .success [if (cdoWord s C Cdo.IdleCDOEpochVariant.defaulted.slot != 0) then 1 else 0] := by
     rw [(href _ s (by simpa [Contracts.linkedCallSite,StepsLinks.addr_ofNat_toNat,hl])).1]
     simp only [Links.paretoCtx,Contracts.ExecutableCallContext.withLinks_adversary,

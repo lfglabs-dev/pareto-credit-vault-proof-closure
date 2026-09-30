@@ -25,8 +25,15 @@ verity_contract IdleCDOTranche is ERC20 where
     -- `address(1)`, the sink of the burned first-deposit liquidity
     LIQUIDITY_SINK : Address := 1
 
-  -- L16-22: constructor (name/symbol strings omitted)
+  -- L16-22: constructor delegates to its extracted generated body.
   constructor () := do
+    _constructor()
+
+  -- L16-22: extracted constructor body (name/symbol strings omitted).
+  -- G29: the pin does not emit an executable constructor def for an ordinary
+  -- verity_contract. This DSL helper exposes the same generated body for
+  -- the deferred creation responder; it is not an on-chain public method.
+  function internal _constructor () : Unit := do
     let sender ← msgSender
     setStorageAddr minter sender
 

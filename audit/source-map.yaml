@@ -7,17 +7,21 @@
       "source": "contracts/IdleCDOCreditVault.sol",
       "line": 44,
       "function": "initialize",
-      "disposition": "UNMAPPED",
-      "model": null,
-      "translation": "NOT_TRANSLATED (initialization-only (assumption A1); deploys tranches, reads symbol()/decimals(), string params)"
+      "disposition": "TRANSLATED_UNPROVED",
+      "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault.initialize",
+      "translation": "Numeric/address initialization projection; G29 erases metadata and uses a deferred tranche-creation boundary",
+      "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
+      "lean_line": 785
     },
     {
       "source": "contracts/IdleCDOCreditVault.sol",
       "line": 89,
       "function": "_additionalInit",
-      "disposition": "UNMAPPED",
-      "model": null,
-      "translation": "NOT_TRANSLATED (initialization-only (assumption A1))"
+      "disposition": "TRANSLATED_UNPROVED",
+      "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._additionalInit",
+      "translation": "Empty virtual initialization extension hook, source L89",
+      "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
+      "lean_line": 780
     },
     {
       "source": "contracts/IdleCDOCreditVault.sol",
@@ -296,9 +300,11 @@
       "source": "contracts/IdleCDOCreditVault.sol",
       "line": 434,
       "function": "_deployTranche",
-      "disposition": "UNMAPPED",
-      "model": null,
-      "translation": "NOT_TRANSLATED (contract creation (new IdleCDOTranche) not modelable; initialization-only)"
+      "disposition": "TRANSLATED_UNPROVED",
+      "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._deployTranche",
+      "translation": "G29 typed deferred creation boundary; kind 0/1 selects source AA/BB metadata prefixes; responder executes generated tranche _constructor",
+      "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
+      "lean_line": 763
     },
     {
       "source": "contracts/IdleCDOCreditVault.sol",
@@ -538,9 +544,11 @@
       "source": "contracts/IdleCDOCreditVault.sol",
       "line": 573,
       "function": "_allowUnlimitedSpend",
-      "disposition": "UNMAPPED",
-      "model": null,
-      "translation": "NOT_TRANSLATED (initialization-only (safeIncreaseAllowance in initialize))"
+      "disposition": "TRANSLATED_UNPROVED",
+      "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._allowUnlimitedSpend",
+      "translation": "SafeERC20 safeIncreaseAllowance: generated current allowance read, checked addition of MAX_UINT256, generated approve, boolean check; runtime target dispatch through deferred deployment responder",
+      "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
+      "lean_line": 771
     },
     {
       "source": "contracts/IdleCDOCreditVault.sol",
@@ -613,7 +621,7 @@
       "function": "_concat",
       "disposition": "UNMAPPED",
       "model": null,
-      "translation": "NOT_TRANSLATED (string concatenation; initialization-only)"
+      "translation": "NOT_TRANSLATED: G29, pinned macro rejects String-returning internal helpers; minimal repro audit/repros/MI/Concat.lean; Verity issue #2465. No metadata fidelity claim."
     },
     {
       "source": "contracts/IdleCDOCreditVault.sol",
@@ -632,9 +640,11 @@
       "source": "contracts/IdleCDOEpochVariant.sol",
       "line": 67,
       "function": "_additionalInit",
-      "disposition": "UNMAPPED",
-      "model": null,
-      "translation": "NOT_TRANSLATED (initialization-only (assumption A1))"
+      "disposition": "TRANSLATED_UNPROVED",
+      "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant._additionalInit",
+      "translation": "Initialization field writes and checked timestamp subtraction; scaled-APR helper inlined for G6 parent override ordering",
+      "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
+      "lean_line": 435
     },
     {
       "source": "contracts/IdleCDOEpochVariant.sol",
@@ -1352,9 +1362,11 @@
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
       "line": 124,
       "function": "initialize",
-      "disposition": "UNMAPPED",
-      "model": null,
-      "translation": "NOT_TRANSLATED (initialization-only (assumption A1); deploys tranches, reads symbol()/decimals(), string params)"
+      "disposition": "TRANSLATED_UNPROVED",
+      "model": "ParetoCreditVault.Audit.Verity.Source.Strategy.IdleCreditVault.initialize",
+      "translation": "Numeric/address initialization projection and fresh-proxy initializer bookkeeping; borrowerName retained, metadata slots 104/105 erased by the existing ERC20 model (G29); recovery flag success and strategy setup summaries proved in Source/Initialization.lean",
+      "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
+      "lean_line": 1098
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",
@@ -1968,7 +1980,7 @@
       "function": "_concat",
       "disposition": "UNMAPPED",
       "model": null,
-      "translation": "NOT_TRANSLATED (string concatenation; initialization-only)"
+      "translation": "NOT_TRANSLATED: G29, pinned macro rejects String-returning internal helpers; minimal repro audit/repros/MI/Concat.lean; Verity issue #2465. No metadata fidelity claim."
     },
     {
       "source": "contracts/strategies/idle/IdleCreditVault.sol",

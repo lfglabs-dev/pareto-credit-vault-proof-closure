@@ -26,7 +26,7 @@ theorem apr0CdoTvl_value {ctx : Contracts.ExecutableCallContext}
   peel v u hv
   obtain ⟨hr, ht⟩ := pure_success.mp h
   have hl := Links.paretoLinks_getContractValue cdo strat tok
-  let site := Contracts.linkedCallSite "IIdleCDOEpochVariant.getContractValue" [].flatten 1 .staticcall cdo.toNat 0 [] 6
+  let site := Contracts.linkedCallSite "IIdleCDOEpochVariant.getContractValue" [].flatten 1 .staticcall cdo.toNat 0 [] 7
   have hs := (href site s (by simp [site, Contracts.linkedCallSite, StepsLinks.addr_ofNat_toNat, hl])).1
   have hsimp : ctx.adversary.result site s =
       (match IdleCDOEpochVariant.getContractValue (Links.paretoTokenCtx strat tok)

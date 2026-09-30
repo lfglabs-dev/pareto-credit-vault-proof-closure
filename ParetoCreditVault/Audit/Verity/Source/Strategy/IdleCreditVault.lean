@@ -48,8 +48,12 @@ Conventions are those of `IdleCDOCreditVault.lean`. Additional deviations
   token, which A4 excludes from the analysed episode.
 * `_transfer` overrides the ERC-20 hook and inlines `super._transfer` (no
   `super`); `decimals()` needs a `uint8` narrowing cast that the DSL lacks and
-  is not translated; `_concat`, `initialize` (strings, A1) and the array-returning
+  is not translated; `_concat` (strings, G29) and the array-returning
   `getRewardTokens`/`redeemRewards` stubs are not translated.
+* `initialize` now transcribes the numeric/address projection and fresh proxy
+  initializer bookkeeping. Its borrowerName argument is retained; the existing
+  ERC20 metadata slots are still omitted (G29). It does not set idleCDO:
+  deployment must also run the owner-only setWhitelistedCDO entry.
 * `transferToken` (owner rescue) is translated; assumption A4 excludes it from
   the analysed episode.
 -/
@@ -101,6 +105,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     error NotAllowed()
 
   constants
+    INITIAL_VERSION : Uint256 := 1
     -- typed zero word for struct-member writes (bare `0` is a Nat in the executable plane)
     ZERO : Uint256 := 0
     YEAR : Uint256 := 31536000
@@ -109,6 +114,11 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     RECOVERY_FULL : Uint256 := 1000000000000000000
 
   interfaces
+    -- G29: underlying metadata is external; String-returning symbol/name
+    -- cannot cross the pinned executable boundary. Decimal values can.
+    interface IDeploymentDecimals where
+      function decimals() view returns (Uint256)
+    end
     interface IIdleCDOEpochVariant where
       function isEpochRunning() view returns (Bool)
       function epochEndDate() view returns (Uint256)
@@ -131,6 +141,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
   -- See the header: the CDO binding is `deferred` (cyclic pair, G15); the
   -- underlying token is the ERC-20 model (A2, standard ERC-20).
   linked_contracts
+    deploymentDecimals : IDeploymentDecimals := deferred
     idleCDODeferred : IIdleCDOEpochVariant := deferred
     underlyingERC20 : IERC20Detailed := ParetoCreditVault.Audit.Verity.Source.Tokens.ERC20
 
@@ -1079,6 +1090,47 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     else
       pure ()
     setStorage canTransfer 0
+
+  -- L124-158: proxy initialization (fresh-state initializer entry).
+  -- G29: borrowerName is retained as an argument; ERC20 metadata slots
+  -- 104/105 are omitted by the existing ERC20Upgradeable transcription.
+  -- The implementation constructor's token=address(1) is not proxy storage.
+  function reentrancy_trusted allow_post_interaction_writes «initialize»
+      (_underlyingToken : IDeploymentDecimals, _owner : Address,
+       _manager : Address, _borrower : Address, borrowerName : String,
+       _apr : Uint256) : Unit := do
+    -- Initializable.initializer: fresh proxy entry, then parent init calls.
+    let version ← getStorage _initialized
+    require (version == 0) "Initializable: contract is already initialized"
+    setStorage _initialized 1
+    setStorage _initializing 1
+    -- L132-133: Ownable.__Ownable_init / ReentrancyGuard.__..._init.
+    let sender ← msgSender
+    _transferOwnership sender
+    setStorage _status 1
+    -- L134
+    let previousToken ← getStorageAddr token
+    require (previousToken == zeroAddress) "Token is already initialized"
+    -- L137-140
+    setStorageAddr token _underlyingToken
+    setStorageAddr underlyingToken _underlyingToken
+    let decimals_ ← _underlyingToken.decimals
+    setStorage tokenDecimals decimals_
+    -- Checked Solidity exponentiation, exact overflow threshold for base 10.
+    require (decimals_ < 78) "Panic(0x11)"
+    setStorage oneToken (pow 10 decimals_)
+    -- L141-147
+    setStorageAddr borrower _borrower
+    setStorageAddr manager _manager
+    setStorage maxApr DEFAULT_MAX_APR
+    setStorage lastApr _apr
+    setStorage unscaledApr _apr
+    setStorage defaultRecoveryInitialized 1
+    -- L150-154: name/symbol metadata projection, G29 (no numeric writes).
+    -- L157
+    transferOwnership _owner
+    setStorage _initializing 0
+    emit "Initialized" [INITIAL_VERSION]
 
   -- L954-957: `setWhitelistedCDO(address _cdo) external onlyOwner`
   function allow_post_interaction_writes setWhitelistedCDO (_cdo : Address) with onlyOwner : Unit := do
