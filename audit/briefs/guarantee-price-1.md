@@ -616,3 +616,60 @@ from the generated-body receipt-alias witness; no reachability or exploit
 claim is added. Thus full all-state InvD preservation cannot be claimed
 for the current candidate, even though full DeployState preservation now
 covers every merged entry in the table.
+
+
+## M4 part 4 work in progress (2026-09-30)
+
+`Inv'` now extends the previous clauses with `CdoNoReceipts`, the full
+burn-backed receipt basis of the CDO address equal to zero. `NoOrphanReceipts`
+is unchanged. The previous candidate is named `InvBeforeRepair` and its
+combined deployment predicate `InvDBeforeRepair`; the alias counterexample
+and impossibility theorem now explicitly concern that historical predicate.
+`ReceiptAlias.before_not_InvD` excludes its pre-state from the repaired domain.
+`CE4Deployed.before_InvD` and `LegacyReset.before_inv'` still hold for the
+repaired predicate. Recovery1Full and Invariant now abbreviate the same
+shared A-TOK-1 definition in `Source/TokenConsistency.lean`.
+
+A-CDO-SELF-1 is the narrow source call-graph premise
+`CdoDoesNotRequestItself`: the CDO entry's `msgSender` observation, represented
+by `ContractState.sender`, differs from `thisAddress`. The executable call
+context contains the linked responder, rather than the caller observation.
+The generated single-entry body does not derive caller reachability. Source
+L765/L788 forward the caller as strategy recipient; the only CDO `this.`
+calls at L295/L408/L566 target borrower-funding helpers. Strategy token
+transfers are CDO-only at L939-L941. This is not an added Solidity guard.
+
+The request frame summaries preserve the new receipt clause for a distinct
+recipient (`strategy_requestWithdraw_preserves_ActiveCdoNoReceipts` and
+`strategy_requestInstantWithdraw_preserves_ActiveCdoNoReceipts`). This is
+component closure; full InvD preservation is still open. Nonzero witnesses
+are named `RequestNonvacuity.instant_nonvacuous`,
+`RequestNonvacuity.normal_nonvacuous` and `CdoRequestNonvacuity.nonvacuous`.
+
+Two additional arbitrary-state domain obstructions are kernel witnesses on
+the generated strategy bodies, with pre-InvD, successful execution and
+post-DeployState retained:
+
+- `ReserveDefaultCE.breaks_InvD`: `reserveDefaultRecovery 1` succeeds on
+  `CE4Deployed.before`, with no underlying funds at the strategy, and records
+  reserve 1. The source only CDO gate does not itself enforce funding. Its
+  CDO source call at L301 follows funds returned after the borrower-transfer
+  failure; that history is not asserted by the strategy-entry precondition.
+- `SendReserveCE.breaks_InvD`: the strategy holds 100,000,000 underlying,
+  its reserve is 100,000,000, both token worlds satisfy full-domain A-TOK-1,
+  and all receipt amounts are zero. `sendInterestAndDeposits 100000000`
+  succeeds and transfers the backing to the CDO while retaining the reserve.
+  The source CDO calls this helper only from `startEpoch` L274; its L238 guard
+  rejects `defaulted`, and the normal lifecycle creating the reserve leads
+  to default. The witness does not establish that lifecycle reachability.
+
+These are candidate-invariant/call-domain findings, not Solidity exploit
+claims. No reserve clause is weakened and no PRICE-1/A-P1 upgrade follows.
+Client question for the PR: should strategy closure be stated over the
+actual CDO-issued call relation (including funding and recovery lifecycle),
+or should a stronger reachable-state predicate and explicit argument
+premises be specified for these two entry points? The unconditional
+strategy-entry statements under the current InvD are false.
+
+Full entry-point preservation, a nonzero InvD witness for each remaining
+entry, episode composition, and the final full-build receipt remain open.
