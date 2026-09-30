@@ -18,9 +18,11 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Invariant.priceConjuncts_priceBounds
 
 #print axioms Invariant.CE4.before_wired
+#print axioms Invariant.CE4.before_deployment
 #print axioms Invariant.CE4.before_checkpoint
 #print axioms Invariant.CE4.succeeds_true
 #print axioms Invariant.CE4.summary_breaks_checkpoint
+#print axioms Invariant.CE4.summary_nonempty_and_inequality_violation
 #print axioms Invariant.depositDuringEpoch_can_break_AP1
 
 #print axioms Invariant.depositAA_preserves_fee
@@ -60,5 +62,15 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Invariant.requestWithdrawState_this_sender
 #print axioms Invariant.addrKey_request_frame
 #print axioms Invariant.cdo_requestWithdraw_preserves_deployment
+
+#print axioms Invariant.ReserveCE.before_wired
+#print axioms Invariant.ReserveCE.before_deployment
+#print axioms Invariant.ReserveCE.before_prices
+#print axioms Invariant.ReserveCE.before_reserve
+#print axioms Invariant.ReserveCE.before_pending_zero
+#print axioms Invariant.ReserveCE.before_receipts_zero
+#print axioms Invariant.ReserveCE.succeeds_true
+#print axioms Invariant.ReserveCE.summary_breaks_reserve
+#print axioms Invariant.depositDuringEpoch_can_break_reserveBound
 
 end ParetoCreditVault.Audit.Verity.Source

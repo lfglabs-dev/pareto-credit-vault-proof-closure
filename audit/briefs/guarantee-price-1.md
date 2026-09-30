@@ -368,8 +368,9 @@ They do **not** establish the full M4 receipt-accounting invariant.
 
 `depositDuringEpoch_can_break_AP1` is a kernel witness of a successful generated
 mid-epoch deposit from a coherent nonempty AA checkpoint to an incoherent one.
-The witness has real tranche supply, refining call context and deployment
-wiring. It does not assert reachability from deployment; the Solidity replay
+The theorem exports full `DeploymentWiring`, real tranche supply, a refining
+call context, positive post-state AA supply, and the strict failure of the
+checkpoint inequality. It does not assert reachability from deployment; the Solidity replay
 in `tests/solidity/Price1DepositDuringEpoch.t.sol` remains the episode replay.
 
 `requestWithdraw_can_empty_AA` is a separate kernel witness: a successful
@@ -390,3 +391,26 @@ no no-depositDuringEpoch episode theorem is claimed. A-P1 remains an assumption.
 G28 still limits fidelity: generated CDO requestWithdraw can revert on
 executions which succeed in Solidity; preservation on generated successful
 executions is sound but does not cover those extra Solidity executions.
+
+
+### Additional all-state reserve obstruction
+
+`Invariant.depositDuringEpoch_can_break_reserveBound` starts with full
+`DeploymentWiring`, both `PriceConjuncts`, `ReserveBound`, zero normal/instant
+pending totals, and `ReceiptWordsZero` (every generated receipt amount channel
+is zero for every user and epoch). A successful generated deposit breaks the
+reserve bound. The strategy is the caller, has approved the CDO to transfer
+1,000,000 underlying units, and starts with 2,000,000 underlying units and a
+1,500,000 recovery reserve. The deposit transfers strategy underlying through
+the CDO to the borrower; the resulting balance is below the unchanged reserve.
+This is an arbitrary-state obstruction to deriving preservation from the listed
+conjuncts alone. It does not assert reachability of the caller/approval/reserve
+configuration from deployment or a Solidity exploit. A reachability/caller or
+allowance condition would need to be proved or explicitly authorized; none is
+silently added to the preservation statements.
+
+Review corrections: CE-4 now seeds strategy slot 201 and exports full deployment
+wiring. It explicitly concludes positive post-state supply and a strict
+checkpoint-inequality violation, rather than only negating the conjunction.
+The PRICE-1 registry no longer lists the historical fixed-26 supply replacement
+as an open obligation; the existing Fidelity theorem establishes real supply.
