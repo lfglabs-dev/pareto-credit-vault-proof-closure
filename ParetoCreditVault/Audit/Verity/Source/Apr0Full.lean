@@ -10,6 +10,8 @@ import ParetoCreditVault.Audit.Spec.Predicates
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
+set_option autoImplicit false
+
 /-!
 M8: APR0 accounting on the merged generated-step summaries.
 All account reads use the mapChain channel, never a hashed-slot surrogate.
@@ -334,6 +336,56 @@ theorem generated_empty_settlement_no_credit {s t : ContractState} {u : Address}
     (hp : principal s u = 0)
     (hcall : IdleCreditVault._settleApr0 u s = .success () t) : t = s :=
   (settleApr0_success u hcall).trans (settlement_empty s u hp)
+
+/-- EVM multiplication and division cannot increase the corresponding Nat product/quotient. -/
+theorem evm_mul_value_le (a b : Uint256) : (EVM.Uint256.mul a b).val ≤ a.val * b.val := by
+  exact Nat.mod_le _ _
+
+theorem evm_div_value_le (a b : Uint256) : (EVM.Uint256.div a b).val ≤ a.val / b.val := by
+  by_cases hb : b.val = 0
+  · simp [EVM.Uint256.div, Core.Uint256.div, hb]
+  · change (if b.val = 0 then Core.Uint256.ofNat 0 else Core.Uint256.ofNat (a.val / b.val)).val ≤ _
+    rw [if_neg hb]
+    exact Nat.mod_le _ _
+
+theorem evm_single_principal_share (p net : Uint256) :
+    (EVM.Uint256.div (EVM.Uint256.mul p
+      (EVM.Uint256.div (EVM.Uint256.mul net 1000000000000000000) p)) 1000000000000000000).val ≤ net.val := by
+  let C : Uint256 := 1000000000000000000
+  let R := EVM.Uint256.div (EVM.Uint256.mul net C) p
+  let I := EVM.Uint256.div (EVM.Uint256.mul p R) C
+  change I.val ≤ net.val
+  have hi : I.val * C.val ≤ p.val * R.val := calc
+    I.val * C.val ≤ ((EVM.Uint256.mul p R).val / C.val) * C.val :=
+      Nat.mul_le_mul_right _ (evm_div_value_le _ _)
+    _ ≤ (EVM.Uint256.mul p R).val := Nat.div_mul_le_self _ _
+    _ ≤ p.val * R.val := evm_mul_value_le _ _
+  have hr : p.val * R.val ≤ net.val * C.val := calc
+    p.val * R.val = R.val * p.val := Nat.mul_comm _ _
+    _ ≤ ((EVM.Uint256.mul net C).val / p.val) * p.val :=
+      Nat.mul_le_mul_right _ (evm_div_value_le _ _)
+    _ ≤ (EVM.Uint256.mul net C).val := Nat.div_mul_le_self _ _
+    _ ≤ net.val * C.val := evm_mul_value_le _ _
+  have h := hi.trans hr
+  have hc : C.val = 1000000000000000000 := by decide +kernel
+  rw [hc] at h
+  omega
+/-- For a positive allocation and a single-principal bucket, the rate in the
+merged commit state credits at most that allocation, even with modular arithmetic. -/
+theorem committed_single_principal_bound (s : ContractState) (p net : Uint256)
+    (hnet : net ≠ 0) :
+    (EVM.Uint256.div (EVM.Uint256.mul p
+      ((apr0CommitState s p net).readMapUint 220 (epoch s))) 1000000000000000000).val ≤ net.val := by
+  have hr := apr0CommitState_rate s p net
+  change (apr0CommitState s p net).readMapUint 220 (epoch s) =
+    (if net != 0 then EVM.Uint256.div (EVM.Uint256.mul net 1000000000000000000) p
+      else s.readMapUint 220 (epoch s)) at hr
+  rw [hr]
+  simp only [bne_iff_ne]
+  split
+  · exact evm_single_principal_share p net
+  · rename_i hz
+    exact False.elim (hz hnet)
 
 open ParetoCreditVault.Audit.Common.Exec
 open ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport
@@ -991,4 +1043,48 @@ theorem first_request_bucket_witness :
   runStage_success request_helper_check
 
 end Episode
+
+namespace Episode
+open ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness
+set_option maxRecDepth 40000
+set_option maxHeartbeats 16000000
+
+/-- The positive commit-rate bound is witnessed on the actual generated
+preparation of the timed episode, not a rate selected from an unrelated state. -/
+theorem committed_rate_bound_witness :
+    (90 : Uint256) ≠ 0 ∧
+    prepareOutput.readMapUint 220 1 = (apr0CommitState prepareInput 100 90).readMapUint 220 (epoch prepareInput) ∧
+    principal prepareInput 9 = 100 ∧ prepareInput.readSlot 218 = 100 := by decide +kernel
+
+end Episode
+
+namespace Episode
+open ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness
+set_option maxRecDepth 40000
+set_option maxHeartbeats 16000000
+/-- Independent APR0 specification on the actual cash episode, with its
+realized net allocation read from the merged preparation values. -/
+theorem realized_spec :
+    ParetoCreditVault.Audit.Spec.Apr0PrincipalInterestOnce
+      (principal beforeSettle 9).val (settledPrincipal settled 9).val
+      (settledInterest settled 9).val
+      (apr0PreparationValues prepareInput cdoAddr stratAddr tokAddr 0).1.val := by
+  unfold ParetoCreditVault.Audit.Spec.Apr0PrincipalInterestOnce
+  decide +kernel
+end Episode
+
+namespace MintEpisode
+set_option maxRecDepth 40000
+set_option maxHeartbeats 16000000
+open ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness
+/-- Independent APR0 specification on the actual minted episode, including
+its separate realized APR0 allocation and active-interest receipt mint. -/
+theorem realized_spec :
+    ParetoCreditVault.Audit.Spec.Apr0PrincipalInterestOnce
+      (principal beforeSettle 9).val (settledPrincipal settled 9).val
+      (settledInterest settled 9).val
+      (apr0PreparationValues (entry.enterHop cdoAddr stratAddr) cdoAddr stratAddr tokAddr 0).1.val := by
+  unfold ParetoCreditVault.Audit.Spec.Apr0PrincipalInterestOnce
+  decide +kernel
+end MintEpisode
 end ParetoCreditVault.Audit.Verity.Source.Apr0Full

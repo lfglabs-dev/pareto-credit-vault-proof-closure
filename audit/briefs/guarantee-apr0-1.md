@@ -1,301 +1,133 @@
-# Mission brief: APR0-1 on the generated model
+# APR0-1: generated-model M8 closure
 
-Goal: prove or falsify APR0-1 on the `verity_contract`-generated model
-(`ParetoCreditVault/Audit/Verity/Source/`, Verity pin `6cbcbd51`), with one
-Spark build of the full `ParetoCreditVault` library (PID/log/exit receipt) and
-no `sorry`/`admit`/`native_decide`/project axiom. Predecessors: PRICE-1,
-APR-1, INTEREST-1; the generated model is unchanged since `d8789c1`.
+Status: **OPEN** for general reachable-episode closure. The proved clauses
+below are in `ParetoCreditVault/Audit/Verity/Source/Apr0Full.lean` and use
+merged Steps summaries, not replacement generated bodies. Source pin:
+Idle-Labs/idle-tranches `54502d1`; Verity pin `600014d5be3ece57be639d8ec617b9c4736d02cd`;
+M8 starts at merged main `9674a31`.
 
-## Owner statement (`audit/guarantees.yaml`, APR0-1)
+## Owner statement and independent specification
 
-> Request retains principal once, receives only request epoch's
-> realized-interest share. Repeated settlement/later requests/later epochs
-> cannot credit twice. Rounded individual interest sums <= bucket allocation;
-> identify residue. Separate request epochs, open/settled principal, stored
-> rate and per-user rounding. APR0 can have positive realized interest. Claim
-> basis distinct from receipt burn when interest never minted as receipts.
+A request retains principal once and receives only its request epoch's
+realized-interest share. Repeated settlement, later requests and later
+epochs cannot credit it twice. Rounded individual interest sums must be at
+most the bucket allocation, with residue identified. APR0 interest can be
+positive; interest paid in underlying is distinct from the principal
+receipt burn. This statement is preserved; conditional results and examples
+below do not replace its unproved general clauses.
 
-Independent predicates (`Audit/Spec/Predicates.lean`):
+`Audit/Spec/Predicates.lean` is unchanged.
+`Spec.Apr0PrincipalInterestOnce P credited interest share` means
+`credited = P ∧ interest ≤ share`. `Apr0StoredRate` uses the Nat
+realized allocation and principal. `Apr0RoundedSumWithinBucket` bounds a
+list sum; M8 additionally defines full-address ghost sums directly, without
+selecting a participant list.
 
-- `Spec.Apr0PrincipalInterestOnce principalRequested principalCredited
-  interestCredited requestEpochRealizedShare` :=
-  `principalCredited = principalRequested ∧
-   interestCredited ≤ requestEpochRealizedShare`
-- `Spec.Apr0StoredRate netInterest principal` :=
-  `none` if `principal = 0`, else `some (netInterest * 1e18 / principal)`
-- `Spec.Apr0RoundedSumWithinBucket roundedInterests bucketAllocation` :=
-  `roundedInterests.sum ≤ bucketAllocation`
+## Clause table
 
-## APR0 surface in the pinned source (idle-tranches `54502d16`, `IdleCreditVault.sol`)
+Theorem names have prefix `Source.Apr0Full` unless noted otherwise.
 
-| item | where | generated model (`Strategy/IdleCreditVault.lean`) |
+| Clause | Kernel result and exact scope | Remaining obligation |
 |---|---|---|
-| open principal | `apr0Users[user].principal` / `principalEpoch` (struct mapping slot 219, words 0/1) | `structMember "apr0Users" user "principal"` / `"principalEpoch"` → `Contracts.structMemberAt 219 {0,1}` |
-| settled buckets | `settledPrincipal` / `settledInterest` (words 2/3) | `structMemberAt 219 {2,3}` |
-| epoch bucket | `apr0TotalPrincipal` (slot 218) | `getStorage apr0TotalPrincipal` |
-| stored rate | `apr0RateByEpoch[epoch]` (slot 220, `Uint256 → Uint256`) | `getMappingUint apr0RateByEpoch` (symbolic `storageMapUint` channel, G2 note) |
-| request | `_requestWithdrawApr0` L567-577: settle first, then `principal += amount`, `apr0TotalPrincipal += amount`; stamp `principalEpoch = epochNumber` only when open principal was 0 | `_requestWithdrawApr0` |
-| gate | `requestWithdraw` L285: APR0 path iff `unscaledApr == 0 && !isClosed` | same |
-| stop split | `prepareStopEpochWithApr0` L490-541: if bucket empty, return; if `unscaledApr ≠ 0`, revert; else if `_expInterest > 1` and `> pendingFees`, `gross = netFees * P / (TVL+P)`, `fee = gross * fee / FULL_ALLOC`, `net = gross - fee`, `pendingWithdraws += net`, `apr0RateByEpoch[epochNumber] = net * 1e18 / P`; **always** `apr0TotalPrincipal = 0` | `prepareStopEpochWithApr0` (CDO reads through unbound `IIdleCDOEpochVariant`, G23 stub) |
-| settle | `_settleApr0` L545-565: no-op if `principal == 0` or `principalEpoch >= epochNumber`; else `settledPrincipal += principal`, `settledInterest += principal * rate / 1e18` if rate ≠ 0, then clear open principal/epoch | `_settleApr0` |
-| funded claim | `_claimFundedWithdrawRequest` L319-350: settle, pay `normal + settledPrincipal + openPrincipal + settledInterest`, **burn** `normal + settledPrincipal + openPrincipal` (interest has no receipt) | `_claimFundedWithdrawRequest` |
-| default/loss claim amounts | `_withdrawClaimAmountsForEpoch` L862-881: `claimBasis = normal + apr0Principal + floor(principal * rate / 1e18)`, `burnAmount = normal + apr0Principal` | `_withdrawClaimAmountsForEpoch` |
+| Principal move and rate index | `settlement_clears`, `settlement_principal`, `settlement_interest`: nonzero past-epoch principal moves once into the settled word; the sole rate read is indexed by its request epoch. `generated_settlement_once` instantiates the independent predicate for a successful generated settlement with initially zero settled words. Its share argument is the EVM credited amount selected by that rate. | General comparison with the actual realized allocation requires the bucket/code invariant below. |
+| Repeated settlement | `generated_second_settlement_no_credit`: any second successful settlement after a successful past-epoch settlement leaves the entire state unchanged. | No extra assumption is used for this conditional successful-call result. |
+| Later requests | `generated_later_request_no_double_credit`: a new successful APR0 helper request after settlement preserves both settled words. `generated_other_request_preserves_account` preserves every mapChain word of another address. | Full arbitrary-episode ledger closure remains open. |
+| Later epochs | `generated_empty_settlement_no_credit`: once open principal is zero, successful settlement is a no-op at every epoch/rate. `LaterEpoch` executes a second actual generated epoch and checks no extra credit. | General non-future-stamp reachability must be proved. |
+| L567–573 stamping investigation | `old_request_restamps`: old principal settles before a new request stamps the current epoch. `current_request_keeps_epoch` preserves the correct current stamp. `generated_request_epoch_safe` proves the result for every successful helper request with a non-future input stamp. | No source counterexample has been established. Non-future stamps for all reachable states are an unproved code-invariant obligation, not an added assumption. |
+| Preparation bucket/rate | `generated_preparation_closes` closes a nonempty bucket. `generated_empty_preparation_preserves_rates` preserves every rate when the bucket is empty. Both use the merged preparation branch summaries. | Rate freshness in arbitrary zero-allocation epochs is part of general episode closure. |
+| Final APR0 cash/minted stop | `generated_cash_stop_final_apr0`, `generated_minted_stop_final_apr0` use PR #18's final-state corollaries: final bucket is zero and the original epoch's rate equals the preparation rate. Both have complete timed kernel witnesses, including successful borrower-pull readiness. | APR0 combined with override, close or loss is not summarized and remains OPEN. |
+| Full-address ghost | `epochPrincipalSum` reads open principal 219/0 only where stamp 219/1 equals the selected epoch, over all `Fin (2^160)` addresses. `Episode.generated_first_request_bucket` proves slot 218 equals that sum after any first successful helper request, for any address and Uint256 amount, following the concrete generated start. | Initializer establishment and inductive preservation for arbitrary requests/stops/claims remain OPEN. |
+| Rounding/residue | `full_domain_rounding`, `full_domain_residue` prove the quantified Nat bound and exact nonnegative residue with the actual ghost sum as denominator. `evm_mul_value_le`, `evm_div_value_le`, `evm_single_principal_share` and `committed_single_principal_bound` additionally bound the positive single-principal EVM commit rate/share using `apr0CommitState_rate`; modular arithmetic cannot increase the corresponding Nat amount. | These do not assume or prove arbitrary stored-slot/ghost-denominator equality. The general generated allocation bound is OPEN. |
+| Realized independent specification | `Episode.realized_spec`, `MintEpisode.realized_spec` instantiate `Spec.Apr0PrincipalInterestOnce` on actual generated episode pre/post-values and the net allocations computed by merged preparation values. | They are concrete positive realizations, not an arbitrary reachable-episode theorem. |
+| Claim basis versus burn | `generated_claim_basis_distinct` uses the merged funded claim summary. Any successful funded claim with nonzero APR0 interest pays a basis different from its receipt burn. | Default/loss/override combinations are not covered here. |
+| A7 interaction | `Episode.mid_epoch_setAprs_check` succeeds while the epoch runs; `mid_epoch_setAprs_blocks_preparation` checks preparation reverts and `Contract.run` restores the open bucket. | Optional A7 excludes that manager setter call. It is not assumed by the accounting theorems. |
 
-Replaying the owner clauses on the pin: `_settleApr0` moves principal from the
-open word to `settledPrincipal` (same amount, not duplicated) and credits
-interest from `apr0RateByEpoch[principalEpoch]` only; a second call is a no-op
-because `principal == 0`. `prepareStopEpochWithApr0` closes the epoch bucket
-(`apr0TotalPrincipal = 0`) so a later stop cannot store a second rate against
-the same principal. Per-user interest is `floor(principal * storedRate / 1e18)`
-with `storedRate = floor(net * 1e18 / P)`. APR0 interest can be positive
-whenever `net > 0`. Claim basis includes interest; the receipt burn does not
-(L343 / L405).
+## Generated kernel episodes and non-vacuity
 
-## Result 1: independent-domain arithmetic (`Spec/Apr0Arithmetic.lean`)
+`Episode.timed_trace`, `MintEpisode.timed_trace` and `LaterEpoch.timed_trace`
+record generated start/request/stop/settle successes and genuine increasing
+time steps. Request is the generated strategy request hop from CDO
+coordinates, not a claim that the public CDO request entry point or a
+Solidity replay has been checked. Settlement uses entered strategy
+coordinates; the second episode restores the CDO world with `exitHop`.
+All stop factorizations are merged equalities. No generated body is
+re-derived for these compositions.
 
-The module defines `storedRate I P = I * 1e18 / P` and
-`perUserInterest p R = p * R / 1e18` and then discharges **concrete numeric
-witnesses** by kernel `decide` / `rfl` (the module docstring says so: "Kernel
-`decide` / `rfl` on Nat equalities only"). The declaration names and the exact
-statements as elaborated are:
+| Episode | Timestamps: start → request → stop | APR0 principal / allocated interest | Other checked effects |
+|---|---|---|---|
+| Cash | 1 → 2 → 12 | 100 / 90; stored epoch-1 rate 9e17 | Final epoch 2; open bucket/principal cleared; second settlement unchanged; funded claim pays 190. |
+| Minted | 1 → 2 → 12 | 50 / 50; stored epoch-1 rate 1e18 | Positive active interest 50 is actually minted: strategy supply 100 → 150. APR0 settlement credits 50 / 50. |
+| Later epoch | 13 → 14 → 24 | No new allocation; the request is explicitly zero for another address | Actual second stop reaches epoch 3; original settled words remain 100 / 90 and epoch-1 rate remains 9e17. |
 
-| name | statement as elaborated |
-|---|---|
-| `storedRate_w1` | `storedRate 100 1000 = 100000000000000000` |
-| `storedRate_zero_principal` | `Apr0StoredRate 100 0 = none` (source reverts on `P = 0` at the rate write) |
-| `perUserInterest_w1` | `perUserInterest 100 100000000000000000 = 10` |
-| `apr0_once_of_rate` | `Apr0PrincipalInterestOnce 1000 1000 50 50` |
-| `claim_basis_ne_burn` | `1050 ≠ 1000` |
-| `positive_realized_interest` | `storedRate 100 1000 = 100000000000000000` (the proof term is `storedRate_w1`) |
-| `residue_three_users` | `33 + 33 + 33 = 99` |
-| `rounded_sum_two_users` | `39 + 60 = 99` |
+The separate positive later helper request records principal 50 at epoch 2
+while preserving the previously settled 100/90. No receipt mint is claimed
+for that helper-only branch.
 
-No theorem here claims APR0-1 of the generated model. None of these is
-quantified: the rounding-residue clause of the owner statement ("rounded
-individual interest sums `≤` bucket allocation; identify residue") is
-witnessed on two arithmetic instances (`residue_three_users`,
-`rounded_sum_two_users`) that do not themselves mention `storedRate` or
-`perUserInterest`, and the quantified statement over an arbitrary finite
-participant set remains OPEN. `claim_basis_ne_burn` is likewise the numeric
-instance `1050 ≠ 1000` of the claim-basis/burn distinction, not the general
-fact for positive interest.
+Each composed successful-call theorem has a matching kernel witness for
+**all** its premises: `generated_settlement_once_witness`,
+`request_epoch_safe_witness`, `second_settlement_witness`,
+`later_request_witness`, `other_request_witness`, `claim_basis_witness`,
+`preparation_closes_witness`, `empty_preparation_witness`,
+`cash_final_witness`, `MintEpisode.final_witness`,
+`LaterEpoch.no_credit_witness`, and `first_request_bucket_witness`.
+`cash_stopInv`/`MintEpisode.stopInv` prove every component of the stop
+bundle; pull-ready witnesses quantify over every journal and reduce the
+actual generated ERC20 transferFrom. `committed_rate_bound_witness`
+connects the positive rate bound to the actual generated preparation.
 
-## Result 2: generated-model helpers (`Source/Apr0.lean`)
+The ghost base proof uses Finset.univ, derives index uniqueness through
+Fin/Address extensionality, and does not evaluate or enumerate a hidden
+participant list. Its initially empty account words are kernel facts of
+the generated started state for every address.
 
-| name | statement |
-|---|---|
-| `slots_of_apr0_surface` | generated lenses sit at solc 0.8.10 slots 216/218/217/211/219/220 (`decide` on the generated slot numbers) |
-| `recovery_full_is_1e18` | `IdleCreditVault.RECOVERY_FULL = 1e18` (`decide` on the generated constant) |
-| `apr0_once_generated` | `Spec.Apr0PrincipalInterestOnce 1000 1000 50 50` — proof term `apr0_once_of_rate`, i.e. the independent-domain witness re-exported; it mentions no generated body |
-| `apr0_positive_realized` | `0 < (50 : Nat)` — a bare `Nat` fact; it mentions neither the generated model nor the APR0 definitions |
-| `claim_basis_distinct_from_burn` | `1050 ≠ 1000` — proof term `Apr0Arithmetic.claim_basis_ne_burn`; it mentions no generated body |
+## Hypotheses and open invariant goals
 
-Only the first two rows are statements about the generated model. The three
-`*_generated` / `*_realized` rows carry the suffix but are definitionally the
-independent-domain witnesses; APR0-1 therefore has **no** kernel evaluation of
-any generated APR0 body in this slice (build 20 failed on exactly that, below).
+The generated settlement/request results expose their actual branch tests
+and successful-call premises. The initially-zero settled-word case of the
+independent predicate is explicit. The preparation/stop results use the
+merged `RefinesPareto`, wiring/separation and `StopInv` hypotheses, plus
+actual successful borrower funding where the summaries require it. The
+funded claim requires strategy/underlying separation and nonzero interest.
+No new operational or reachable-state assumption was registered.
 
-Kernel `decide` of generated `_settleApr0` / `_withdrawClaimAmountsForEpoch`
-is not in this slice: Spark build 20 (job `c5c66fac` at `7477e29`) failed
-because `decide` cannot reduce the keccak `structSlot` of `apr0Users`
-(`@[implemented_by]` `solidityMappingSlot`; G2). Those bodies remain
-signature-probed. Full `prepareStopEpochWithApr0` (CDO interface stubs, G23)
-and the funded-claim ERC-20 hop are OPEN.
+PR #17 (`m4/invariant-3`) places `OpenAPR0Accounting` outside A-DEPLOY-1:
+slot 218 must equal the full-domain open principal **of the current epoch**.
+Old principal waiting for lazy settlement is excluded from that bucket.
+M8 proves the first-request base case above and does **not** assume the
+general predicate or its inductive closure. A-DEPLOY-1 remains the named
+deployment-state assumption whose initializer discharge is open; its APR0
+code component is not silently reinstated as an assumption.
 
-## Not covered (OPEN obligations)
+The precise unfinished goal is preservation of
 
-- Kernel/`simp` evaluation of generated `prepareStopEpochWithApr0` (unbound CDO
-  views, G23) and of `_claimFundedWithdrawRequest` (ERC-20 `_safeTransfer`)
-- Multi-user generated-model ghost sum tied to `apr0Users` (needs
-  `solidityMappingSlot_injective` if distinct-key separation is used; G2)
-- Later-epoch `_requestWithdrawApr0` after a still-open previous epoch
-  (`principalEpoch` is not restamped while open principal ≠ 0 — source L571-573)
-- Loss-adjusted / defaulted / post-default APR0 claim buckets (CLAIM-1 / LOSS-1)
-- Interaction with A7 (manager `setAprs` mid-epoch can make `unscaledApr ≠ 0`
-  and cause `prepareStopEpochWithApr0` to revert while the bucket is open)
+```
+(s.readSlot 218).val = epochPrincipalSum s (epoch s)
+```
 
-## Status
+across arbitrary successful generated requests/stops/claims, together with
+non-future open stamps and fresh current-epoch rate behavior. The merged
+request summaries expose modular effects but not the checked-add bounds
+needed to turn those effects into Nat-sum preservation; successful generated
+epoch advancement likewise needs its checked increment constraint for
+non-future-stamp closure. Re-deriving those bodies is excluded by this
+mission's instructions. Slot/ghost equality and guard constraints must be
+proved rather than supplied as new assumptions. Until these obligations
+are discharged, the arbitrary generated realized-allocation bound and full
+reachable-episode APR0-1 theorem remain OPEN.
 
-APR0-1: OPEN, start fragment machine-checked: independent-domain stored
-rate / per-user rounding / residue / principal-once / claim-vs-burn lemmas
-(`Spec/Apr0Arithmetic.lean`, axiom-free) plus generated-model slot layout
-and named-assumption instantiations (`Source/Apr0.lean`). Kernel `decide`
-of generated `_settleApr0` remains OPEN (G2 keccak). Spark build 21 at
-`2f95c0b` (job `6d054d6c`, exit 0, receipt
-`audit/receipts/dgx-source-lib-build-2f95c0b.json`).
+A7 is optional and operational: the manager does not call `setApr`,
+`setAprs`, or `setAprsWithBuffer`, and the owner does not call `setMaxApr`,
+while the epoch runs. The pinned source
+has no such running-epoch guard. The timestamp-3 generated setter witness
+leaves principal/bucket 100 and unscaled APR 1; preparation reverts and
+rolls back. This explains APR0 stop liveness under A7, not a new
+counterexample to the conditional restamping theorem. No APR0 source
+finding or corresponding Forge replay is claimed.
 
-## Build table
+## Build and trust evidence
 
-| # | target | closure commit | Spark job | exit | receipt |
-|---|--------|----------------|-----------|------|---------|
-| 18 | `ParetoCreditVault` (full library incl. `Spec/Apr0Arithmetic`, `Source/Apr0`) | `b28dbb9` | `d364293f` | 1 (2053 s; `Apr0Arithmetic` failed, log_tail truncated) | `dgx-source-lib-build-b28dbb9-failed.json` |
-| 19 | `ParetoCreditVault` (same; `Apr0Arithmetic` as `decide` witnesses) | `8a54937` | `03a7c951` | 1 (2046 s; still `Apr0Arithmetic`, log_tail truncated) | `dgx-source-lib-build-8a54937-failed.json` |
-| 20 | `ParetoCreditVault` (`Apr0Arithmetic` Nat-only; kernel `decide` of `_settleApr0`) | `7477e29` | `c5c66fac` | 1 (2043 s; `Source/Apr0.lean:99/119/132` `decide` stuck on keccak `structSlot`) | `dgx-source-lib-build-7477e29-failed.json` |
-| 21 | `ParetoCreditVault` (drop keccak `decide`; independent-domain + slot layout) | `2f95c0b` | `6d054d6c` | 0 (2045 s, 01:36Z-02:10Z; 1263 jobs; CDO 235 s, strategy 442 s, epoch variant 1084 s; `Source/Apr0` 1.0 s; 17/17 `#check_contract`; Apr0Arithmetic axiom-free; `Apr0.recovery_full_is_1e18` `propext`; clean tree `dirty=0`; mission 24e0f106, durable job 22f2a5ff) | `dgx-source-lib-build-2f95c0b.json` |
-
-## M8 work in progress (branch m8/apr0)
-
-`Source/Apr0Full.lean` uses the merged `Steps.Apr0Request` summaries.
-`settlement_clears`, `settlement_principal`, and `settlement_interest` prove
-past-epoch clearing, the exact EVM principal move, and the request-epoch
-rate index. `settlement_empty` proves that clearing prevents another credit;
-`settlement_waits` covers current/future epoch no-ops. `old_request_restamps`
-proves that an old open request is settled before the new request stamps the
-current epoch. Thus L571 does not leave an old epoch stamp on a later request.
-Future-stamped arbitrary states remain a reachability obligation; no
-A-DEPLOY-1 APR0 invariant is assumed here.
-
-`generated_settlement_once` instantiates `Spec.Apr0PrincipalInterestOnce`
-for a successful generated settlement with nonzero past-epoch principal and
-initially zero settled words. Its share argument is the EVM amount selected
-by the request-epoch rate, **not yet** the Nat realized allocation bound.
-`generated_settlement_once_witness` satisfies all five call/branch/account
-hypotheses by a kernel evaluation: principal 100, epoch 1, current epoch 2,
-rate 10^17, credited interest 10. This is a single-call witness, not a
-reachable multi-call epoch trace. The allocation bound, full-domain ghost
-sum, full trace witnesses, stop composition, claim interaction, and A7
-interaction are still being completed. APR0-1 remains OPEN.
-
-Targeted Spark build of `Source.AxiomsTrack.Apr0` exits 0 (1306 jobs).
-Every new theorem is audited there; only propext/Classical.choice/Quot.sound
-occur. The final full-library receipt will supersede this interim evidence.
-
-`epochPrincipalSum` now reads open principal 219/0 only for addresses whose
-219/1 stamp equals the specified epoch, over all `Fin (2^160)` addresses.
-`full_domain_rounding` and `full_domain_residue` prove the arbitrary-state
-Nat rounding bound and exact allocation residue with that sum as the rate
-denominator. No hidden participant list or hash-injectivity premise is used.
-This is not yet a generated stored-bucket theorem: equality of slot 218 with
-the current-epoch sum is the revised `OpenAPR0Accounting` code invariant in
-PR #17, outside A-DEPLOY-1, whose establishment/preservation remains open.
-M8 does not assume it. Spark track build passes (1342 jobs), with permitted
-axioms only for both new theorems.
-
-The M8 kernel episode now runs generated `startEpoch` at timestamp 1, ticks
-to 2, runs the generated strategy request hop for principal 100, ticks to
-12 (epoch duration 10), runs the generated APR0 cash stop, and settles.
-The stop is composed from the merged factorization equalities and kernel
-stage checks, not a replacement body. Its preparation allocates net 90,
-adjusts fees to 10, clears the bucket and stores rate 9e17 for epoch 1.
-The final epoch is 2; settlement credits principal 100 and interest 90,
-then clears both open words. `Episode.episode_observations` checks these
-values. `generated_second_settlement_no_credit` proves state equality for
-any two successful settlements of past-epoch principal;
-`Episode.second_settlement_witness` supplies every hypothesis from this
-full episode, including the second generated call.
-
-`current_request_keeps_epoch`, `request_epoch_safe`, and
-`generated_request_epoch_safe` complete the L571 investigation for any
-non-future input stamp: old principal settles before restamping, and
-current principal retains the current stamp. `Episode.request_epoch_safe_witness`
-supplies all generated-request hypotheses. These are conditional state
-classification results, not an assertion of reachable-state closure for
-future stamps. No counterexample to L571 has been found, and no new
-reachable-state assumption was added. Spark track build exits 0 (1346 jobs),
-with all added theorem audits on permitted axioms only.
-
-`funded_amount_ne_burn` and `generated_claim_basis_distinct` use the merged
-Claims summary to prove that any successful funded claim with nonzero APR0
-interest pays a basis different from its receipt burn. The episode's
-`claim_check` pays 190 underlying; `claim_basis_witness` satisfies every
-hypothesis, including token/strategy separation and positive interest.
-
-The optional operational assumption A7 excludes manager APR setters while
-an epoch runs. The pinned generated source has no such guard. In the
-same started/requested episode, `mid_epoch_setAprs_check` proves the manager
-can call `setAprs 1 1` at timestamp 3. Then
-`mid_epoch_setAprs_blocks_preparation` kernel-checks that preparation reverts
-under `Contract.run` and restores principal/bucket 100, unscaled APR 1, and
-the running flag. Thus A7 matters for APR0 stop liveness; it is not an
-assumption used by the accounting theorems. This known APR-1 interaction is
-not a counterexample to the L571 restamping result. Track build passes
-(1347 jobs); all six added theorem axiom audits are permitted.
-
-`preparation_bucket_cleared` uses `apr0CommitState_principal` on every merged
-allocation branch. `generated_preparation_closes` transfers that result to
-any successful generated nonempty preparation under the merged refinement,
-wiring and separation conditions. `Episode.preparation_closes_witness`
-satisfies all ten conditions from the timed episode. When the bucket is
-empty, `generated_empty_preparation_preserves_rates` uses the merged empty
-preparation summary to preserve all epoch rates; its five hypotheses are
-satisfied by `Episode.empty_preparation_witness` after the same stop.
-Spark track build exits 0 (1350 jobs). Final cash/minted value composition
-and arbitrary-state ghost/stored-bucket closure remain OPEN.
-
-Full Spark build of source commit `2b040038ce101f321817dfc1bd33dc4effc3a254`
-passes: `lake exe cache get && lake build ParetoCreditVault 2>&1 | tee build.log`,
-exit 0, 1455 jobs (3.149 s with warm artifacts), no error lines or sorry
-warnings. Receipt `audit/receipts/mission-M8-2b04003-build.json` contains all
-45 new theorem axiom reports, checked against all 45 theorem declarations
-and track entries. Only propext/Classical.choice/Quot.sound occur.
-
-`request_preserves_settled_when_empty` and
-`generated_later_request_no_double_credit` prove that a successful later
-request after past-epoch settlement preserves both settled words, so the
-original principal/interest is not credited twice. The timed episode's
-`later_request_witness` satisfies all four hypotheses, and
-`later_request_observations` checks the new open principal 50 at epoch 2
-while the settled words remain 100 and 90. The later request here is the
-generated APR0 helper; no additional receipt mint is claimed for this
-branch. Spark targeted track build passes (1350 jobs), all five added
-theorems have permitted axiom reports. The earlier full receipt covers
-source commit 2b04003; a fresh final build is still required for these additions.
-
-Refreshed full Spark build at source commit `12cc0fe`: exit 0, 1455 jobs.
-Receipt `audit/receipts/mission-M8-12cc0fe-build.json` contains all 50 new
-theorem axiom reports, verified against the track entries with permitted
-axioms only and no error lines or sorry warnings. This supersedes the
-2b04003 build for the later-request additions.
-
-`generated_cash_stop_final_apr0` now composes PR #18's final cash value
-corollary: the final strategy bucket is zero and the rate at the original
-epoch equals the rate recorded by preparation. Accrual and the actual token
-funding hop preserve those channels. `Episode.cash_final_witness` supplies
-all nine premises, including the full `StopInv` bundle and a genuinely
-successful generated borrower pull for every journal.
-`Episode.timed_trace` explicitly states generated start/request/stop/settle
-successes and strictly increasing timestamps. Spark track build passes
-(1377 jobs); all nine added theorem audits use permitted axioms only.
-
-`generated_minted_stop_final_apr0` now uses PR #18's final minted value
-corollary to close the bucket and preserve the preparation rate to the final
-state. `MintEpisode.final_witness` satisfies every premise. Its full timed
-start -> tick -> request -> tick -> stop -> settle episode requests principal
-50; preparation allocates APR0 net 50 and leaves active interest 50.
-The generated minted funding stage actually mints active-interest receipts:
-strategy supply moves from 100 to 150. APR0 interest stays outside the
-principal receipt mint and settles as principal 50 / interest 50 at rate 1e18.
-`MintEpisode.observations` checks these values and the final cleared bucket;
-`MintEpisode.timed_trace` records all generated successes and increasing
-timestamps. Spark track build passes (1390 jobs), with 19 added theorem
-audits on permitted axioms only. APR0 cash and minted final-state
-composition are now proved; unsummarized APR0 + override/close/loss remains OPEN.
-
-`generated_other_request_preserves_account` proves every account word is
-unchanged by a successful request from another address, using mapChain
-framing and kernel Address.ext, not a hash-injectivity premise.
-`generated_empty_settlement_no_credit` proves settlement of cleared
-principal is a no-op at every epoch/rate. `LaterEpoch` runs a second actual
-generated start -> tick -> zero request -> tick -> stop -> settle episode
-from the first settled world. EpochNumber reaches 3 at timestamp 24, while
-the original principal/interest stays 100/90 and epoch 1's rate stays 9e17.
-`LaterEpoch.no_credit_witness` supplies all premises of the empty-settlement
-result. The zero request is explicit; no positive later request or new
-allocation is claimed for this second episode. The separate positive later
-request witness records 50 in epoch 2. Spark track build passes (1390 jobs),
-with all 19 new theorem axiom reports permitted.
-
-The current-epoch ghost equality has a proved generated base case:
-`Episode.helperInput_empty`/`_stamp` establish empty APR0 words for every
-address after the actual start. `first_request_full_domain` proves that any
-first request, for any address and Uint256 amount, contributes exactly that
-amount over Finset.univ of Fin (2^160). Address/Fin extensionality derives
-index uniqueness in the kernel. `generated_first_request_bucket` applies
-this to a successful generated helper and establishes slot 218 equals the
-full-domain current-epoch sum. Its sole success premise has the timed
-`first_request_bucket_witness`. This proves a base case, not preservation
-across an arbitrary contract episode or initializer transcription.
-The exact remaining invariant goal is preservation of this equality across
-later successful requests/stops/claims (including checked-add bounds and
-current-epoch exclusion of old principal). It remains outside A-DEPLOY-1.
-Spark track build passes (1390 jobs), all six new theorem audits permitted.
+Every new theorem is listed in `Source/AxiomsTrack/Apr0.lean`; permitted
+axioms are only propext/Classical.choice/Quot.sound. Implicit variables are
+disabled for the new module. Earlier full receipts at 2b04003 and 12cc0fe
+are historical and do not certify later additions. A fresh full Spark
+build/receipt for the current proof commit is required before the PR.

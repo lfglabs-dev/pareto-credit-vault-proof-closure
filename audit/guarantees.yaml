@@ -113,7 +113,7 @@
       "title": "APR-zero principal/interest once.",
       "original_statement": "Request retains principal once, receives only request epoch's realized-interest share. Repeated settlement/later requests/later epochs cannot credit twice. Rounded individual interest sums <= bucket allocation; identify residue. Separate request epochs, open/settled principal, stored rate and per-user rounding. APR0 can have positive realized interest. Claim basis distinct from receipt burn when interest never minted as receipts.",
       "status": "OPEN",
-      "predicate": "ParetoCreditVault.Audit.Spec.Apr0PrincipalInterestOnce (generated settlement instantiated; realized allocation closure remains OPEN)",
+      "predicate": "ParetoCreditVault.Audit.Spec.Apr0PrincipalInterestOnce (generated settlement and realized cash/minted episodes instantiated; arbitrary reachable-episode allocation clause remains OPEN)",
       "theorems": [
         "ParetoCreditVault.Audit.Spec.Apr0Arithmetic.storedRate_w1",
         "ParetoCreditVault.Audit.Spec.Apr0Arithmetic.storedRate_zero_principal",
@@ -140,6 +140,10 @@
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.full_domain_rounding",
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.full_domain_residue",
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.generated_first_request_bucket",
+        "ParetoCreditVault.Audit.Verity.Source.Apr0Full.evm_single_principal_share",
+        "ParetoCreditVault.Audit.Verity.Source.Apr0Full.committed_single_principal_bound",
+        "ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.realized_spec",
+        "ParetoCreditVault.Audit.Verity.Source.Apr0Full.MintEpisode.realized_spec",
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_preparation_closes",
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_cash_stop_final_apr0",
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_minted_stop_final_apr0",
@@ -150,7 +154,7 @@
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.mid_epoch_setAprs_blocks_preparation"
       ],
       "counterexamples": [],
-      "evidence_note": "M8 work in progress on m8/apr0: generated request-epoch stamp safety for non-future stamps; generated past-epoch settlement, no second settlement credit, and later-request preservation of settled principal/interest; full-address mapChain Nat rounding and residue with ghost-sum denominator; generated preparation bucket clearing and empty-bucket rate preservation; funded claim basis/burn distinction; kernel start -> tick -> request -> tick -> APR0 cash stop -> settle episode with principal 100 and interest 90; kernel A7 mid-epoch setAprs preparation-revert witness. All composed theorem hypotheses have matching kernel witnesses. Spark AxiomsTrack.Apr0 target exit 0 (1350 jobs), permitted axioms only. Full Spark library build at 12cc0fe exits 0 (1455 jobs, warm artifacts); receipt audit/receipts/mission-M8-12cc0fe-build.json contains all 50 new theorem audits, with no errors or sorry warnings. This does not prove current-epoch bucket invariant establishment/preservation or connect the full-domain ghost denominator to arbitrary generated allocations; APR0 cash and minted final-state bucket/rate composition have kernel timed witnesses, including positive APR0 allocations and an active-interest mint. APR0 combined with override/close/loss and general episode closure remain OPEN.",
+      "evidence_note": "M8 on m8/apr0 uses merged summaries: quantified past/current request stamp safety, principal move and own-epoch rate, repeated settlement and later-request/other-user isolation, empty settlement at every epoch, nonempty bucket closure and empty-bucket rate preservation, APR0 cash/minted final-state bucket/rate composition, funded claim basis/burn distinction, full-address mapChain Nat rounding/residue and first-request generated bucket equality. Kernel timed cash, positive-active-mint, and later-epoch episodes satisfy all composed theorem hypotheses. Independent APR0 specification is instantiated with realized allocations in both cash/minted episodes. The EVM single-principal commit/share bound uses the merged stored-rate lemma without a no-wrap assumption. A7 mid-epoch setAprs preparation-revert interaction is witnessed, not assumed. General current-epoch code-invariant establishment/preservation, non-future-stamp closure, and arbitrary realized-allocation bounds remain OPEN; no new assumptions or source findings. Earlier full receipt at 12cc0fe is historical; fresh full receipt pending for the later proof additions.",
       "independent_acceptance": null,
       "open_obligations": [
         "Initializer establishment and general inductive preservation of current-epoch open-principal bucket equality (the first-request base case after the generated start is proved) (OpenAPR0Accounting in PR #17; not an A-DEPLOY-1 assumption)",

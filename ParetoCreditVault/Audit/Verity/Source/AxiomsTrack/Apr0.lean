@@ -117,3 +117,10 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.first_request_full_domain
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.generated_first_request_bucket
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.first_request_bucket_witness
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.evm_mul_value_le
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.evm_div_value_le
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.evm_single_principal_share
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.committed_single_principal_bound
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.committed_rate_bound_witness
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.realized_spec
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.MintEpisode.realized_spec
