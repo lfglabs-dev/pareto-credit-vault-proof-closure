@@ -208,3 +208,13 @@ Forge replay: `tests/solidity/M7RecoveryBackingOverflow.t.sol`, command
 zero failed. It uses the pinned vault through its proxy, faithful zero-interest
 CDO views, and the pinned underlying ERC20; vm.store explicitly injects the
 inconsistent token balance. The test does not claim to reach it by public calls.
+
+## M7 full-library build receipt
+
+Spark `lake exe cache get` and full `lake build ParetoCreditVault` at proof
+commit `fa20016ae89432b81753e3a69f5e4d4d87c91353` both exited zero.
+The full command completed with 1372 jobs in 4 seconds using the warm build
+artifacts after an initial full-library build completed in 401 seconds.
+Receipt: `audit/receipts/mission-M7-fa20016-build.json`. All 21 M7 axiom
+outputs are embedded; zero error lines and zero sorry warnings. The receipt
+records the exact log SHA-256. Build logs are retained on Spark, not committed.
