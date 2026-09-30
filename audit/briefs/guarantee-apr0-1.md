@@ -141,11 +141,9 @@ finding or corresponding Forge replay is claimed.
 Every new theorem is listed in `Source/AxiomsTrack/Apr0.lean`; permitted
 axioms are only propext/Classical.choice/Quot.sound. Implicit variables are
 disabled for the new module. The full Spark build of proof commit
-`02dbbe5d7fb30f107f4344d8acbb87d325aea8f6` passed: exit 0, 1455 jobs,
-3.154 seconds with the warm cache. Receipt:
-`audit/receipts/mission-M8-02dbbe5-build.json`. Its 110 axiom reports (before the EffectBoundary addition)
+`c36cbb7aa78e6be2cf8f900b50cc41a70a512fa1` passed: exit 0, 1455 jobs,
+3.129 seconds with the warm cache. Receipt:
+`audit/receipts/mission-M8-c36cbb7-build.json`. Its 115 axiom reports
 match every theorem declaration and track entry exactly; all use only
 propext/Classical.choice/Quot.sound. There are no errors or sorry warnings.
-Earlier receipts at 2b04003 and 12cc0fe are historical.
-
-The EffectBoundary addition requires a refreshed full build/receipt before the PR.
+Earlier receipts at 2b04003, 12cc0fe and 02dbbe5 are historical.
