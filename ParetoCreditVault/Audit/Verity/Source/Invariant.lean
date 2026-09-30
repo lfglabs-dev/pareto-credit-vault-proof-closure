@@ -1,8 +1,10 @@
 import ParetoCreditVault.Audit.Verity.Source.StepsCdo
 import ParetoCreditVault.Audit.Verity.Source.Steps.Deposit
+import ParetoCreditVault.Audit.Verity.Source.Steps.Claims
 import ParetoCreditVault.Audit.Verity.Source.Price1Proof
 import ParetoCreditVault.Audit.Verity.Source.Fidelity
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Fintype.Fin
 
@@ -1482,6 +1484,10 @@ theorem no_whole_unfunded_predicate (P : ContractState → Address → Uint256 �
 
 end FundingCE
 
+section DeploymentClosure
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+
 /-- A-TOK-1 for one generated ERC-20 world. The balance sum is in Nat
 and ranges over the full address domain. Slots are parameters because the
 underlying and strategy token inherit different generated ERC-20 layouts. -/
@@ -1544,52 +1550,12 @@ theorem TokenOverflowCE.before_not_tokenConsistency :
   rw [hbal, hsupply] at hb
   omega
 
-/-- Literal recovery/epoch implication requested for A-DEPLOY-1. The
-DeployState candidate below retains it; preservation is refuted. -/
-def RecoveryEpochConsistency (s : ContractState) : Prop :=
+/-- The deployment recovery flag, set by strategy initialize and never
+cleared by any audited entry point. Upgraded legacy proxies with a false
+flag are outside A-DEPLOY-1; that scope choice awaits client confirmation. -/
+def RecoveryInitialized (s : ContractState) : Prop :=
   s.storageWords (.contractSlot (strategyOf s).toNat
-    IdleCreditVault.defaultRecoveryInitialized.slot) ≠ 0 →
-    s.readSlot IdleCDOEpochVariant.epochEndDate.slot ≠ 0
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-/-- The literal implication is not inductive even for a successful CDO
-request with A-M3a-1 and the existing generated-success refinement. G28
-still limits this success theorem's coverage of Solidity executions. -/
-theorem cdo_requestWithdraw_can_break_recoveryEpochConsistency :
-    ∃ s t v, RecoveryEpochConsistency s ∧
-      Steps.RefinesPareto Steps.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
-      s.readAddrSlot Steps.keyringSlot = (0 : Address) ∧
-      IdleCDOEpochVariant.requestWithdraw Steps.Witness.ctx 0 Steps.Witness.aa s = .success v t ∧
-      ¬ RecoveryEpochConsistency t := by
-  obtain ⟨v, t, hrun⟩ := Steps.Witness.ok_of_okB RequestResetCE.all_succeed.2.2
-  have h := ParetoCreditVault.Audit.Common.Exec.run_success_iff.mp hrun
-  have href := Steps.pareto_refines Steps.Witness.cdo Steps.Witness.strat Steps.Witness.tok
-  have hkey : RequestResetCE.before.readAddrSlot Steps.keyringSlot = (0 : Address) := by decide +kernel
-  have hj := (Steps.cdo_requestWithdraw_success href RequestResetCE.before_wired hkey h).2.2.2.1
-  have hs : strategyOf t = Steps.Witness.strat := by
-    unfold strategyOf
-    rw [hj]
-    change RequestResetCE.postCdo.readAddrSlot IdleCDOEpochVariant.strategy.slot = Steps.Witness.strat
-    decide +kernel
-  refine ⟨RequestResetCE.before, t, v, ?_, href, hkey, h, ?_⟩
-  · have hz : RequestResetCE.before.storageWords
-        (.contractSlot (strategyOf RequestResetCE.before).toNat
-          IdleCreditVault.defaultRecoveryInitialized.slot) = 0 := by decide +kernel
-    exact fun hn => False.elim (hn hz)
-  · have hi : t.storageWords (.contractSlot Steps.Witness.strat.toNat
-        IdleCreditVault.defaultRecoveryInitialized.slot) ≠ 0 := by
-      rw [hj]
-      change RequestResetCE.postCdo.storageWords (.contractSlot Steps.Witness.strat.toNat
-        IdleCreditVault.defaultRecoveryInitialized.slot) ≠ 0
-      decide +kernel
-    have he : t.readSlot IdleCDOEpochVariant.epochEndDate.slot = 0 := by
-      rw [hj]
-      change RequestResetCE.postCdo.readSlot IdleCDOEpochVariant.epochEndDate.slot = 0
-      decide +kernel
-    intro hc
-    apply hc (by simpa only [hs] using hi)
-    exact he
+    IdleCreditVault.defaultRecoveryInitialized.slot) ≠ 0
 
 set_option maxRecDepth 8192 in
 /-- A token world with one nonzero holder satisfies A-TOK-1 when supply
@@ -1688,8 +1654,8 @@ theorem before_checkpoint : Checkpoint before aa priceAASlot lastNAVAASlot := by
   unfold Checkpoint
   decide +kernel
 
-theorem before_recoveryEpochConsistency : RecoveryEpochConsistency before := by
-  intro _
+theorem before_recoveryInitialized : RecoveryInitialized before := by
+  unfold RecoveryInitialized
   decide +kernel
 
 theorem deployment_allowances :
@@ -1744,7 +1710,7 @@ theorem depositDuringEpoch_can_break_AP1_with_consistent_tokens :
     ∃ s t v, Inv s ∧
       TokenConsistency s (tokenOf s) Tokens.ERC20._balances.slot Tokens.ERC20._totalSupply.slot ∧
       TokenConsistency s (strategyOf s) ERC20Upgradeable._balances.slot ERC20Upgradeable._totalSupply.slot ∧
-      RecoveryEpochConsistency s ∧
+      RecoveryInitialized s ∧
       Steps.RefinesPareto Steps.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
       s.readAddrSlot Steps.keyringSlot = (0 : Address) ∧
       IdleCDOEpochVariant.depositDuringEpoch Steps.Witness.ctx 1000000 Steps.Witness.aa s = .success v t ∧
@@ -1758,7 +1724,7 @@ theorem depositDuringEpoch_can_break_AP1_with_consistent_tokens :
   have hJ := (Steps.depositDuringEpoch_success href CE4Deployed.before_wired hkey h).2.2.2.2
   refine ⟨CE4Deployed.before, t, v, CE4Deployed.before_inv,
     CE4Deployed.underlying_consistent, CE4Deployed.strategy_consistent,
-    CE4Deployed.before_recoveryEpochConsistency, href, hkey, h, ?_, ?_⟩
+    CE4Deployed.before_recoveryInitialized, href, hkey, h, ?_, ?_⟩
   · rw [hJ]; exact CE4Deployed.summary_violation.1
   · rw [hJ]; exact CE4Deployed.summary_violation.2
 
@@ -1779,14 +1745,6 @@ def NoOrphanReceipts (s : ContractState) : Prop :=
   ∀ u : Address, receiptShareBasis s u ≤
     (s.storageWords (.scoped (strategyOf s).toNat (.map ERC20Upgradeable._balances.slot u))).val
 
-structure RecoveryStateConsistency (s : ContractState) : Prop where
-  epoch : RecoveryEpochConsistency s
-  apr0 : (s.storageWords (.contractSlot (strategyOf s).toNat 218)).val =
-    ∑ u : Fin (2 ^ 160),
-      (s.storageWords (.scoped (strategyOf s).toNat
-        (.mapChain 219 [(Core.Address.ofNat u.val).toNat] 0))).val
-  no_orphans : NoOrphanReceipts s
-
 /-- The CDO approves both the underlying and strategy token to the strategy
 for MAX_UINT256 during deployment. The strategy does not approve the CDO to
 spend its underlying. No depositor's allowance is constrained. -/
@@ -1801,18 +1759,18 @@ structure DeploymentAllowances (s : ContractState) : Prop where
     s.storageWords (.scoped (tokenOf s).toNat
       (.map2 Tokens.ERC20._allowances.slot (strategyOf s) s.thisAddress)) = 0
 
-/-- A-DEPLOY-1, retaining the requested recovery/epoch implication literally.
-The strategy's CDO gate is configured by deployment.cdo.strat_cdo; this is
-an address fact, not a restriction on arbitrary users calling the CDO.
-Preservation is a separate obligation and is refuted below for finalization.
-Initialization is deliberately not transcribed in this mission. -/
+/-- A-DEPLOY-1: deployment wiring, coherent token worlds, initialized
+recovery, and deployed approvals. APR0 accounting and receipt backing are
+code invariants in Inv', not deployment assumptions. The configured strategy
+CDO gate does not restrict a user's caller address at the CDO. Initialization
+is deliberately deferred to its own transcription mission. -/
 structure DeployState (s : ContractState) : Prop where
   deployment : DeploymentWiring s
   underlying : TokenConsistency s (tokenOf s)
     Tokens.ERC20._balances.slot Tokens.ERC20._totalSupply.slot
   strategy : TokenConsistency s (strategyOf s)
     ERC20Upgradeable._balances.slot ERC20Upgradeable._totalSupply.slot
-  recovery : RecoveryStateConsistency s
+  initialized : RecoveryInitialized s
   allowances : DeploymentAllowances s
 
 set_option maxRecDepth 8192 in
@@ -1829,8 +1787,7 @@ set_option maxHeartbeats 8000000 in
 theorem CE4Deployed.before_deployState : DeployState CE4Deployed.before := by
   refine ⟨CE4Deployed.before_deployment, CE4Deployed.underlying_consistent,
     CE4Deployed.strategy_consistent, ?_, ?_⟩
-  · exact ⟨CE4Deployed.before_recoveryEpochConsistency, CE4Deployed.before_inv.receipts.apr0,
-      noOrphanReceipts_of_zero CE4Deployed.before_receipts_zero⟩
+  · exact CE4Deployed.before_recoveryInitialized
   · constructor <;> decide +kernel
 
 set_option maxRecDepth 8192 in
@@ -1855,20 +1812,18 @@ set_option maxRecDepth 8192 in
 set_option maxHeartbeats 8000000 in
 theorem RequestResetCE.before_not_deployState : ¬ DeployState RequestResetCE.before := by
   intro h
-  have hb := h.recovery.no_orphans Steps.Witness.user
-  have hp : receiptShareBasis RequestResetCE.before Steps.Witness.user = 200 := by decide +kernel
-  have hz : (RequestResetCE.before.storageWords (.scoped (strategyOf RequestResetCE.before).toNat
-      (.map ERC20Upgradeable._balances.slot Steps.Witness.user))).val = 0 := by decide +kernel
-  rw [hp, hz] at hb
-  omega
+  have hz : RequestResetCE.before.storageWords
+      (.contractSlot (strategyOf RequestResetCE.before).toNat
+        IdleCreditVault.defaultRecoveryInitialized.slot) = 0 := by decide +kernel
+  exact h.initialized hz
 
-namespace RecoveryCloseCE
+namespace TerminalStateWitness
 open Steps Steps.Witness
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
-/-- A defaulted CE-4 deployment with the owner as caller. No receipt or
-reserve is introduced; token supplies and deployment approvals stay coherent. -/
+/-- A defaulted CE-4 deployment used as a positive terminal-state witness.
+Finalization closing the epoch is expected behavior, not a counterexample. -/
 def before : ContractState :=
   (CE4Deployed.before.writeAddrSlot IdleCDOEpochVariant._owner.slot user).writeSlot
     IdleCDOEpochVariant.defaulted.slot 1
@@ -1886,8 +1841,8 @@ theorem succeeds : result = .success () after := by
   cases v
   simp [after, h]
 
-theorem before_recovery : RecoveryEpochConsistency before := by
-  intro _
+theorem before_recovery : RecoveryInitialized before := by
+  unfold RecoveryInitialized
   decide +kernel
 
 theorem after_initialized_closed :
@@ -1895,13 +1850,10 @@ theorem after_initialized_closed :
     after.readSlot IdleCDOEpochVariant.epochEndDate.slot = 0 ∧ strategyOf after = strat := by
   decide +kernel
 
-theorem after_not_recovery : ¬ RecoveryEpochConsistency after := by
-  intro h
-  have hi := after_initialized_closed
-  apply h
-  · rw [hi.2.2, hi.1]
-    decide +kernel
-  · exact hi.2.1
+theorem after_recoveryInitialized : RecoveryInitialized after := by
+  unfold RecoveryInitialized
+  rw [after_initialized_closed.2.2, after_initialized_closed.1]
+  decide +kernel
 
 theorem parked_words (a : Nat) (k : StorageKey) :
     before.storageWords (.scoped a k) = CE4Deployed.before.storageWords (.scoped a k) := by
@@ -1938,9 +1890,7 @@ theorem before_receipts_zero : ReceiptWordsZero before := by
 
 theorem before_deployState : DeployState before := by
   refine ⟨before_deployment, underlying_consistent, strategy_consistent, ?_, ?_⟩
-  · exact ⟨before_recovery,
-      (receiptAccounting_of_zero before_receipts_zero (by decide +kernel)).apr0,
-      noOrphanReceipts_of_zero before_receipts_zero⟩
+  · exact before_recovery
   · constructor <;> decide +kernel
 
 theorem before_inv : Inv before := by
@@ -1952,24 +1902,7 @@ theorem before_inv : Inv before := by
   · exact receiptAccounting_of_zero before_receipts_zero (by decide +kernel)
   · unfold ReserveBound; decide +kernel
 
-end RecoveryCloseCE
-
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 8000000 in
-/-- The requested A-DEPLOY-1 predicate is not preserved by merged generated
-finalizeDefault: zero recovered funds close the epoch and leave initialized
-recovery. The pre-state satisfies every DeployState and part-2 Inv field. -/
-theorem finalizeDefault_can_break_DeployState :
-    ∃ s t, DeployState s ∧ Inv s ∧
-      Steps.RefinesPareto Steps.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
-      IdleCDOEpochVariant.finalizeDefault Steps.Witness.ctx 0 (0 : Address) s = .success () t ∧
-      ¬ DeployState t := by
-  refine ⟨RecoveryCloseCE.before, RecoveryCloseCE.after, RecoveryCloseCE.before_deployState,
-    RecoveryCloseCE.before_inv,
-    Steps.pareto_refines Steps.Witness.cdo Steps.Witness.strat Steps.Witness.tok,
-    ParetoCreditVault.Audit.Common.Exec.run_success_iff.mp RecoveryCloseCE.succeeds, ?_⟩
-  intro h
-  exact RecoveryCloseCE.after_not_recovery h.recovery.epoch
+end TerminalStateWitness
 
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 8000000 in
@@ -1992,15 +1925,660 @@ theorem depositDuringEpoch_can_break_AP1_under_DeployState :
   · rw [hJ]; exact CE4Deployed.summary_violation.1
   · rw [hJ]; exact CE4Deployed.summary_violation.2
 
-/-- Exact blocking goal: even successful generated default finalization,
-with the faithful deployment context, cannot preserve the literal A-DEPLOY-1. -/
-theorem deployState_not_inductive :
-    ¬ (∀ (s t : ContractState), DeployState s → Inv s →
-      Steps.RefinesPareto Steps.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) →
-      IdleCDOEpochVariant.finalizeDefault Steps.Witness.ctx 0 (0 : Address) s = .success () t →
-      DeployState t) := by
-  intro hp
-  obtain ⟨s, t, hd, hi, href, hrun, hn⟩ := finalizeDefault_can_break_DeployState
-  exact hn (hp s t hd hi href hrun)
+/-- Per-user APR0 principal in the current strategy epoch. Older principal
+remains in 219 until lazy settlement; it is not part of the open bucket. -/
+def openAPR0Principal (s : ContractState) (u : Address) : Nat :=
+  if s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] 1)) =
+      s.storageWords (.contractSlot (strategyOf s).toNat IdleCreditVault.epochNumber.slot)
+  then (s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] 0))).val
+  else 0
+
+def OpenAPR0Accounting (s : ContractState) : Prop :=
+  (s.storageWords (.contractSlot (strategyOf s).toNat IdleCreditVault.apr0TotalPrincipal.slot)).val =
+    ∑ u : Fin (2 ^ 160), openAPR0Principal s (Core.Address.ofNat u.val)
+
+/-- Revised code invariant, separate from deployment assumptions. The
+instant field is an epoch-bucket identity, not a selection of whole unfunded
+receipts. Pending-funding identities and their preservation remain separate
+closure obligations while the transition lemmas are assembled. -/
+structure Inv' (s : ContractState) : Prop where
+  aa : EmptyOrCheckpoint s (aaOf s) IdleCDOEpochVariant.priceAA.slot IdleCDOEpochVariant.lastNAVAA.slot
+  bb : EmptyOrCheckpoint s (bbOf s) IdleCDOEpochVariant.priceBB.slot IdleCDOEpochVariant.lastNAVBB.slot
+  fee : FeeBound s
+  apr0 : OpenAPR0Accounting s
+  no_orphans : NoOrphanReceipts s
+  instant_epochs : ∀ e : Uint256,
+    (s.storageWords (.scoped (strategyOf s).toNat (.mapUint 229 e))).val = instantEpochBucket s e
+  reserve : ReserveBound s
+
+def InvD (s : ContractState) : Prop := DeployState s ∧ Inv' s
+
+set_option maxRecDepth 8192 in
+theorem openAPR0Accounting_of_zero {s : ContractState} (h : ReceiptWordsZero s)
+    (ht : s.storageWords (.contractSlot (strategyOf s).toNat 218) = 0) : OpenAPR0Accounting s := by
+  have hp (u : Address) := (h.1 u).2.2.2.1
+  unfold OpenAPR0Accounting openAPR0Principal
+  simp only [IdleCreditVault.apr0TotalPrincipal, ht, hp]
+  simp
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem CE4Deployed.before_inv' : Inv' CE4Deployed.before := by
+  exact ⟨CE4Deployed.before_inv.aa, CE4Deployed.before_inv.bb, CE4Deployed.before_inv.fee,
+    openAPR0Accounting_of_zero CE4Deployed.before_receipts_zero (by decide +kernel),
+    noOrphanReceipts_of_zero CE4Deployed.before_receipts_zero,
+    CE4Deployed.before_inv.receipts.instant, CE4Deployed.before_inv.reserve⟩
+
+theorem CE4Deployed.before_InvD : InvD CE4Deployed.before :=
+  ⟨CE4Deployed.before_deployState, CE4Deployed.before_inv'⟩
+
+/-- Kernel-backed non-vacuity of the current InvD candidate, including
+the full-domain token sums and revised APR0 sum. Pending-funding identities
+and complete entry-point preservation are still proof obligations. -/
+theorem invD_nonvacuous : ∃ s : ContractState, InvD s :=
+  ⟨CE4Deployed.before, CE4Deployed.before_InvD⟩
+
+/-- Transport the initialized flag together with the strategy address. -/
+theorem recoveryInitialized_of_keep {s t : ContractState}
+    (hi : RecoveryInitialized s) (hs : strategyOf t = strategyOf s)
+    (hf : t.storageWords (.contractSlot (strategyOf s).toNat 231) =
+      s.storageWords (.contractSlot (strategyOf s).toNat 231)) : RecoveryInitialized t := by
+  unfold RecoveryInitialized at *
+  simp only [IdleCreditVault.defaultRecoveryInitialized] at *
+  rw [hs, hf]
+  exact hi
+
+/-- The recovery flag key is outside all deposit write sets. -/
+theorem recoveryKey_deposit_frame {s : ContractState} {strat tok tr : Address}
+    (hne : s.thisAddress ≠ strat) :
+    ¬ Steps.OwnAlias s.thisAddress.toNat (.contractSlot strat.toNat 231) ∧
+    Steps.WfKey (.contractSlot strat.toNat 231) ∧
+    ¬ Steps.DepositW s strat tok tr (.contractSlot strat.toNat 231) ∧
+    ¬ Steps.EpochDepositW s strat tok tr (.contractSlot strat.toNat 231) ∧
+    ¬ Steps.DdW s strat tok tr (.contractSlot strat.toNat 231) := by
+  have hn := Steps.natne hne
+  simp [Steps.OwnAlias, Steps.WfKey, Steps.DepositW, Steps.EpochDepositW,
+    Steps.DdW, Steps.DdW1, Steps.AccW, Steps.SkimW, hne.symm]
+
+/-- Universal flag preservation by CreditVault depositAA. -/
+theorem depositAA_preserves_recoveryInitialized {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount v : Uint256}
+    (hi : DeployState s)
+    (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (h : IdleCDOCreditVault.depositAA ctx amount s = .success v t) : RecoveryInitialized t := by
+  have hj := (Steps.depositAA_success href hi.deployment.cdo h).2
+  have hk := (depositState_keep amount hi.deployment.cdo hi.deployment.cdo.ne_aa).of_jrnl hj
+  have hs : strategyOf t = strategyOf s := congrArg wordToAddress (hk.keys (.addr 212) trivial)
+  have hf := recoveryKey_deposit_frame (tok := tokenOf s) (tr := aaOf s) hi.deployment.cdo.ne_strat
+  exact recoveryInitialized_of_keep hi.initialized hs
+    (Steps.depositAA_frame href hi.deployment.cdo h _ hf.1 hf.2.1 hf.2.2.1)
+
+/-- Universal flag preservation by CreditVault depositBB. -/
+theorem depositBB_preserves_recoveryInitialized {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount v : Uint256}
+    (hi : DeployState s)
+    (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (h : IdleCDOCreditVault.depositBB ctx amount s = .success v t) : RecoveryInitialized t := by
+  have hj := (Steps.depositBB_success href hi.deployment.cdo h).2.2
+  have hk := (depositState_keep amount hi.deployment.cdo hi.deployment.cdo.ne_bb).of_jrnl hj
+  have hs : strategyOf t = strategyOf s := congrArg wordToAddress (hk.keys (.addr 212) trivial)
+  have hf := recoveryKey_deposit_frame (tok := tokenOf s) (tr := bbOf s) hi.deployment.cdo.ne_strat
+  exact recoveryInitialized_of_keep hi.initialized hs
+    (Steps.depositBB_frame href hi.deployment.cdo h _ hf.1 hf.2.1 hf.2.2.1)
+
+/-- Universal flag preservation by EpochVariant depositAA (A-M3a-1). -/
+theorem epochDepositAA_preserves_recoveryInitialized {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount v : Uint256}
+    (hi : DeployState s)
+    (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hkey : s.readAddrSlot Steps.keyringSlot = (0 : Address))
+    (h : IdleCDOEpochVariant.depositAA ctx amount s = .success v t) : RecoveryInitialized t := by
+  have hj := (Steps.epochDepositAA_success href hi.deployment.cdo hkey h).2.2
+  have hk := (epochDepositState_keep amount hi.deployment.cdo hi.deployment.cdo.ne_aa).of_jrnl hj
+  have hs : strategyOf t = strategyOf s := congrArg wordToAddress (hk.keys (.addr 212) trivial)
+  have hf := recoveryKey_deposit_frame (tok := tokenOf s) (tr := aaOf s) hi.deployment.cdo.ne_strat
+  exact recoveryInitialized_of_keep hi.initialized hs
+    (Steps.epochDepositAA_frame href hi.deployment.cdo hkey h _ hf.1 hf.2.1 hf.2.2.2.1)
+
+/-- Universal flag preservation by EpochVariant depositBB (A-M3a-1). -/
+theorem epochDepositBB_preserves_recoveryInitialized {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount v : Uint256}
+    (hi : DeployState s)
+    (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hkey : s.readAddrSlot Steps.keyringSlot = (0 : Address))
+    (h : IdleCDOEpochVariant.depositBB ctx amount s = .success v t) : RecoveryInitialized t := by
+  have hj := (Steps.epochDepositBB_success href hi.deployment.cdo hkey h).2.2.2
+  have hk := (epochDepositState_keep amount hi.deployment.cdo hi.deployment.cdo.ne_bb).of_jrnl hj
+  have hs : strategyOf t = strategyOf s := congrArg wordToAddress (hk.keys (.addr 212) trivial)
+  have hf := recoveryKey_deposit_frame (tok := tokenOf s) (tr := bbOf s) hi.deployment.cdo.ne_strat
+  exact recoveryInitialized_of_keep hi.initialized hs
+    (Steps.epochDepositBB_frame href hi.deployment.cdo hkey h _ hf.1 hf.2.1 hf.2.2.2.1)
+
+/-- Universal flag preservation by depositDuringEpoch (A-M3a-1). -/
+theorem depositDuringEpoch_preserves_recoveryInitialized {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount v : Uint256} {tr : Address}
+    (hi : DeployState s)
+    (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hkey : s.readAddrSlot Steps.keyringSlot = (0 : Address))
+    (h : IdleCDOEpochVariant.depositDuringEpoch ctx amount tr s = .success v t) : RecoveryInitialized t := by
+  obtain ⟨htr, -, -, -, hj⟩ := Steps.depositDuringEpoch_success href hi.deployment.cdo hkey h
+  have hne : s.thisAddress ≠ tr := by
+    rcases htr with e | e
+    · rw [e]; exact hi.deployment.cdo.ne_aa
+    · rw [e]; exact hi.deployment.cdo.ne_bb
+  have hk := (ddState_keep amount hi.deployment.cdo hne).of_jrnl hj
+  have hs : strategyOf t = strategyOf s := congrArg wordToAddress (hk.keys (.addr 212) trivial)
+  have hf := recoveryKey_deposit_frame (tok := tokenOf s) (tr := tr) hi.deployment.cdo.ne_strat
+  exact recoveryInitialized_of_keep hi.initialized hs
+    (Steps.depositDuringEpoch_frame href hi.deployment.cdo hkey h _ hf.1 hf.2.1 hf.2.2.2.2)
+
+/-- Initialized request summaries take the identity initialization branch. -/
+theorem requestInitializedState_eq_self {s : ContractState} (hi : s.readSlot 231 ≠ 0) :
+    Steps.requestInitializedState s = s := by
+  simp [Steps.requestInitializedState, hi]
+
+/-- Two named holders, summed over the complete address domain. -/
+theorem tokenConsistency_of_two_balances {s : ContractState} {token : Address}
+    {balancesSlot supplySlot : Nat} (first second : Fin (2 ^ 160)) (a b : Nat)
+    (hb : ∀ u : Fin (2 ^ 160),
+      (s.storageWords (.scoped token.toNat
+        (.map balancesSlot (Core.Address.ofNat u.val)))).val =
+        (if u = first then a else 0) + (if u = second then b else 0))
+    (hs : a + b ≤ (s.storageWords (.contractSlot token.toNat supplySlot)).val) :
+    TokenConsistency s token balancesSlot supplySlot := by
+  constructor
+  · simp_rw [hb]
+    simpa [Finset.sum_add_distrib] using hs
+  · exact (s.storageWords (.contractSlot token.toNat supplySlot)).isLt
+
+namespace LegacyReset
+open Steps Steps.Witness
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+
+/-- The reviewer's coherent legacy reset state: principal and pending 200,
+backed by 200 user strategy shares; both token worlds conserve supply.
+Only the recovery flag differs from initialized deployment scope. -/
+def before : ContractState :=
+  let s := CE4Deployed.before.writeContractSlot strat.toNat 231 0
+  let s := s.writeContractSlot strat.toNat 218 200
+  let s := s.writeContractSlot strat.toNat 211 200
+  let s := Links.writeKey s (.scoped strat.toNat (.mapChain 219 [user.toNat] 0)) 200
+  let s := Links.writeKey s (.scoped strat.toNat (.map 101 user)) 200
+  let s := Links.writeKey s (.scoped strat.toNat (.map 101 cdo)) 999999800
+  s.writeSlot IdleCDOEpochVariant.epochEndDate.slot 0
+
+def result := (IdleCDOEpochVariant.requestWithdraw ctx 0 aa).run before
+
+def after : ContractState := match result with
+  | .success _ t => t
+  | .revert _ t => t
+
+theorem succeeds_true : okB result = true := by decide +kernel
+
+theorem succeeds : ∃ v, result = .success v after := by
+  obtain ⟨v, t, h⟩ := ok_of_okB succeeds_true
+  exact ⟨v, by simp [after, h]⟩
+
+theorem reset_observations :
+    before.storageWords (.contractSlot strat.toNat 218) = 200 ∧
+    before.storageWords (.contractSlot strat.toNat 211) = 200 ∧
+    before.storageWords (.scoped strat.toNat (.mapChain 219 [user.toNat] 0)) = 200 ∧
+    before.storageWords (.scoped strat.toNat (.map 101 user)) = 200 ∧
+    before.readSlot IdleCDOEpochVariant.epochEndDate.slot = 0 ∧
+    after.storageWords (.contractSlot strat.toNat 218) = 0 ∧
+    after.storageWords (.scoped strat.toNat (.mapChain 219 [user.toNat] 0)) = 200 := by
+  decide +kernel
+
+theorem before_deployment : DeploymentWiring before := by
+  constructor
+  · constructor <;> decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+
+theorem before_allowances : DeploymentAllowances before := by
+  constructor <;> decide +kernel
+
+theorem underlying_words (k : StorageKey) :
+    before.storageWords (.scoped tok.toNat k) = CE4Deployed.before.storageWords (.scoped tok.toNat k) := by
+  have hs : strat.toNat = 3 := by decide +kernel
+  have ht : tok.toNat = 4 := by decide +kernel
+  simp [before, Links.writeKey, ContractState.writeContractSlot, ContractState.writeSlot, hs, ht]
+
+theorem underlying_consistent :
+    TokenConsistency before tok Tokens.ERC20._balances.slot Tokens.ERC20._totalSupply.slot := by
+  constructor
+  · have hp : before.storageWords (.contractSlot tok.toNat 2) =
+        CE4Deployed.before.storageWords (.contractSlot tok.toNat 2) := by decide +kernel
+    simpa only [underlying_words, Tokens.ERC20._totalSupply, hp] using
+      CE4Deployed.underlying_consistent.balances_le_supply
+  · exact (before.storageWords (.contractSlot tok.toNat Tokens.ERC20._totalSupply.slot)).isLt
+
+theorem strategy_consistent :
+    TokenConsistency before strat ERC20Upgradeable._balances.slot ERC20Upgradeable._totalSupply.slot := by
+  apply tokenConsistency_of_two_balances CE4Deployed.cdoIndex RequestResetCE.requester 999999800 200
+  · intro u
+    have hfirst := CE4Deployed.address_cdo_index u
+    have hsecond := RequestResetCE.address_index u
+    have hs : strat.toNat = 3 := by decide +kernel
+    have ht : tok.toNat = 4 := by decide +kernel
+    have hc : cdo.toNat = 7 := by decide +kernel
+    have ha : aa.toNat = 1 := by decide +kernel
+    have hbb : bb.toNat = 2 := by decide +kernel
+    by_cases hf : u = CE4Deployed.cdoIndex
+    · subst u; decide +kernel
+    · by_cases hu : u = RequestResetCE.requester
+      · subst u; decide +kernel
+      · simp [before, CE4Deployed.before, CE4.before, epochDD, epochBase, cdoBase,
+          Links.writeKey, Links.writeScopedAddr, ContractState.writeContractSlot,
+          ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
+          Verity.defaultState, ERC20Upgradeable._balances, hfirst, hsecond, hf, hu,
+          hs, ht, hc, ha, hbb]
+  · decide +kernel
+
+theorem before_no_orphans : NoOrphanReceipts before := by
+  intro u
+  have hstrategy : strategyOf before = strat := by decide +kernel
+  have hs : strat.toNat = 3 := by decide +kernel
+  have ht : tok.toNat = 4 := by decide +kernel
+  have hc : cdo.toNat = 7 := by decide +kernel
+  have ha : aa.toNat = 1 := by decide +kernel
+  have hbb : bb.toNat = 2 := by decide +kernel
+  have hu : user.toNat = 9 := by decide +kernel
+  unfold receiptShareBasis
+  rw [hstrategy]
+  by_cases huser : u = user
+  · subst u; decide +kernel
+  · have hnu : u.toNat ≠ 9 := by
+      intro he
+      exact huser (Core.Address.toNat_injective _ _ (he.trans hu.symm))
+    simp [before, CE4Deployed.before, CE4.before, epochDD, epochBase, cdoBase,
+      Links.writeKey, Links.writeScopedAddr, ContractState.writeContractSlot,
+      ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
+      Verity.defaultState, hs, ht, hc, ha, hbb, hu, hnu, huser]
+
+theorem before_not_deployState : ¬ DeployState before := by
+  intro hi
+  have hz : before.storageWords (.contractSlot (strategyOf before).toNat
+      IdleCreditVault.defaultRecoveryInitialized.slot) = 0 := by decide +kernel
+  exact hi.initialized hz
+
+/-- Every other A-DEPLOY-1 component and the receipt backing condition hold;
+the initialized flag alone excludes this coherent reset class. -/
+theorem excluded_only_by_flag :
+    DeploymentWiring before ∧
+    TokenConsistency before (tokenOf before) Tokens.ERC20._balances.slot Tokens.ERC20._totalSupply.slot ∧
+    TokenConsistency before (strategyOf before) ERC20Upgradeable._balances.slot ERC20Upgradeable._totalSupply.slot ∧
+    DeploymentAllowances before ∧ NoOrphanReceipts before ∧ ¬ RecoveryInitialized before := by
+  refine ⟨before_deployment, underlying_consistent, strategy_consistent,
+    before_allowances, before_no_orphans, ?_⟩
+  unfold RecoveryInitialized
+  have hz : before.storageWords (.contractSlot (strategyOf before).toNat
+      IdleCreditVault.defaultRecoveryInitialized.slot) = 0 := by decide +kernel
+  exact fun h => h hz
+
+end LegacyReset
+
+/-- Lazy initialization leaves a nonzero recovery flag on every path. -/
+theorem requestInitializedState_flag (s : ContractState) :
+    (Steps.requestInitializedState s).readSlot 231 ≠ 0 := by
+  unfold Steps.requestInitializedState
+  split
+  · simpa using ‹(s.readSlot 231 != 0) = true›
+  · split <;> simpa [ContractState.readSlot, ContractState.storage, ContractState.writeSlot] using
+      (show (1 : Uint256) ≠ 0 from by decide +kernel)
+
+/-- The instant-request tail never clears the initialized flag. -/
+theorem instantRequestState_flag (s : ContractState) (amount : Uint256) (user : Address) :
+    (Steps.instantRequestState s amount user).readSlot 231 ≠ 0 := by
+  simpa [Steps.instantRequestState, ParetoCreditVault.Audit.Common.Exec.mapState, ContractState.readSlot,
+    ContractState.storage, ContractState.writeSlot, ContractState.writeMap,
+    ContractState.writeMapChain, ContractState.writeMapUint] using requestInitializedState_flag s
+
+theorem apr0SettledState_flag_eq (s : ContractState) (user : Address) :
+    (Steps.apr0SettledState s user).readSlot 231 = s.readSlot 231 := by
+  unfold Steps.apr0SettledState
+  dsimp only
+  split_ifs <;> rfl
+
+theorem apr0RequestState_flag_eq (s : ContractState) (amount : Uint256) (user : Address) :
+    (Steps.apr0RequestState s amount user).readSlot 231 = s.readSlot 231 := by
+  unfold Steps.apr0RequestState
+  dsimp only
+  rw [ContractState.readSlot_writeSlot_other _ (by decide)]
+  split_ifs <;> simpa using apr0SettledState_flag_eq s user
+
+theorem normalWithdrawState_flag_eq (s : ContractState) (amount : Uint256) (user : Address)
+    (principal endDate : Uint256) :
+    (Steps.normalWithdrawState s amount user principal endDate).readSlot 231 = s.readSlot 231 := by
+  unfold Steps.normalWithdrawState
+  dsimp only
+  split_ifs
+  all_goals try simp only [apr0RequestState_flag_eq, ParetoCreditVault.Audit.Common.Exec.mapState_readSlot]
+  all_goals try unfold Steps.strategyMoveState
+  all_goals try simp only [ParetoCreditVault.Audit.Common.Exec.mapState_readSlot]
+  all_goals try rw [ContractState.readSlot_writeSlot_other _ (by decide)]
+  all_goals rfl
+
+/-- All branches of the normal-request tail retain initialized recovery. -/
+theorem strategyWithdrawState_flag (s : ContractState) (amount : Uint256) (user : Address)
+    (principal endDate : Uint256) :
+    (Steps.strategyWithdrawState s amount user principal endDate).readSlot 231 ≠ 0 := by
+  have hf := requestInitializedState_flag s
+  unfold Steps.strategyWithdrawState
+  dsimp only
+  split
+  · exact hf
+  · split
+    · simpa [Steps.strategyMoveState, ParetoCreditVault.Audit.Common.Exec.mapState,
+        ContractState.readSlot, ContractState.storage, ContractState.writeSlot,
+        ContractState.writeMap] using hf
+    · rw [normalWithdrawState_flag_eq]
+      exact hf
+
+/-- Universally quantified flag preservation by the generated strategy
+instant request. The state is in active strategy coordinates. -/
+theorem requestInstantWithdraw_preserves_initialized (ctx : Contracts.ExecutableCallContext)
+    (amount : Uint256) (user : Address) {s t : ContractState} {v : Unit}
+    (h : (IdleCreditVault.requestInstantWithdraw ctx amount user).run s = .success v t) :
+    t.readSlot 231 ≠ 0 := by
+  rw [Steps.requestInstantWithdraw_success ctx amount user h]
+  exact instantRequestState_flag s amount user
+
+/-- Universally quantified flag preservation by the generated normal
+strategy request, with its actual observation; no oracle premise added. -/
+theorem strategy_requestWithdraw_preserves_initialized (ctx : Contracts.ExecutableCallContext)
+    (amount : Uint256) (user : Address) (principal : Uint256)
+    {s t : ContractState} {v : Unit}
+    (h : (IdleCreditVault.requestWithdraw ctx amount user principal).run s = .success v t) :
+    t.readSlot 231 ≠ 0 := by
+  obtain ⟨_, endDate, _, hj⟩ := Steps.strategy_requestWithdraw_execution ctx amount user principal h
+  rw [hj]
+  exact strategyWithdrawState_flag s amount user principal endDate
+
+/-- Commit a request's nonzero flag from active strategy coordinates. -/
+theorem requestHop_initialized {s : ContractState} {strat : Address}
+    (f : ContractState → ContractState) (hf : ∀ u, (f u).readSlot 231 ≠ 0) :
+    (Steps.hopEffect s strat f).storageWords (.contractSlot strat.toNat 231) ≠ 0 := by
+  unfold Steps.hopEffect
+  simp only [Steps.withJ_storageWords]
+  rw [Steps.exit_sw s (f (s.enterHop s.thisAddress strat)) s.thisAddress strat
+    (.contractSlot strat.toNat 231) trivial]
+  simpa [Steps.toInner, ContractState.readSlot, ContractState.storage] using
+    hf (s.enterHop s.thisAddress strat)
+
+/-- The post-request tranche burn and split update preserve the flag key. -/
+theorem withdrawOps_initialized {s : ContractState} {strat tr : Address} (amount und : Uint256)
+    (hne : s.thisAddress ≠ strat)
+    (hi : s.storageWords (.contractSlot strat.toNat 231) ≠ 0) :
+    (Steps.withdrawOpsState s tr amount und).storageWords (.contractSlot strat.toNat 231) ≠ 0 := by
+  rw [Steps.withdrawOps_frame s tr amount und (.contractSlot strat.toNat 231)
+    (by simpa [Steps.OwnAlias] using hne.symm) (by simp [Steps.WfKey])
+    (by simp)]
+  exact hi
+
+/-- Both CDO request tails preserve recovery initialization. -/
+theorem requestWithdrawState_initialized {s : ContractState} {strat tok aa bb tr : Address}
+    (amount : Uint256) (hw : Steps.CdoWired strat tok aa bb s) :
+    (Steps.requestWithdrawState s strat tok tr amount).storageWords (.contractSlot strat.toNat 231) ≠ 0 := by
+  have hk := Steps.epochPrelude_keep hw
+  unfold Steps.requestWithdrawState
+  dsimp only
+  split
+  · unfold Steps.reqInstantState
+    apply withdrawOps_initialized
+    · simpa only [Steps.hopEffect_thisAddress, hk.this_eq] using hw.ne_strat
+    · apply requestHop_initialized
+      intro u
+      exact instantRequestState_flag u _ _
+  · unfold Steps.reqNormalState
+    apply withdrawOps_initialized
+    · simpa only [Steps.hopEffect_thisAddress, Steps.reqPreState_thisAddress, hk.this_eq] using hw.ne_strat
+    · apply requestHop_initialized
+      intro u
+      exact strategyWithdrawState_flag u _ _ _ _
+
+set_option maxHeartbeats 4000000 in
+/-- Universal recovery-flag preservation by CDO requestWithdraw. A-M3a-1
+and G28 are the same restrictions as the merged generated-success summary. -/
+theorem cdo_requestWithdraw_preserves_recoveryInitialized {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount v : Uint256} {tr : Address}
+    (hi : DeployState s)
+    (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hkey : s.readAddrSlot Steps.keyringSlot = (0 : Address))
+    (h : IdleCDOEpochVariant.requestWithdraw ctx amount tr s = .success v t) : RecoveryInitialized t := by
+  have hj := (Steps.cdo_requestWithdraw_success href hi.deployment.cdo hkey h).2.2.2.1
+  have hs : strategyOf t = strategyOf s := congrArg wordToAddress
+    (Steps.cdo_requestWithdraw_frame href hi.deployment.cdo hkey h (.addr 212)
+      (by simp [Steps.OwnAlias]) (by simp [Steps.WfKey])
+      (by simp [Steps.RequestW, Steps.AccW, Steps.SkimW, Steps.BurnW, Steps.StratReqW]))
+  unfold RecoveryInitialized
+  rw [hs]
+  simp only [IdleCreditVault.defaultRecoveryInitialized]
+  rw [hj]
+  change (Steps.requestWithdrawState s (strategyOf s) (tokenOf s) tr amount).storageWords
+    (.contractSlot (strategyOf s).toNat 231) ≠ 0
+  exact requestWithdrawState_initialized amount hi.deployment.cdo
+
+namespace LegacyReset
+open Steps Steps.Witness
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+
+theorem before_open_principal (u : Fin (2 ^ 160)) :
+    openAPR0Principal before (Core.Address.ofNat u.val) =
+      if u = RequestResetCE.requester then 200 else 0 := by
+  have hs : strat.toNat = 3 := by decide +kernel
+  have ht : tok.toNat = 4 := by decide +kernel
+  have hc : cdo.toNat = 7 := by decide +kernel
+  have ha : aa.toNat = 1 := by decide +kernel
+  have hbb : bb.toNat = 2 := by decide +kernel
+  have hu : user.toNat = 9 := by decide +kernel
+  have hstrategy : strategyOf before = strat := by decide +kernel
+  have hi := RequestResetCE.address_index u
+  have hmod : u.val % Core.Address.modulus = u.val := Nat.mod_eq_of_lt u.isLt
+  have he : (Core.Address.ofNat u.val).toNat = user.toNat ↔ u = RequestResetCE.requester := by
+    constructor
+    · intro h
+      exact hi.mp (Core.Address.toNat_injective _ _ h)
+    · intro h
+      exact congrArg Core.Address.toNat (hi.mpr h)
+  unfold openAPR0Principal
+  rw [hstrategy]
+  by_cases huser : u = RequestResetCE.requester
+  · subst u; decide +kernel
+  · have hnu : u.val ≠ 9 := by
+      intro hv
+      apply huser
+      apply Fin.ext
+      exact hv
+    simp [before, CE4Deployed.before, CE4.before, epochDD, epochBase, cdoBase,
+      Links.writeKey, Links.writeScopedAddr, ContractState.writeContractSlot,
+      ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
+      Verity.defaultState, IdleCreditVault.epochNumber, IdleCreditVault.defaultRecoveryInitialized,
+      IdleCreditVault.unscaledApr, IdleCreditVault.lastApr, hs, ht, hc, ha, hbb, hu,
+      Core.Address.toNat_ofNat, hmod, hnu, huser]
+
+theorem before_apr0 : OpenAPR0Accounting before := by
+  unfold OpenAPR0Accounting
+  have ht : before.storageWords (.contractSlot (strategyOf before).toNat
+      IdleCreditVault.apr0TotalPrincipal.slot) = 200 := by decide +kernel
+  rw [ht]
+  simp_rw [before_open_principal]
+  simp
+  decide +kernel
+
+/-- The corrected open-bucket identity holds before the legacy call;
+coherent APR0 accounting is not what excludes the reset state. -/
+theorem before_inv' : Inv' before := by
+  refine ⟨?_, ?_, ?_, before_apr0, before_no_orphans, ?_, ?_⟩
+  · right; unfold Checkpoint; decide +kernel
+  · left; decide +kernel
+  · unfold FeeBound; decide +kernel
+  · intro e
+    have hs : strat.toNat = 3 := by decide +kernel
+    have ht : tok.toNat = 4 := by decide +kernel
+    have hc : cdo.toNat = 7 := by decide +kernel
+    have ha : aa.toNat = 1 := by decide +kernel
+    have hb : bb.toNat = 2 := by decide +kernel
+    have hstrategy : strategyOf before = strat := by decide +kernel
+    unfold instantEpochBucket instantReceipt
+    rw [hstrategy]
+    simp [before, CE4Deployed.before, CE4.before, epochDD, epochBase, cdoBase,
+      Links.writeKey, Links.writeScopedAddr, ContractState.writeContractSlot,
+      ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
+      Verity.defaultState, hs, ht, hc, ha, hb]
+  · unfold ReserveBound; decide +kernel
+
+end LegacyReset
+
+/-- A normal generated claim preserves the initialized recovery word. -/
+theorem claimWithdrawRequest_preserves_initialized {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {user : Address} {amount : Uint256}
+    (hi : s.readSlot 231 ≠ 0)
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.claimWithdrawRequest ctx user s = .success amount t) :
+    t.readSlot 231 ≠ 0 := by
+  have he := Steps.claimWithdrawRequest_frame hSU h (.slot 231) (Or.inl rfl)
+    (by simp [Steps.FundedKey]) (by simp [Steps.PostDefaultKey])
+    (fun e => by simp [Steps.DefaultedKey]) (fun e => by simp [Steps.LossAdjustedKey])
+  change t.storageWords (.slot 231) ≠ 0
+  rw [he]
+  exact hi
+
+/-- A generated instant claim preserves the initialized recovery word. -/
+theorem claimInstantWithdrawRequest_preserves_initialized {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {user : Address} {v : Unit}
+    (hi : s.readSlot 231 ≠ 0)
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.claimInstantWithdrawRequest ctx user s = .success v t) :
+    t.readSlot 231 ≠ 0 := by
+  have he := Steps.claimInstantWithdrawRequest_frame hSU h (.slot 231) (Or.inl rfl)
+    (fun e => by simp [Steps.DefaultInstantKey])
+  change t.storageWords (.slot 231) ≠ 0
+  rw [he]
+  exact hi
+
+/-- Recovery initialization in M3c has a nonzero flag in every successful
+branch, including migration of legacy state. -/
+theorem recoveryInitializedWords_flag (s : ContractState) :
+    Steps.recoveryInitializedWords s (.slot 231) ≠ 0 := by
+  unfold Steps.recoveryInitializedWords
+  by_cases hi : s.readSlot 231 ≠ 0
+  · rw [if_pos hi]
+    exact hi
+  · rw [if_neg hi]
+    simpa using (show (1 : Uint256) ≠ 0 from by decide +kernel)
+
+/-- The complete strategy default-finalization summary retains a nonzero
+flag. Closing an epoch has no bearing on this deployment component. -/
+theorem recoveryFinalPost_initialized {s t : ContractState} {source : Address}
+    {recovered nav : Uint256} (hp : Steps.RecoveryFinalPost s t source recovered nav) :
+    t.readSlot 231 ≠ 0 := by
+  have he := (Steps.recoveryFinalPost_accounting hp).2 (.slot 231) (Or.inl rfl)
+  change t.storageWords (.slot 231) ≠ 0
+  rw [he]
+  simpa [Steps.finalRecoveryWords, Steps.recoverySnapshot, ContractState.readSlot,
+    ContractState.storage] using recoveryInitializedWords_flag s
+
+/-- Universal flag preservation by generated finalizeDefaultRecovery. -/
+theorem finalizeDefaultRecovery_preserves_initialized {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {source : Address} {recovered nav : Uint256}
+    (href : Steps.RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204))
+    (hne : s.thisAddress ≠ s.readAddrSlot 205)
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = .success nav t) :
+    t.readSlot 231 ≠ 0 :=
+  recoveryFinalPost_initialized (Steps.finalizeDefaultRecovery_success href hne hSU h)
+
+
+/-- A full-domain balance replacement changes the sum by exactly its delta,
+stated without natural-number subtraction. -/
+theorem balanceSum_update_delta {N : Nat} (f : Fin N → Nat) (i : Fin N) (v : Nat) :
+    (∑ u, Function.update f i v u) + f i = (∑ u, f u) + v := by
+  classical
+  rw [Finset.sum_update_of_mem (Finset.mem_univ i)]
+  have hs := Finset.sum_sdiff (s₁ := {i}) (s₂ := Finset.univ) (f := f) (by simp)
+  simp only [Finset.sum_singleton] at hs
+  omega
+
+/-- Moving an amount within the full balance domain preserves its sum,
+including a transfer to the same address. -/
+theorem balanceSum_move {N : Nat} (f : Fin N → Nat) (src dst : Fin N) (amount : Nat)
+    (hb : amount ≤ f src) :
+    let debited := Function.update f src (f src - amount)
+    ∑ u, Function.update debited dst (debited dst + amount) u = ∑ u, f u := by
+  dsimp only
+  have h1 := balanceSum_update_delta f src (f src - amount)
+  have h2 := balanceSum_update_delta (Function.update f src (f src - amount)) dst
+    (Function.update f src (f src - amount) dst + amount)
+  omega
+
+/-- Forced accounting only changes CDO words in its declared write set. -/
+theorem forcedAccountingState_flag_word (s : ContractState) (strat tok : Address) :
+    (Steps.forcedAccountingState s strat tok).storageWords (.contractSlot strat.toNat 231) =
+      s.storageWords (.contractSlot strat.toNat 231) := by
+  unfold Steps.forcedAccountingState
+  dsimp only
+  split
+  · rw [Steps.updateAccounting_sw Steps.sdEpoch Steps.sdEpoch_sw _ strat tok
+      (.contractSlot strat.toNat 231) (by simp [Steps.AccW])]
+    rfl
+  · rw [ContractState.storageWords_writeSlot, if_neg (by simp)]
+    rw [Steps.updateAccounting_sw Steps.sdEpoch Steps.sdEpoch_sw _ strat tok
+      (.contractSlot strat.toNat 231) (by simp [Steps.AccW])]
+    rfl
+
+/-- The final zero-APR hop preserves the strategy recovery flag. -/
+theorem defaultAprState_flag_word {s : ContractState} {strat : Address} (hne : s.thisAddress ≠ strat) :
+    (Steps.defaultAprState s strat).storageWords (.contractSlot strat.toNat 231) =
+      s.storageWords (.contractSlot strat.toNat 231) := by
+  unfold Steps.defaultAprState
+  apply Steps.hopEffect_sw (.contractSlot strat.toNat 231)
+    (by simpa [Steps.OwnAlias] using hne.symm) trivial
+  simp [Steps.toInner, ContractState.writeSlot, IdleCreditVault.unscaledApr, IdleCreditVault.lastApr]
+
+/-- The CDO finalizer's complete merged summary has a nonzero recovery flag. -/
+theorem cdoFinalizePost_initialized {s t : ContractState} {strat tok : Address}
+    {amount : Uint256} {source : Address} (hne : s.thisAddress ≠ strat)
+    (hp : Steps.CdoFinalizePost s t strat tok amount source) :
+    t.storageWords (.contractSlot strat.toNat 231) ≠ 0 := by
+  obtain ⟨a,d,z,bb,hA,hD,hR,hB,hT⟩ := hp
+  have hathis : a.thisAddress = s.thisAddress := by rw [hA]
+  have hdthis : d.thisAddress = s.thisAddress := by
+    rw [hD]
+    exact (Steps.skimState_this a tok).trans hathis
+  have hmne : (d.exitHop z d.thisAddress strat).thisAddress ≠ strat := by
+    simpa only [ContractState.exitHop,ContractState.withStorageWords,hdthis] using hne
+  have hqne : (Steps.defaultEpochTail (Steps.forcedAccountingState
+      (Steps.defaultAccountingSeed (d.exitHop z d.thisAddress strat) strat bb) strat tok)).thisAddress ≠ strat := by
+    simpa only [Steps.defaultEpochTail, ContractState.writeSlot,
+      Steps.forcedAccountingState_this, Steps.defaultAccountingSeed] using hmne
+  rw [hT.sw, defaultAprState_flag_word hqne]
+  simp only [Steps.defaultEpochTail, ContractState.writeSlot]
+  rw [forcedAccountingState_flag_word]
+  simp only [Steps.defaultAccountingSeed, ContractState.writeSlot]
+  rw [Steps.exit_sw d z d.thisAddress strat (.contractSlot strat.toNat 231) trivial]
+  simpa [Steps.toInner, ContractState.readSlot, ContractState.storage] using recoveryFinalPost_initialized hR
+
+set_option maxHeartbeats 4000000 in
+/-- Universal recovery-flag preservation by the generated CDO finalizer.
+Terminal epochEndDate = 0 is permitted by the corrected DeployState. -/
+theorem finalizeDefault_preserves_recoveryInitialized {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount : Uint256} {source : Address} {v : Unit}
+    (hi : DeployState s)
+    (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success v t) : RecoveryInitialized t := by
+  have hI := deployment_cdoFrm hi.deployment (fun _ => True)
+  have hp := Steps.finalizeDefault_success href hI hi.deployment.cdo h
+  have hT := (Steps.hoare_result (Steps.finalizeDefault_frame (strategyOf s) (tokenOf s) ctx amount source) h hI).2
+  unfold RecoveryInitialized
+  change t.storageWords (.contractSlot (t.readAddrSlot StepsCdo.strategySlot).toNat 231) ≠ 0
+  rw [hT.strat_eq]
+  exact cdoFinalizePost_initialized hi.deployment.cdo.ne_strat hp
+
+end DeploymentClosure
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant

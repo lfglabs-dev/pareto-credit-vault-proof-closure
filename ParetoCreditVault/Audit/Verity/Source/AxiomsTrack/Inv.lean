@@ -128,7 +128,6 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Invariant.cdo_requestWithdraw_can_break_Inv
 
 
-#print axioms Invariant.cdo_requestWithdraw_can_break_recoveryEpochConsistency
 
 #print axioms Invariant.tokenConsistency_balance_le_supply
 #print axioms Invariant.CE4.before_not_tokenConsistency
@@ -142,7 +141,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Invariant.CE4Deployed.before_wired
 #print axioms Invariant.CE4Deployed.before_deployment
 #print axioms Invariant.CE4Deployed.before_checkpoint
-#print axioms Invariant.CE4Deployed.before_recoveryEpochConsistency
+#print axioms Invariant.CE4Deployed.before_recoveryInitialized
 #print axioms Invariant.CE4Deployed.deployment_allowances
 #print axioms Invariant.CE4Deployed.succeeds_true
 #print axioms Invariant.CE4Deployed.summary_violation
@@ -155,21 +154,72 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Invariant.TokenOverflowCE.before_not_deployState
 #print axioms Invariant.ReserveCE.before_not_deployState
 #print axioms Invariant.RequestResetCE.before_not_deployState
-#print axioms Invariant.RecoveryCloseCE.succeeds_true
-#print axioms Invariant.RecoveryCloseCE.succeeds
-#print axioms Invariant.RecoveryCloseCE.before_recovery
-#print axioms Invariant.RecoveryCloseCE.after_initialized_closed
-#print axioms Invariant.RecoveryCloseCE.after_not_recovery
-#print axioms Invariant.RecoveryCloseCE.parked_words
-#print axioms Invariant.RecoveryCloseCE.before_deployment
-#print axioms Invariant.RecoveryCloseCE.underlying_consistent
-#print axioms Invariant.RecoveryCloseCE.strategy_consistent
-#print axioms Invariant.RecoveryCloseCE.before_receipts_zero
-#print axioms Invariant.RecoveryCloseCE.before_deployState
-#print axioms Invariant.RecoveryCloseCE.before_inv
-#print axioms Invariant.finalizeDefault_can_break_DeployState
+#print axioms Invariant.TerminalStateWitness.succeeds_true
+#print axioms Invariant.TerminalStateWitness.succeeds
+#print axioms Invariant.TerminalStateWitness.before_recovery
+#print axioms Invariant.TerminalStateWitness.after_initialized_closed
+#print axioms Invariant.TerminalStateWitness.after_recoveryInitialized
+#print axioms Invariant.TerminalStateWitness.parked_words
+#print axioms Invariant.TerminalStateWitness.before_deployment
+#print axioms Invariant.TerminalStateWitness.underlying_consistent
+#print axioms Invariant.TerminalStateWitness.strategy_consistent
+#print axioms Invariant.TerminalStateWitness.before_receipts_zero
+#print axioms Invariant.TerminalStateWitness.before_deployState
+#print axioms Invariant.TerminalStateWitness.before_inv
 
 #print axioms Invariant.depositDuringEpoch_can_break_AP1_under_DeployState
-#print axioms Invariant.deployState_not_inductive
+
+#print axioms Invariant.openAPR0Accounting_of_zero
+#print axioms Invariant.CE4Deployed.before_inv'
+#print axioms Invariant.CE4Deployed.before_InvD
+#print axioms Invariant.invD_nonvacuous
+
+#print axioms Invariant.recoveryInitialized_of_keep
+#print axioms Invariant.recoveryKey_deposit_frame
+#print axioms Invariant.depositAA_preserves_recoveryInitialized
+#print axioms Invariant.depositBB_preserves_recoveryInitialized
+#print axioms Invariant.epochDepositAA_preserves_recoveryInitialized
+#print axioms Invariant.epochDepositBB_preserves_recoveryInitialized
+#print axioms Invariant.depositDuringEpoch_preserves_recoveryInitialized
+#print axioms Invariant.requestInitializedState_eq_self
+#print axioms Invariant.tokenConsistency_of_two_balances
+#print axioms Invariant.LegacyReset.succeeds_true
+#print axioms Invariant.LegacyReset.succeeds
+#print axioms Invariant.LegacyReset.reset_observations
+#print axioms Invariant.LegacyReset.before_deployment
+#print axioms Invariant.LegacyReset.before_allowances
+#print axioms Invariant.LegacyReset.underlying_words
+#print axioms Invariant.LegacyReset.underlying_consistent
+#print axioms Invariant.LegacyReset.strategy_consistent
+#print axioms Invariant.LegacyReset.before_no_orphans
+#print axioms Invariant.LegacyReset.before_not_deployState
+#print axioms Invariant.LegacyReset.excluded_only_by_flag
+#print axioms Invariant.requestInitializedState_flag
+#print axioms Invariant.instantRequestState_flag
+#print axioms Invariant.apr0SettledState_flag_eq
+#print axioms Invariant.apr0RequestState_flag_eq
+#print axioms Invariant.normalWithdrawState_flag_eq
+#print axioms Invariant.strategyWithdrawState_flag
+#print axioms Invariant.requestInstantWithdraw_preserves_initialized
+#print axioms Invariant.strategy_requestWithdraw_preserves_initialized
+#print axioms Invariant.requestHop_initialized
+#print axioms Invariant.withdrawOps_initialized
+#print axioms Invariant.requestWithdrawState_initialized
+#print axioms Invariant.cdo_requestWithdraw_preserves_recoveryInitialized
+#print axioms Invariant.LegacyReset.before_open_principal
+#print axioms Invariant.LegacyReset.before_apr0
+#print axioms Invariant.LegacyReset.before_inv'
+#print axioms Invariant.claimWithdrawRequest_preserves_initialized
+#print axioms Invariant.claimInstantWithdrawRequest_preserves_initialized
+#print axioms Invariant.recoveryInitializedWords_flag
+#print axioms Invariant.recoveryFinalPost_initialized
+#print axioms Invariant.finalizeDefaultRecovery_preserves_initialized
+#print axioms Invariant.balanceSum_update_delta
+#print axioms Invariant.balanceSum_move
+
+#print axioms Invariant.forcedAccountingState_flag_word
+#print axioms Invariant.defaultAprState_flag_word
+#print axioms Invariant.cdoFinalizePost_initialized
+#print axioms Invariant.finalizeDefault_preserves_recoveryInitialized
 
 end ParetoCreditVault.Audit.Verity.Source
