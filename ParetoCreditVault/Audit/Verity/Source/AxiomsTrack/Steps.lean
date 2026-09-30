@@ -1,3 +1,6 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopCashFinalValues
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopCashStrategyValues
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopRateCarry
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopScopeCarry
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopStrategySlots
@@ -1523,3 +1526,26 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.pull_stopInv
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.collectFull_other
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.collectHop_other
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.hop_strategyRate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.writeSlot_strategyRate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.flags_strategyRate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.setApr_rate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.deposit_rate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.finish_rate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.underlying_strategyRate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.transferFee_strategyRate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.accounting_strategyRate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.cashAccounting_strategyRate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.collectFull_rate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.collectHop_rate
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.cashTail_strategy_other
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.cashTail_strategy_values
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.cashStrategyEndValues_jrnl
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.addrKeep_stratTok
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.cashEndValues_jrnl
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_normal_cash_values
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_override_cash_values
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_apr0_cash_values
