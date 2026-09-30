@@ -60,6 +60,7 @@ import ParetoCreditVault.Audit.Verity.Source.Steps.StopCompose
 import ParetoCreditVault.Audit.Verity.Source.Steps.ManagementFee
 import ParetoCreditVault.Audit.Verity.Source.Steps.AccountingArithmetic
 import ParetoCreditVault.Audit.Verity.Source.StepsLinks
+import ParetoCreditVault.Audit.Verity.Source.Steps.Claims
 import ParetoCreditVault.Audit.Verity.Source.Steps.Deposit
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopEpoch
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness
@@ -78,6 +79,63 @@ this file; `Source/Axioms.lean` keeps the entries that existed on
 
 namespace ParetoCreditVault.Audit.Verity.Source
 
+#print axioms Steps.checkedAdd_value
+#print axioms Steps.checkedSub_value
+#print axioms Steps.checkedMul_value
+#print axioms Steps.checkedDiv_value
+#print axioms Steps.receiptRead_inv
+#print axioms Steps.receiptWrite_inv
+#print axioms Steps._settleApr0_success
+#print axioms Steps._settleApr0_frame
+#print axioms Steps._settleApr0_addresses
+#print axioms Steps.strategyBurn_success
+#print axioms Steps.fundedWords_frame
+#print axioms Steps.tokenHop_view_base
+#print axioms Steps._transferFundedClaim_success
+#print axioms Steps._transferFundedClaim_frame
+#print axioms Steps._transferFundedClaim_reserve
+#print axioms Steps._transferFundedClaim_post
+#print axioms Steps.fundedPost_balances
+#print axioms Steps._claimFundedWithdrawRequest_success
+#print axioms Steps._claimFundedWithdrawRequest_frame
+#print axioms Steps._claimFundedWithdrawRequest_balances
+
+#print axioms Steps.finalizeDefaultRecovery_wiring_frame
+
+#print axioms Steps._setScaledApr_frame
+#print axioms Steps._checkOnlyOwnerOrManager_frame
+
+#print axioms Steps.hoare_mulI
+#print axioms Steps.hoare_divI
+#print axioms Steps._skimDonatedAssets_frame
+#print axioms Steps._forceUpdateAccounting_frame
+
+#print axioms Steps.finalizeDefault_frame
+
+#print axioms Steps.hoare_result
+#print axioms Steps.cdoInv_writeSlot
+#print axioms Steps.cdoInv_withCallsRd
+#print axioms Steps.finalizeDefault_success
+
+#print axioms Steps.reserveDefaultRecovery_success
+#print axioms Steps.reserveDefaultRecovery_frame
+#print axioms Steps._defaultPrefundedInstantReserve_success
+#print axioms Steps._defaultPrefundedInstantReserve_frame
+#print axioms Steps.defaultPendingClaimBasis_success
+#print axioms Steps.defaultPendingClaimBasis_frame
+
+#print axioms Steps.cdoWordField_refined
+#print axioms Steps._defaultActiveInterestBasis_success
+#print axioms Steps._defaultActiveInterestBasis_frame
+
+#print axioms Steps._defaultBBBasis_success
+#print axioms Steps._defaultBBBasis_frame
+
+
+
+
+#print axioms Steps.contractIte_success
+#print axioms Steps._withdrawClaimAmountsForEpoch_success
 #print axioms Steps.request_writeSlot_self
 #print axioms Steps.request_writeSlot_overwrite
 #print axioms Steps.request_frame_of_eq
@@ -1170,5 +1228,219 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.apr0CommitState_principal
 #print axioms Steps.apr0CommitState_pending
 #print axioms Steps.apr0CommitState_rate
+#print axioms Steps.ubal_writeSlot
+#print axioms Steps.uallow_writeSlot
+#print axioms Steps._transferDefaultRecovery_success
+#print axioms Steps._transferDefaultRecovery_frame
+#print axioms Steps._transferDefaultRecovery_reserve
+
+#print axioms Steps._claimPostDefaultWithdrawRequest_success
+#print axioms Steps._claimPostDefaultWithdrawRequest_frame
+#print axioms Steps._claimPostDefaultWithdrawRequest_local
+#print axioms Steps._claimPostDefaultWithdrawRequest_receipt
+#print axioms Steps._claimPostDefaultWithdrawRequest_reserve
+#print axioms Steps._claimPostDefaultWithdrawRequest_balances
+
+#print axioms Steps._claimFundedWithdrawRequest_local
+#print axioms Steps._claimFundedWithdrawRequest_receipts
+#print axioms Steps._claimFundedWithdrawRequest_recovery
+
+#print axioms Steps.fundedClaim_nonvacuous
+
+#print axioms Steps._clearWithdrawClaimForEpoch_success
+#print axioms Steps._clearWithdrawClaimForEpoch_frame
+#print axioms Steps._clearWithdrawClaimForEpoch_addresses
+#print axioms Steps._clearWithdrawClaimForEpoch_epochReceipt
+#print axioms Steps._clearWithdrawClaimForEpoch_totalPrincipal
+
+#print axioms Steps.strategyMint_success
+
+#print axioms Steps.defaultedBasis_ne_zero
+#print axioms Steps._claimDefaultedWithdrawRequest_success
+#print axioms Steps._claimDefaultedWithdrawRequest_local
+#print axioms Steps._claimDefaultedWithdrawRequest_frame
+#print axioms Steps._claimDefaultedWithdrawRequest_reserve
+#print axioms Steps._claimDefaultedWithdrawRequest_pending
+#print axioms Steps._claimDefaultedWithdrawRequest_balances
+
+#print axioms Steps._ensureDefaultRecoveryInitialized_success
+#print axioms Steps._ensureDefaultRecoveryInitialized_frame
+
+#print axioms Steps.lossBasis_ne_zero
+#print axioms Steps.lossPrice_ne_zero
+#print axioms Steps._claimLossAdjustedWithdrawRequest_success
+#print axioms Steps._claimLossAdjustedWithdrawRequest_local
+#print axioms Steps._claimLossAdjustedWithdrawRequest_frame
+#print axioms Steps._claimLossAdjustedWithdrawRequest_lastRequest
+#print axioms Steps._claimLossAdjustedWithdrawRequest_recovery
+#print axioms Steps.lossAdjustedPost_balances
+#print axioms Steps._claimLossAdjustedWithdrawRequest_balances
+
+#print axioms Steps._claimDefaultedInstantWithdrawRequest_success
+#print axioms Steps._claimDefaultedInstantWithdrawRequest_local
+#print axioms Steps._claimDefaultedInstantWithdrawRequest_frame
+#print axioms Steps._claimDefaultedInstantWithdrawRequest_epochReceipt
+#print axioms Steps._claimDefaultedInstantWithdrawRequest_reserve
+#print axioms Steps._claimDefaultedInstantWithdrawRequest_pending
+#print axioms Steps._claimDefaultedInstantWithdrawRequest_epochClaims
+#print axioms Steps._claimDefaultedInstantWithdrawRequest_balances
+
+#print axioms Steps.cdoWordField_refinedCtx
+#print axioms Steps._defaultActiveInterestBasis_refined_success
+#print axioms Steps._defaultActiveInterestBasis_refined_frame
+#print axioms Steps._defaultBBBasis_refined_success
+#print axioms Steps._defaultBBBasis_refined_frame
+
+#print axioms Steps.WiringFrame.trans
+#print axioms Steps.fundedPayment_wiring
+#print axioms Steps.recoveryPayment_wiring
+#print axioms Steps.fundedPost_wiring
+#print axioms Steps.defaultedClaimPost_wiring
+#print axioms Steps.lossAdjustedClaimPost_wiring
+#print axioms Steps.defaultInstantClaimPost_wiring
+#print axioms Steps.postDefaultClaimPost_zero
+#print axioms Steps._onlyIdleCDO_success
+#print axioms Steps.postDefaultClaimPost_zero_branch
+#print axioms Steps.claimWithdrawRequest_success
+#print axioms Steps.fundedPost_frame
+#print axioms Steps.postDefaultClaimPost_frame
+#print axioms Steps.defaultedClaimPost_local
+#print axioms Steps.defaultedClaimPost_frame
+#print axioms Steps.lossAdjustedClaimPost_frame
+#print axioms Steps.claimWithdrawRequest_frame
+#print axioms Steps.postDefaultClaimPost_balances
+#print axioms Steps.defaultedClaimPost_balances
+#print axioms Steps.xferMap_zero
+#print axioms Steps.claimWithdrawRequest_balances
+
+#print axioms Steps.mapState_wiring
+#print axioms Steps.strategyBurn_wiring
+#print axioms Steps.claimInstantWithdrawRequest_success
+#print axioms Steps.defaultInstantClaimPost_local
+#print axioms Steps.defaultInstantClaimPost_frame
+#print axioms Steps.defaultInstantClaimPost_balances
+#print axioms Steps.instantFundedPost_local
+#print axioms Steps.instantFundedPost_wiring
+#print axioms Steps.claimInstantWithdrawRequest_frame
+#print axioms Steps.claimInstantWithdrawRequest_receipt
+#print axioms Steps.instantFundedPost_balances
+#print axioms Steps.claimInstantWithdrawRequest_reserve
+#print axioms Steps.claimInstantWithdrawRequest_balances
+
+#print axioms Steps.cdo_claimWithdrawRequest_success
+#print axioms Steps.cdo_claimInstantWithdrawRequest_success
+#print axioms Steps.claimViewRet_wiring
+#print axioms Steps.claimWithdrawRequest_wiring_frame
+#print axioms Steps.claimInstantWithdrawRequest_wiring_frame
+#print axioms Steps.cdo_claimWithdrawRequest_frame
+#print axioms Steps.cdo_claimInstantWithdrawRequest_frame
+#print axioms Steps.cdo_claimInstantWithdrawRequest_receipt
+
+#print axioms Steps.postDefaultClaimPost_local
+#print axioms Steps.claimWithdrawRequest_reserve
+#print axioms Steps.claimWithdrawRequest_finalized
 
 end ParetoCreditVault.Audit.Verity.Source
+
+-- M3c recovery finalization and CDO fee projections.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalRecoveryReserve_eq
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalRecoveryPrice_eq
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalActiveNAV_eq
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalBBNAV_eq
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryInitialized_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.activeInterestBasis_journal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.bbRecoveryBasis_journal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.pendingClaimBasis_journal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.prefundedInstantReserve_journal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.claimJournal_readMap
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.strategyMint_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryWriteSlot_this
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryFinalPostWorld_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryCalculators_congr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryFinalPost_accounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryFinalPost_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_channels
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryFinalPost_balances
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryFinalPost_allowances
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_balances
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._forceUpdateAccounting_fee_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_fees
+
+-- M3c direct recovery shares and CDO accounting helpers.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalRecoveryWords_balance
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_shares
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.linkedBalance_read
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._erc20BalanceOf_token_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._erc20BalanceOf_strategy_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._managedContractValue_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._accrueManagementFee_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._virtualPriceAux_readonly
+
+
+-- M3c zero-rate CDO accounting composition.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._erc20BalanceOf_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._getContractValue_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._getContractValue_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._pause_fee_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._emergencyShutdown_fee_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._updateAccounting_zeroFees
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._forceUpdateAccounting_zeroFees
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_unclaimedFees
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._accrueManagementFee_zero_state
+
+-- M3c accounting clock preservation.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.setAprsWithBuffer_clock
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._setScaledApr_clock
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._forceUpdateAccounting_clock
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_harvest
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.forceAccounting_success
+
+-- M3c full public CDO default finalization.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_epochModes
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.setScaledApr_zero_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.defaultAprState_readSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.enteredAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.forcedAccountingState_withJ
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.defaultAprState_withJ
+
+-- M3c named final CDO accounting channels.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.skimState_this
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.forcedAccountingState_this
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.forcedAccountingState_readNAV
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.defaultEpochTail_accounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.cdoFinalizePost_accounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_accounting
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.forcedAccountingState_scoped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.defaultAccountingSeed_scoped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.defaultEpochTail_scoped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.defaultAprState_ubal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.enterHop_foreign_ubal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.exitHop_foreign_ubal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.cdoFinalizePost_balances
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_balances
+
+-- M3c part 2: success guards, bounds and concrete public-entry witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.checkedSub_bound
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._claimFundedWithdrawRequest_world
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._claimFundedWithdrawRequest_eligibility
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._transferDefaultRecovery_world
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._transferDefaultRecovery_bounds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.postDefaultClaimPost_bounds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.defaultedClaimPost_bounds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.claimWithdrawRequest_recoveryBounds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.claimWithdrawRequest_reserve_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_world
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._cdoDefaulted_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_guards
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_seedBound
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.resultValue_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.publicWitness_refines
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.publicWitness_cdoInv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.publicWitness_cdoWired
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.claimWithdrawRequest_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.claimInstantWithdrawRequest_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_nonvacuous

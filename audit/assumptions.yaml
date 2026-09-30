@@ -177,6 +177,20 @@
       "classification": "named execution-path hypothesis (non-default minted registered-loss stop)",
       "producer": "closure M3b-2; Source/Steps/StopLossNormal.lean StopLossMintPullReady and stopEpoch_loss_minted_success",
       "status": "explicit; universal journal readiness is a hypothesis"
+    },
+    {
+      "id": "A-M4-Ledger",
+      "title": "Part-2 candidate receipt-ledger precondition",
+      "statement": "Invariant.ReceiptAccounting: normal aggregate 209 equals the Nat sum of 226 over epochs per user; instant epoch total 229 equals the Nat sum of 228 over all users per epoch; APR-zero principal total 218 equals the Nat sum of user principal 219/offset 0. This is an explicit pre-state field of the candidate Inv, not a proved reachable-episode invariant. Five deposit receipt-frame theorems preserve it. RequestResetCE and the three *_request*_can_break_Inv witnesses refute unconditional request closure on legacy states; generated funded normal claims clear 209 without clearing historical 226, so the predicate must be revisited with M3c. FundingCE.no_whole_unfunded_predicate refutes pendingInstantWithdraws as a sum of selected whole receipts after partial funding.",
+      "classification": "candidate state precondition; closure refuted, no reachability assertion",
+      "producer": "closure M4 part 2 (Source/Invariant.lean); controller decision 2026-09-30"
+    },
+    {
+      "id": "A-M4-Reserve",
+      "title": "Part-2 candidate reserve-coverage precondition",
+      "statement": "Invariant.ReserveBound: the strategy recovery reserve is no greater than its real underlying ERC-20 balance. This is an explicit pre-state field of Inv, not a proved deployment or episode invariant. depositDuringEpoch_can_break_InvWithoutCheckpoint refutes preservation even with every other Inv field. Four ordinary-deposit *_can_break_Inv witnesses additionally show that listed fields do not exclude inconsistent ERC-20 states with unchecked balance overflow. No caller, allowance, token-conservation or initialization restriction is added to the target.",
+      "classification": "candidate state precondition; closure refuted, no reachability assertion",
+      "producer": "closure M4 part 2 (Source/Invariant.lean); controller decision 2026-09-30"
     }
   ],
   "compiler_facts": {
