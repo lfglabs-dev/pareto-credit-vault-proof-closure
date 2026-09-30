@@ -139,3 +139,32 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.DualWitness.unconditionalBB_debit_false
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.DualWitness.composedHypotheses
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.checkedAdd_nat
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.checkedMul_nat
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.checkedSub_nat
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.checkedDiv_nat
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.preview_explicitAllocation
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.prefixAllocation_withJ
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.stopPreview_explicitAllocation
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.stopS2_explicitAllocation
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.cash_explicitAllocation
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.minted_explicitAllocation
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.entryToken_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.entryToken_inconsistent
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.preview_lossBound
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.allocationNonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.allocationNonvacuous

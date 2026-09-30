@@ -3,6 +3,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossFinalValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness
 import ParetoCreditVault.Audit.Spec.Predicates
+import ParetoCreditVault.Audit.Verity.Source.Recovery1Full
 
 /-! M6 registered-loss composition. All bases below are the merged generated
 step summary values, at the actual normal preparation prefix. -/
@@ -32,6 +33,423 @@ theorem pendingBasis_entry {strat tok aa : Address} {s : ContractState}
     (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot) = _
   simpa [stopNormalCashPrefixState, stopAccrualState, managementAccruedState, ContractState.writeSlot]
     using stopPreparationState_stratSlot hI IdleCreditVault.pendingWithdraws.slot
+
+
+/-- Checked addition exposes the exact natural-number basis, including overflow rejection. -/
+theorem checkedAdd_nat {a b v : Uint256}
+    (h : Stdlib.Math.safeAdd a b = some v) : v.val = a.val + b.val := by
+  dsimp only [Stdlib.Math.safeAdd] at h
+  split at h
+  · cases h
+  · rename_i hn
+    have hb : a.val + b.val < Core.Uint256.modulus := by
+      have hm : Stdlib.Math.MAX_UINT256 + 1 = Core.Uint256.modulus := rfl
+      omega
+    obtain rfl := Option.some.inj h
+    exact Core.Uint256.addNoWrap hb
+
+/-- Checked multiplication exposes the exact product used by the proportional floor. -/
+theorem checkedMul_nat {a b v : Uint256}
+    (h : Stdlib.Math.safeMul a b = some v) : v.val = a.val * b.val := by
+  dsimp only [Stdlib.Math.safeMul] at h
+  split at h
+  · cases h
+  · rename_i hn
+    have hb : a.val * b.val < Core.Uint256.modulus := by
+      have hm : Stdlib.Math.MAX_UINT256 + 1 = Core.Uint256.modulus := rfl
+      omega
+    obtain rfl := Option.some.inj h
+    exact Nat.mod_eq_of_lt hb
+
+/-- Checked subtraction exposes both the bound and the exact natural difference. -/
+theorem checkedSub_nat {a b v : Uint256}
+    (h : Stdlib.Math.safeSub a b = some v) :
+    b.val ≤ a.val ∧ v.val = a.val - b.val := by
+  unfold Stdlib.Math.safeSub at h
+  split at h
+  · cases h
+  · rename_i hn
+    have hb : b.val ≤ a.val := by omega
+    obtain rfl := Option.some.inj h
+    exact ⟨hb, Core.Uint256.subNoWrap hb⟩
+
+/-- Checked division exposes the natural floor and its nonzero denominator. -/
+theorem checkedDiv_nat {a b v : Uint256}
+    (h : Stdlib.Math.safeDiv a b = some v) :
+    b.val ≠ 0 ∧ v.val = a.val / b.val := by
+  unfold Stdlib.Math.safeDiv at h
+  split at h
+  · cases h
+  · rename_i hn
+    obtain rfl := Option.some.inj h
+    refine ⟨hn, ?_⟩
+    simp only [HDiv.hDiv, Div.div, Core.Uint256.div, if_neg hn, Core.Uint256.val_ofNat]
+    exact Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (Nat.div_le_self _ _) a.isLt)
+
+set_option maxHeartbeats 1500000 in
+theorem preview_explicitAllocation {ctx : Contracts.ExecutableCallContext}
+    {cdo strat tok : Address} {loss : Uint256} {s t : ContractState} {result : Uint256 × Uint256}
+    (href : RefinesPareto ctx cdo strat tok) (hne : s.thisAddress ≠ cdo)
+    (hC : s.readAddrSlot IdleCreditVault.idleCDO.slot = cdo)
+    (hcs : cdo ≠ strat) (hct : cdo ≠ tok) (hst : strat ≠ tok)
+    (hST : (s.enterHop s.thisAddress cdo).readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hTok : (s.enterHop s.thisAddress cdo).readAddrSlot IdleCDOEpochVariant.token.slot = tok)
+    (hL : loss ≠ 0)
+    (h : IdleCreditVault.previewLossAdjustedWithdrawFunds ctx loss s = .success result t) :
+    Spec.ExplicitLossAllocation loss.val
+      (s.readSlot IdleCreditVault.pendingWithdraws.slot).val
+      (lossActiveBasisValue s cdo strat tok).val
+      ((s.readSlot IdleCreditVault.pendingWithdraws.slot).val - result.1.val)
+      result.2.val := by
+  simp only [IdleCreditVault.previewLossAdjustedWithdrawFunds, pure_bind_c] at h
+  peel pending s1 hpending
+  obtain ⟨hpv, hs1⟩ := getStorage_inv hpending
+  subst s1
+  rw [hpv] at h
+  split at h
+  · rename_i hl
+    exact False.elim (hL (beq_iff_eq.mp hl))
+  · rename_i hl
+    gaddrK cd hcd
+    rw [hC] at hcd
+    subst cd
+    peel active u hactive
+    obtain ⟨hav, c, r, hu⟩ := lossActiveBasis_value href hne hC hcs hct hst hST hTok hactive
+    subst u
+    rw [hav] at h
+    split at h
+    · rename_i hp
+      split at h
+      · obtain ⟨x, u, hx, _⟩ := bind_success.mp h
+        exact absurd hx revertCustomError_not_success
+      · rename_i hle
+        obtain ⟨hr, ht⟩ := pure_success.mp h
+        subst result
+        have hq : s.readSlot IdleCreditVault.pendingWithdraws.slot = 0 := beq_iff_eq.mp hp
+        have hlpos : 0 < loss.val := by
+          have hz : loss.val ≠ 0 := by
+            intro hz
+            apply hL
+            apply Core.Uint256.ext
+            simpa using hz
+          omega
+        have hle' : loss.val ≤ (lossActiveBasisValue s cdo strat tok).val := by
+          change ¬ loss.val > (lossActiveBasisValue s cdo strat tok).val at hle
+          omega
+        simp only [Spec.ExplicitLossAllocation, hq, Core.Uint256.val_zero,
+          Nat.sub_self, Nat.mul_zero, Nat.zero_div, Nat.add_zero, Nat.zero_add]
+        exact ⟨by omega, by trivial, by trivial⟩
+    · rename_i hp
+      peel initialized u1 hinit
+      obtain ⟨-, hu1⟩ := getStorage_inv hinit
+      subst u1
+      split at h
+      · obtain ⟨x, u, hx, _⟩ := bind_success.mp h
+        exact absurd hx revertCustomError_not_success
+      · peel total u2 htotal
+        obtain ⟨ha, hu2⟩ := addU_success.mp htotal
+        subst u2
+        have hav := request_add_value ha
+        have han := checkedAdd_nat ha
+        rw [hav] at h
+        split at h
+        · obtain ⟨x, u, hx, _⟩ := bind_success.mp h
+          exact absurd hx revertCustomError_not_success
+        · peel prod u3 hprod
+          obtain ⟨hm, hu3⟩ := mulU_success.mp hprod
+          subst u3
+          have hmv := request_mul_value hm
+          have hmn := checkedMul_nat hm
+          rw [hmv] at h
+          peel pendingLoss u4 hpl
+          obtain ⟨hd, hu4⟩ := divU_success.mp hpl
+          subst u4
+          have hdv := request_div_value hd
+          have hdn := checkedDiv_nat hd
+          rw [hdv] at h
+          peel pendingToFund u5 hpf
+          obtain ⟨hs, hu5⟩ := subU_success.mp hpf
+          subst u5
+          have hsv := request_sub_value hs
+          have hsn := checkedSub_nat hs
+          rw [hsv] at h
+          peel activeLoss u6 hal
+          obtain ⟨halSafe, hu6⟩ := subU_success.mp hal
+          subst u6
+          have halv := request_sub_value halSafe
+          have haln := checkedSub_nat halSafe
+          rw [halv] at h
+          obtain ⟨hr, ht⟩ := pure_success.mp h
+          subst result
+          have htot : (lossActiveBasisValue s cdo strat tok).val +
+              (s.readSlot IdleCreditVault.pendingWithdraws.slot).val > 0 := by
+            have hn := hdn.1
+            rw [← hav, han] at hn
+            omega
+          have hfloor : (EVM.Uint256.div
+              (EVM.Uint256.mul loss (s.readSlot IdleCreditVault.pendingWithdraws.slot))
+              (EVM.Uint256.add (lossActiveBasisValue s cdo strat tok)
+                (s.readSlot IdleCreditVault.pendingWithdraws.slot))).val =
+              loss.val * (s.readSlot IdleCreditVault.pendingWithdraws.slot).val /
+                ((lossActiveBasisValue s cdo strat tok).val +
+                  (s.readSlot IdleCreditVault.pendingWithdraws.slot).val) := by
+            rw [← hdv, hdn.2, ← hmv, hmn, ← hav, han]
+          rw [hsv] at hsn
+          rw [halv] at haln
+          refine ⟨htot, ?_, ?_⟩
+          · change _ - (EVM.Uint256.sub _ _).val = _
+            rw [hsn.2]
+            omega
+          · change _ - (EVM.Uint256.sub _ _).val + (EVM.Uint256.sub _ _).val = _
+            rw [hsn.2, haln.2]
+            omega
+
+
+set_option maxHeartbeats 1500000 in
+theorem preview_lossBound {ctx : Contracts.ExecutableCallContext}
+    {cdo strat tok : Address} {loss : Uint256} {s t : ContractState} {result : Uint256 × Uint256}
+    (href : RefinesPareto ctx cdo strat tok) (hne : s.thisAddress ≠ cdo)
+    (hC : s.readAddrSlot IdleCreditVault.idleCDO.slot = cdo)
+    (hcs : cdo ≠ strat) (hct : cdo ≠ tok) (hst : strat ≠ tok)
+    (hST : (s.enterHop s.thisAddress cdo).readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hTok : (s.enterHop s.thisAddress cdo).readAddrSlot IdleCDOEpochVariant.token.slot = tok)
+    (hL : loss ≠ 0)
+    (h : IdleCreditVault.previewLossAdjustedWithdrawFunds ctx loss s = .success result t) :
+    if s.readSlot IdleCreditVault.pendingWithdraws.slot == 0 then
+      loss.val ≤ (lossActiveBasisValue s cdo strat tok).val
+    else loss.val < (lossActiveBasisValue s cdo strat tok).val +
+      (s.readSlot IdleCreditVault.pendingWithdraws.slot).val := by
+  simp only [IdleCreditVault.previewLossAdjustedWithdrawFunds, pure_bind_c] at h
+  peel pending s1 hpending
+  obtain ⟨hpv, hs1⟩ := getStorage_inv hpending
+  subst s1
+  rw [hpv] at h
+  split at h
+  · rename_i hl
+    exact False.elim (hL (beq_iff_eq.mp hl))
+  · rename_i hl
+    gaddrK cd hcd
+    rw [hC] at hcd
+    subst cd
+    peel active u hactive
+    obtain ⟨hav, c, r, hu⟩ := lossActiveBasis_value href hne hC hcs hct hst hST hTok hactive
+    subst u
+    rw [hav] at h
+    split at h
+    · rename_i hp
+      rw [if_pos hp]
+      split at h
+      · obtain ⟨x, u, hx, _⟩ := bind_success.mp h
+        exact absurd hx revertCustomError_not_success
+      · rename_i hle
+        change ¬ loss.val > (lossActiveBasisValue s cdo strat tok).val at hle
+        omega
+    · rename_i hp
+      rw [if_neg hp]
+      peel initialized u1 hinit
+      obtain ⟨-, hu1⟩ := getStorage_inv hinit
+      subst u1
+      split at h
+      · obtain ⟨x, u, hx, _⟩ := bind_success.mp h
+        exact absurd hx revertCustomError_not_success
+      · peel total u2 htotal
+        obtain ⟨ha, hu2⟩ := addU_success.mp htotal
+        subst u2
+        have hav := request_add_value ha
+        have han := checkedAdd_nat ha
+        rw [hav] at h
+        split at h
+        · obtain ⟨x, u, hx, _⟩ := bind_success.mp h
+          exact absurd hx revertCustomError_not_success
+        · rename_i hlt
+          change ¬ loss.val ≥ (EVM.Uint256.add
+            (lossActiveBasisValue s cdo strat tok)
+            (s.readSlot IdleCreditVault.pendingWithdraws.slot)).val at hlt
+          rw [← hav, han] at hlt
+          omega
+
+/-- Allocation at a CDO state immediately before the actual strategy preview. -/
+def PrefixAllocation (s : ContractState) (strat tok : Address) (loss : Uint256) : Prop :=
+  let w := s.enterHop s.thisAddress strat
+  Spec.ExplicitLossAllocation loss.val
+    (w.readSlot IdleCreditVault.pendingWithdraws.slot).val
+    (lossActiveBasisValue w s.thisAddress strat tok).val
+    ((w.readSlot IdleCreditVault.pendingWithdraws.slot).val -
+      (stopLossPreviewValue s strat tok loss).1.val)
+    (stopLossPreviewValue s strat tok loss).2.val
+
+/-- Journaling cannot change any of the actual preview allocation inputs. -/
+theorem prefixAllocation_withJ (s : ContractState) e c r (strat tok : Address) (loss : Uint256) :
+    PrefixAllocation (withJ s e c r) strat tok loss = PrefixAllocation s strat tok loss := rfl
+
+set_option maxHeartbeats 1500000 in
+theorem stopPreview_explicitAllocation {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {loss : Uint256} {s t : ContractState} {result : Uint256 × Uint256}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hL : loss ≠ 0)
+    (h : IdleCDOEpochVariant._strategyPreviewLossAdjustedWithdrawFunds ctx strat loss s = .success result t) :
+    PrefixAllocation s strat tok loss := by
+  unfold IdleCDOEpochVariant._strategyPreviewLossAdjustedWithdrawFunds at h
+  peel value u hhop
+  obtain ⟨hv, ht⟩ := pure_success.mp h
+  subst result
+  subst t
+  obtain ⟨post, hb, hu⟩ := (hopCallView_success hI.base.this_ne_strat).mp hhop
+  have hc : (s.enterHop s.thisAddress strat).readAddrSlot IdleCreditVault.idleCDO.slot = s.thisAddress := hC
+  have hst : ((s.enterHop s.thisAddress strat).enterHop strat s.thisAddress).readAddrSlot
+      IdleCDOEpochVariant.strategyToken.slot = strat := by
+    rw [stopHop_back_readAddrSlot]
+    exact hST
+  have htk : ((s.enterHop s.thisAddress strat).enterHop strat s.thisAddress).readAddrSlot
+      IdleCDOEpochVariant.token.slot = tok := by
+    rw [stopHop_back_readAddrSlot]
+    exact hI.base.tok_eq
+  obtain ⟨hr, hf⟩ := lossPreview_value href hI.base.this_ne_strat.symm hc hI.base.this_ne_strat
+    hI.base.this_ne_tok hI.base.tok_ne_strat.symm hst htk hb
+  have hp := preview_explicitAllocation href hI.base.this_ne_strat.symm hc
+    hI.base.this_ne_strat hI.base.this_ne_tok hI.base.tok_ne_strat.symm hst htk hL hb
+  rw [hr] at hp
+  exact hp
+
+set_option maxHeartbeats 1500000 in
+theorem stopS2_explicitAllocation {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {apr loss pendingFees expected borrowed gross amount pending : Uint256}
+    {mint : Bool} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hL : loss ≠ 0)
+    (h : stopS2 ctx apr loss false strat 0 pendingFees expected borrowed gross mint amount pending
+      PUnit.unit s = .success () t) :
+    PrefixAllocation (stopAccrualState s strat gross pendingFees) strat tok loss := by
+  unfold stopAccrualState
+  generalize hX : managementAccruedState s strat = X
+  have hz : decide ((0 : Uint256) > 1) = false := by decide
+  simp only [stopS2, hz, Bool.and_false, Bool.false_eq_true, if_false, pure_bind_c] at h
+  peel ignored v haccrue
+  cases ignored
+  have hj := frame_jrnl (accrueManagementFee_value href hI.base.this_ne_strat
+    hI.base.tok_ne_strat.symm hST haccrue)
+  have hf := stop_accrue_frame (strat := strat) (tok := tok) (aa := aa) ctx s () v hI haccrue
+  have hcv : stratTok v strat IdleCreditVault.idleCDO.slot = v.thisAddress := by
+    rw [hf.1.this_eq]
+    obtain ⟨e, c, r, hv⟩ := hj.exists'
+    rw [hv]
+    exact hC
+  have hstv : v.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat :=
+    (hf.1.addr_eq _).trans hST
+  rw [hX] at hj
+  peel wroteGross v1 hw1
+  have hv1 := setStorage_inv hw1
+  subst v1
+  have hi1 := (stop_writeSlot (strat := strat) (tok := tok) (aa := aa) (keep := stopKeep)
+    IdleCDOEpochVariant.expectedEpochInterest.slot gross (by simp [stopKeep]) (by decide) v hf.2).2
+  peel wroteFees v2 hw2
+  have hv2 := setStorage_inv hw2
+  subst v2
+  have hi2 := (stop_writeSlot (strat := strat) (tok := tok) (aa := aa) (keep := stopKeep)
+    IdleCDOEpochVariant.pendingWithdrawFees.slot pendingFees (by simp [stopKeep]) (by decide)
+    (v.writeSlot IdleCDOEpochVariant.expectedEpochInterest.slot gross) hi1).2
+  peel result u hpreview
+  have hp := stopPreview_explicitAllocation
+    (by change RefinesPareto ctx v.thisAddress strat tok; rw [hf.1.this_eq]; exact href) hi2
+    (by simpa [stratTok, ContractState.writeSlot] using hcv)
+    (by exact hstv) hL hpreview
+  have hjw := (hj.write IdleCDOEpochVariant.expectedEpochInterest.slot gross).write
+    IdleCDOEpochVariant.pendingWithdrawFees.slot pendingFees
+  obtain ⟨e, c, r, hvJ⟩ := hjw.exists'
+  rw [hvJ, prefixAllocation_withJ] at hp
+  exact hp
+
+set_option maxHeartbeats 2500000 in
+theorem cash_explicitAllocation {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {apr loss : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
+    (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
+    (hL : loss ≠ 0)
+    (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
+    Spec.ExplicitLossAllocation loss.val (pendingBasis s strat tok).val
+      (activeBasis s strat tok).val
+      ((pendingBasis s strat tok).val -
+        (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).1.val)
+      (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).2.val := by
+  rw [stopEpoch_segments] at h
+  obtain ⟨u, hju, h1⟩ := stopS0_loss_success hI h
+  obtain ⟨e, c, r, hu⟩ := hju.exists'
+  subst u
+  have hiu : StopInv strat tok aa (withJ s e c r) :=
+    stopInv_of_keep hI (keep_withJ s e c r) hI.base.pb0
+  obtain ⟨v, hjv, h2⟩ := stopS1_loss_cash_success
+    (href_of_keep href (keep_withJ s e c r)) hiu hC hP hM h1
+  rw [stopPreparationState_withJ] at hjv
+  have hjv' := hjv.of_withJ
+  have hk := (keep_stopPreparation hI).of_jrnl hjv'
+  have hiv : StopInv strat tok aa v := by
+    apply stopInv_of_keep hI hk
+    rw [stopJrnl_readSlot hjv', stopPreparationState_readSlot hI]
+    exact hI.base.pb0
+  have hstv : v.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat := by
+    change wordToAddress _ = strat
+    rw [hk.keys (.addr IdleCDOEpochVariant.strategyToken.slot) trivial]
+    exact hST
+  have hcv : stratTok v strat IdleCreditVault.idleCDO.slot = v.thisAddress := by
+    unfold stratTok
+    rw [hk.keys (.scoped strat.toNat (.addr IdleCreditVault.idleCDO.slot))
+      (show strat.toNat ≠ s.thisAddress.toNat from natne hI.base.this_ne_strat.symm), hk.this_eq]
+    exact hC
+  have hp := stopS2_explicitAllocation (href_of_keep href hk) hiv hcv hstv hL h2
+  obtain ⟨e1, c1, r1, hv⟩ := hjv'.exists'
+  rw [hv, stopAccrualState_withJ, prefixAllocation_withJ] at hp
+  exact hp
+
+set_option maxHeartbeats 2500000 in
+theorem minted_explicitAllocation {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {apr loss : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
+    (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0)
+    (hL : loss ≠ 0)
+    (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
+    Spec.ExplicitLossAllocation loss.val (pendingBasis s strat tok).val
+      (activeBasis s strat tok).val
+      ((pendingBasis s strat tok).val -
+        (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).1.val)
+      (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).2.val := by
+  rw [stopEpoch_segments] at h
+  obtain ⟨u, hju, h1⟩ := stopS0_loss_success hI h
+  obtain ⟨e, c, r, hu⟩ := hju.exists'
+  subst u
+  have hiu : StopInv strat tok aa (withJ s e c r) :=
+    stopInv_of_keep hI (keep_withJ s e c r) hI.base.pb0
+  obtain ⟨v, hjv, h2⟩ := stopS1_loss_minted_success
+    (href_of_keep href (keep_withJ s e c r)) hiu hC hP hM h1
+  rw [stopPreparationState_withJ] at hjv
+  have hjv' := hjv.of_withJ
+  have hk := (keep_stopPreparation hI).of_jrnl hjv'
+  have hiv : StopInv strat tok aa v := by
+    apply stopInv_of_keep hI hk
+    rw [stopJrnl_readSlot hjv', stopPreparationState_readSlot hI]
+    exact hI.base.pb0
+  have hstv : v.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat := by
+    change wordToAddress _ = strat
+    rw [hk.keys (.addr IdleCDOEpochVariant.strategyToken.slot) trivial]
+    exact hST
+  have hcv : stratTok v strat IdleCreditVault.idleCDO.slot = v.thisAddress := by
+    unfold stratTok
+    rw [hk.keys (.scoped strat.toNat (.addr IdleCreditVault.idleCDO.slot))
+      (show strat.toNat ≠ s.thisAddress.toNat from natne hI.base.this_ne_strat.symm), hk.this_eq]
+    exact hC
+  have hp := stopS2_explicitAllocation (href_of_keep href hk) hiv hcv hstv hL h2
+  obtain ⟨e1, c1, r1, hv⟩ := hjv'.exists'
+  rw [hv, stopAccrualState_withJ, prefixAllocation_withJ] at hp
+  exact hp
 
 open scoped BigOperators
 
@@ -554,6 +972,95 @@ theorem remainder_nonzero :
   decide +kernel
 
 end MintedWitness
+
+namespace Witness
+open StopWitness StopFundedWitness StopRegisteredLossWitness
+
+/-- The raw stop witness has a funded borrower balance but zero underlying supply. -/
+theorem entryToken_words :
+    state.storageWords (.scoped tokAddr.toNat (.map Tokens.ERC20._balances.slot borrowerAddr)) = 1000 ∧
+    state.storageWords (.contractSlot tokAddr.toNat Tokens.ERC20._totalSupply.slot) = 0 := by
+  decide +kernel
+
+/-- The ledger obstruction witness is excluded by the underlying-token component
+of A-DEPLOY-1. This does not establish the ledger clause on its remaining domain. -/
+theorem entryToken_inconsistent :
+    ¬ Recovery1Full.TokenConsistency state tokAddr
+      Tokens.ERC20._balances.slot Tokens.ERC20._totalSupply.slot := by
+  intro hi
+  let i : Fin (2 ^ 160) := ⟨10, by decide⟩
+  have hb := Finset.single_le_sum
+    (f := fun u : Fin (2 ^ 160) =>
+      (state.storageWords (.scoped tokAddr.toNat
+        (.map Tokens.ERC20._balances.slot (Core.Address.ofNat u.val)))).val)
+    (fun u _ => Nat.zero_le _) (Finset.mem_univ i)
+  have hc := hb.trans hi.balances_le_supply
+  change (state.storageWords (.scoped tokAddr.toNat
+    (.map Tokens.ERC20._balances.slot borrowerAddr))).val ≤
+      (state.storageWords (.contractSlot tokAddr.toNat Tokens.ERC20._totalSupply.slot)).val at hc
+  rw [entryToken_words.1, entryToken_words.2] at hc
+  have hn : (1000 : Uint256).val = 1000 := by decide +kernel
+  rw [hn, Core.Uint256.val_zero] at hc
+  omega
+
+end Witness
+
+
+namespace Witness
+open StopWitness StopFundedWitness StopRegisteredLossWitness
+set_option maxHeartbeats 6000000
+
+/-- All universal cash allocation premises hold simultaneously at a nonzero
+registered-loss stop; its conclusion is obtained from that universal theorem. -/
+theorem allocationNonvacuous :
+    ∃ s t, RefinesPareto ctx s.thisAddress stratAddr tokAddr ∧
+      StopInv stratAddr tokAddr aaAddr s ∧
+      s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = stratAddr ∧
+      stratTok s stratAddr IdleCreditVault.idleCDO.slot = s.thisAddress ∧
+      s.storageWords (.contractSlot stratAddr.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0 ∧
+      s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0 ∧
+      (20 : Uint256) ≠ 0 ∧
+      IdleCDOEpochVariant._stopEpoch ctx 7 0 20 s = .success () t ∧
+      Spec.ExplicitLossAllocation (20 : Uint256).val (pendingBasis s stratAddr tokAddr).val
+        (activeBasis s stratAddr tokAddr).val
+        ((pendingBasis s stratAddr tokAddr).val -
+          (stopLossPreviewValue (stopNormalCashPrefixState s stratAddr tokAddr) stratAddr tokAddr 20).1.val)
+        (stopLossPreviewValue (stopNormalCashPrefixState s stratAddr tokAddr) stratAddr tokAddr 20).2.val := by
+  obtain ⟨href, hi, hst, hc, hut, hp, hm, hready, hr, ha, hq⟩ := composedHypotheses
+  have hl : (20 : Uint256) ≠ 0 := by decide +kernel
+  exact ⟨state, StopRegisteredLossWitness.finished, href, hi, hst, hc, hp, hm, hl, hr,
+    cash_explicitAllocation href hi hst hc hp hm hl hr⟩
+
+end Witness
+
+
+namespace MintedWitness
+open StopWitness StopFundedWitness StopRegisteredLossWitness
+set_option maxHeartbeats 6000000
+
+/-- All universal minted allocation premises hold simultaneously at a nonzero
+registered-loss stop; its conclusion is obtained from that universal theorem. -/
+theorem allocationNonvacuous :
+    ∃ s t, RefinesPareto ctx s.thisAddress stratAddr tokAddr ∧
+      StopInv stratAddr tokAddr aaAddr s ∧
+      s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = stratAddr ∧
+      stratTok s stratAddr IdleCreditVault.idleCDO.slot = s.thisAddress ∧
+      s.storageWords (.contractSlot stratAddr.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0 ∧
+      s.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0 ∧
+      (20 : Uint256) ≠ 0 ∧
+      IdleCDOEpochVariant._stopEpoch ctx 7 0 20 s = .success () t ∧
+      Spec.ExplicitLossAllocation (20 : Uint256).val (pendingBasis s stratAddr tokAddr).val
+        (activeBasis s stratAddr tokAddr).val
+        ((pendingBasis s stratAddr tokAddr).val -
+          (stopLossPreviewValue (stopNormalCashPrefixState s stratAddr tokAddr) stratAddr tokAddr 20).1.val)
+        (stopLossPreviewValue (stopNormalCashPrefixState s stratAddr tokAddr) stratAddr tokAddr 20).2.val := by
+  obtain ⟨href, hi, hst, hc, hut, hp, hm, hready, hr, ha, hq⟩ := composedHypotheses
+  have hl : (20 : Uint256) ≠ 0 := by decide +kernel
+  exact ⟨state, finished, href, hi, hst, hc, hp, hm, hl, hr,
+    minted_explicitAllocation href hi hst hc hp hm hl hr⟩
+
+end MintedWitness
+
 namespace DualWitness
 open StopWitness StopFundedWitness
 set_option maxRecDepth 20000

@@ -247,3 +247,68 @@ alone does not expose those bounds; the generated body is not re-derived here.
 
 The ledger-obstruction targeted Spark build exited 0 (1363 jobs); all 46
 new theorem audits list only propext, Classical.choice and Quot.sound.
+
+### M6 clause audit after the main merge
+
+| Owner clause | Kernel evidence so far | Remaining obligation |
+|---|---|---|
+| Actual active A and pending Q | `activeBasis`, `pendingBasis`, `pendingBasis_entry`; cash/minted `bases` witnesses; `cash_explicitAllocation`, `minted_explicitAllocation` | Nonzero APR0 and override paths remain outside the merged summaries |
+| Pending floor and pending + active = L | `preview_explicitAllocation`, `cash_explicitAllocation`, `minted_explicitAllocation`; both `allocationNonvacuous` witnesses | Proved on the zero-override, zero-APR0-principal summary domain |
+| Active remainder burned and repriced | `cash_repricing`, `mint_repricing`, simultaneous cash/minted witnesses | BB-first inequalities for the actual net negative accounting gain |
+| Old funded receipts not charged again | `collect_receipt`, `collect_oldPrice`, collection non-vacuity | Transport through the entire stop and classify open versus already funded buckets |
+| Full-domain mapChain ledger | `collect_fullDomain_sums`, `entryReceiptSum_channel` | Establish Q equality to the correct open-bucket sum; raw stop hypotheses have `entryLedger_mismatch` |
+| Normal versus instant pending | `pendingBasis_entry`; distinct full-domain normal/instant channels | Normal open-bucket ledger classification, including previously funded epochs |
+| APR0 open principal | Stop compositions explicitly require principal slot 218 = 0 | Nonzero APR0 stays open; no summary-backed loss+APR0 closure claimed |
+| Zero-price rejection | `collect_zeroPrice_rejected`, `collection_zeroPrice_case` | Propagate rejection through the complete stop |
+| Zero-basis and excessive-loss rejection | `preview_explicitAllocation` requires positive actual total basis; `preview_lossBound` extracts the loss cap from successful preview | Explicit rejection corollaries and guard non-vacuity witnesses |
+| Loss with override | No composed theorem | Remains open |
+
+The salvaged `DualWitness` proofs passed the Spark Loss-track build (1363
+jobs). `run` and `composedHypotheses` establish a successful nonzero cash
+loss stop with both tranche supplies nonzero. `retainedBB` and
+`unconditionalBB_debit_false` show that BB NAV need not fall by the active
+remainder when accounting's net gain is positive (NAV 162 versus saved NAV
+100). This is a warning against an unconditional debit formula, not a claim
+that the source's negative-gain waterfall is wrong or that this state is
+reachable.
+
+PR #17 is still open. Its A-DEPLOY-1 `Invariant.DeployState` predicate contains
+deployment wiring, underlying/strategy token consistency, recovery
+initialization and deployment allowances. It does **not** assert pending
+scalar equality with open receipt buckets. The existing ledger mismatch has
+not been certified as satisfying A-DEPLOY-1 or as reachable, and therefore
+remains a proof-interface obstruction rather than a protocol finding. No
+new ledger or reachability assumption is introduced.
+
+
+### Universal allocation on the summarized registered-loss paths
+
+`preview_explicitAllocation` extracts the checked addition, multiplication,
+division and both subtraction bounds from successful generated preview. It
+proves the independent Nat predicate for actual `_lossActiveBasis` A and
+actual pending slot 211 Q, using Q minus returned funding as the pending
+allocation and the returned remainder as active allocation. A nonzero loss
+and successful zero-pending preview imply A is positive; with pending, the
+checked denominator is positive. No wrapped product or subtraction is used
+as a Nat identity without the source's checked-operation success evidence.
+
+`cash_explicitAllocation` and `minted_explicitAllocation` compose this result
+through the merged stop segmentation, normal preparation summaries,
+management-fee accrual and actual strategy preview hop. They quantify over
+all successful stops satisfying refinement, StopInv, existing wiring,
+APR0 principal zero, the cash/minted selector and nonzero registered loss,
+with override argument zero. Borrower-pull readiness is unnecessary for
+this preview allocation clause. `Witness.allocationNonvacuous` and
+`MintedWitness.allocationNonvacuous` supply every premise simultaneously
+and apply the universal theorems to the nonzero full-stop witnesses.
+
+`preview_lossBound` also exposes the source's rejection guard: with Q zero,
+L is at most A; with Q nonzero, L is strictly less than A+Q.
+
+`Witness.entryToken_words` and `entryToken_inconsistent` exclude the raw
+ledger-mismatch witness by the A-DEPLOY-1 underlying-token component
+(already available as `Recovery1Full.TokenConsistency`, copied verbatim
+from PR #17): borrower balance 1000, totalSupply zero. This is not a
+reachable counterexample. Excluding that witness does not prove the
+ledger equality for deployment-consistent reachable states; the open
+receipt invariant still needs establishment and preservation.
