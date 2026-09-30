@@ -389,6 +389,17 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyTokenFrm_collectWithdrawFunds
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_collectWithdrawFunds_preserves_DeployState
 
+#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.strategy_initialize_recovery
+#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.Witness.fresh_storage_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.Witness.succeeds_true
+#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.Witness.strategy_initialization_witness
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.strategy_initialize_observations
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.tokenConsistency_of_zero_balances
+#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.strategy_whitelist_observations
+#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.strategy_setup_recovery_and_gate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.strategy_setup_zero_balances
+
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_accrueManagementFee
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_getContractValue
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_updateAccounting
@@ -402,6 +413,52 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_finalizeDefault
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_preserves_DeployState
 
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.strategy_setup_tokenConsistency
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.succeeds_true
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.fresh_storage_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.addresses_distinct
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_addresses
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_recovery_initialized
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_allowances
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_writeSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_writeAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_writeMap2
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_context
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_addr
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_approve
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_strategy_approve
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_constructor
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_switch
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_viewWord
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_adapter
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_deploy
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_twoAddrAdapter
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_allowance
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_strategy_allowance
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_wordField
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_links
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_transition
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_external
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_initializeStrategy
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_whitelist
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_setAprs
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_initializeCdo
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_maps
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_tokenConsistency
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_enter
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.resultState_maps
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_maps_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_underlying_consistent
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_strategy_consistent
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_deployState
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_fee
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_emptyAA
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_emptyBB
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_reserve
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.safeAdd_value
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.erc20_mint_success
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.erc20_mint_checked
@@ -464,6 +521,16 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_depositDuringEpoch
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_depositDuringEpoch_preserves_DeployState
 
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_balance_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_receipts_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_apr0_total_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_receiptAccounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_inv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_inv'
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.receiptWordsZero_of_maps
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_receipts
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_burn_balance_guard
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.erc20Burn_balances
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_burn_preserves_activeTokenConsistency
@@ -508,91 +575,6 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_strategyBurnStrategyTokens_read
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_mintSharesAtCurrPrice_readAA
 
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_calcInterestWithApr
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_strategyDeposit_readSlot
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_strategyMint_readSlot
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_pendingInstant
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_pendingWithdraws
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_maxApr
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_unscaledApr
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_checkNotAllowed
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_beforeStop
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_owner
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_unpause
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stopEpoch_internal
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_setEpochParams
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stopEpoch
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stopEpochWithDuration
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_stopEpoch_preserves_DeployState
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_stopEpochWithDuration_preserves_DeployState
-
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.invD_strategyInstant_preservation_impossible
-#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.strategy_initialize_recovery
-#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.Witness.fresh_storage_zero
-#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.Witness.succeeds_true
-#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.Witness.strategy_initialization_witness
-
-#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.strategy_initialize_observations
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.tokenConsistency_of_zero_balances
-#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.strategy_whitelist_observations
-#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.strategy_setup_recovery_and_gate
-#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.strategy_setup_zero_balances
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.strategy_setup_tokenConsistency
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.succeeds_true
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.fresh_storage_zero
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.addresses_distinct
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_wiring
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_addresses
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_recovery_initialized
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_allowances
-
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_writeSlot
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_writeAddr
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_writeMap2
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_context
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_addr
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_approve
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_strategy_approve
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_constructor
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_switch
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_hop
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_viewWord
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_adapter
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_deploy
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_twoAddrAdapter
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_allowance
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_strategy_allowance
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_wordField
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_links
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_transition
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_external
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_initializeStrategy
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_whitelist
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_setAprs
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_initializeCdo
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_maps
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_tokenConsistency
-
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_enter
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.resultState_maps
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_maps_zero
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_underlying_consistent
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_strategy_consistent
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_deployState
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_fee
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_emptyAA
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_emptyBB
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_reserve
-#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_balance_zero
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_receipts_zero
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_apr0_total_zero
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_receiptAccounting
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_inv
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_inv'
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_InvD
-
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.receiptWordsZero_of_maps
-#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_receipts
 #print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_writeSlot
 #print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_writeAddr
 #print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_writeMap2
@@ -730,3 +712,22 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_initialInv'
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_recoveryInitialized
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_receiptAccounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_calcInterestWithApr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_strategyDeposit_readSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_strategyMint_readSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_pendingInstant
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_pendingWithdraws
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_maxApr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_unscaledApr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_checkNotAllowed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_beforeStop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_owner
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_unpause
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stopEpoch_internal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_setEpochParams
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stopEpoch
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stopEpochWithDuration
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_stopEpoch_preserves_DeployState
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_stopEpochWithDuration_preserves_DeployState
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.invD_strategyInstant_preservation_impossible

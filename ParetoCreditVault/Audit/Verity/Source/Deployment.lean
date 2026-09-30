@@ -8,7 +8,8 @@ import ParetoCreditVault.Audit.Verity.Source.Invariant
 
 /-!
 Deployment components against the reviewed M4 DeployState. Universal full
-DeployState and initial invariant establishment remain open. The concrete
+DeployState and Inv/InvD composition remain open. Full initial Inv' and
+RecoveryInitialized are established universally below. The concrete
 generated deployment satisfies both DeployState and the initial invariants. The driver below
 composes generated entrypoints through the existing cross-contract hop
 semantics; it does not define replacement storage transitions. The owner
@@ -309,8 +310,8 @@ theorem instantAccounting_of_zero {s : ContractState} (h : Invariant.ReceiptWord
   rfl
 
 /-- Compose every initial Inv' field once the supplied strategy address is
-identified with the generated final strategy field. This remaining wiring
-identification is explicit; it is not assumed discharged by this lemma. -/
+identified with the generated final strategy field. This intermediate lemma
+keeps the wiring fact explicit; run_strategy_field below establishes it. -/
 theorem run_initialInv'_given_strategy
     (cdo strategy token aa bb owner manager borrower fund : Address)
     (decimals apr limit split : Uint256) (name : String)

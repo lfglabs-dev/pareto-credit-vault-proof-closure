@@ -1,8 +1,9 @@
 # MI initialization: proved components and remaining obligations
 
 The source and Verity pins remain `54502d1` and `600014d5`.
-`mi/initialize` merges M4's reviewed `Invariant.DeployState`, including
-`origin/m4/invariant-3` head `2956cc0` (including its CDO withdrawal deployment-preservation proofs).
+`mi/initialize` is rebased onto `main` head `0c980d6` after M4 PR #17
+merged. This includes the reviewed `Invariant.DeployState` at M4 head
+`3f293c2`, full CDO stop preservation and the newer main missions.
 
 The generated numeric/address projection includes the strategy initializer,
 CDO initializer, `_deployTranche`, `_allowUnlimitedSpend`, both initialization
@@ -44,7 +45,8 @@ Proved on generated bodies:
   CDO, driver and owner; CDO slot 218 may hold the split ratio.
 - `Deployment.run_initialInv'_given_strategy`: all initial `Inv'` fields
   compose, conditional on identifying final `strategyOf` with the supplied
-  strategy address. This wiring identification is still open.
+  strategy address. `run_strategy_field` now establishes this fact, and
+  `run_initialInv'` removes the conditional helper's wiring hypothesis.
 - `Deployment.run_initialInv'`: the full reviewed initial `Inv'` predicate
   follows from every fresh successful generated deployment with distinct
   owner/strategy/CDO addresses. No post-state wiring hypothesis remains.
@@ -62,8 +64,9 @@ Proved on generated bodies:
   full initial invariant predicates. Receipt and APR0 sums cover their full
   finite domains; no requester or epoch domain is truncated.
 
-`audit/assumptions.yaml` discharges only the two token-consistency components
-for general fresh successful deployment. The concrete witness is identified
+`audit/assumptions.yaml` discharges both token-consistency components and
+`RecoveryInitialized` for general successful deployment, and records full
+fresh initial `Inv'` and receipt-accounting establishment. The concrete witness is identified
 as concrete evidence, not a universal establishment theorem.
 
 Remaining exact goals:

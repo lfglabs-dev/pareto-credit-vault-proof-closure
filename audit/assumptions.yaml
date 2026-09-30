@@ -230,7 +230,7 @@
       "initialization_note": "Pinned Solidity IdleCreditVault.initialize L147 sets defaultRecoveryInitialized true. EpochVariant._additionalInit L75 sets epochEndDate to block.timestamp minus five days, nonzero on the deployment timestamp domain. Terminal states may have epochEndDate zero; A-DEPLOY-1 imposes no epochEndDate constraint.",
       "initialization_evidence_MI": {
         "full_deployment": "OPEN: universal fresh-state run -> full DeployState and initial InvD establishment",
-        "full_run_recovery_flag": "PROVED: Deployment.run_recovery_flag sets the supplied strategy address recovery word to one through the complete generated deployment; the driver and owner differ from the strategy. Identification with Invariant.strategyOf after remains part of OPEN universal wiring",
+        "full_run_recovery_flag": "PROVED: Deployment.run_recovery_flag sets the supplied strategy address recovery word to one through the complete generated deployment; the driver and owner differ from the strategy. Identification with Invariant.strategyOf after is established by Deployment.run_strategy_field",
         "recovery_initialized": "discharged by Deployment.run_recoveryInitialized through full successful generated deployment with distinct owner/strategy/CDO addresses; final Invariant.strategyOf is established by generated initialization",
         "strategy_prefix_recovery_and_gate": "PROVED: Initialization.strategy_setup_recovery_and_gate for every successful generated strategy initializer plus owner gate transaction",
         "full_run_initial_fields": "discharged by Deployment.run_initialInv' for the complete initial Inv' predicate, and Deployment.run_receiptAccounting for every receipt identity, from Fresh global storage and successful generated deployment with distinct owner/strategy/CDO addresses; full initial InvD remains OPEN pending deployment wiring and allowances",
@@ -247,9 +247,9 @@
       "id": "A-TOK-1",
       "title": "Underlying and strategy token balance consistency",
       "statement": "Invariant.TokenConsistency s token balancesSlot supplySlot (field-for-field identical to Recovery1Full.TokenConsistency used by the RECOVERY-1 old-funded backing clause; a Lean equivalence lemma or shared definition is a pending cleanup): the Nat sum of all balances over Fin (2^160) is at most the generated totalSupply, and totalSupply is less than 2^256. Underlying ERC20 uses slots 0/2; strategy ERC20Upgradeable uses slots 101/103. Component of A-DEPLOY-1; its preservation by every merged CDO and strategy entry point is proved as part of DeployState preservation (PR #17). TokenOverflowCE.before_not_tokenConsistency excludes the ordinary-deposit overflow witness. The original CE4.before also violates the component; CE4Deployed repairs its underlying totalSupply and deployment approvals, satisfies both token components, and still witnesses A-P1 failure.",
-      "classification": "named token-state consistency assumption (component of A-DEPLOY-1); preservation proved with DeployState; establishment at deployment open (MI, PR #21)",
+      "classification": "named token-state consistency assumption (component of A-DEPLOY-1); preservation proved with DeployState; deployment establishment discharged by Deployment.run_tokenConsistency (MI, PR #21)",
       "producer": "closure M4 part 3 (PR #17, Source/Invariant.lean) and M7-2 (PR #13, Source/Recovery1Full.lean); deduplicated at #17 merge",
-      "status": "explicit predicate, witness exclusions and entry-point preservation (within DeployState) proved; establishment from initialize open",
+      "status": "explicit predicate, witness exclusions and entry-point preservation (within DeployState) proved; establishment from initialize discharged by Deployment.run_tokenConsistency",
       "initialization_establishment_MI": "discharged by Deployment.run_tokenConsistency for both token worlds after every successful full generated deployment in Links.initializationCtx from Fresh global storage; full address domain Fin (2^160), kernel-checked"
     },
     {
