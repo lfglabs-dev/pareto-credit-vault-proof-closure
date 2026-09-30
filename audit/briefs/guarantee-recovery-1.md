@@ -232,3 +232,10 @@ channel: a mapChain-229 bucket of two with pending instant withdrawals gives
 zero generated pending basis when mapUint-229 is zero. The task's mapChain
 spelling cannot be proved as an alias. This is a model-channel finding, not a
 claim that source Solidity ignores its actual uint-keyed instant mapping.
+
+Final M7 full-library verification after public-price composition:
+`ff1e0b6a96ca8ba7291fe8f7a5677d607335debc`, exit 0, 1372 jobs, 12 seconds
+(warm artifacts); `lake exe cache get` also exit 0. Receipt
+`audit/receipts/mission-M7-ff1e0b6-build.json` supersedes the earlier receipt
+for the final proof set and embeds all 23 Recovery axiom outputs. No errors
+or sorry warnings; only propext, Classical.choice and Quot.sound.
