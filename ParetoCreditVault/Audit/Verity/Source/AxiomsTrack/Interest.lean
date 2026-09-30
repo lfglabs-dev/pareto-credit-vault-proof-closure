@@ -18,3 +18,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.cashSettlement_this
 #print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.cashTail_lastInterest
 #print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.stopEpoch_cash_interest
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.mintFunding_this
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.mintTail_lastInterest
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.stopEpoch_minted_interest
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.stopEpoch_override_interest
