@@ -286,3 +286,12 @@ accounting that identifies per-user eligible receipts with the aggregate
 pending buckets. No such reachability or aggregate-ledger claim follows
 from these review fixes. The earlier mapUint/mapChain instant-channel
 obstruction remains disclosed above.
+
+
+Full controller-review verification: proof commit `d866f108f1cda54d09312ecbfe63a75f80b667aa`,
+Spark `lake exe cache get` exit 0 and `lake build ParetoCreditVault` exit 0,
+1431 jobs in 87.429 seconds with warm build artifacts. Receipt
+`audit/receipts/mission-M7-d866f10-build.json` supersedes the predecessor
+receipt for this proof set. It embeds all 33 Recovery `#print axioms`
+reports and the exact log SHA-256; every new theorem is tracked, only
+propext/Classical.choice/Quot.sound appear, and error/sorry lists are empty.

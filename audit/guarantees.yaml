@@ -235,7 +235,7 @@
         "ParetoCreditVault.Audit.Verity.Source.Recovery1Full.tokenConsistency_of_two_balances"
       ],
       "counterexamples": [],
-      "evidence_note": "Controller review proof set is being verified on Spark after merging origin/main. Final receipt will record the exact proof commit, full lake build ParetoCreditVault result, log hash and exhaustive Recovery axioms. RECOVERY-1 remains OPEN for independent acceptance and the unproved establishment/inductive closure of A-DEPLOY-1 and receipt accounting; these are not silently assumed or claimed proved here.",
+      "evidence_note": "Controller review verified on Spark after merging origin/main: proof commit d866f108f1cda54d09312ecbfe63a75f80b667aa, lake exe cache get exit 0 and full lake build ParetoCreditVault exit 0, 1431 jobs in 87.429 seconds using warm artifacts. Receipt audit/receipts/mission-M7-d866f10-build.json embeds all 33 Recovery axiom reports, checked against every track entry; only propext/Classical.choice/Quot.sound, no error lines or sorry warnings. All six requested review corrections are addressed by generated-step results or corrected documentation. RECOVERY-1 remains OPEN for independent acceptance and the unproved establishment/inductive closure of A-DEPLOY-1 and receipt accounting; these are not silently assumed or claimed proved here.",
       "independent_acceptance": null,
       "open_obligations": [
         "Independent formal specification and full clause mapping",
