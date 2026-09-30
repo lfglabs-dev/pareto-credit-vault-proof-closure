@@ -199,6 +199,14 @@
       "classification": "named token-state consistency assumption (component of A-DEPLOY-1); establishment by deployment and preservation open",
       "producer": "closure M7-2 (PR #13, Source/Recovery1Full.lean)",
       "status": "explicit predicate and witness exclusions proved; entry-point closure not claimed"
+    },
+    {
+      "id": "A-M5-1",
+      "title": "Natural-number adjustment arithmetic domain",
+      "statement": "Trace deposits use DepositMath: remaining time is nonnegative, APR multiplication, duration multiplication, full period, remaining-plus-buffer multiplication and expected-plus-delta fit Uint256; the full period is positive. Trace write-offs use WriteoffMath at the actual post-skim saved-price conversion: duration is nonzero, APR and duration products, full period and full-interest-times-duration fit Uint256. These transparent bounds justify independent Nat formulas without modular wrap. All bounds used by Episode.cash_composition (a deposit replay) are discharged by kernel reduction. General trace arithmetic bounds remain explicit hypotheses; no unconditional Solidity adjustment coverage or concrete write-off replay is claimed.",
+      "classification": "numeric domain",
+      "producer": "M5 InterestMathBounds / DepositMath / WriteoffMath",
+      "status": "explicit conditional domain; all numeric bounds used by the concrete deposit Episode proved"
     }
   ],
   "compiler_facts": {

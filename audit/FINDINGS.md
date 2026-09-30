@@ -254,14 +254,27 @@ prevent underpayment. `_interest == 1` is a separate close-pool sentinel.
 all committed interest through an otherwise permitted call. The issue is
 independent of whether a mid-epoch APR setter was used.
 
-**Lean evidence and limit.** No CE-INTEREST-2-specific Lean counterexample
-exists in this tree. Related declarations are
-`ParetoCreditVault.Audit.Verity.Source.Interest1Start.startEpoch_expectedEpochInterest`
-(`Source/Interest1Start.lean`, start-side record) and
-`ParetoCreditVault.Audit.Verity.Source.StepsLinks.prepareStop_noApr0`
-(`Source/StepsLinks.lean`, successful no-APR0 strategy preparation returns
-the explicit override when `i > 1`). Neither proves the complete stop-epoch
-counterexample or validates the patched Solidity.
+**Lean evidence (controller review replacement).**
+The revised `Interest1Stop.interest2_override_refuted` obtains NAV from the
+generated `getContractValue` on the actual pre-state. It includes the
+independent commitment predicate, `StopInv`, faithful `pareto_refines`, and
+A-M3b2-4 override borrower-pull readiness. The complete generated stop with
+next APR zero and override 2 credits 2 below the 1,000,000 commitment without
+default. The witness does not replay its own preceding start.
+
+A separate `Interest1Stop.Episode.cash_composition` establishes
+non-vacuity of normal cash composition by generated start → tick →
+depositDuringEpoch → tick → stop with every theorem hypothesis discharged.
+It passes the targeted build and axiom audit; it does not establish a historical start for
+the override witness. These edits do not validate the patched Solidity.
+The old fixed-time composition is replaced by the time-advancing trace.
+The shared start-only predicate is restored unchanged; the separate
+M5-owned settlement predicate pairs it with actual stop credit. The clean
+checkout passes the targeted build and axiom audit. The full-library build at
+`9af2bf4` exits 0 (1456 jobs, 405.801 s), with zero sorry warnings
+or errors and all 67 Interest axiom entries foundational-only; receipt:
+`audit/receipts/mission-M5-9af2bf4-build.json`. The previous 8f11705 receipt
+concerns the superseded shared-spec extension.
 
 **Forge replay.** `Interest2Override.t.sol`:
 `test_CE_INTEREST_2_overrideBelowCommittedInterest` and
