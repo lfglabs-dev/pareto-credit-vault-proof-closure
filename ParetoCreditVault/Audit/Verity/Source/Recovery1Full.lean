@@ -3,6 +3,7 @@ import ParetoCreditVault.Audit.Spec.Predicates
 
 namespace ParetoCreditVault.Audit.Verity.Source.Recovery1Full
 
+open ParetoCreditVault.Audit.Common.Exec
 open _root_.Verity
 open ParetoCreditVault.Audit.Verity.Source
 open ParetoCreditVault.Audit.Verity.Source.Strategy
@@ -43,5 +44,28 @@ neither to pending basis nor to prefunding. -/
 theorem no_pending_instant_channels (s : ContractState) (hpending : s.readSlot 212 = 0) :
     pendingClaimBasis s = s.readSlot 211 ∧ prefundedInstantReserve s = 0 := by
   simp [pendingClaimBasis, prefundedInstantReserve, hpending]
+
+/-- Successful finalization starts with the finalized flag clear, for every
+state, including states requiring recovery initialization. -/
+theorem success_not_previously_finalized {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {source : Address} {recovered nav : Uint256}
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = ContractResult.success nav t) :
+    s.readSlot 225 = 0 := by
+  simp only [IdleCreditVault.finalizeDefaultRecovery, bind_assoc_c, pure_bind_c] at h
+  peel auth a ha
+  obtain ⟨hcaller, rfl⟩ := _onlyIdleCDO_success ha
+  peel initialized i hi
+  have hinit := _ensureDefaultRecoveryInitialized_success hi
+  peel cdo j hcdo
+  obtain ⟨rfl, rfl⟩ := getStorageAddr_inv hcdo
+  peel finalized j hfinalized
+  obtain ⟨rfl, rfl⟩ := getStorage_inv hfinalized
+  obtain ⟨hg, h⟩ | ⟨hg, h⟩ := contractIte_success h
+  · peel bad j hbad
+    exact absurd hbad revertCustomError_not_success
+  · simp only [IdleCreditVault.defaultRecoveryFinalized,
+      ContractState.readSlot, ContractState.storage] at hg ⊢
+    rw [hinit.1] at hg
+    simpa [recoveryInitializedWords] using hg
 
 end ParetoCreditVault.Audit.Verity.Source.Recovery1Full
