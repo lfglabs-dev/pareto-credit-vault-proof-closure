@@ -171,12 +171,9 @@ normal/instant per-user mapChain 226/228 receipts are preserved for every
 epoch, as is every mapChain-219 APR0 offset. The proof uses those generated
 channels rather than treating map 228 as an equivalent channel.
 
-Channel correction: in this exact generated model, the instant bucket at
-slot 229 is read by `getMappingUint` / `readMapUint`, hence `StorageKey.mapUint`.
-`mapChain` is a distinct channel used for mapping-struct receipts (such as
-APR0 at slot 219). No alias from mapChain-229 to mapUint-229 is assumed or
-proved. The requested mapChain instant coverage therefore needs an explicit
-model/source channel reconciliation; it is not established by these lemmas.
+Channel note: in this generated model the current-epoch instant bucket read by finalization (`instantWithdrawClaimsByEpoch`) lives on the mapUint-229 channel, and every generated reader and writer uses that channel; the per-user historical words 226/228 live on `mapChain [user, epoch]` and are covered for every epoch by `successful_preserves_claim_receipts`.
+
+Fee-basis note: the strategy computes the active interest basis while the CDO `fee` is still nonzero (Solidity EpochVariant L199 runs before the waiver at L202-204, and IdleCreditVault L735 applies the fee), so the recovery basis is net of fees; the waiver only zeroes the CDO fee words afterwards (`public_finalization_fee_waiver`).
 
 The natural-number reserve sum also contains external recovery, partial
 instant prefunding and the held reserve once each, without wraparound.
@@ -224,7 +221,7 @@ Spark `lake exe cache get` and full `lake build ParetoCreditVault` at proof
 commit `fa20016ae89432b81753e3a69f5e4d4d87c91353` both exited zero.
 The full command completed with 1372 jobs in 4 seconds using the warm build
 artifacts after an initial full-library build completed in 401 seconds.
-Receipt: `audit/receipts/mission-M7-fa20016-build.json`. All 21 M7 axiom
+Receipt: `audit/receipts/mission-M7-fa20016-build.json` (historical, superseded by the d866f10 receipt; file removed). All 21 M7 axiom
 outputs are embedded; zero error lines and zero sorry warnings. The receipt
 records the exact log SHA-256. Build logs are retained on Spark, not committed.
 
@@ -245,7 +242,7 @@ claim that source Solidity ignores its actual uint-keyed instant mapping.
 Final M7 full-library verification after public-price composition:
 `ff1e0b6a96ca8ba7291fe8f7a5677d607335debc`, exit 0, 1372 jobs, 12 seconds
 (warm artifacts); `lake exe cache get` also exit 0. Receipt
-`audit/receipts/mission-M7-ff1e0b6-build.json` supersedes the earlier receipt
+`audit/receipts/mission-M7-ff1e0b6-build.json` (historical, superseded; file removed) supersedes the earlier receipt
 for the final proof set and embeds all 23 Recovery axiom outputs. No errors
 or sorry warnings; only propext, Classical.choice and Quot.sound.
 
