@@ -549,8 +549,17 @@ equality to split the proof, with every segment kernel checked. CDO accounting
 and token-transfer helpers preserve all deployment components. The complete CDO finalizeDefault also preserves DeployState, including
 its successful terminal epochEndDate zero state. EpochVariant accounting,
 pause, skim, and scaled-APR composition are checked explicitly against the
-generated child body. Full CDO deposit/request/stop composition and InvD
-remain open as the PR table records.
+generated child body. Both variants of CDO depositAA/depositBB also preserve
+full DeployState from input DeployState and actual successful generated
+execution. These proofs compose the liquidity-sink/user tranche mints,
+underlying transferFrom, NAV/split-ratio updates and strategy deposit, plus
+EpochVariant donation skimming. Tranche aliases with underlying or strategy
+are handled by the affected token-world conservation proof. No separation
+assumption is added. The full deployment proofs handle the generated
+credential check's read-only state frame, so they do not require A-M3a-1 or
+responder refinement. The older ledger/checkpoint component summaries retain
+their stated assumptions. Full CDO request/stop composition and InvD remain
+open as the PR table records.
 
 `ReceiptAlias.before_InvD` is a coherent pre-state with the CDO holding one
 billion strategy shares and an instant receipt of one billion. All corrected
