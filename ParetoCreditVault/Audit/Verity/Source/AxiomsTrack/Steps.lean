@@ -1,3 +1,6 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopCloseFinalValues
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopCloseStrategyValues
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopCloseEndValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintFinalValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintEndValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintScopeValues
@@ -1593,3 +1596,25 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_normal_minted_values
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_override_minted_values
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_apr0_minted_values
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.closeFlags_readSlot
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.closeFinish_readSlot
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.closeFinish_strategySlot
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.closeFinish_strategyRate
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.closeTail_finish_other
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.closeTail_cdo_values
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.closeTail_strategy_other
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.closeTail_strategy_values
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.closeStrategyEndValues_jrnl
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.closeEndValues_jrnl
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_close_values
