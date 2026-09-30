@@ -1,12 +1,19 @@
-# Mission brief: LOSS-1 on the generated model
+# LOSS-1: registered-loss stop on the generated model
 
-Goal: prove or falsify LOSS-1 on the `verity_contract`-generated model
-(`ParetoCreditVault/Audit/Verity/Source/`, Verity pin `6cbcbd51`), with one
-Spark build of the full `ParetoCreditVault` library (PID/log/exit receipt) and
-no `sorry`/`admit`/`native_decide`/project axiom. Predecessors: PRICE-1,
-APR-1, INTEREST-1, APR0-1; the generated model is unchanged since `d8789c1`.
+Status: **OPEN**, with universal allocation, complete-stop receipt transport,
+post-burn repricing and the signed negative-gain waterfall proved on the
+merged summary domain. The open-ledger establishment obligation remains
+blocked; no reachable protocol counterexample is asserted.
 
-## Owner statement (`audit/guarantees.yaml`, LOSS-1)
+Source: Idle-Labs/idle-tranches `54502d1`, generated model under
+`ParetoCreditVault/Audit/Verity/Source/`, Verity
+`600014d5be3ece57be639d8ec617b9c4736d02cd`, Lean 4.31.0.
+Proof module: `Source/Loss1Full.lean`. Every theorem is audited in
+`Source/AxiomsTrack/Loss.lean`; only propext, Classical.choice and Quot.sound
+are permitted. Neither the generated bodies nor `Audit/Spec/Predicates.lean`
+are changed.
+
+## Owner statement and independent predicate
 
 > Successful registered-loss stop: pending+active loss=L. Pending allocation
 > floor(L*Q/(A+Q)) for actual eligible active A and pending Q; remainder
@@ -14,96 +21,133 @@ APR-1, INTEREST-1, APR0-1; the generated model is unchanged since `d8789c1`.
 > computed bases/updates, not free helper inputs. Preserve zero-basis,
 > rejected-loss and zero-price cases.
 
-Independent predicate (`Audit/Spec/Predicates.lean`):
-`Spec.ExplicitLossAllocation loss pendingQ activeA pendingAllocation
-activeAllocation` :=
-`activeA + pendingQ > 0 ∧
- pendingAllocation = loss * pendingQ / (activeA + pendingQ) ∧
- pendingAllocation + activeAllocation = loss`.
-The zero-basis case is excluded because the source rejects it.
+`Spec.ExplicitLossAllocation L Q A pendingLoss activeLoss` is the conjunction
+`A+Q>0`, `pendingLoss=L*Q/(A+Q)`, and `pendingLoss+activeLoss=L`, all in Nat.
+The successful zero-loss preview is separate: it returns `(Q,0)` even when
+the total basis is zero, outside that predicate's positive-basis domain.
 
-## Loss surface in the pinned source (idle-tranches `54502d16`)
+## Exact proof domain
 
-| item | where | generated model |
+The composed stops are the actual generated
+`IdleCDOEpochVariant._stopEpoch ctx apr 0 loss`, using the merged M3b step
+summaries and final-state value corollaries. The hypotheses are refinement
+with the faithful Pareto link responder, StopInv (including excluded
+programmable-borrower mode), existing strategy/underlying/tranche wiring,
+strategy APR0 total-principal slot 218 zero, and the cash or minted selector.
+Full poststate/receipt results also use the existing universal journal
+borrower-pull-readiness hypothesis. Allocation needs no pull-readiness
+hypothesis. Nonzero allocation requires `loss != 0`; post-burn repricing
+and waterfall composition select a nonzero actual active remainder.
+
+The argument zero is the interest override; expectedEpochInterest may be
+nonzero. The composed results cover both representations of that interest.
+Nonzero APR0 principal and nonzero interest override remain open because
+those registered-loss compositions are not summarized in the merged inputs.
+No new deployment, ledger, arithmetic-bound or reachability assumption is
+introduced.
+
+## Clause table
+
+All names in this table are in `Loss1Full` unless otherwise qualified.
+
+| Clause | Evidence | Status and exact limit |
 |---|---|---|
-| pending basis `Q` | `pendingWithdraws` (IdleCreditVault slot 211) | `getStorage pendingWithdraws` |
-| active basis `A` | `_lossActiveBasis` L468-484: minted mode `balanceOf(idleCDO) + expectedEpochInterest`; cash mode `getContractValue` ± net expected interest, then performance fee on gain above saved AA+BB NAV | `_lossActiveBasis` (unbound `IIdleCDOEpochVariant`, G23 stub) |
-| split | `previewLossAdjustedWithdrawFunds` L440-460: `L==0` returns `(Q,0)`; `Q==0` reverts if `L>A` else `(0,L)`; else requires `defaultRecoveryInitialized`, reverts if `L ≥ A+Q`, else `pendingLoss = L*Q/(A+Q)`, `pendingToFund = Q - pendingLoss`, `activeLoss = L - pendingLoss` | `previewLossAdjustedWithdrawFunds` |
-| stop wiring | `_stopEpoch` L393: `(_pendingWithdraws, _lossAmount) = previewLossAdjustedWithdrawFunds(_lossAmount)`; L410 `collectWithdrawFunds(_pendingWithdraws)`; L496-500 if active loss ≠ 0, `burnStrategyTokens` then `_forceUpdateAccounting` | `_stopEpoch` (`tryExternalCall` G14) |
-| recovery price | `collectWithdrawFunds` L411-430: if funded `< Q`, `price = funded * 1e18 / Q`, revert if `price==0`, `pendingWithdraws=0`, `lossRecoveryPriceByEpoch[epochNumber]=price` | `collectWithdrawFunds` |
-| BB first | `_virtualPriceAux` L330-332: `totalBBLoss = max(-lastNAVBB, totalGain)` (totalGain negative), AA gets the remainder | `_virtualPriceAux` |
-| old funded | already-funded receipts have left `pendingWithdraws`; the haircut writes only `lossRecoveryPriceByEpoch` for the current epoch's pending bucket | `lossRecoveryPriceByEpoch` slot 230 |
-| claim | `_claimLossAdjustedWithdrawRequest` L789-801: pay `claimBasis * price / 1e18` | `_claimLossAdjustedWithdrawRequest` |
+| Actual eligible active A | `activeBasis`, generated `Steps.lossActiveBasis_value`, cash/minted `bases` witnesses | Actual `_lossActiveBasis` at the real preparation/accrual prefix, not a free helper input |
+| Actual pending Q | `pendingBasis_entry` | Q is entry strategy pendingWithdraws slot 211; it is not pendingInstantWithdraws slot 212 |
+| Pending floor | `preview_explicitAllocation`, `cash_explicitAllocation`, `minted_explicitAllocation` | Universal Nat floor at the actual successful generated step on the stated domain |
+| Pending + active = L | Same independent-predicate theorems | Universal; pending allocation is Q minus returned funding, active allocation is the returned remainder |
+| Active burn and final repricing | `cash_repricing`, `mint_repricing` | Exact final AA/BB NAV and price equations after burning the computed nonzero active remainder |
+| BB first | `accounting_bbFirst`, `cash_waterfall`, `mint_waterfall` | PARTIAL: `accounting_bbFirst` is a state-independent identity gated by `NegativeWaterfallEnabled`; signed BB cap and AA remainder compose with final NAVs for the actual mixed negative-gain branch, but `cash_waterfall`/`mint_waterfall` do not yet link the burned active remainder to the gain BB absorbs (clause kept OPEN); positive-gain, empty-supply and single-tranche cases retain their own summary branches |
+| Receipt words survive the entire stop | `cash_receipts`, `mint_receipts` | Every real strategy mapChain word is unchanged, including normal 226 and instant 228; no injectivity axiom |
+| Full-address-domain ghost sums | `cash_fullDomain_sums`, `mint_fullDomain_sums`, `entryReceiptSum_channel` | Both sums over Fin (2^160) survive complete stops at every epoch and observe the real mapping channel |
+| Q equals the open receipt sum | `Witness.entryLedger_mismatch`, `entryToken_inconsistent` | **BLOCKED**: malformed raw witness is excluded by A-DEPLOY-1's underlying-token component; ledger establishment/preservation on permitted reachable states is unproved |
+| Old funded receipts not charged again | Full mapChain preservation; `collect_oldPrice` | Receipt words are preserved end-to-end and other epochs' prices at collection; full-stop old-price preservation and open/funded classification remain open |
+| Normal versus instant pending | `pendingBasis_entry`; distinct complete-domain sums | Normal Q is identified; instant receipt words are independently preserved. Open-bucket accounting is not inferred from that distinction |
+| APR0 open principal | Explicit zero-total-principal composition premise | Nonzero principal, lazy user settlement and loss+APR0 remain open |
+| Zero basis, nonzero loss | `preview_zeroBasis_rejected`, `Witness.zeroBasisHypotheses`, `zeroBasis_rejected` | Universal generated preview rejection with all guard premises simultaneously inhabited |
+| Excessive loss | `preview_lossBound`, `preview_excessLoss_rejected`, `Witness.excessBasisHypotheses`, `excessBasis_rejected` | With Q=0 successful preview requires L<=A; with Q!=0 requires L<A+Q. Rejected selector has complete kernel non-vacuity |
+| Zero price | `collect_partial_nonzero`, `collect_zeroPrice_rejected`, `Witness.collection_zeroPrice_case` | Successful partial collection has nonzero scaled price; zero-price partial collection has no successful poststate |
+| Zero registered loss | `Loss1.preview_zero_loss_keeps_pending`; merged no-loss preview summary | Returns Q unchanged and active loss zero |
+| Full-stop guard propagation | Preview/collection rejection results above | Explicit zero-basis/excess-loss/zero-price complete-stop rejection corollaries remain open |
+| Loss with override | No composed result | OPEN |
 
-Replaying the owner clauses on the pin: pending allocation is exactly
-`floor(L * Q / (A + Q))` with `A = _lossActiveBasis` (not a free helper
-input of the CDO) and `Q = pendingWithdraws`. The remainder `L - pendingLoss`
-is the active loss burned at L496-500 and then priced BB-first. `L == 0`
-does not haircut. `L ≥ A+Q` and `Q==0 ∧ L>A` revert (`NotAllowed`). A
-recovery price that rounds to 0 reverts (indistinguishable from "no
-loss-adjusted epoch"). Already-funded receipts are not in `pendingWithdraws`
-and are not rewritten by the haircut.
+The checked-add/mul/div/sub lemmas expose exact Nat values and safety bounds
+from successful generated operations. Thus the floor and conservation proofs
+do not silently reinterpret wrapped words as natural arithmetic.
 
-## Result 1: independent-domain arithmetic (`Spec/LossArithmetic.lean`)
+## Simultaneous non-vacuity
 
-| name | statement |
-|---|---|
-| `pending_split_w1` | `floor(100 * 300 / 1000) = 30` |
-| `remainder_w1` | pending 30 + active 70 = 100 |
-| `explicit_loss_w1` | `Spec.ExplicitLossAllocation 100 300 700 30 70` |
-| `pending_zero_all_active` | `Q = 0` ⇒ pending 0, active `L` (source still requires `L ≤ A`) |
-| `residue_floor` | `floor(10 * 1 / 3) = 3`, remainder 7 |
-| `bb_first_absorbed` | BB NAV 40 absorbs active loss 30; AA 0 |
-| `bb_first_overflow` | BB NAV 40, active loss 70 ⇒ BB 40, AA 30 |
-| `recovery_price_w1` | `270 * 1e18 / 300 = 9e17` |
-| `recovery_price_zero` | `0 * 1e18 / 300 = 0` (the rejected zero-price word) |
-| `aa_only_absorbs_all` | `lastNAVBB = 0` ⇒ AA takes the whole active loss |
+`Witness.allocationNonvacuous`, `MintedWitness.allocationNonvacuous`, and both
+`receiptsNonvacuous` theorems supply every corresponding composed hypothesis
+at once, with successful nonzero full generated stops. Collection partial,
+different-epoch and zero-price selectors have separate complete witnesses.
 
-No theorem here claims LOSS-1 of the generated model.
+| Witness | L | A | Q | Funding | Active remainder | Additional evidence |
+|---|---:|---:|---:|---:|---:|---|
+| `Witness` / `StopRegisteredLossWitness` | 20 | 181 | 20 | 19 | 19 | Cash allocation, repricing, receipt/sum transport |
+| `MintedWitness` | 20 | 200 | 20 | 19 | 19 | Minted allocation, repricing, receipt/sum transport |
+| `NegativeWitness` | 20 | 100 | 20 | 17 | 17 | Actual AA/BB supplies 100; saved NAVs 60/40; final NAVs 60/23 |
+| `NegativeMintWitness` | 20 | 100 | 20 | 17 | 17 | Same nonempty-tranche negative waterfall in minted mode |
 
-## Result 2: generated-model helpers (`Source/Loss1.lean`)
+Both negative `waterfallNonvacuous` theorems establish every composed premise
+and every `NegativeWaterfallEnabled` selector together at the actual forced
+accounting input. The BB equation is the source's signed
+`max(netGain,-savedBBNAV)`; AA gets `netGain-BBGain`. The active remainder
+need not equal accounting's net negative gain in arbitrary states. No
+unconditional natural-number debit formula is claimed.
 
-| name | statement |
-|---|---|
-| `slots_of_loss_surface` | pending 211, recovery-price map 230, initialized 231, epoch 216, idleCDO 205, lastNAVAA/BB 222/223 |
-| `recovery_full_is_1e18` | `IdleCreditVault.RECOVERY_FULL = 1e18` |
-| `explicit_loss_generated` | `Spec.ExplicitLossAllocation 100 300 700 30 70` |
-| `preview_zero_loss_keeps_pending` | generated `previewLossAdjustedWithdrawFunds(0)` returns `(Q, 0)` |
-| `bb_first_waterfall` | generated `_virtualPriceAux`: BB gain −40, AA gain −30 on a 70 loss with `lastNAVBB = 40` |
-| `aa_only_absorbs_generated` | AA-only vault: AA gain −70 |
+The salvaged `DualWitness` is a valid successful positive-net-gain/zero-supply
+observation, not a nonempty-tranche witness. `supplies_zero` proves its
+actual supplies are zero: its scoped slot writes do not populate the
+canonical contractSlot channel read by the generated tranche. Its retained
+BB NAV is not presented as a reachable source bug.
 
-Kernel `decide` of generated `_lossActiveBasis` / full `_stopEpoch` is not
-in this slice: `_lossActiveBasis` reads the CDO through unbound
-`IIdleCDOEpochVariant` (G23 stub), and full `_stopEpoch` previously hung
-Spark (INTEREST-1 job `6c91944e`). Those bodies remain signature-probed.
+## Exact ledger blocker and witness classification
 
-## Not covered (OPEN obligations)
+For the supported zero-override, zero-APR0-principal normal loss path, the
+remaining goal is to establish actual entry pendingWithdraws slot 211 as
+`entryNormalReceiptSum s strat currentEpoch` over the entire address domain
+in real mapChain 226, with already funded epochs excluded. Establishment
+must come from generated initialization and inductive preservation through
+requests, funding, claims and epoch transitions. Transport to the actual
+preview then uses `pendingBasis_entry` and the complete-stop receipt frame.
 
-- Kernel/`simp` evaluation of generated `_lossActiveBasis` (G23 unbound CDO
-  views) and of the full `_stopEpoch` loss path (`tryExternalCall` G14,
-  `burnStrategyTokens`, `_forceUpdateAccounting`)
-- Minted-interest vs cash-mode active-basis difference on the generated
-  compilation model
-- Multi-user pending bucket ghost sum tied to `withdrawsRequestsByEpoch`
-  (G2 `solidityMappingSlot_injective` if distinct-key separation is used)
-- Instant-withdraw pending (`pendingInstantWithdraws`) vs normal pending
-- Interaction with APR0 open principal inside the pending basis
-- Post-default / CLAIM-1 haircut-once of loss-adjusted receipts
+The original successful raw stop witness has Q=20 and every normal epoch
+receipt zero. `entryLedger_mismatch` proves the mismatch symbolically over
+the full domain. `entryToken_words` and `entryToken_inconsistent` prove it
+has borrower underlying balance 1000 and underlying totalSupply zero,
+violating A-DEPLOY-1's underlying TokenConsistency component. That component
+is already available as `Recovery1Full.TokenConsistency`, copied verbatim
+from M4-3. Hence this raw witness is excluded, not a reachable protocol
+counterexample. No finding on reachable source states is asserted.
 
-## Status
+PR #17 remains open. Its latest `Invariant.DeployState` consists of wiring,
+underlying/strategy token consistency, recovery initialization and deployment
+allowances; it contains no pending/open-ledger equality or reachable-history
+relation. The part-2 ReceiptAccounting candidate equates per-user aggregate
+209 with historical epoch buckets, not pending scalar 211 with open buckets.
+Ordinary funded claims preserve historical 226 words, so summing all epochs
+would include already funded claims. Excluding the raw witness does not
+establish the target on the remaining domain. A substitute ledger assumption
+would violate this mission's constraints and is not added.
 
-LOSS-1: OPEN, start fragment machine-checked: independent-domain split /
-remainder / BB-first / recovery-price / zero-price lemmas
-(`Spec/LossArithmetic.lean`) plus generated-model slot layout, named-assumption
-`ExplicitLossAllocation` instantiations, kernel witnesses of zero-loss
-preview and BB-first `_virtualPriceAux` (`Source/Loss1.lean`). Full generated
-`_stopEpoch` / `_lossActiveBasis` / `collectWithdrawFunds` remain OPEN
-(G23/G14; collect needs `reentrancy_trusted` call context and an ERC-20 hop).
-Spark build 22 at `ce987dd` (job `2655037d`, exit 0, receipt
-`audit/receipts/dgx-source-lib-build-ce987dd.json`).
+The ledger goal has remained unresolved since `ec835ce` (2026-09-30 12:50:31
+UTC). Under mission README rule 10, the review handoff is a draft with this
+exact blocker; LOSS-1 remains OPEN. Other open clauses are explicitly listed
+in the table rather than treated as proved by helper equations.
 
-## Build table
+## Build evidence
 
-| # | target | closure commit | Spark job | exit | receipt |
-|---|--------|----------------|-----------|------|---------|
-| 22 | `ParetoCreditVault` (full library incl. `Spec/LossArithmetic`, `Source/Loss1`) | `ce987dd` | `2655037d` | 0 (2050 s, 02:56Z-03:30Z; 1265 jobs; CDO 236 s, strategy 442 s, epoch variant 1091 s; `Source/Loss1` 1.3 s; 17/17 `#check_contract`; LossArithmetic axiom-free; `Loss1.recovery_full_is_1e18` `propext`; kernel witnesses `propext`/`Classical.choice`/`Quot.sound`; clean tree `dirty=0`; mission 948aba97, durable job cc04754e, runner pid 91752) | `dgx-source-lib-build-ce987dd.json` |
+Full Spark build at `8baaff11aa09f1cf53113204f6c9f978abddb3ec`: exit 0,
+1457 jobs, 73.470 seconds, 78 permitted-axiom audits, zero error lines and
+zero sorry warnings. Receipt: `audit/receipts/mission-M6-8baaff1-build.json`.
+This earlier receipt predates the complete-stop receipt frame and the
+nonempty-tranche waterfall witnesses. The final full-library receipt is
+recorded below after validating the complete delivered proof set.
+
+Final delivery build: `facaf2639eeab1d527cc85dabb62f589bfc47199`, full `lake build ParetoCreditVault`
+exit 0, 1457 jobs, 3.12 seconds, 182/182 Loss axiom reports
+verified against the track; only propext/Classical.choice/Quot.sound, zero error
+lines and zero sorry warnings. Receipt:
+`audit/receipts/mission-M6-facaf26-build.json`. This validates the complete
+delivered proof set, including receipt frames and signed BB-first composition.
