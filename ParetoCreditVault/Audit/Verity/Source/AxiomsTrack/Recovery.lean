@@ -35,3 +35,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_spec_instantiations
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_recovery_regimes
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_active_common_multiplier
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_preserves_claim_receipts

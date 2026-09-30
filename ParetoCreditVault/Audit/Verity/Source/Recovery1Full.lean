@@ -416,4 +416,42 @@ theorem successful_recovery_regimes {ctx : Contracts.ExecutableCallContext}
     apply (Nat.le_div_iff_mul_le hm.1).2
     simpa [Nat.mul_comm] using Nat.mul_le_mul_right 1000000000000000000 ha
 
+theorem successful_active_common_multiplier {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {source : Address} {recovered nav : Uint256}
+    (href : RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204))
+    (hne : s.thisAddress ≠ s.readAddrSlot 205)
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = ContractResult.success nav t) :
+    t.readMap 101 (s.readAddrSlot 205) =
+      ((recoverySnapshot s).readMap 101 (s.readAddrSlot 205) +
+        activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)) *
+      t.readSlot 223 / IdleCreditVault.RECOVERY_FULL := by
+  have hp := (successful_shared_multiplier href hne hSU h).2.2.1
+  rw [hp]
+  exact (finalizeDefaultRecovery_shares href hne hSU h).1
+
+theorem successful_preserves_claim_receipts {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {source : Address} {recovered nav : Uint256}
+    (href : RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204))
+    (hne : s.thisAddress ≠ s.readAddrSlot 205)
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = ContractResult.success nav t) :
+    ∀ user : Address,
+      t.readMap 209 user = s.readMap 209 user ∧
+      t.readMap 227 user = s.readMap 227 user ∧
+      t.readMap 228 user = s.readMap 228 user ∧
+      ∀ offset : Nat, t.readMapChain 219 [user.toNat] offset =
+        s.readMapChain 219 [user.toNat] offset := by
+  intro user
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · exact finalizeDefaultRecovery_frame href hne hSU h _ (Or.inr rfl)
+      (by simp [RecoveryFinalKey])
+  · exact finalizeDefaultRecovery_frame href hne hSU h _ (Or.inr rfl)
+      (by simp [RecoveryFinalKey])
+  · exact finalizeDefaultRecovery_frame href hne hSU h _ (Or.inr rfl)
+      (by simp [RecoveryFinalKey])
+  · intro offset
+    exact finalizeDefaultRecovery_frame href hne hSU h _ (Or.inr rfl)
+      (by simp [RecoveryFinalKey])
+
 end ParetoCreditVault.Audit.Verity.Source.Recovery1Full
