@@ -95,3 +95,11 @@ have `#print axioms` entries in `Source/AxiomsTrack/Inv.lean`.
 The PR is a draft under the common mission rule for an obligation blocked
 for more than two hours. The full build receipt and axiom transcript are
 committed in `audit/receipts/`.
+
+Latest validation: source commit `15a582580a3723fcfdf032387318113e0796189d`,
+`lake exe cache get && lake build ParetoCreditVault` exit 0, 1,467 jobs
+on the Spark. The unchanged Lean source also completed the preceding
+638-second build at `4db03e3`. All 195 MI theorems and all 668 axiom-track
+entries contain only the permitted axioms or no axioms. Current receipt:
+`audit/receipts/mission-MI-15a5825-build.json`; standalone axiom transcript:
+`audit/receipts/mission-MI-15a5825-axioms.txt`.
