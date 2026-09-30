@@ -86,5 +86,18 @@ closed formula solely in the original CDO pre-state. M3b's merged accounting
 summary is still composed by `forceAccounting_success`.
 
 Standalone checks passed for the faithful eligibility guard, finalizer guards,
-payout bounds, and all four public witnesses. Combined module validation and
-full-library build receipt are pending.
+payout bounds and all four public witnesses. Witness scalar slots use the
+parked `contractSlot` channel; addresses and mappings use `scoped`. Their
+execution certificates are checked separately before attaching the deployment
+facts, avoiding expensive repeated evaluation in a direct value predicate.
+
+Full Spark validation passed at proof commit `7765047` with
+`lake exe cache get && lake build ParetoCreditVault 2>&1 | tee build.log`:
+exit 0, 1,371 jobs, 541 seconds, zero error lines and zero sorry warnings.
+All 893 Steps dependency outputs contain only the three permitted axioms or
+are empty. All 100 tracked Lean/build input files matched the frozen commit.
+
+Receipt: `audit/receipts/mission-M3c-2-7765047-build.json`.
+Complete dependency output: `audit/receipts/mission-M3c-2-7765047-axioms.txt`.
+The requested guards, bounds and four public witnesses are complete; the
+NAV/price statement retains the precise relative form described above.
