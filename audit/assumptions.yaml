@@ -230,6 +230,7 @@
       "initialization_note": "Pinned Solidity IdleCreditVault.initialize L147 sets defaultRecoveryInitialized true. EpochVariant._additionalInit L75 sets epochEndDate to block.timestamp minus five days, nonzero on the deployment timestamp domain. Terminal states may have epochEndDate zero; A-DEPLOY-1 imposes no epochEndDate constraint.",
       "initialization_evidence_MI": {
         "full_deployment": "OPEN: universal fresh-state run -> full DeployState and initial InvD establishment",
+        "full_run_recovery_flag": "PROVED: Deployment.run_recovery_flag sets the supplied strategy address recovery word to one through the complete generated deployment; the driver and owner differ from the strategy. Identification with Invariant.strategyOf after remains part of OPEN universal wiring",
         "strategy_prefix_recovery_and_gate": "PROVED: Initialization.strategy_setup_recovery_and_gate for every successful generated strategy initializer plus owner gate transaction",
         "full_run_initial_fields": "discharged by Deployment.run_initialFields for AA/BB empty-or-checkpoint, fee and recovery-reserve bounds after every fresh successful generated deployment; universal APR0-total zero and full initial InvD remain OPEN",
         "full_run_token_consistency": "discharged by Deployment.run_tokenConsistency for every successful full generated deployment using Links.initializationCtx from Fresh global storage; both sums range over Fin (2^160)",

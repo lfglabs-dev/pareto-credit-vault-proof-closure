@@ -623,3 +623,32 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_initialFields
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.resultState_scalars
 
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_context
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_writeSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_writeAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_writeMap2
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_enter
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_exit
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_addr
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_approve
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_strategy_approve
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_constructor
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_viewWord
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_adapter
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_deploy
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_twoAddrAdapter
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_allowance
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_strategy_allowance
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_wordField
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_links
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_transition
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_external
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_setAprs
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.profile_initializeCdo
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.observed_profile
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.recovery_observations
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame.initializeCdo_recovery
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_recovery_flag

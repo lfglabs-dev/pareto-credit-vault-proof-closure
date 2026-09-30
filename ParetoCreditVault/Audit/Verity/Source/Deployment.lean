@@ -1,6 +1,7 @@
 import ParetoCreditVault.Audit.Verity.Source.Initialization
 import ParetoCreditVault.Audit.Verity.Source.InitializationFrame
 import ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame
+import ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame
 import ParetoCreditVault.Audit.Verity.Source.Invariant
 
 /-!
@@ -204,6 +205,46 @@ theorem resultState_scalars (p : Contract Unit) (s : ContractState)
   cases he : p s with
   | success v t => exact (hp s v t hi he).2
   | «revert» msg t => exact hi
+
+/-- Full successful generated deployment sets and preserves the strategy's
+recovery flag, including through CDO initialization and the epoch hook. -/
+theorem run_recovery_flag
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hne : s.thisAddress ≠ strategy)
+    (howner : owner ≠ strategy)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    (t.enterHop owner cdo).storageWords
+      (.contractSlot strategy.toNat Strategy.IdleCreditVault.defaultRecoveryInitialized.slot) = 1 := by
+  have hb : (Initialization.strategySetup (Links.initializationCtx cdo strategy token aa bb decimals)
+      strategy token owner manager borrower cdo name apr >>= fun _ =>
+      Contract.hopCall cdo (Cdo.IdleCDOEpochVariant.«initialize»
+        (Links.initializationCtx cdo strategy token aa bb decimals)
+        limit token fund owner zeroAddress strategy split)) s = .success v t := by
+    simpa only [run, Initialization.strategySetup, bind_assoc_c] using h
+  obtain ⟨_, middle, hsetup, hcdo⟩ := bindM_success.mp hb
+  have hflag := (Initialization.strategy_setup_recovery_and_gate hne hsetup).1
+  have hm : middle.thisAddress = s.thisAddress := by
+    unfold Initialization.strategySetup at hsetup
+    obtain ⟨_, q, hfirst, hlast⟩ := bindM_success.mp hsetup
+    obtain ⟨first, _, rfl⟩ := (hopCall_success hne).mp hfirst
+    obtain ⟨last, _, rfl⟩ := (hopCall_success (show
+      (s.exitHop first s.thisAddress strategy).thisAddress ≠ strategy from hne)).mp hlast
+    rfl
+  have hr := InitializationRecoveryFrame.initializeCdo_recovery
+    cdo strategy token aa bb decimals limit fund owner split hcdo
+  have hn : strategy.toNat ≠ middle.thisAddress.toNat := by
+    rw [hm]; intro he; exact hne (Core.Address.toNat_injective _ _ he.symm)
+  have htflag : t.storageWords (.contractSlot strategy.toNat 231) = 1 := by
+    rw [hr.2.2 strategy.toNat hn]; exact hflag
+  change (if strategy.toNat == owner.toNat then t.storageWords (.slot 231)
+    else t.storageWords (.contractSlot strategy.toNat 231)) = 1
+  rw [if_neg]
+  · exact htflag
+  · intro he
+    have he' : strategy.toNat = owner.toNat := by simpa using he
+    exact howner (Core.Address.toNat_injective _ _ he'.symm)
 
 namespace Witness
 open Initialization.Witness

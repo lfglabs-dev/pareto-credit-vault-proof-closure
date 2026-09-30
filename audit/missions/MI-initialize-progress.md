@@ -32,6 +32,10 @@ Proved on generated bodies:
   constructors, the epoch hook and every initialization responder branch.
 - `Deployment.run_receipts`: every successful fresh generated deployment
   establishes zero receipt channels and no-orphan receipts.
+- `Deployment.run_recovery_flag`: the strategy recovery word is one after
+  the complete successful generated deployment and CDO-world observation.
+  The driver and owner differ from the strategy. No fresh-storage hypothesis
+  is needed for this flag; the frame preserves arbitrary existing values.
 - `Deployment.run_initialFields`: every successful fresh generated deployment
   establishes the AA/BB empty-or-checkpoint cases, fee bound and recovery-reserve
   bound. The protected scalar frame covers every world and every responder.
@@ -53,11 +57,14 @@ Remaining exact goals:
    contract creation. G29 and Verity issue
    <https://github.com/lfglabs-dev/verity/issues/2465> contain minimal repros.
    This item has remained blocked since 2026-09-30 13:39 UTC, over two hours.
-2. Generalize full wiring, recovery-flag preservation and allowances across
+2. Generalize full wiring and allowances across
    CDO initialization to obtain, for every fresh globally zero state and
    distinct deployment addresses, successful generated deployment implies
    `Invariant.DeployState` in the final CDO world. The token conjuncts are
-   proved; the full universal conjunction remains open.
+   proved, as is preservation of the supplied strategy address's recovery
+   flag through the complete generated deployment. Connecting that address
+   to `strategyOf` belongs to the remaining wiring proof; the full universal
+   conjunction remains open.
 3. Generalize the full initial `Inv` / `Inv'` establishment theorem to all
    fresh globally zero states and distinct deployment addresses. The complete
    concrete generated-state predicates are proved; universal zero receipt
