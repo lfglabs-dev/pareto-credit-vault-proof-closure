@@ -122,9 +122,9 @@ The PR is a draft under the common mission rule for an obligation blocked
 for more than two hours. The full build receipt and axiom transcript are
 committed in `audit/receipts/`.
 
-Latest validation: source commit `201c5f955b7a4ed6b8d61214c6063da6f2664cae`,
-`lake exe cache get && lake build ParetoCreditVault` exit 0, 1,467 jobs
-on the Spark (16 seconds with the existing build cache). All 216 MI theorems
-and all 689 axiom-track entries contain only permitted axioms or no axioms.
-Current receipt: `audit/receipts/mission-MI-201c5f9-build.json`; standalone
-axiom transcript: `audit/receipts/mission-MI-201c5f9-axioms.txt`.
+Latest validation: source commit `cd67e4967df3f11339703f79067e2533cd1178ff`,
+`lake exe cache get && lake build ParetoCreditVault` exit 0, 1,468 jobs
+on the Spark (11 seconds with the existing build cache). All 242 MI theorems
+and all 715 axiom-track entries contain only permitted axioms or no axioms.
+Current receipt: `audit/receipts/mission-MI-cd67e49-build.json`; standalone
+axiom transcript: `audit/receipts/mission-MI-cd67e49-axioms.txt`.
