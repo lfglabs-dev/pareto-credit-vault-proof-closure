@@ -505,3 +505,23 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_strategyCollectWithdrawFunds_read
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_strategyBurnStrategyTokens_read
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_mintSharesAtCurrPrice_readAA
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_calcInterestWithApr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_strategyDeposit_readSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_strategyMint_readSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_pendingInstant
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_pendingWithdraws
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_maxApr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_unscaledApr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_checkNotAllowed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_beforeStop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_owner
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_unpause
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stopEpoch_internal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_setEpochParams
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stopEpoch
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stopEpochWithDuration
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_stopEpoch_preserves_DeployState
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_stopEpochWithDuration_preserves_DeployState
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.invD_strategyInstant_preservation_impossible

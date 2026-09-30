@@ -568,7 +568,16 @@ normal/instant CDO request paths, deriving tranche validity from successful
 execution and composing the actual strategy request, tranche burn, fees and
 NAV/split-ratio updates. Its only public hypotheses are input DeployState
 and generated success; G28 still limits the generated-success coverage.
-Full CDO stop composition and InvD remain open as the PR table records.
+`cdo_stopEpoch_preserves_DeployState` and
+`cdo_stopEpochWithDuration_preserves_DeployState` now prove full deployment
+preservation by the complete generated entries for arbitrary APR, interest,
+duration and loss inputs. The proof composes actual APR0 preparation, loss
+preview/collection, strategy mint/burn/deposit, underlying and fee transfers,
+fee-share minting, accounting, closing updates, self-call and default rollback.
+The zero programmable-borrower flag follows from input DeployState. Neither
+borrower readiness nor a successful-funding-path premise is added. The same
+full-entry deployment statements cover unsummarized argument combinations.
+InvD closure remains open/refuted as the PR table records.
 
 `ReceiptAlias.before_InvD` is a coherent pre-state with the CDO holding one
 billion strategy shares and an instant receipt of one billion. All corrected
@@ -588,3 +597,10 @@ initialize. No recipient or caller restriction is added. It is a ledger
 closure obstruction, separate from the removed finalization artifact.
 Pending-funding identities and full closure for the remaining merged entries
 remain open. No PRICE-1/A-P1 status is upgraded.
+
+`invD_strategyInstant_preservation_impossible` also negates the exact
+universally quantified pre-InvD/success/post-InvD proposition. It follows
+from the generated-body receipt-alias witness; no reachability or exploit
+claim is added. Thus full all-state InvD preservation cannot be claimed
+for the current candidate, even though full DeployState preservation now
+covers every merged entry in the table.

@@ -5848,6 +5848,293 @@ theorem cdoFixedDeployFrm_mintSharesAtCurrPrice_readAA (cdo tok strat tr dst : A
   rw [← hi.2, he]
   exact hi.1.1.deployment.cdo.ne_aa
 
+
+
+theorem cdoFixedDeployFrm_calcInterestWithApr (cdo tok strat : Address) (amount apr : Uint256) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._calcInterestWithApr amount apr) := by
+  simp only [IdleCDOEpochVariant._calcInterestWithApr]
+  repeat' (with_reducible hoare_step)
+
+theorem cdoFixedDeployFrm_strategyDeposit_readSlot (cdo tok strat target : Address)
+    (ctx : Contracts.ExecutableCallContext) (amount : Uint256)
+    (hread : ∃ s, (cdoFixedDeployFrm cdo tok strat).I s ∧ target = s.readAddrSlot IdleCDOEpochVariant.strategy.slot) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._strategyDeposit ctx target amount) := by
+  apply cdoFixedDeployFrm_epoch_strategyDeposit_read
+  simpa only [IdleCDOEpochVariant.strategy] using hread
+
+theorem cdoFixedDeployFrm_strategyMint_readSlot (cdo tok strat target : Address)
+    (ctx : Contracts.ExecutableCallContext) (amount : Uint256)
+    (hread : ∃ s, (cdoFixedDeployFrm cdo tok strat).I s ∧ target = s.readAddrSlot IdleCDOEpochVariant.strategy.slot) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._strategyMintStrategyTokens ctx target amount) := by
+  apply cdoFixedDeployFrm_epoch_strategyMint_read
+  simpa only [IdleCDOEpochVariant.strategy] using hread
+
+theorem cdoFixedDeployFrm_stop_pendingInstant (cdo tok strat : Address)  :
+    Hoare (cdoFixedDeployFrm cdo tok strat) IdleCDOEpochVariant._pendingInstant := by
+  simp only [IdleCDOEpochVariant._pendingInstant, IdleCDOEpochVariant._strategyPendingInstantWithdraws]
+  repeat' (with_reducible hoare_step)
+  all_goals exact cdoFixedDeployFrm_viewRet _ _ _
+
+theorem cdoFixedDeployFrm_stop_pendingWithdraws (cdo tok strat : Address) (target : Address) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._strategyPendingWithdraws target) := by
+  simp only [IdleCDOEpochVariant._strategyPendingWithdraws]
+  repeat' (with_reducible hoare_step)
+  all_goals exact cdoFixedDeployFrm_viewRet _ _ _
+
+theorem cdoFixedDeployFrm_stop_maxApr (cdo tok strat : Address) (target : Address) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._strategyMaxApr target) := by
+  simp only [IdleCDOEpochVariant._strategyMaxApr]
+  repeat' (with_reducible hoare_step)
+  all_goals exact cdoFixedDeployFrm_viewRet _ _ _
+
+theorem cdoFixedDeployFrm_stop_unscaledApr (cdo tok strat : Address) (target : Address) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._strategyUnscaledApr target) := by
+  simp only [IdleCDOEpochVariant._strategyUnscaledApr]
+  repeat' (with_reducible hoare_step)
+  all_goals exact cdoFixedDeployFrm_viewRet _ _ _
+
+theorem cdoFixedDeployFrm_stop_checkNotAllowed (cdo tok strat : Address) (condition : Bool) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._checkNotAllowed condition) := by
+  simp only [IdleCDOEpochVariant._checkNotAllowed]
+  repeat' (with_reducible hoare_step)
+
+theorem cdoFixedDeployFrm_stop_beforeStop (cdo tok strat : Address) (closing : Bool) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._beforeStopEpoch closing) := by
+  simp only [IdleCDOEpochVariant._beforeStopEpoch]
+  with_reducible hoare_step
+
+theorem cdoFixedDeployFrm_stop_owner (cdo tok strat : Address) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) IdleCDOEpochVariant.owner := by
+  simp only [IdleCDOEpochVariant.owner]
+  repeat' (with_reducible hoare_step)
+
+theorem cdoFixedDeployFrm_stop_unpause (cdo tok strat : Address) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) IdleCDOEpochVariant._unpause := by
+  simp -zeta -zetaHave only [IdleCDOEpochVariant._unpause, IdleCDOEpochVariant._msgSender]
+  repeat' (first | deploy_assumption | deploy_join | with_reducible hoare_step)
+  all_goals first
+    | exact cdoFixedDeployFrm_writeSlot _ _ _ _ _ (by decide +kernel)
+    | exact cdoFixedDeployFrm_withEvent _ _ _
+
+syntax "deploy_stop_call " ident " => " tactic : tactic
+elab_rules : tactic
+  | `(tactic| deploy_stop_call $fn:ident => $step:tactic) => do
+    let name ← Lean.Elab.realizeGlobalConstNoOverloadWithInfo fn
+    let target := (← Lean.instantiateMVars (← Lean.Elab.Tactic.getMainTarget)).consumeMData
+    unless target.getAppArgs.size == 3 && target.getAppArgs[2]!.consumeMData.getAppFn.isConstOf name do
+      throwError "different stop call"
+    Lean.Elab.Tactic.evalTactic step
+
+elab "deploy_structural" : tactic => do
+  let target := (← Lean.instantiateMVars (← Lean.Elab.Tactic.getMainTarget)).consumeMData
+  unless target.getAppFn.isConstOf ``Hoare && target.getAppArgs.size == 3 do
+    throwError "not structural Hoare goal"
+  let body := target.getAppArgs[2]!.consumeMData
+  if body.getAppFn.isConstOf ``Bind.bind then
+    let args := body.getAppArgs
+    let lhs := args[4]!.consumeMData
+    let frame := target.getAppArgs[0]!
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    if lhs.getAppFn.isConstOf ``getStorageAddr then
+      let proof := Lean.mkAppN (Lean.mkConst ``Hoare.bindAddr) #[frame, args[3]!, lhs.getAppArgs[0]!, args[5]!]
+      let gs ← goal.apply proof
+      let (_, g1) ← gs[0]!.intro1P
+      let (_, g2) ← g1.intro1P
+      Lean.Elab.Tactic.replaceMainGoal [g2]
+    else if lhs.isConstOf ``contractAddress || lhs.isConstOf ``msgSender then
+      let nm := if lhs.isConstOf ``contractAddress then ``Hoare.bindThis else ``Hoare.bindSender
+      let proof := Lean.mkAppN (Lean.mkConst nm) #[frame, args[3]!, args[5]!]
+      let gs ← goal.apply proof
+      let (_, g1) ← gs[0]!.intro1P
+      let (_, g2) ← g1.intro1P
+      Lean.Elab.Tactic.replaceMainGoal [g2]
+    else
+      let proof := Lean.mkAppN (Lean.mkConst ``Hoare.bind') #[frame, args[2]!, args[3]!, args[4]!, args[5]!]
+      let gs ← goal.apply proof
+      let (_, continued) ← gs[1]!.intro1P
+      Lean.Elab.Tactic.replaceMainGoal [gs[0]!, continued]
+  else if body.getAppFn.isConstOf ``ite then
+    Lean.Elab.Tactic.evalTactic (← `(tactic| with_reducible refine Hoare.ite' ?_ ?_))
+  else if body.getAppFn.isConstOf ``Pure.pure then
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact Hoare.pure' _))
+  else if body.getAppFn.isConstOf ``getStorage then
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact Hoare.getStorage' _))
+  else if body.getAppFn.isConstOf ``getStorageAddr then
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact Hoare.getStorageAddr' _))
+  else if body.isConstOf ``blockTimestamp then
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact Hoare.blockTimestamp'))
+  else if body.getAppFn.isConstOf ``Verity.Stdlib.Math.AddPanic.addPanic then
+    Lean.Elab.Tactic.evalTactic (← `(tactic| first | exact Hoare.addU' _ _ | exact Hoare.addI' _ _))
+  else if body.getAppFn.isConstOf ``Verity.Stdlib.Math.SubPanic.subPanic then
+    Lean.Elab.Tactic.evalTactic (← `(tactic| first | exact Hoare.subU' _ _ | exact Hoare.subI' _ _))
+  else if body.getAppFn.isConstOf ``Verity.Stdlib.Math.MulPanic.mulPanic then
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact Hoare.mulU' _ _))
+  else if body.getAppFn.isConstOf ``Verity.Stdlib.Math.DivPanic.divPanic then
+    Lean.Elab.Tactic.evalTactic (← `(tactic| exact Hoare.divU' _ _))
+  else if body.getAppFn.isConstOf ``setStorage then
+    Lean.Elab.Tactic.evalTactic (← `(tactic| with_reducible refine Hoare.setStorage' _ _ ?_))
+  else if body.getAppFn.isConstOf ``Contract.hopCallView then
+    Lean.Elab.Tactic.evalTactic (← `(tactic| with_reducible refine Hoare.hopCallView' _ _ ?_))
+  else if body.getAppFn.isConstOf ``Contracts.emit then
+    Lean.Elab.Tactic.evalTactic (← `(tactic| with_reducible refine Hoare.emit' _ _ ?_ ?_))
+  else
+    Lean.Elab.Tactic.evalTactic (← `(tactic| with_reducible hoare_step))
+
+elab "deploy_beta" : tactic => do
+  let target := (← Lean.instantiateMVars (← Lean.Elab.Tactic.getMainTarget)).consumeMData
+  unless target.getAppFn.isConstOf ``Hoare && target.getAppArgs.size == 3 do throwError "not Hoare"
+  let body := target.getAppArgs[2]!
+  let mut next := body.consumeMData.headBeta.consumeMData
+  if next.isApp then
+    if let .letE n ty v rest nondep := next.getAppFn.consumeMData then
+      next := .letE n ty v (Lean.mkAppN rest (next.getAppArgs.map (fun a => a.liftLooseBVars 0 1))) nondep
+  if body == next then throwError "not a head beta step"
+  let goal ← Lean.Elab.Tactic.getMainGoal
+  Lean.Elab.Tactic.replaceMainGoal [← goal.change (Lean.mkAppN target.getAppFn (target.getAppArgs.set! 2 next))]
+
+elab "deploy_stop_join" : tactic => do
+  let target := (← Lean.instantiateMVars (← Lean.Elab.Tactic.getMainTarget)).consumeMData
+  unless target.getAppArgs.size == 3 do throwError "not a join"
+  let body := target.getAppArgs[2]!.consumeMData
+  let .letE n valueType value rest _ := body | throwError "not a let"
+  let rec arity : Lean.Expr → Nat
+    | .lam _ _ b _ => 1 + arity b
+    | _ => 0
+  let count := arity value
+  if !n.toString.startsWith "__do_jp" then
+    let next := rest.instantiate1 value
+    let args := target.getAppArgs.set! 2 next
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    Lean.Elab.Tactic.replaceMainGoal [← goal.change (Lean.mkAppN target.getAppFn args)]
+  else
+    unless count >= 1 && count <= 4 do throwError "unsupported join arity"
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let defined ← goal.define `deploymentJoin valueType value
+    let (fn, introduced) ← defined.intro1P
+    let nextBody := rest.instantiate1 (.fvar fn)
+    let nextTarget := Lean.mkAppN target.getAppFn (target.getAppArgs.set! 2 nextBody)
+    let changed ← introduced.withContext (introduced.change nextTarget)
+    Lean.Elab.Tactic.replaceMainGoal [changed]
+    let ident := Lean.mkIdent `deploymentJoin
+    if count == 1 then
+      Lean.Elab.Tactic.evalTactic (← `(tactic| (refine Hoare.jp1 (j := $ident:ident) ?_ ?_; (on_goal 2 => (intro hjp; clear_value $ident:ident)); (on_goal 1 => (intro _; dsimp -zeta -zetaHave only [$ident:ident])))))
+    else if count == 2 then
+      Lean.Elab.Tactic.evalTactic (← `(tactic| (refine Hoare.jp2 (j := $ident:ident) ?_ ?_; (on_goal 2 => (intro hjp; clear_value $ident:ident)); (on_goal 1 => (intro _ _; dsimp -zeta -zetaHave only [$ident:ident])))))
+    else if count == 3 then
+      Lean.Elab.Tactic.evalTactic (← `(tactic| (refine Hoare.jp3 (j := $ident:ident) ?_ ?_; (on_goal 2 => (intro hjp; clear_value $ident:ident)); (on_goal 1 => (intro _ _ _; dsimp -zeta -zetaHave only [$ident:ident])))))
+    else
+      Lean.Elab.Tactic.evalTactic (← `(tactic| (refine Hoare.jp4 (j := $ident:ident) ?_ ?_; (on_goal 2 => (intro hjp; clear_value $ident:ident)); (on_goal 1 => (intro _ _ _ _; dsimp -zeta -zetaHave only [$ident:ident])))))
+
+elab "deploy_pb" : tactic => do
+  let target := (← Lean.instantiateMVars (← Lean.Elab.Tactic.getMainTarget)).consumeMData
+  unless target.getAppArgs.size == 3 do throwError "not Hoare"
+  let body := target.getAppArgs[2]!.consumeMData
+  unless body.getAppArgs.any (fun a => a.getAppFn.isConstOf ``getStorage &&
+      a.getAppArgs.any (fun b => b.isConstOf ``IdleCDOEpochVariant.isProgrammableBorrower)) do
+    throwError "not programmable read bind"
+  Lean.Elab.Tactic.evalTactic (← `(tactic| (apply cdoFixedDeployFrm_bindProgrammableZero; simp -zeta -zetaHave only [show ((0 : Uint256) != 0) = false from by decide +kernel, Bool.false_eq_true, if_false, Bool.and_false])))
+
+theorem cdoFixedDeployFrm_stopEpoch_internal (cdo tok strat : Address)
+    (ctx : Contracts.ExecutableCallContext) (apr interest loss : Uint256) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._stopEpoch ctx apr interest loss) := by
+  simp -zeta -zetaHave only [IdleCDOEpochVariant._stopEpoch]
+  repeat' (first
+    | (deploy_stop_call IdleCDOEpochVariant._pendingInstant => exact cdoFixedDeployFrm_stop_pendingInstant _ _ _ )
+    | (deploy_stop_call IdleCDOEpochVariant._strategyPendingWithdraws => exact cdoFixedDeployFrm_stop_pendingWithdraws _ _ _ _ )
+    | (deploy_stop_call IdleCDOEpochVariant._strategyMaxApr => exact cdoFixedDeployFrm_stop_maxApr _ _ _ _ )
+    | (deploy_stop_call IdleCDOEpochVariant._strategyUnscaledApr => exact cdoFixedDeployFrm_stop_unscaledApr _ _ _ _ )
+    | (deploy_stop_call IdleCDOEpochVariant._checkNotAllowed => exact cdoFixedDeployFrm_stop_checkNotAllowed _ _ _ _ )
+    | (deploy_stop_call IdleCDOEpochVariant._beforeStopEpoch => exact cdoFixedDeployFrm_stop_beforeStop _ _ _ _ )
+    | (deploy_stop_call IdleCDOEpochVariant.owner => exact cdoFixedDeployFrm_stop_owner _ _ _ )
+    | (deploy_stop_call IdleCDOEpochVariant._unpause => exact cdoFixedDeployFrm_stop_unpause _ _ _ )
+    | (deploy_stop_call IdleCDOEpochVariant._checkOnlyOwnerOrManager => exact cdoFixedDeployFrm_authorize _ _ _)
+    | (deploy_stop_call IdleCDOEpochVariant._checkProgrammableBorrowerMode => exact cdoFixedDeployFrm_mode _ _ _)
+    | (deploy_stop_call IdleCDOEpochVariant._resolveStopEpochInterest => exact cdoFixedDeployFrm_resolveStopEpochInterest _ _ _ _)
+    | (deploy_stop_call IdleCDOEpochVariant._skimDonatedAssets => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_skimDonatedAssets _ _ _))
+    | (deploy_stop_call IdleCDOEpochVariant._accrueManagementFee => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_accrueManagementFee _ _ _))
+    | (deploy_stop_call IdleCDOEpochVariant.getContractValue => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_getContractValue _ _ _))
+    | (deploy_stop_call IdleCDOEpochVariant._contractTokenBalance => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_contractTokenBalance _ _ _ _))
+    | (deploy_stop_call IdleCDOEpochVariant._calcInterestWithApr => exact cdoFixedDeployFrm_calcInterestWithApr _ _ _ _ _)
+    | (deploy_stop_call IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 => (apply cdoFixedDeployFrm_strategyPrepareStopEpochWithApr0_read; assumption))
+    | (deploy_stop_call IdleCDOEpochVariant._strategyPreviewLossAdjustedWithdrawFunds => exact cdoFixedDeployFrm_previewLoss _ _ _ _ _ _)
+    | (deploy_stop_call IdleCDOEpochVariant._strategyCollectWithdrawFunds => (apply cdoFixedDeployFrm_strategyCollectWithdrawFunds_read; assumption))
+    | (deploy_stop_call IdleCDOEpochVariant._strategyMintStrategyTokens => (apply cdoFixedDeployFrm_strategyMint_readSlot; assumption))
+    | (deploy_stop_call IdleCDOEpochVariant._strategyDeposit => (apply cdoFixedDeployFrm_strategyDeposit_readSlot; assumption))
+    | (deploy_stop_call IdleCDOEpochVariant._strategyBurnStrategyTokens => (apply cdoFixedDeployFrm_strategyBurnStrategyTokens_read; assumption))
+    | (deploy_stop_call IdleCDOEpochVariant._handleBorrowerDefault => exact cdoFixedDeployFrm_handleBorrowerDefault _ _ _ _ _)
+    | (deploy_stop_call IdleCDOEpochVariant.getFundsFromBorrower => exact cdoFixedDeployFrm_getFundsFromBorrower _ _ _ _ _)
+    | (deploy_stop_call IdleCDOEpochVariant._transferFeeUnderlyings => exact cdoFixedDeployFrm_transferFeeUnderlyings _ _ _ _ _)
+    | (deploy_stop_call IdleCDOEpochVariant._transferUnderlyings => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_transferUnderlyings _ _ _ _ _))
+    | (deploy_stop_call IdleCDOEpochVariant._feeReceiverAmount => exact cdoFixedDeployFrm_feeReceiverAmount _ _ _ _)
+    | (deploy_stop_call IdleCDOEpochVariant._mintSharesAtCurrPrice => (apply cdoFixedDeployFrm_mintSharesAtCurrPrice_readAA; assumption))
+    | (deploy_stop_call IdleCDOEpochVariant._getAARatio => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_getAARatio_instant _ _ _))
+    | (deploy_stop_call IdleCDOEpochVariant._updateSplitRatio => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_updateSplitRatio _ _ _))
+    | (deploy_stop_call IdleCDOEpochVariant._updateAccounting => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_updateAccounting _ _ _))
+    | (deploy_stop_call IdleCDOEpochVariant._forceUpdateAccounting => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_forceUpdateAccounting _ _ _))
+    | (deploy_stop_call IdleCDOEpochVariant._setScaledApr => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_setScaledApr _ _ _ _))
+    | (deploy_stop_call Contract.selfCall => apply cdoFixedDeployFrm_selfCall)
+    | (deploy_stop_call Contract.tryWith => with_reducible refine Hoare.tryWith' ?_ (fun _ => ?_) (fun _ => ?_))
+    | deploy_pb
+    | deploy_assumption | deploy_beta | deploy_stop_join | deploy_structural)
+  all_goals first
+    | exact cdoFixedDeployFrm_writeSlot _ _ _ _ _ (by decide +kernel)
+    | exact cdoFixedDeployFrm_viewRet _ _ _
+    | exact cdoFixedDeployFrm_withEvent _ _ _
+    | exact cdoFixedDeployFrm_withCallsRd _ _ _
+    | (repeat' (first
+        | exact fun _ h => absurd h List.not_mem_nil
+        | refine List.forall_mem_cons.mpr ⟨Hoare.toWord_word_pure _, ?_⟩))
+
+
+theorem cdoFixedDeployFrm_setEpochParams (cdo tok strat : Address) (duration buffer : Uint256) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant.setEpochParams duration buffer) := by
+  simp -zeta -zetaHave only [IdleCDOEpochVariant.setEpochParams, IdleCDOEpochVariant._checkNotAllowed]
+  repeat' (first
+    | (deploy_call IdleCDOEpochVariant._checkOnlyOwnerOrManager => exact cdoFixedDeployFrm_authorize _ _ _)
+    | deploy_assumption | deploy_join | with_reducible hoare_step)
+  all_goals exact cdoFixedDeployFrm_writeSlot _ _ _ _ _ (by decide +kernel)
+
+theorem cdoFixedDeployFrm_stopEpoch (cdo tok strat : Address)
+    (ctx : Contracts.ExecutableCallContext) (apr interest : Uint256) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant.stopEpoch ctx apr interest) := by
+  simpa only [IdleCDOEpochVariant.stopEpoch] using cdoFixedDeployFrm_stopEpoch_internal cdo tok strat ctx apr interest 0
+
+theorem cdoFixedDeployFrm_stopEpochWithDuration (cdo tok strat : Address)
+    (ctx : Contracts.ExecutableCallContext) (apr interest duration loss : Uint256) :
+    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant.stopEpochWithDuration ctx apr interest duration loss) := by
+  simp -zeta -zetaHave only [IdleCDOEpochVariant.stopEpochWithDuration, IdleCDOEpochVariant._afterStopEpochWithDuration]
+  repeat' (first
+    | (deploy_call IdleCDOEpochVariant._stopEpoch => exact cdoFixedDeployFrm_stopEpoch_internal _ _ _ _ _ _ _)
+    | (deploy_call IdleCDOEpochVariant.setEpochParams => exact cdoFixedDeployFrm_setEpochParams _ _ _ _ _)
+    | (deploy_call IdleCDOEpochVariant._setScaledApr => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_setScaledApr _ _ _ _))
+    | deploy_assumption | deploy_join | with_reducible hoare_step)
+
+theorem cdo_stopEpoch_preserves_DeployState {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {apr interest : Uint256} {v : Unit}
+    (hi : DeployState s) (h : IdleCDOEpochVariant.stopEpoch ctx apr interest s = .success v t) : DeployState t := by
+  exact (cdoFixedDeployFrm_stopEpoch s.thisAddress (tokenOf s) (strategyOf s) ctx apr interest
+    _ _ _ ⟨⟨hi, rfl, rfl⟩, rfl⟩ h).2.1.1
+
+theorem cdo_stopEpochWithDuration_preserves_DeployState {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {apr interest duration loss : Uint256} {v : Unit}
+    (hi : DeployState s) (h : IdleCDOEpochVariant.stopEpochWithDuration ctx apr interest duration loss s = .success v t) : DeployState t := by
+  exact (cdoFixedDeployFrm_stopEpochWithDuration s.thisAddress (tokenOf s) (strategyOf s) ctx apr interest duration loss
+    _ _ _ ⟨⟨hi, rfl, rfl⟩, rfl⟩ h).2.1.1
+
+
+/-- The requested all-state instant-request preservation proposition is false.
+This is a predicate obstruction, without a reachability or source-exploit claim. -/
+theorem invD_strategyInstant_preservation_impossible :
+    ¬ (∀ (s t : ContractState) (ctx : Contracts.ExecutableCallContext)
+        (amount : Uint256) (user : Address) (v : Unit),
+      InvD s →
+      IdleCreditVault.requestInstantWithdraw ctx amount user
+        (s.enterHop s.thisAddress (strategyOf s)) = .success v t →
+      InvD (s.exitHop t s.thisAddress (strategyOf s))) := by
+  intro hall
+  obtain ⟨s, t, v, hi, h, _, hn⟩ := strategy_requestInstantWithdraw_can_break_InvD
+  exact hn (hall s t Steps.Witness.ctx 1000000000 Steps.Witness.cdo v hi h)
+
 end DeploymentClosure
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant
