@@ -81,7 +81,7 @@ active-interest / BB-basis lemmas using main's executable-context
 
 | entry point (generated) | already proved | missing |
 |---|---|---|
-| `claimWithdrawRequest` (strategy L746, dispatcher) | `claimWithdrawRequest_success/frame/balances` | done (precise branch summaries, checked returned sum, staged token movements) |
+| `claimWithdrawRequest` (strategy L746, dispatcher) | `claimWithdrawRequest_success/frame/balances/reserve/finalized` | done (precise branch summaries, checked returned sum, staged token movements) |
 | `_claimFundedWithdrawRequest` (L521) | `_claimFundedWithdrawRequest_success`, `_claimFundedWithdrawRequest_frame`, `_claimFundedWithdrawRequest_balances` | done (payout, receipts, burn, token movement, reserve/flag frame) |
 | `_claimPostDefaultWithdrawRequest` (L472) | `_claimPostDefaultWithdrawRequest_success/frame/local/receipt/reserve/balances` | done (exact payout, strategy burn, receipt cleared, reserve decrement, underlying balance movement; generated named constants in receipt/reserve projections) |
 | `_claimDefaultedWithdrawRequest` (L484) | `_claimDefaultedWithdrawRequest_success/local/frame/reserve/pending/balances` | done (epoch receipt clearing, pending basis reduction, share burn, price-scaled payout, exact reserve/token effects) |
@@ -105,3 +105,5 @@ Normal withdrawal dispatcher: generated success and frame composition now proved
 Instant dispatcher: success/frame, named instant-request zero and reserve-decrement projections, and two-stage token movement passed standalone Lean on Spark. Combined axiom-track build passed (exit 0, 1256 jobs), `/tmp/m3c-sol-instant-axioms.log`; all 13 new theorem dependency lists contain only permitted axioms.
 
 CDO wrappers: `cdo_claimWithdrawRequest_success/frame`, `cdo_claimInstantWithdrawRequest_success/frame/receipt`, and supporting strategy wiring frames passed standalone Lean on Spark. Success fixes the inherited explicit strategy summary and the exact hop commit; the frames preserve every CDO scalar accounting slot. Success uses CDO wiring plus the strategy/underlying separation needed by token-hop accounting. Combined axiom audit build passed (exit 0, 1256 jobs), `/tmp/m3c-sol-cdo-axioms.log`; all eight new theorem dependency lists contain only permitted axioms.
+
+Normal dispatcher named reserve and finalized-flag projections passed standalone Lean on Spark. `withdrawRecoveryPayout` fixes the reserve decrement directly from the pre-state. Combined audit build passed (exit 0, 1256 jobs), `/tmp/m3c-sol-withdraw-projections-axioms.log`; all three new dependency lists use only permitted axioms. Full-library checkpoint build at `78ce9df` passed (exit 0, 1296 jobs), `/tmp/m3c-sol-full-checkpoint.log`; final receipt still requires the completed proof head.
