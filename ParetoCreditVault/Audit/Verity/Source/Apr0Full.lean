@@ -1,5 +1,6 @@
 import ParetoCreditVault.Audit.Verity.Source.Steps.Apr0Frame
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Values
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness
 import ParetoCreditVault.Audit.Spec.Predicates
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -179,4 +180,175 @@ theorem full_domain_residue (s : ContractState) (e : Uint256) (allocation : Nat)
   dsimp only
   exact Nat.add_sub_of_le (full_domain_rounding s e allocation)
 
+
+
+/-- Non-restamping in the current epoch preserves the correct stamp. -/
+theorem current_request_keeps_epoch (s : ContractState) (u : Address) (amount : Uint256)
+    (he : requestEpoch s u = epoch s) :
+    requestEpoch (apr0RequestState s amount u) u = epoch s := by
+  have hw := settlement_waits s u (by rw [he]; change (epoch s).val ≥ (epoch s).val; omega)
+  simp [apr0RequestState, hw, requestEpoch, epoch]
+  split <;> simp_all [requestEpoch, epoch]
+
+/-- No request whose original stamp is not in the future inherits an old epoch.
+The premise is a branch classification, not an assumed reachable-state invariant. -/
+theorem request_epoch_safe (s : ContractState) (u : Address) (amount : Uint256)
+    (he : requestEpoch s u ≤ epoch s) :
+    requestEpoch (apr0RequestState s amount u) u = epoch s := by
+  by_cases h : requestEpoch s u ≥ epoch s
+  · exact current_request_keeps_epoch s u amount (Core.Uint256.ext (by
+      change (requestEpoch s u).val ≤ (epoch s).val at he
+      change (requestEpoch s u).val ≥ (epoch s).val at h
+      omega))
+  · exact old_request_restamps s u amount h
+
+/-- An arbitrary successful generated request respects the same classification. -/
+theorem generated_request_epoch_safe {s t : ContractState} {u : Address} {amount : Uint256}
+    (he : requestEpoch s u ≤ epoch s)
+    (hcall : IdleCreditVault._requestWithdrawApr0 amount u s = .success () t) :
+    requestEpoch t u = epoch s := by
+  obtain rfl := requestWithdrawApr0_success amount u hcall
+  exact request_epoch_safe s u amount he
+
+/-- Once past-epoch principal has been cleared, a second successful settlement
+cannot change any state channel, including settled interest. -/
+theorem generated_second_settlement_no_credit {s t v : ContractState} {u : Address}
+    (hp : principal s u ≠ 0) (he : ¬ requestEpoch s u ≥ epoch s)
+    (hfirst : IdleCreditVault._settleApr0 u s = .success () t)
+    (hsecond : IdleCreditVault._settleApr0 u t = .success () v) : v = t := by
+  have ht := settleApr0_success u hfirst
+  have hz : principal t u = 0 := by rw [ht]; exact (settlement_clears s u hp he).1
+  exact (settleApr0_success u hsecond).trans (settlement_empty t u hz)
+
+namespace Episode
+open ParetoCreditVault.Audit.Common.Exec
+open ParetoCreditVault.Audit.Verity.Source.Cdo
+open ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness
+open ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness (word)
+
+abbrev ctx := Links.paretoCtx cdoAddr stratAddr tokAddr
+/-- A wired closed epoch with initialized recovery, receipts and borrower
+funding. The adjustment realizes 100 interest while strategy APR is zero. -/
+def initial : ContractState :=
+  let s := { stopState with blockTimestamp := 1 }
+  let s := s.writeSlot IdleCDOEpochVariant.isEpochRunning.slot 0
+  let s := s.writeSlot IdleCDOEpochVariant._paused.slot 0
+  let s := s.writeSlot IdleCDOEpochVariant.epochDuration.slot 10
+  let s := s.writeSlot IdleCDOEpochVariant.interestForOverUnderPerformance.slot 100
+  let s := Links.writeScopedAddr s stratAddr IdleCreditVault.borrower.slot (10 : Address)
+  let s := s.writeContractSlot stratAddr.toNat IdleCreditVault.epochNumber.slot 1
+  let s := s.writeContractSlot stratAddr.toNat IdleCreditVault.defaultRecoveryInitialized.slot 1
+  let s := s.writeContractSlot stratAddr.toNat IdleCreditVault._totalSupply.slot 100
+  let s := word s (.scoped stratAddr.toNat (.map 101 cdoAddr)) 100
+  let s := word s (.scoped tokAddr.toNat (.map 0 (10 : Address))) 1000
+  let s := word s (.scoped tokAddr.toNat (.map2 1 (10 : Address) cdoAddr)) 1000
+  word s (.scoped tokAddr.toNat (.map2 1 cdoAddr stratAddr)) 1000
+
+/-- Environment time step (A8); it modifies no contract storage. -/
+def tick (s : ContractState) (time : Uint256) : ContractState :=
+  {s with blockTimestamp := time}
+
+def started := runStagePost (IdleCDOEpochVariant.startEpoch ctx) initial
+def beforeRequest := tick started 2
+def requested := runStagePost
+  (IdleCDOEpochVariant._strategyRequestWithdraw ctx stratAddr 100 (9 : Address) 100) beforeRequest
+def beforeStop := tick requested 12
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 8000000 in
+theorem start_check : runStageCheck (IdleCDOEpochVariant.startEpoch ctx) () initial = true := by decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 8000000 in
+theorem request_check : runStageCheck
+    (IdleCDOEpochVariant._strategyRequestWithdraw ctx stratAddr 100 (9 : Address) 100)
+    () beforeRequest = true := by decide +kernel
+
+
+set_option maxRecDepth 30000
+set_option maxHeartbeats 12000000
+set_option Elab.async false
+
+def entry := runStagePost stopNormalEntry beforeStop
+def preparation := runStagePost (stopNormalPreparation ctx stratAddr) entry
+def accrual := runStagePost (stopNormalAccrual ctx stratAddr 10 10) preparation
+def pulled := runStagePost (stopNormalPull ctx 10 190) accrual
+def settlement := runStagePost (stopCashSettlement ctx stratAddr 190 10 10) pulled
+def net := runStagePost (stopCashNet 10 10 0) settlement
+def finished := runStagePost (stopCashFinish ctx 0 stratAddr 10 0 10 0) net
+
+theorem entry_check : runStageCheck stopNormalEntry stratAddr beforeStop = true := by decide +kernel
+theorem preparation_check : runStageCheck (stopNormalPreparation ctx stratAddr)
+    (⟨0, 10, 10, 190, false⟩ : StopPreparationPacket) entry = true := by decide +kernel
+theorem accrual_check : runStageCheck (stopNormalAccrual ctx stratAddr 10 10) (190, 0) preparation = true := by decide +kernel
+theorem pull_check : runStageCheck (stopNormalPull ctx 10 190) () accrual = true := by decide +kernel
+theorem settlement_check : runStageCheck (stopCashSettlement ctx stratAddr 190 10 10) 0 pulled = true := by decide +kernel
+theorem net_check : runStageCheck (stopCashNet 10 10 0) (10, 0) settlement = true := by decide +kernel
+theorem finish_check : runStageCheck (stopCashFinish ctx 0 stratAddr 10 0 10 0) () net = true := by decide +kernel
+
+theorem accrual_pb0 : accrual.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0 := by decide +kernel
+
+/-- Actual generated stop, factored using only the merged step equalities. -/
+theorem stop_run : IdleCDOEpochVariant._stopEpoch ctx 0 0 0 beforeStop = .success () finished := by
+  rw [stopEpoch_segments, stopS0_normal_factor]
+  apply bindM_success.mpr
+  refine ⟨stratAddr, entry, runStage_success entry_check, ?_⟩
+  rw [stopS1_normal_factor]
+  apply bindM_success.mpr
+  refine ⟨⟨0, 10, 10, 190, false⟩, preparation, runStage_success preparation_check, ?_⟩
+  dsimp only
+  rw [stopS2_cash_factor]
+  apply bindM_success.mpr
+  refine ⟨(190, 0), accrual, runStage_success accrual_check, ?_⟩
+  dsimp only
+  apply stopS3_pb0_of_pull accrual_pb0 (runStage_success pull_check)
+  rw [stopS5_cash_settlement_factor]
+  apply bindM_success.mpr
+  refine ⟨0, settlement, runStage_success settlement_check, ?_⟩
+  rw [stopS7_cash_factor]
+  apply bindM_success.mpr
+  exact ⟨(10, 0), net, runStage_success net_check, runStage_success finish_check⟩
+
+def beforeSettle := finished.enterHop cdoAddr stratAddr
+def settled := runStagePost (IdleCreditVault._settleApr0 (9 : Address)) beforeSettle
+
+theorem settle_check : runStageCheck (IdleCreditVault._settleApr0 (9 : Address)) () beforeSettle = true := by decide +kernel
+
+theorem episode_observations :
+    initial.blockTimestamp = 1 ∧ started.blockTimestamp = 1 ∧
+    beforeRequest.blockTimestamp = 2 ∧ beforeStop.blockTimestamp = 12 ∧
+    principal beforeSettle 9 = 100 ∧ requestEpoch beforeSettle 9 = 1 ∧
+    epoch beforeSettle = 2 ∧ beforeSettle.readSlot 218 = 0 ∧
+    beforeSettle.readMapUint 220 1 = 900000000000000000 ∧
+    settledPrincipal settled 9 = 100 ∧ settledInterest settled 9 = 90 ∧
+    principal settled 9 = 0 ∧ requestEpoch settled 9 = 0 := by decide +kernel
+
+
+def settledAgain := runStagePost (IdleCreditVault._settleApr0 (9 : Address)) settled
+
+theorem second_settle_check : runStageCheck (IdleCreditVault._settleApr0 (9 : Address)) () settled = true := by decide +kernel
+
+/-- Full time-advancing generated episode supplies every premise of the
+repeated-settlement theorem, not just satisfiability of one isolated call. -/
+theorem second_settlement_witness :
+    principal beforeSettle 9 ≠ 0 ∧
+    ¬ requestEpoch beforeSettle 9 ≥ epoch beforeSettle ∧
+    IdleCreditVault._settleApr0 (9 : Address) beforeSettle = .success () settled ∧
+    IdleCreditVault._settleApr0 (9 : Address) settled = .success () settledAgain :=
+  ⟨by decide +kernel, by decide +kernel, runStage_success settle_check,
+    runStage_success second_settle_check⟩
+
+/-- Full generated episode also supplies every hypothesis of the request
+helper theorem at the request's entered strategy coordinate. -/
+def helperInput := beforeRequest.enterHop cdoAddr stratAddr
+def helperOutput := runStagePost (IdleCreditVault._requestWithdrawApr0 100 (9 : Address)) helperInput
+
+theorem request_helper_check : runStageCheck (IdleCreditVault._requestWithdrawApr0 100 (9 : Address)) () helperInput = true := by decide +kernel
+
+theorem request_epoch_safe_witness :
+    requestEpoch helperInput 9 ≤ epoch helperInput ∧
+    IdleCreditVault._requestWithdrawApr0 100 (9 : Address) helperInput = .success () helperOutput :=
+  ⟨by decide +kernel, runStage_success request_helper_check⟩
+
+end Episode
 end ParetoCreditVault.Audit.Verity.Source.Apr0Full

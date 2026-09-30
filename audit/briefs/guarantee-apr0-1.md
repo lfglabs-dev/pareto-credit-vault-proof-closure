@@ -170,3 +170,26 @@ the current-epoch sum is the revised `OpenAPR0Accounting` code invariant in
 PR #17, outside A-DEPLOY-1, whose establishment/preservation remains open.
 M8 does not assume it. Spark track build passes (1342 jobs), with permitted
 axioms only for both new theorems.
+
+The M8 kernel episode now runs generated `startEpoch` at timestamp 1, ticks
+to 2, runs the generated strategy request hop for principal 100, ticks to
+12 (epoch duration 10), runs the generated APR0 cash stop, and settles.
+The stop is composed from the merged factorization equalities and kernel
+stage checks, not a replacement body. Its preparation allocates net 90,
+adjusts fees to 10, clears the bucket and stores rate 9e17 for epoch 1.
+The final epoch is 2; settlement credits principal 100 and interest 90,
+then clears both open words. `Episode.episode_observations` checks these
+values. `generated_second_settlement_no_credit` proves state equality for
+any two successful settlements of past-epoch principal;
+`Episode.second_settlement_witness` supplies every hypothesis from this
+full episode, including the second generated call.
+
+`current_request_keeps_epoch`, `request_epoch_safe`, and
+`generated_request_epoch_safe` complete the L571 investigation for any
+non-future input stamp: old principal settles before restamping, and
+current principal retains the current stamp. `Episode.request_epoch_safe_witness`
+supplies all generated-request hypotheses. These are conditional state
+classification results, not an assertion of reachable-state closure for
+future stamps. No counterexample to L571 has been found, and no new
+reachable-state assumption was added. Spark track build exits 0 (1346 jobs),
+with all added theorem audits on permitted axioms only.
