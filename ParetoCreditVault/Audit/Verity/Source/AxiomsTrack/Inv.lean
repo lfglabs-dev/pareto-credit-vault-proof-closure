@@ -1,4 +1,4 @@
-import ParetoCreditVault.Audit.Verity.Source.Price1Proof
+import ParetoCreditVault.Audit.Verity.Source.Invariant
 
 /-!
 Axiom audit, track `Inv`. One `#print axioms` line per new theorem of this
@@ -10,5 +10,55 @@ this file; `Source/Axioms.lean` keeps the entries that existed on
 -/
 
 namespace ParetoCreditVault.Audit.Verity.Source
+
+
+#print axioms Invariant.deployment_cdoWired
+#print axioms Invariant.deployment_cdoFrm
+#print axioms Invariant.checkpoint_realSupply
+#print axioms Invariant.priceConjuncts_priceBounds
+
+#print axioms Invariant.CE4.before_wired
+#print axioms Invariant.CE4.before_checkpoint
+#print axioms Invariant.CE4.succeeds_true
+#print axioms Invariant.CE4.summary_breaks_checkpoint
+#print axioms Invariant.depositDuringEpoch_can_break_AP1
+
+#print axioms Invariant.depositAA_preserves_fee
+#print axioms Invariant.depositBB_preserves_fee
+#print axioms Invariant.epochDepositAA_preserves_fee
+#print axioms Invariant.epochDepositBB_preserves_fee
+#print axioms Invariant.cdo_requestWithdraw_preserves_fee
+#print axioms Invariant.depositDuringEpoch_preserves_fee
+
+
+#print axioms Invariant.deployment_of_keep
+#print axioms Invariant.ddState_keep
+#print axioms Invariant.depositDuringEpoch_preserves_deployment
+
+#print axioms Invariant.requestInstantWithdraw_parked_word
+#print axioms Invariant.requestInstantWithdraw_parked_addr
+#print axioms Invariant.strategy_requestWithdraw_parked_word
+#print axioms Invariant.strategy_requestWithdraw_parked_addr
+
+#print axioms Invariant.EmptyAA.before_wired
+#print axioms Invariant.EmptyAA.before_checkpoint
+#print axioms Invariant.EmptyAA.succeeds_true
+#print axioms Invariant.EmptyAA.summary_empty
+#print axioms Invariant.requestWithdraw_can_empty_AA
+
+#print axioms Invariant.depositCore_keep
+#print axioms Invariant.depositState_keep
+#print axioms Invariant.epochDepositState_keep
+#print axioms Invariant.depositAA_preserves_deployment
+#print axioms Invariant.depositBB_preserves_deployment
+#print axioms Invariant.epochDepositAA_preserves_deployment
+#print axioms Invariant.epochDepositBB_preserves_deployment
+
+#print axioms Invariant.withdrawOpsState_this_sender
+#print axioms Invariant.reqInstantState_this_sender
+#print axioms Invariant.reqNormalState_this_sender
+#print axioms Invariant.requestWithdrawState_this_sender
+#print axioms Invariant.addrKey_request_frame
+#print axioms Invariant.cdo_requestWithdraw_preserves_deployment
 
 end ParetoCreditVault.Audit.Verity.Source

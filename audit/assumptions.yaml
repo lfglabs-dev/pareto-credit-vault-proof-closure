@@ -73,7 +73,7 @@
     {
       "id": "A-P1",
       "title": "PRICE-1 checkpoint coherence (named assumption of the revised PRICE-1 theorem)",
-      "statement": "At the pre-state of the accounting step, the saved AA price and the saved AA NAV are coherent: priceAA * S <= lastNAVAA * ONE_TRANCHE_TOKEN, where S is the tranche supply read by the generated model. In the pinned Verity model _trancheSupply is lowered with the fixed adversary stub and returns the constant stubWord(\"IdleCDOTranche.totalSupply\", []) = 26 (model limitation, not a property of the deployed tranche). Checkpoint preservation under mint/burn at the saved price is proved on the independent domain (Spec.PriceArithmetic.savedPriceCoherent_mint/_burn); preservation by the generated bodies across an episode is NOT proved.",
+      "statement": "At the pre-state of the accounting step, the AA tranche is nonempty and its saved checkpoint is coherent: 0 < S and priceAA * S <= lastNAVAA * ONE_TRANCHE_TOKEN. S is the real tranche token totalSupply read from its own namespaced world (Source.Fidelity.trancheSupply_reads_tranche_totalSupply); the pinned model no longer uses the historical fixed-26 supply stub. Generated-model preservation across an episode is NOT proved. M4 proves depositDuringEpoch_can_break_AP1, a successful generated mid-epoch deposit from a coherent nonempty AA checkpoint to an incoherent one, and requestWithdraw_can_empty_AA, a successful generated withdrawal that removes AA nonemptiness. The latter blocks unconditional preservation of nonemptiness; it does not refute preservation of the checkpoint inequality. The independent-domain mint/burn coherence lemmas remain separate results.",
       "classification": "named assumption (PRICE-1 revised)",
       "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)"
     },
@@ -87,9 +87,16 @@
     {
       "id": "A-P3",
       "title": "PRICE-1 parameter and word bounds (named assumption of the revised PRICE-1 theorem)",
-      "statement": "The performance fee word is at most FULL_ALLOC = 100000 (setFeeParams caps it at MAX_FEE) and lastNAVBB is below 2^255 (int256 range of the signed gain arithmetic).",
+      "statement": "The performance fee word is at most FULL_ALLOC = 100000 (setFeeParams caps it at MAX_FEE) and lastNAVBB is below 2^255 (int256 range of the signed gain arithmetic). M4 proves preservation of the fee bound by CreditVault and EpochVariant depositAA/depositBB, CDO requestWithdraw, and depositDuringEpoch, under RefinesPareto/CdoWired and A-M3a-1 where applicable (Source.Invariant.*_preserves_fee). Initialization and episode preservation of the int256 NAV bound remain open.",
       "classification": "named assumption (PRICE-1 revised)",
       "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)"
+    },
+    {
+      "id": "A-M3a-1",
+      "title": "No keyring configured (M3a step summaries of the deployed entry points)",
+      "statement": "The deployed IdleCDOEpochVariant entry points depositAA / depositBB (through the epoch _deposit override), depositDuringEpoch and requestWithdraw gate the caller on isWalletAllowed. With keyring = address(0) that check returns true; with a keyring configured it calls the third-party keyring credential interface (_keyringCheckCredential), which is not modelled. The Steps theorems epochDeposit*_success, depositDuringEpoch_success and cdo_requestWithdraw_success therefore take the hypothesis `s.readAddrSlot keyringSlot = zeroAddress`. The keyring case (keyring != address(0), responder answering true without state change) is not proved and remains open; whether the audited vaults run with a keyring is not established in this repository.",
+      "classification": "scope restriction (keyring-gated vaults excluded until the keyring case is proved; to be confirmed with the client)",
+      "producer": "closure M3a-2 (PR #9); source L984-987 isWalletAllowed, Source/Cdo/IdleCDOEpochVariant.lean _keyringCheckCredential"
     }
   ],
   "compiler_facts": {
