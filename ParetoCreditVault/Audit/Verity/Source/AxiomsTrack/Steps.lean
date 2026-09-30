@@ -1719,3 +1719,8 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopMintedWitness.summary
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopMintedWitness.nondegenerate
+
+
+
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness.nondegenerate

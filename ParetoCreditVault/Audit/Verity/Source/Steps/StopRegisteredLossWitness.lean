@@ -95,4 +95,13 @@ theorem summary : Jrnl (stopLossCashState state stratAddr tokAddr 7 20) finished
   · exact pullReady
   · exact run
 
+theorem nondegenerate :
+    state.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot = 100 ∧
+    state.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot = 10 ∧
+    state.storageWords (.contractSlot stratAddr.toNat IdleCreditVault.pendingWithdraws.slot) = 20 ∧
+    state.readSlot IdleCDOEpochVariant.fee.slot = 10000 ∧
+    state.readSlot IdleCDOEpochVariant.feeSplit.slot = 50000 ∧
+    state.storageWords (.scoped tokAddr.toNat (.map Tokens.ERC20._balances.slot borrowerAddr)) = 1000 := by
+  decide +kernel
+
 end ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness
