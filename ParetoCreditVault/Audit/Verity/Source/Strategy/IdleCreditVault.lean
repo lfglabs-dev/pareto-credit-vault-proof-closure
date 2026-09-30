@@ -1091,7 +1091,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
       pure ()
     setStorage canTransfer 0
 
-  -- L125-156: proxy initialization (fresh-state initializer entry).
+  -- L124-158: proxy initialization (fresh-state initializer entry).
   -- G29: borrowerName is retained as an argument; ERC20 metadata slots
   -- 104/105 are omitted by the existing ERC20Upgradeable transcription.
   -- The implementation constructor's token=address(1) is not proxy storage.
@@ -1104,14 +1104,14 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     require (version == 0) "Initializable: contract is already initialized"
     setStorage _initialized 1
     setStorage _initializing 1
-    -- L133-134: Ownable.__Ownable_init / ReentrancyGuard.__..._init.
+    -- L132-133: Ownable.__Ownable_init / ReentrancyGuard.__..._init.
     let sender ← msgSender
     _transferOwnership sender
     setStorage _status 1
-    -- L135
+    -- L134
     let previousToken ← getStorageAddr token
     require (previousToken == zeroAddress) "Token is already initialized"
-    -- L138-141
+    -- L137-140
     setStorageAddr token _underlyingToken
     setStorageAddr underlyingToken _underlyingToken
     let decimals_ ← _underlyingToken.decimals
@@ -1119,7 +1119,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     -- Checked Solidity exponentiation, exact overflow threshold for base 10.
     require (decimals_ < 78) "Panic(0x11)"
     setStorage oneToken (pow 10 decimals_)
-    -- L142-147
+    -- L141-147
     setStorageAddr borrower _borrower
     setStorageAddr manager _manager
     setStorage maxApr DEFAULT_MAX_APR

@@ -768,7 +768,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
   -- L573-575: SafeERC20.safeIncreaseAllowance(spender, type(uint256).max).
   -- SafeERC20Upgradeable L60-65: checked sum of current allowance + value,
   -- approve, then require the boolean result (standard ERC20, A2).
-  function internal reentrancy_trusted _allowUnlimitedSpend
+  function internal reentrancy_trusted allow_post_interaction_writes _allowUnlimitedSpend
       (_token : IDeploymentERC20, _spender : Address) : Unit := do
     let self ← contractAddress
     let current ← _token.allowance self _spender
