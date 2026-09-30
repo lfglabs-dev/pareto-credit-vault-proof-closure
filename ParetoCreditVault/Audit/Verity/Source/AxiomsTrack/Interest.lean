@@ -25,3 +25,6 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.interest2Check_true
 #print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.interest2_override_refuted
 #print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.closeGross_excludes_principal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.writeOffDeposit_interest
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.stopEpoch_apr0_cash_interest
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.stopEpoch_apr0_minted_interest

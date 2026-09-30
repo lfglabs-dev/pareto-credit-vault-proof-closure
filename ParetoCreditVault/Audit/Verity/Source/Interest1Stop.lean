@@ -1,3 +1,6 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Mint
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Cash
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossBurn
 import ParetoCreditVault.Audit.Verity.Source.Steps.Witnesses
 import ParetoCreditVault.Audit.Verity.Source.Interest1Start
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopNormal
@@ -213,5 +216,199 @@ it from gross interest. Word-level cancellation holds even before success bounds
 theorem closeGross_excludes_principal (s : ContractState) (strat tok : Address) :
     stopCloseGross s strat tok = s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot := by
   exact Verity.Core.Uint256.sub_add_cancel _ _
+
+/-- Write-off interest uses signed addition before the cast and scales by the
+full epoch plus buffer, preserving source division order. -/
+def writeOffInterest (u : ContractState) (interest : Uint256) (diff : Int256) : Nat :=
+  (Verity.toUint256 (Verity.Core.Int256.add (Verity.toInt256 interest) diff)).val *
+    ((u.readSlot IdleCDOEpochVariant.epochDuration.slot).val +
+      (u.readSlot IdleCDOEpochVariant.bufferPeriod.slot).val) /
+    (u.readSlot IdleCDOEpochVariant.epochDuration.slot).val
+
+/-- Summary of the previously unsummarized generated L936 write-off. The
+observation state `u` is reached by the generated tranche conversion; its
+expected-interest and period slots equal the pre-state's. Successful checked
+subtraction gives an exact natural-number reconciliation, without word wrap. -/
+theorem writeOffDeposit_interest {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa bb : Address} {amount : Uint256} {tr : Address} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hw : CdoWired strat tok aa bb s)
+    (h : IdleCDOEpochVariant.writeOffDeposit ctx amount tr s = .success () t) :
+    ∃ u und interest diff v,
+      u.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot = s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot ∧
+      u.readSlot IdleCDOEpochVariant.epochDuration.slot = s.readSlot IdleCDOEpochVariant.epochDuration.slot ∧
+      u.readSlot IdleCDOEpochVariant.bufferPeriod.slot = s.readSlot IdleCDOEpochVariant.bufferPeriod.slot ∧
+      IdleCDOEpochVariant._calcInterestWithdrawRequest ctx und tr u = .success (interest, diff) v ∧
+      (t.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val + writeOffInterest u interest diff =
+        (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val := by
+  unfold IdleCDOEpochVariant.writeOffDeposit at h
+  peel b s1 hb
+  have hj1 := (borrower_value hw.ne_strat hw.strat_eq hb).2
+  have hk1 := (AddrKeep.refl s).of_jrnl hj1
+  have hw1 := hw.of_keep hk1
+  peel snd s2 hsnd
+  obtain ⟨rfl, es⟩ := msgSender_inv hsnd; subst s2
+  peel running s3 hr
+  obtain ⟨rfl, er⟩ := getStorage_inv hr; subst s3
+  peel a s4 ha
+  obtain ⟨-, ea⟩ := checkNotAllowed_success ha; subst s4
+  peel a s5 htrCall
+  obtain ⟨htrAllowed, etr⟩ := checkTranche_success htrCall; subst s5
+  have hneTr1 : s1.thisAddress ≠ tr := by
+    rcases htrAllowed with htr | htr
+    · rw [htr, hw1.aa_eq]; exact hw1.ne_aa
+    · rw [htr, hw1.bb_eq]; exact hw1.ne_bb
+  peel a U hskim
+  have hjU := skim_success (href_of_keep href hk1) hw1 hskim
+  have hkU : AddrKeep s1 U := (keep_underlyingsTo s1 _ _ (by
+    change s1.thisAddress.toNat ≠ (s1.readAddrSlot 207).toNat
+    rw [hw1.tok_eq]; exact natne hw1.ne_tok)).of_jrnl hjU
+  have hwU := hw1.of_keep hkU
+  have hrel := Interest1Start.skim_rel (ctx := ctx)
+    (by change s1.thisAddress ≠ s1.readAddrSlot 207; rw [hw1.tok_eq]; exact hw1.ne_tok)
+    (by change s1.readAddrSlot 207 ≠ s1.readAddrSlot 212; rw [hw1.tok_eq, hw1.strat_eq]; exact hw1.strat_ne_tok.symm)
+    (by change s1.thisAddress ≠ s1.readAddrSlot 212; rw [hw1.strat_eq]; exact hw1.ne_strat) hskim
+  have hslots (n : Nat) : U.readSlot n = s.readSlot n := by
+    exact (hrel.1 (.slot n) trivial).trans (stopJrnl_readSlot hj1 n)
+  peel und u hconv
+  have hjconv := frame_jrnl (trancheToUnderlyings_value hconv).2
+  have hku := (AddrKeep.refl U).of_jrnl hjconv
+  have hwu := hwU.of_keep hku
+  have huslots (n : Nat) : u.readSlot n = s.readSlot n :=
+    (stopJrnl_readSlot hjconv n).trans (hslots n)
+  peel pair v hcalc
+  obtain ⟨hpair, hjv⟩ := calcInterestWithdrawRequest_value
+    (href_of_keep (href_of_keep href hk1) (hkU.trans hku)) hwu hcalc
+  rcases pair with ⟨interest, diff⟩
+  have hneTru : u.thisAddress ≠ tr := by rw [hku.this_eq, hkU.this_eq]; exact hneTr1
+  have hneTrv : v.thisAddress ≠ tr := by
+    rw [((AddrKeep.refl u).of_jrnl hjv).this_eq]; exact hneTru
+  peel dur s6 hdur
+  obtain ⟨edur, es6⟩ := getStorage_inv hdur; subst s6
+  peel iw s7 hiw
+  obtain ⟨hsiw, eiw⟩ := addI_success.mp hiw; subst s7
+  peel buf s8 hbuf
+  obtain ⟨ebuf, es8⟩ := getStorage_inv hbuf; subst s8
+  peel full s9 hfull
+  obtain ⟨hsfull, efull⟩ := addU_success.mp hfull; subst s9
+  peel scaled s10 hscaled
+  obtain ⟨hsscaled, escaled⟩ := mulU_success.mp hscaled; subst s10
+  peel off s11 hoff
+  obtain ⟨hsoff, eoff⟩ := divU_success.mp hoff; subst s11
+  peel a w hops
+  have hjw := withdrawOps_success hneTrv hops
+  have hwslot : w.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot =
+      v.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot := by
+    rw [stopJrnl_readSlot hjw]
+    apply withdrawOps_frame
+    · simp [OwnAlias]
+    · trivial
+    · simp; decide
+  have hwnestrat : w.thisAddress ≠ strat := by
+    rw [((AddrKeep.refl (withdrawOpsState v tr amount und)).of_jrnl hjw).this_eq]
+    have hvne : v.thisAddress ≠ strat := by
+      rw [((AddrKeep.refl u).of_jrnl hjv).this_eq]; exact hwu.ne_strat
+    simp only [withdrawOpsState, burnSharesState, updateSplitState]
+    split <;> split <;> exact hvne
+  peel st w1 hst
+  obtain ⟨est, ew1⟩ := getStorageAddr_inv hst; subst w1
+  have hstval : st = strat := by
+    rw [est]
+    have ha := withdrawOps_frame v tr amount und (.addr IdleCDOEpochVariant.strategy.slot)
+      (by simp [OwnAlias]) trivial (by simp)
+    change wordToAddress _ = strat
+    rw [((AddrKeep.refl (withdrawOpsState v tr amount und)).of_jrnl hjw).keys (.addr _) trivial, ha,
+      ((AddrKeep.refl u).of_jrnl hjv).keys (.addr _) trivial]
+    exact hwu.strat_eq
+  rw [hstval] at h
+  peel a z hburn
+  cases a
+  have hjz := stopLossBurn_success hwnestrat hburn
+  have hzslot : z.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot =
+      w.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot := by
+    rw [stopJrnl_readSlot hjz]
+    unfold stopLossBurnState
+    apply hopEffect_readSlot (natne hwnestrat)
+    exact ClaimCore.ownWorld_trans (ownWorld_mapState _ _ _ _) (ownWorld_writeSlot _ _ _)
+  peel expected z1 hexpected
+  obtain ⟨eexpected, ez1⟩ := getStorage_inv hexpected; subst z1
+  peel next z2 hnext
+  obtain ⟨hsnext, enext⟩ := subU_success.mp hnext; subst z2
+  have ht := setStorage_inv h
+  subst t
+  refine ⟨u, und, interest, diff, v, huslots _, huslots _, huslots _, hcalc, ?_⟩
+  rw [ContractState.readSlot_writeSlot_same]
+  have ho : off.val = writeOffInterest u interest diff := by
+    obtain ⟨-, ev⟩ := safeDivU_some hsoff
+    obtain ⟨em, -⟩ := safeMulU_some hsscaled
+    obtain ⟨ea, -⟩ := safeAddU_some hsfull
+    have ei : iw = Verity.Core.Int256.add (Verity.toInt256 interest) diff := by
+      unfold Verity.Core.Int256.safeAdd at hsiw
+      dsimp only at hsiw
+      split at hsiw
+      · exact (Option.some.inj hsiw).symm
+      · cases hsiw
+    rw [ev, em, ea, edur, ebuf, stopJrnl_readSlot hjv, stopJrnl_readSlot hjv]
+    unfold writeOffInterest
+    congr 2
+    exact congrArg (fun x : Int256 => (Verity.toUint256 x).val) ei
+  obtain ⟨bn, en⟩ := safeSubU_some hsnext
+  rw [eexpected, hzslot, hwslot, stopJrnl_readSlot hjv, huslots] at en bn
+  rw [en, ← ho]
+  omega
+
+/-- Nonzero APR0 principal is allocated by the merged preparation summary;
+only the resulting active-interest component is passed to the net channel. -/
+theorem stopEpoch_apr0_cash_interest {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {apr : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0)
+    (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
+    (hReady : StopApr0CashPullReady ctx s strat tok)
+    (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 0 s = .success () t) :
+    t.readSlot IdleCDOEpochVariant.lastEpochInterest.slot =
+      cashNet (stopPullState (stopApr0PrefixState s strat tok) strat
+        (EVM.Uint256.add (stopApr0PreparedValues s strat tok).2.2
+          ((stopApr0PreparationState s strat tok).storageWords
+            (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)))) strat tok
+        (stopApr0PreparedValues s strat tok).2.2 (stopApr0PreparedValues s strat tok).2.1 := by
+  have hj := stopEpoch_apr0_cash_success href hI hST hC hUT hP hM hReady h
+  rw [stopJrnl_readSlot hj]
+  unfold stopApr0CashState stopPulledCashState
+  apply cashTail_lastInterest
+  change (stopApr0PrefixState s strat tok).thisAddress ≠ strat
+  rw [(keep_stopApr0Prefix hI).this_eq]
+  exact hI.base.this_ne_strat
+
+/-- Nonzero APR0 principal is allocated by the merged preparation summary;
+only the resulting active-interest component is passed to the net channel. -/
+theorem stopEpoch_apr0_minted_interest {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {apr : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0)
+    (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0)
+    (hReady : StopApr0MintPullReady ctx s strat tok)
+    (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 0 s = .success () t) :
+    t.readSlot IdleCDOEpochVariant.lastEpochInterest.slot =
+      mintNet (stopPullState (stopApr0PrefixState s strat tok) strat
+        (EVM.Uint256.add 0
+          ((stopApr0PreparationState s strat tok).storageWords
+            (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)))) strat tok
+        (stopApr0PreparedValues s strat tok).2.2 (stopApr0PreparedValues s strat tok).2.1 := by
+  have hj := stopEpoch_apr0_minted_success href hI hST hC hUT hP hM hReady h
+  rw [stopJrnl_readSlot hj]
+  unfold stopApr0MintState stopPulledMintState
+  apply mintTail_lastInterest
+  · change (stopApr0PrefixState s strat tok).thisAddress ≠ strat
+    rw [(keep_stopApr0Prefix hI).this_eq]
+    exact hI.base.this_ne_strat
+  · change (stopApr0PrefixState s strat tok).thisAddress ≠ aa
+    rw [(keep_stopApr0Prefix hI).this_eq]
+    exact hI.this_ne_aa
 
 end ParetoCreditVault.Audit.Verity.Source.Interest1Stop
