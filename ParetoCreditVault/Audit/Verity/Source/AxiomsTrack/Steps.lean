@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopEntry
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopPrepare
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopAccrual
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopPull
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopTail
@@ -801,5 +803,20 @@ namespace ParetoCreditVault.Audit.Verity.Source
 
 #print axioms Steps.stopPreview_noLoss_success
 #print axioms Steps.stopS2_cash_noLoss_success
+
+#print axioms Steps.stopPrepare_principal0_success
+#print axioms Steps.stopPrepareEmptyHop_success
+#print axioms Steps.stopPrepareEmptyState_withJ
+#print axioms Steps.keep_stopPrepareEmpty
+
+#print axioms Steps.stopS0_normal_success
+#print axioms Steps.stopSkim_success
+#print axioms Steps.keep_stopSkim
+#print axioms Steps.stopSkim_readSlot
+#print axioms Steps.stopSkim_stratSlot
+#print axioms Steps.stopPrepareEmpty_readSlot
+#print axioms Steps.stopPrepareEmpty_stratSlot
+#print axioms Steps.stopPendingWithdraws_value
+#print axioms Steps.stopS1_normal_cash_success
 
 end ParetoCreditVault.Audit.Verity.Source
