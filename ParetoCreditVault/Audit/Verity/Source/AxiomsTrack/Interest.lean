@@ -1,4 +1,4 @@
-import ParetoCreditVault.Audit.Verity.Source.Interest1Start
+import ParetoCreditVault.Audit.Verity.Source.Interest1Stop
 
 /-!
 Axiom audit, track `Interest`. One `#print axioms` line per new theorem of this
@@ -12,3 +12,9 @@ this file; `Source/Axioms.lean` keeps the entries that existed on
 namespace ParetoCreditVault.Audit.Verity.Source
 
 end ParetoCreditVault.Audit.Verity.Source
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.underlyingTo_this
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.transferFee_this
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.cashSettlement_this
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.cashTail_lastInterest
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.stopEpoch_cash_interest
