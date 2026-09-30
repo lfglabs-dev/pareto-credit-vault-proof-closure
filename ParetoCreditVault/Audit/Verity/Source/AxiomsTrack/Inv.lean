@@ -602,3 +602,23 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedStopNonvacuity.stop_success
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedStopNonvacuity.stop_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedStopNonvacuity.nonzero_funding_inputs
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizationNonvacuity.underlying_balances
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizationNonvacuity.strategy_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizationNonvacuity.before_receipts_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizationNonvacuity.before_deployState
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizationNonvacuity.before_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizationNonvacuity.cdo_succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizationNonvacuity.cdo_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizationNonvacuity.strategy_succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizationNonvacuity.strategy_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.AprPrepareCE.before_inv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.AprPrepareCE.underlying_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.AprPrepareCE.strategy_balances
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.AprPrepareCE.before_deploy
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.AprPrepareCE.before_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.AprPrepareCE.succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.AprPrepareCE.actual_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.AprPrepareCE.after_not_apr0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.AprPrepareCE.after_deploy
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.AprPrepareCE.breaks_InvD

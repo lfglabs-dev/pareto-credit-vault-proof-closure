@@ -706,18 +706,42 @@ Remaining closure obligations for the repaired predicate (not completed):
 | CDO claimWithdrawRequest / claimInstantWithdrawRequest | OPEN | OPEN |
 | CDO stopEpoch | OPEN | FundedStopNonvacuity, empty physical tranches |
 | CDO stopEpochWithDuration | OPEN | OPEN |
-| CDO finalizeDefault | OPEN | OPEN |
+| CDO finalizeDefault | OPEN | FinalizationNonvacuity.cdo_nonvacuous |
 | strategy requestWithdraw / requestInstantWithdraw | OPEN under distinct user/CDO; new receipt component only | RequestNonvacuity (both) |
 | strategy deposit | OPEN | OPEN |
 | strategy mintStrategyTokens / burnStrategyTokens | PROVED | StrategyShareNonvacuity (both) |
 | strategy claimWithdrawRequest / claimInstantWithdrawRequest | OPEN | OPEN |
 | strategy collectInstantWithdrawFunds / collectWithdrawFunds | OPEN | OPEN |
-| strategy prepareStopEpochWithApr0 | OPEN | OPEN |
+| strategy prepareStopEpochWithApr0 | unconditional statement REFUTED by AprPrepareCE | AprPrepareCE |
 | strategy sendInterestAndDeposits | unconditional statement REFUTED by SendReserveCE | SendReserveCE |
 | strategy reserveDefaultRecovery | unconditional statement REFUTED by ReserveDefaultCE | ReserveDefaultCE |
-| strategy finalizeDefaultRecovery | OPEN | OPEN |
+| strategy finalizeDefaultRecovery | OPEN | FinalizationNonvacuity.strategy_nonvacuous |
 
 Every DeployState-only theorem remains a component result. The two full
 mint/burn InvD theorems do not fill any other row. Episode composition and
 PRICE-1/A-P1 discharge remain OPEN, including the appropriate client-approved
 strategy call domain for the refuted unconditional rows.
+
+M4 part-4 additional checked domain obstruction: `AprPrepareCE.breaks_InvD`
+starts with current-epoch APR0 principal 200, matching aggregate principal,
+200 backing user strategy shares, the remaining 999,999,800 CDO shares, both
+full-domain token conditions, initialized recovery, deployment approvals and
+zero CDO receipts. The generated `prepareStopEpochWithApr0 2` succeeds and
+retains DeployState. It sets `apr0TotalPrincipal` to zero while leaving the
+user's 200 principal in the current epoch. A single-term lower bound on the
+complete finite-address Nat sum proves post-`OpenAPR0Accounting` false.
+
+Source assessment: strategy L540 clears the aggregate; it does not increment
+the epoch number or settle that user's principal. The CDO `_stopEpoch` calls
+this preparation at L362 before the later strategy `deposit` increments the
+strategy epoch (strategy L607-611). Thus an invariant required at every
+strategy subcall boundary must accommodate this phase; the witness does not
+establish a deployed Solidity trace or exploit. The client call-domain
+question also covers whether InvD should hold only at complete CDO public
+boundaries, or whether a checked phase predicate should govern intermediate
+preparation states. No clause is weakened to hide the obstruction.
+
+`FinalizationNonvacuity.cdo_nonvacuous` and `.strategy_nonvacuous` establish
+actual nonzero recovery amount 1,000,000 successes from repaired InvD states
+for CDO `finalizeDefault` and strategy `finalizeDefaultRecovery`. Their full
+InvD preservation remains OPEN.

@@ -6953,6 +6953,214 @@ theorem nonzero_funding_inputs :
 
 end FundedStopNonvacuity
 
+namespace FinalizationNonvacuity
+open Steps Steps.Witness
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+
+def before : ContractState :=
+  Links.writeKey ((CE4Deployed.before.writeAddrSlot IdleCDOEpochVariant._owner.slot user).writeSlot IdleCDOEpochVariant.defaulted.slot 1)
+    (.scoped tok.toNat (.map2 1 user strat)) 1000000
+
+theorem underlying_balances (u : Address) :
+    before.storageWords (.scoped tok.toNat (.map 0 u)) = CE4Deployed.before.storageWords (.scoped tok.toNat (.map 0 u)) := by
+  simp [before, Links.writeKey, ContractState.writeSlot, ContractState.writeAddrSlot]
+
+theorem strategy_words (k : StorageKey) :
+    before.storageWords (.scoped strat.toNat k) = CE4Deployed.before.storageWords (.scoped strat.toNat k) := by
+  have ha : aa.toNat = 1 := by decide +kernel
+  have hs : strat.toNat = 3 := by decide +kernel
+  have ht : tok.toNat = 4 := by decide +kernel
+  simp [before, Links.writeKey, ContractState.writeSlot, ContractState.writeAddrSlot, hs, ht]
+
+theorem before_receipts_zero : ReceiptWordsZero before := by
+  have hn : strategyOf before = strat := by decide +kernel
+  have ho : strategyOf CE4Deployed.before = strat := by decide +kernel
+  simpa only [ReceiptWordsZero, hn, ho, strategy_words] using CE4Deployed.before_receipts_zero
+
+theorem before_deployState : DeployState before := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · constructor
+    · constructor <;> decide +kernel
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+  · have hn : tokenOf before = tok := by decide +kernel
+    rw [hn]
+    constructor
+    · have hSupply : before.storageWords (.contractSlot tok.toNat 2) =
+          CE4Deployed.before.storageWords (.contractSlot tok.toNat 2) := by decide +kernel
+      simpa only [Tokens.ERC20._balances, Tokens.ERC20._totalSupply, underlying_balances, hSupply]
+        using CE4Deployed.underlying_consistent.balances_le_supply
+    · exact (before.storageWords (.contractSlot tok.toNat 2)).isLt
+  · have hn : strategyOf before = strat := by decide +kernel
+    rw [hn]
+    constructor
+    · have hSupply : before.storageWords (.contractSlot strat.toNat 103) =
+          CE4Deployed.before.storageWords (.contractSlot strat.toNat 103) := by decide +kernel
+      simpa only [ERC20Upgradeable._balances, ERC20Upgradeable._totalSupply, strategy_words, hSupply]
+        using CE4Deployed.strategy_consistent.balances_le_supply
+    · exact (before.storageWords (.contractSlot strat.toNat 103)).isLt
+  · unfold RecoveryInitialized; decide +kernel
+  · constructor <;> decide +kernel
+
+theorem before_InvD : InvD before := by
+  refine ⟨before_deployState, ⟨?_, cdoNoReceipts_of_zero before_receipts_zero⟩⟩
+  refine ⟨?_, ?_, ?_, openAPR0Accounting_of_zero before_receipts_zero (by decide +kernel),
+    noOrphanReceipts_of_zero before_receipts_zero, ?_, ?_⟩
+  · right; unfold Checkpoint; decide +kernel
+  · left; decide +kernel
+  · unfold FeeBound; decide +kernel
+  · have hr := receiptAccounting_of_zero before_receipts_zero (by decide +kernel)
+    exact hr.instant
+  · unfold ReserveBound; decide +kernel
+
+
+
+def cdoRun := (IdleCDOEpochVariant.finalizeDefault ctx 1000000 user).run before
+theorem cdo_succeeds : okB cdoRun = true := by decide +kernel
+theorem cdo_nonvacuous : ∃ s t v, InvD s ∧
+    IdleCDOEpochVariant.finalizeDefault ctx 1000000 user s = .success v t := by
+  obtain ⟨v,t,h⟩ := ok_of_okB cdo_succeeds
+  exact ⟨before,t,v,before_InvD,run_success_iff.mp h⟩
+def strategyRun := (IdleCreditVault.finalizeDefaultRecovery ctx 1000000 user).run (before.enterHop cdo strat)
+theorem strategy_succeeds : okB strategyRun = true := by decide +kernel
+theorem strategy_nonvacuous : ∃ s t v, InvD s ∧
+    IdleCreditVault.finalizeDefaultRecovery ctx 1000000 user
+      (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
+  obtain ⟨v,t,h⟩ := ok_of_okB strategy_succeeds
+  have hc : before.thisAddress = cdo := by decide +kernel
+  have hs : strategyOf before = strat := by decide +kernel
+  exact ⟨before,t,v,before_InvD,by simpa only [hc,hs] using run_success_iff.mp h⟩
+end FinalizationNonvacuity
+
+namespace AprPrepareCE
+open Steps Steps.Witness
+set_option Elab.async false
+set_option maxRecDepth 32768
+set_option maxHeartbeats 8000000
+def before := (LegacyReset.before.writeContractSlot strat.toNat 231 1).writeContractSlot strat.toNat 217 0
+
+theorem before_inv : Inv' before := by
+  have hs : strat.toNat = 3 := by decide +kernel
+  have hn : strategyOf LegacyReset.before = strat := by decide +kernel
+  have ha : aaOf LegacyReset.before = aa := by decide +kernel
+  have hb : bbOf LegacyReset.before = bb := by decide +kernel
+  have haa : aa.toNat = 1 := by decide +kernel
+  have hbb : bb.toNat = 2 := by decide +kernel
+  have hthis : LegacyReset.before.thisAddress = cdo := by decide +kernel
+  have hc : cdo.toNat = 7 := by decide +kernel
+  have ht : tokenOf LegacyReset.before = tok := by decide +kernel
+  have htok : tok.toNat = 4 := by decide +kernel
+  have old := LegacyReset.before_inv'
+  constructor
+  · constructor
+    · simpa [before, EmptyOrCheckpoint, Checkpoint, Price1Proof.supplyOf, aaOf,
+        ContractState.readAddrSlot, ContractState.storageAddr, ContractState.readSlot, ContractState.storage,
+        ContractState.writeContractSlot, ContractState.writeSlot, ContractState.withStorageWords, Tokens.IdleCDOTranche._totalSupply, ERC20Upgradeable._balances, IdleCDOEpochVariant.fee, hs, hn, ha, hb, haa, hbb, hthis, hc, ht, htok,
+        IdleCDOEpochVariant.priceAA, IdleCDOEpochVariant.lastNAVAA] using old.aa
+    · simpa [before, EmptyOrCheckpoint, Checkpoint, Price1Proof.supplyOf, bbOf,
+        ContractState.readAddrSlot, ContractState.storageAddr, ContractState.readSlot, ContractState.storage,
+        ContractState.writeContractSlot, ContractState.writeSlot, ContractState.withStorageWords, Tokens.IdleCDOTranche._totalSupply, ERC20Upgradeable._balances, IdleCDOEpochVariant.fee, hs, hn, ha, hb, haa, hbb, hthis, hc, ht, htok,
+        IdleCDOEpochVariant.priceBB, IdleCDOEpochVariant.lastNAVBB] using old.bb
+    · simpa [before, FeeBound, ContractState.readSlot, ContractState.storage,
+        ContractState.writeContractSlot, ContractState.writeSlot, ContractState.withStorageWords, Tokens.IdleCDOTranche._totalSupply, ERC20Upgradeable._balances, IdleCDOEpochVariant.fee, hs, hn, ha, hb, haa, hbb, hthis, hc, ht, htok] using old.fee
+    · simpa [before, OpenAPR0Accounting, openAPR0Principal, strategyOf, ContractState.readAddrSlot, ContractState.storageAddr,
+        ContractState.writeContractSlot, ContractState.writeSlot, ContractState.withStorageWords, Tokens.IdleCDOTranche._totalSupply, ERC20Upgradeable._balances, IdleCDOEpochVariant.fee, hs, hn, ha, hb, haa, hbb, hthis, hc, ht, htok,
+        IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber] using old.apr0
+    · simpa [before, NoOrphanReceipts, receiptShareBasis, strategyOf, ContractState.readAddrSlot, ContractState.storageAddr,
+        ContractState.writeContractSlot, ContractState.writeSlot, ContractState.withStorageWords, Tokens.IdleCDOTranche._totalSupply, ERC20Upgradeable._balances, IdleCDOEpochVariant.fee, hs, hn, ha, hb, haa, hbb, hthis, hc, ht, htok] using old.no_orphans
+    · simpa [before, instantEpochBucket, instantReceipt, strategyOf, ContractState.readAddrSlot, ContractState.storageAddr,
+        ContractState.writeContractSlot, ContractState.writeSlot, ContractState.withStorageWords, Tokens.IdleCDOTranche._totalSupply, ERC20Upgradeable._balances, IdleCDOEpochVariant.fee, hs, hn, ha, hb, haa, hbb, hthis, hc, ht, htok] using old.instant_epochs
+    · simpa [before, ReserveBound, strategyOf, tokenOf, ContractState.readAddrSlot, ContractState.storageAddr,
+        ContractState.writeContractSlot, ContractState.writeSlot, ContractState.withStorageWords, Tokens.IdleCDOTranche._totalSupply, ERC20Upgradeable._balances, IdleCDOEpochVariant.fee, hs, hn, ha, hb, haa, hbb, hthis, hc, ht, htok,
+        IdleCreditVault.defaultRecoveryReserve] using old.reserve
+  · simpa [before, CdoNoReceipts, receiptShareBasis, strategyOf, ContractState.readAddrSlot, ContractState.storageAddr,
+        ContractState.writeContractSlot, ContractState.writeSlot, ContractState.withStorageWords, Tokens.IdleCDOTranche._totalSupply, ERC20Upgradeable._balances, IdleCDOEpochVariant.fee, hs, hn, ha, hb, haa, hbb, hthis, hc, ht, htok] using old.cdo_no_receipts
+
+theorem underlying_words (k : StorageKey) :
+    before.storageWords (.scoped tok.toNat k) = LegacyReset.before.storageWords (.scoped tok.toNat k) := by
+  have hs : strat.toNat = 3 := by decide +kernel
+  simp [before, ContractState.writeContractSlot, hs]
+theorem strategy_balances (u : Address) :
+    before.storageWords (.scoped strat.toNat (.map 101 u)) = LegacyReset.before.storageWords (.scoped strat.toNat (.map 101 u)) := by
+  have hs : strat.toNat = 3 := by decide +kernel
+  simp [before, ContractState.writeContractSlot, hs]
+
+theorem before_deploy : DeployState before := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · constructor
+    · constructor <;> decide +kernel
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+  · have ht : tokenOf before = tok := by decide +kernel
+    rw [ht]
+    constructor
+    · have hh : before.storageWords (.contractSlot tok.toNat 2) = LegacyReset.before.storageWords (.contractSlot tok.toNat 2) := by decide +kernel
+      simpa only [Tokens.ERC20._balances, Tokens.ERC20._totalSupply, underlying_words, hh] using LegacyReset.underlying_consistent.balances_le_supply
+    · exact (before.storageWords (.contractSlot tok.toNat 2)).isLt
+  · have ht : strategyOf before = strat := by decide +kernel
+    rw [ht]
+    constructor
+    · have hh : before.storageWords (.contractSlot strat.toNat 103) = LegacyReset.before.storageWords (.contractSlot strat.toNat 103) := by decide +kernel
+      simpa only [ERC20Upgradeable._balances, ERC20Upgradeable._totalSupply, strategy_balances, hh] using LegacyReset.strategy_consistent.balances_le_supply
+    · exact (before.storageWords (.contractSlot strat.toNat 103)).isLt
+  · unfold RecoveryInitialized; decide +kernel
+  · constructor <;> decide +kernel
+
+theorem before_InvD : InvD before := ⟨before_deploy, before_inv⟩
+
+def result := (IdleCreditVault.prepareStopEpochWithApr0 ctx 2).run (before.enterHop cdo strat)
+def activeAfter := match result with | .success _ t => t | .revert _ t => t
+def after := before.exitHop activeAfter cdo strat
+
+theorem succeeds : okB result = true := by decide +kernel
+
+theorem actual_success : ∃ v, IdleCreditVault.prepareStopEpochWithApr0 ctx 2
+    (before.enterHop before.thisAddress (strategyOf before)) = .success v activeAfter := by
+  obtain ⟨v,t,h⟩ := ok_of_okB succeeds
+  have hc : before.thisAddress = cdo := by decide +kernel
+  have hs : strategyOf before = strat := by decide +kernel
+  have ht : activeAfter = t := by simp [activeAfter, h]
+  exact ⟨v,by simpa only [hc,hs,ht] using run_success_iff.mp h⟩
+
+theorem after_not_apr0 : ¬ OpenAPR0Accounting after := by
+  classical
+  intro hh
+  have ht : (after.storageWords (.contractSlot (strategyOf after).toNat IdleCreditVault.apr0TotalPrincipal.slot)).val = 0 := by decide +kernel
+  have hu : openAPR0Principal after (Core.Address.ofNat RequestResetCE.requester.val) = 200 := by decide +kernel
+  have hs : openAPR0Principal after (Core.Address.ofNat RequestResetCE.requester.val) ≤
+      ∑ u : Fin (2 ^ 160), openAPR0Principal after (Core.Address.ofNat u.val) :=
+    Finset.single_le_sum (s := Finset.univ) (f := fun u : Fin (2 ^ 160) => openAPR0Principal after (Core.Address.ofNat u.val)) (a := RequestResetCE.requester) (fun _ _ => Nat.zero_le _) (Finset.mem_univ _)
+  unfold OpenAPR0Accounting at hh
+  rw [← hh,ht,hu] at hs
+  omega
+
+theorem after_deploy : DeployState after := by
+  obtain ⟨v,h⟩ := actual_success
+  have ht := strategy_prepareStopEpochWithApr0_preserves_DeployState before_deploy h
+  have hc : before.thisAddress = cdo := by decide +kernel
+  have hs : strategyOf before = strat := by decide +kernel
+  simpa only [after,hc,hs] using ht
+
+theorem breaks_InvD : ∃ s t v, InvD s ∧
+    IdleCreditVault.prepareStopEpochWithApr0 ctx 2 (s.enterHop s.thisAddress (strategyOf s)) = .success v t ∧
+    DeployState (s.exitHop t s.thisAddress (strategyOf s)) ∧
+    ¬ InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+  obtain ⟨v,h⟩ := actual_success
+  have hc : before.thisAddress = cdo := by decide +kernel
+  have hs : strategyOf before = strat := by decide +kernel
+  refine ⟨before,activeAfter,v,before_InvD,h,?_,?_⟩
+  · simpa only [after,hc,hs] using after_deploy
+  · intro hi
+    apply after_not_apr0
+    simpa only [after,hc,hs] using hi.2.apr0
+
+end AprPrepareCE
+
 end DeploymentClosure
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant
