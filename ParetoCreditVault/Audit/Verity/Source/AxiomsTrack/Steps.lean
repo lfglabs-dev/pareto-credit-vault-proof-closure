@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopCashEndValues
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopFinalSlots
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopSummaryWitness
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopFinishValues
@@ -1458,3 +1460,20 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.stopCashAccountingState_priceBB
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.stopCashAccountingState_navAA
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.stopCashAccountingState_navBB
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness.entry_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness.preparation_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness.accrual_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness.pull_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness.settlement_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness.net_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness.finish_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness.funded_stopInv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness.accrual_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness.funded_run
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness.funded_pullReady
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness.funded_summary
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness.funded_arithmetic
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.cashTail_finish_other
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.cashTail_cdo_values
