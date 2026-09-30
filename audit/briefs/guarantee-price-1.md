@@ -356,8 +356,9 @@ its 32 MiB archive limit.
 
 `Source/Invariant.lean` observes the real parked tranche supply. The wiring
 bridges `deployment_cdoWired` and `deployment_cdoFrm` discharge the merged
-step summaries' deployment predicates. `depositDuringEpoch_preserves_deployment`
-preserves CDO/strategy/token addresses and tranche minters. Six
+step summaries' deployment predicates. Five `*_preserves_deployment` theorems
+preserve CDO/strategy/token addresses and tranche minters for both variants'
+AA/BB deposits and depositDuringEpoch. Six
 `*_preserves_fee` theorems preserve the performance-fee bound for both variants'
 AA/BB deposits, the CDO withdrawal request and the mid-epoch deposit. The
 strategy request frame corollaries preserve every parked CDO/tranche scalar

@@ -46,4 +46,12 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Invariant.EmptyAA.summary_empty
 #print axioms Invariant.requestWithdraw_can_empty_AA
 
+#print axioms Invariant.depositCore_keep
+#print axioms Invariant.depositState_keep
+#print axioms Invariant.epochDepositState_keep
+#print axioms Invariant.depositAA_preserves_deployment
+#print axioms Invariant.depositBB_preserves_deployment
+#print axioms Invariant.epochDepositAA_preserves_deployment
+#print axioms Invariant.epochDepositBB_preserves_deployment
+
 end ParetoCreditVault.Audit.Verity.Source

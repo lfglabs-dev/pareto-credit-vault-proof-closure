@@ -102,6 +102,115 @@ theorem deployment_of_keep {s t : ContractState} (h : DeploymentWiring s)
   · simpa only [bbOf, ha, hp _ h.cdo.ne_bb, hk.this_eq] using h.bb_minter
   · rw [hpb]; exact h.programmable_zero
 
+/-- Address frame of the merged deposit core, assembled from its subframes. -/
+theorem depositCore_keep {strat tok aa bb tr : Address} {s : ContractState} (amount : Uint256)
+    (hw : Steps.CdoWired strat tok aa bb s) (htr : s.thisAddress ≠ tr) :
+    Steps.AddrKeep s (Steps.depositCore s strat tok tr s.sender amount) := by
+  unfold Steps.depositCore
+  dsimp only
+  have htok : s.readAddrSlot Steps.tokenAddrSlot = tok := hw.tok_eq
+  have hk1 := Steps.keep_underlyingsFrom s s.sender s.thisAddress amount
+    (fun e => hw.ne_tok (Core.Address.toNat_injective _ _
+      (e.trans (congrArg Core.Address.toNat htok))))
+  have hk2 := hk1.trans (Steps.keep_mintAtPrice _
+    (Steps.depositReceived s tok s.sender amount) s.sender tr
+    (by rw [hk1.this_eq]; exact Steps.natne htr))
+  have hk3 := hk2.trans (Steps.keep_updateSplit _ (Steps.aaRatioInstant (Steps.mintAtPriceState
+    (Steps.underlyingsFromState s s.sender s.thisAddress amount)
+    (Steps.depositReceived s tok s.sender amount) s.sender tr)))
+  have hw3 := hw.of_keep hk3
+  apply hk3.trans
+  apply Steps.AddrKeep.hop (Steps.natne hw3.ne_strat)
+  apply Steps.keep_strategyDeposit
+  have hu : ((Steps.updateSplitState
+      (Steps.mintAtPriceState (Steps.underlyingsFromState s s.sender s.thisAddress amount)
+        (Steps.depositReceived s tok s.sender amount) s.sender tr)
+      (Steps.aaRatioInstant (Steps.mintAtPriceState
+        (Steps.underlyingsFromState s s.sender s.thisAddress amount)
+        (Steps.depositReceived s tok s.sender amount) s.sender tr))).enterHop s.thisAddress strat).readAddrSlot 204 = tok :=
+    hw3.strat_tok
+  exact fun e => hw.strat_ne_tok (Core.Address.toNat_injective _ _
+    (e.trans (congrArg Core.Address.toNat hu)))
+
+/-- Address frame of the merged deposit post-state. -/
+theorem depositState_keep {strat tok aa bb tr : Address} {s : ContractState} (amount : Uint256)
+    (hw : Steps.CdoWired strat tok aa bb s) (htr : s.thisAddress ≠ tr) :
+    Steps.AddrKeep s (Steps.depositState s strat tok tr amount) := by
+  unfold Steps.depositState
+  split
+  · exact Steps.AddrKeep.refl s
+  · have hk := Steps.keep_updateAccounting Steps.sdParent Steps.keep_sdParent s strat tok
+    have hc := depositCore_keep amount (hw.of_keep hk) (by rw [hk.this_eq]; exact htr)
+    simpa only [hk.sender_eq] using hk.trans hc
+
+/-- Address frame of the merged epochDeposit post-state. -/
+theorem epochDepositState_keep {strat tok aa bb tr : Address} {s : ContractState} (amount : Uint256)
+    (hw : Steps.CdoWired strat tok aa bb s) (htr : s.thisAddress ≠ tr) :
+    Steps.AddrKeep s (Steps.epochDepositState s strat tok tr amount) := by
+  unfold Steps.epochDepositState
+  split
+  · unfold Steps.skimState
+    apply Steps.keep_underlyingsTo
+    exact fun e => hw.ne_tok (Core.Address.toNat_injective _ _
+      (e.trans (congrArg Core.Address.toNat hw.tok_eq)))
+  · have hk := Steps.epochPrelude_keep hw
+    have hc := depositCore_keep amount (hw.of_keep hk) (by rw [hk.this_eq]; exact htr)
+    simpa only [hk.sender_eq] using hk.trans hc
+
+/-- Successful generated IdleCDOCreditVault.depositAA preserves deployment wiring. -/
+theorem depositAA_preserves_deployment {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount v : Uint256}
+    (hi : DeploymentWiring s)
+    (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (h : IdleCDOCreditVault.depositAA ctx amount s = .success v t) : DeploymentWiring t := by
+  have hj := (Steps.depositAA_success href hi.cdo h).2
+  apply deployment_of_keep hi ((depositState_keep amount hi.cdo hi.cdo.ne_aa).of_jrnl hj)
+  exact Steps.depositAA_frame href hi.cdo h
+    (.slot IdleCDOEpochVariant.isProgrammableBorrower.slot)
+    (by simp [Steps.OwnAlias]) (by simp [Steps.WfKey])
+    (by simp [Steps.DepositW, Steps.DepositW, Steps.AccW, Steps.SkimW]; decide)
+
+/-- Successful generated IdleCDOCreditVault.depositBB preserves deployment wiring. -/
+theorem depositBB_preserves_deployment {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount v : Uint256}
+    (hi : DeploymentWiring s)
+    (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (h : IdleCDOCreditVault.depositBB ctx amount s = .success v t) : DeploymentWiring t := by
+  have hj := (Steps.depositBB_success href hi.cdo h).2.2
+  apply deployment_of_keep hi ((depositState_keep amount hi.cdo hi.cdo.ne_bb).of_jrnl hj)
+  exact Steps.depositBB_frame href hi.cdo h
+    (.slot IdleCDOEpochVariant.isProgrammableBorrower.slot)
+    (by simp [Steps.OwnAlias]) (by simp [Steps.WfKey])
+    (by simp [Steps.DepositW, Steps.DepositW, Steps.AccW, Steps.SkimW]; decide)
+
+/-- Successful generated IdleCDOEpochVariant.depositAA preserves deployment wiring. -/
+theorem epochDepositAA_preserves_deployment {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount v : Uint256}
+    (hi : DeploymentWiring s)
+    (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hkey : s.readAddrSlot Steps.keyringSlot = (0 : Address))
+    (h : IdleCDOEpochVariant.depositAA ctx amount s = .success v t) : DeploymentWiring t := by
+  have hj := (Steps.epochDepositAA_success href hi.cdo hkey h).2.2
+  apply deployment_of_keep hi ((epochDepositState_keep amount hi.cdo hi.cdo.ne_aa).of_jrnl hj)
+  exact Steps.epochDepositAA_frame href hi.cdo hkey h
+    (.slot IdleCDOEpochVariant.isProgrammableBorrower.slot)
+    (by simp [Steps.OwnAlias]) (by simp [Steps.WfKey])
+    (by simp [Steps.EpochDepositW, Steps.DepositW, Steps.AccW, Steps.SkimW]; decide)
+
+/-- Successful generated IdleCDOEpochVariant.depositBB preserves deployment wiring. -/
+theorem epochDepositBB_preserves_deployment {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount v : Uint256}
+    (hi : DeploymentWiring s)
+    (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hkey : s.readAddrSlot Steps.keyringSlot = (0 : Address))
+    (h : IdleCDOEpochVariant.depositBB ctx amount s = .success v t) : DeploymentWiring t := by
+  have hj := (Steps.epochDepositBB_success href hi.cdo hkey h).2.2.2
+  apply deployment_of_keep hi ((epochDepositState_keep amount hi.cdo hi.cdo.ne_bb).of_jrnl hj)
+  exact Steps.epochDepositBB_frame href hi.cdo hkey h
+    (.slot IdleCDOEpochVariant.isProgrammableBorrower.slot)
+    (by simp [Steps.OwnAlias]) (by simp [Steps.WfKey])
+    (by simp [Steps.EpochDepositW, Steps.DepositW, Steps.AccW, Steps.SkimW]; decide)
+
 /-- Address preservation of the merged depositDuringEpoch post-state. -/
 theorem ddState_keep {strat tok aa bb tr : Address} {s : ContractState} (amount : Uint256)
     (hw : Steps.CdoWired strat tok aa bb s) (htr : s.thisAddress ≠ tr) :
