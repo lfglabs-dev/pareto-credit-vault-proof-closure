@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopSummaryWitness
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopFinishValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Values
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossPrices
@@ -1444,3 +1445,6 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.claimInstantWithdrawRequest_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_pullReady
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_summary
