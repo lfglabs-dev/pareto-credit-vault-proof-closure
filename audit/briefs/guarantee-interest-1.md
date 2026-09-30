@@ -1,6 +1,6 @@
 # INTEREST-1: generated start, adjustments, and stop
 
-M5 branch `m5/interest-stop`, including merged `origin/main` `b1a52f7`.
+M5 branch `m5/interest-stop`, including merged `origin/main` `9674a31`.
 Source Idle-Labs/idle-tranches `54502d1`; Verity pin
 `600014d5be3ece57be639d8ec617b9c4736d02cd` unchanged. AA-only is primary;
 BB is secondary; prefunded and programmable borrowers are excluded.
@@ -10,8 +10,8 @@ fidelity obligations below. Fixed-APR override protection is refuted.
 ## Controller review replacement
 
 The replacement declarations and all 67 theorem axiom entries pass the
-targeted Spark build. The full-library build also passes; its receipt is
-`audit/receipts/mission-M5-8f11705-build.json`.
+targeted Spark build. After restoring the unchanged independent predicate,
+the fresh full-library build receipt is pending.
 
 The old fixed-time compositions were vacuous and were withdrawn in ec196e4.
 The replacement uses `tickState`: timestamp and sender change, storage and
@@ -23,21 +23,26 @@ It does not assume all entry points preserve the commitment.
 | Clause | Evidence in `Interest1Stop` | Result |
 |---|---|---|
 | Start | existing Interest1Start.startEpoch_expectedEpochInterest | Generated start records independent spec(start) and clears signed adjustment |
-| Deposit | calcValue_spec, ddInterest_spec | Independent Spec.depositEpochInterest: full-period amount × truncated APR interest, then remaining-plus-buffer scaling; both floors retained |
-| Write-off | withdraw_sum_cancel, writeOffInterest_spec, writeOffDeposit_spec, writeoff_step | Independent Spec.writeOffEpochInterest at the actual post-skim saved-price conversion; split adjustment cancels, then source full-period scaling; reconciliation derived from generated success |
+| Deposit | calcValue_spec, ddInterest_spec | Independent Interest1StopSpec.depositEpochInterest: full-period amount × truncated APR interest, then remaining-plus-buffer scaling; both floors retained |
+| Write-off | withdraw_sum_cancel, writeOffInterest_spec, writeOffDeposit_spec, writeoff_step | Independent Interest1StopSpec.writeOffEpochInterest at the actual post-skim saved-price conversion; split adjustment cancels, then source full-period scaling; reconciliation derived from generated success |
 | Request | interestStep_sound, merged request summaries | Delta zero for current commitment; next-start signed adjustment remains subject to G28 |
 | Finite trace | interestTrace_sound, start_trace_correctEpochInterest | Stop pre-state commitment = spec(start) + sum of spec-deltas |
-| Cash/minted stop | start_trace_cash_settlement, start_trace_minted_settlement |  Spec.CorrectEpochInterest on actual stop lastEpochInterest: spec(start) + sum of spec-deltas − charged fees, clamped at zero |
+| Cash/minted stop | start_trace_cash_settlement, start_trace_minted_settlement |  Interest1StopSpec.CorrectEpochSettlement on actual stop lastEpochInterest: spec(start) + sum of spec-deltas − charged fees, clamped at zero |
 | Non-vacuity | Episode.start_success, deposit_success, stop_success, trace, cash_composition, values | Complete generated start → tick → depositDuringEpoch → tick → stop; every cash composition hypothesis discharged; commitment 1,000,000 → 1,500,000 and credit 1,500,000, no default |
 | Fees | cash_fee_split, minted_fee_split, cashNet_spec, mintNet_spec | Rounded receiver share and owner remainder; cash/minted charged fees retain mode-specific accounting |
 | Principal / sentinel | closeGross_excludes_principal, stopEpoch_close_interest, stopEpoch_close_sentinel | Recalled principal canceled from interest; sentinel cash settlement clears expected, duration/end date and disables instant withdrawals |
 | APR0 / loss | stopEpoch_apr0_cash_interest, stopEpoch_apr0_minted_interest, stopEpoch_loss_cash_interest, stopEpoch_loss_minted_interest | Merged path summaries keep principal/loss allocation separate from interest |
 | Override finding | interest2_override_refuted, interest2_stopInv, interest2_pull_ready | Generated getContractValue supplies NAV; independent commitment, StopInv, pareto_refines and A-M3b2-4 readiness; complete stop credits 2 below 1,000,000 without default |
 
-Spec.CorrectEpochInterest preserves the original start predicate as its default
-phase. The explicit `.stop delta fees` phase extends it to the actual credited
-slot. No reconstructed start argument or code-defined delta is used. The spec
-module imports only source-pinned units, not generated transitions.
+The shared `Audit/Spec/Predicates.lean` is byte-for-byte identical to
+`origin/main`. `Spec.CorrectEpochInterest` keeps its original start-only
+definition and seven arguments. New formulas live in the M5-owned
+`Source/Interest1StopSpec.lean`, which imports only independent predicates
+and units. Its `CorrectEpochSettlement` requires the original predicate on
+the actual recorded start commitment AND the independent formula on the
+actual stop credit. No phase parameter or reconstructed start argument is
+added to the shared predicate. No direct stop-credit interpretation of the
+start-only shared predicate is claimed.
 
 ## Hypotheses and limits
 
@@ -78,15 +83,12 @@ composition is conditional; the concrete non-vacuity replay is cash.
 
 ## M5 build
 
-Clean Spark checkout `8f11705e0b3ebd7b25e8e3f3e2cd05cba5ac83d7`, ~/work/m5-sol:
-`lake exe cache get && lake build ParetoCreditVault 2>&1 | tee build.log`
-exits **0**, **1431 jobs**, **417.77 s**. Zero sorry warnings and error lines.
-All **67/67** track declarations have matching #print axioms entries and
-full-build output restricted to propext, Classical.choice, Quot.sound.
-Receipt: `audit/receipts/mission-M5-8f11705-build.json`.
-Build log SHA256: `9a2d9e91ac548d7146134cdae7e33a0e62bfc41e2e3ca01ab3c772094ab49f3d`.
-The receipt/documentation follow-up changes no Lean source or dependency pin.
-Historical receipts below do not certify the replacement; this receipt does.
+Targeted clean-checkout build in ~/work/m5-2-sol:
+`lake build ParetoCreditVault.Audit.Verity.Source.AxiomsTrack.Interest`,
+exit 0, 1337 jobs. All 67 axiom entries are foundational-only.
+Full-library rebuild after restoring the independent predicate is pending.
+Historical receipt `mission-M5-8f11705-build.json` certifies the superseded
+version that extended the shared predicate; it does not certify this correction.
 
 ## Build table
 

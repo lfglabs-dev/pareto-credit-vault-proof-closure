@@ -399,7 +399,6 @@ theorem startEpoch_expectedEpochInterest (s s' : ContractState) (ctx : Contracts
       change (s16.readSlot _).val + _ = _
       rw [pf16]
       unfold ParetoCreditVault.Audit.Spec.startEpochExpectedInterest
-      dsimp only
       rw [← hai]
       unfold Interest1.adjustmentOf Interest1.adjustmentSlot
       first
