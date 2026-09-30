@@ -2,7 +2,7 @@
 
 The source and Verity pins remain `54502d1` and `600014d5`.
 `mi/initialize` merges M4's reviewed `Invariant.DeployState`, including
-`origin/m4/invariant-3` head `7f51d4c` (source head `9ff2a8c`, followed by its full-build receipt).
+`origin/m4/invariant-3` head `2956cc0` (including its CDO withdrawal deployment-preservation proofs).
 
 The generated numeric/address projection includes the strategy initializer,
 CDO initializer, `_deployTranche`, `_allowUnlimitedSpend`, both initialization
@@ -32,6 +32,9 @@ Proved on generated bodies:
   constructors, the epoch hook and every initialization responder branch.
 - `Deployment.run_receipts`: every successful fresh generated deployment
   establishes zero receipt channels and no-orphan receipts.
+- `Deployment.run_initialFields`: every successful fresh generated deployment
+  establishes the AA/BB empty-or-checkpoint cases, fee bound and recovery-reserve
+  bound. The protected scalar frame covers every world and every responder.
 - `Deployment.Witness.succeeds_true`: the complete generated deployment
   succeeds on a concrete globally fresh state with distinct addresses.
   `after_deployState` proves the resulting state satisfies the full reviewed
@@ -58,8 +61,9 @@ Remaining exact goals:
 3. Generalize the full initial `Inv` / `Inv'` establishment theorem to all
    fresh globally zero states and distinct deployment addresses. The complete
    concrete generated-state predicates are proved; universal zero receipt
-   channels and no-orphan receipts are also proved. Universal scalar and
-   address establishment is still needed for the complete conjunction.
+   channels, no-orphan receipts, AA/BB empty-or-checkpoint, fee and reserve
+   fields are also proved. Universal APR0-total zero and address establishment
+   are still needed for the complete conjunction.
 
 Existing operational bodies are unchanged. Build fixes consist of the two
 source-order CEI annotations, updating the APR writer inventory to include

@@ -593,3 +593,100 @@ end ParetoCreditVault.Audit.Verity.Source
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.receiptWordsZero_of_maps
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_receipts
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_writeSlot
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_writeAddr
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_writeMap2
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_context
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_addr
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_approve
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_strategy_approve
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_constructor
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_switch
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_enter
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_hop
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_viewWord
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_adapter
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_deploy
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_twoAddrAdapter
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_allowance
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_strategy_allowance
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_wordField
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_links
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_transition
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_external
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_initializeStrategy
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_whitelist
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_setAprs
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame.scalar_initializeCdo
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_scalars
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.initial_fields_of_zeros
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_initialFields
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.resultState_scalars
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.succeeds_true
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.fresh_storage_zero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.addresses_distinct
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.after_wiring
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.after_addresses
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.after_recovery_initialized
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.after_allowances
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.after_maps_zero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.after_underlying_consistent
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.after_strategy_consistent
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.after_deployState
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.after_fee
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.after_emptyAA
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.after_emptyBB
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.after_reserve
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.after_receipts_zero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.after_apr0_total_zero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.after_receiptAccounting
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.after_inv
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.after_InvD

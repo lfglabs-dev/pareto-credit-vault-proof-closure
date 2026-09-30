@@ -231,6 +231,7 @@
       "initialization_evidence_MI": {
         "full_deployment": "OPEN: universal fresh-state run -> full DeployState and initial InvD establishment",
         "strategy_prefix_recovery_and_gate": "PROVED: Initialization.strategy_setup_recovery_and_gate for every successful generated strategy initializer plus owner gate transaction",
+        "full_run_initial_fields": "discharged by Deployment.run_initialFields for AA/BB empty-or-checkpoint, fee and recovery-reserve bounds after every fresh successful generated deployment; universal APR0-total zero and full initial InvD remain OPEN",
         "full_run_token_consistency": "discharged by Deployment.run_tokenConsistency for every successful full generated deployment using Links.initializationCtx from Fresh global storage; both sums range over Fin (2^160)",
         "full_run_concrete_witness": "PROVED: Deployment.Witness.succeeds_true, after_deployState, after_inv, after_inv', and after_InvD on the actual generated deployment result. Deployment.run_receipts universally establishes zero receipt channels and no-orphan receipts; full universal DeployState and initial InvD establishment remain OPEN",
         "metadata": "OPEN G29: _concat and metadata creation/storage are unsupported at the unchanged Verity pin; issue lfglabs-dev/verity#2465"

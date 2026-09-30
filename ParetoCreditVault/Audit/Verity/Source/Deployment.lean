@@ -1,5 +1,6 @@
 import ParetoCreditVault.Audit.Verity.Source.Initialization
 import ParetoCreditVault.Audit.Verity.Source.InitializationFrame
+import ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame
 import ParetoCreditVault.Audit.Verity.Source.Invariant
 
 /-!
@@ -128,6 +129,81 @@ theorem run_receipts
   have ha : MapsZero (t.enterHop owner cdo) := maps_enter t _ _ hz
   have hr := receiptWordsZero_of_maps ha
   exact ⟨hr, Invariant.noOrphanReceipts_of_zero hr⟩
+
+/-- All protected scalar slots stay zero through generated deployment. -/
+theorem run_scalars (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String) :
+    Hoare InitializationScalarFrame.scalarFrm
+      (run (Links.initializationCtx cdo strategy token aa bb decimals)
+        cdo strategy token owner manager borrower fund name apr limit split) := by
+  unfold run
+  apply Hoare.bind' (InitializationScalarFrame.scalar_hop _ _
+    (InitializationScalarFrame.scalar_initializeStrategy _ _ _ _ _ _ _))
+  intro _
+  apply Hoare.bind' (InitializationScalarFrame.scalar_hop _ _
+    (InitializationScalarFrame.scalar_whitelist cdo))
+  intro _
+  exact InitializationScalarFrame.scalar_hop _ _
+    (InitializationScalarFrame.scalar_initializeCdo cdo strategy token aa bb decimals limit fund owner split)
+
+/-- Zero supplies select the empty-tranche cases; untouched fee and reserve
+words establish their bounds without assumptions about address wiring. -/
+theorem initial_fields_of_zeros {s : ContractState}
+    (hs : InitializationScalarFrame.ScalarsZero s) :
+    Invariant.EmptyOrCheckpoint s (Invariant.aaOf s)
+      Cdo.IdleCDOEpochVariant.priceAA.slot Cdo.IdleCDOEpochVariant.lastNAVAA.slot ∧
+    Invariant.EmptyOrCheckpoint s (Invariant.bbOf s)
+      Cdo.IdleCDOEpochVariant.priceBB.slot Cdo.IdleCDOEpochVariant.lastNAVBB.slot ∧
+    Invariant.FeeBound s ∧ Invariant.ReserveBound s := by
+  refine ⟨Or.inl ?_, Or.inl ?_, ?_, ?_⟩
+  · unfold Price1Proof.supplyOf
+    split_ifs
+    · exact hs.1 2 (by simp [InitializationScalarFrame.Protected])
+    · exact hs.2 _ 2 (by simp [InitializationScalarFrame.Protected])
+  · unfold Price1Proof.supplyOf
+    split_ifs
+    · exact hs.1 2 (by simp [InitializationScalarFrame.Protected])
+    · exact hs.2 _ 2 (by simp [InitializationScalarFrame.Protected])
+  · unfold Invariant.FeeBound
+    change (s.storageWords (.slot 227)).val ≤ _
+    rw [hs.1 227 (by simp [InitializationScalarFrame.Protected])]
+    exact Nat.zero_le _
+  · unfold Invariant.ReserveBound
+    change (s.storageWords (.contractSlot (Invariant.strategyOf s).toNat 222)).val ≤ _
+    rw [hs.2 _ 222 (by simp [InitializationScalarFrame.Protected])]
+    exact Nat.zero_le _
+
+/-- Every fresh successful deployment establishes the AA/BB empty-or-checkpoint,
+fee, and reserve fields of the initial invariant. This covers all deployment
+arguments and states, without a finite-address approximation. -/
+theorem run_initialFields
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Fresh s)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    let after := t.enterHop owner cdo
+    Invariant.EmptyOrCheckpoint after (Invariant.aaOf after)
+      Cdo.IdleCDOEpochVariant.priceAA.slot Cdo.IdleCDOEpochVariant.lastNAVAA.slot ∧
+    Invariant.EmptyOrCheckpoint after (Invariant.bbOf after)
+      Cdo.IdleCDOEpochVariant.priceBB.slot Cdo.IdleCDOEpochVariant.lastNAVBB.slot ∧
+    Invariant.FeeBound after ∧ Invariant.ReserveBound after := by
+  have hi : InitializationScalarFrame.ScalarsZero s :=
+    ⟨fun _ _ => hfresh _, fun _ _ _ => hfresh _⟩
+  have hz := (run_scalars cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name s v t hi h).2
+  have ha := InitializationScalarFrame.scalar_enter t owner cdo hz
+  exact initial_fields_of_zeros ha
+
+/-- Observe protected scalar zeros on the successful result or original state. -/
+theorem resultState_scalars (p : Contract Unit) (s : ContractState)
+    (hp : Hoare InitializationScalarFrame.scalarFrm p)
+    (hi : InitializationScalarFrame.ScalarsZero s) :
+    InitializationScalarFrame.ScalarsZero (resultState p s) := by
+  unfold resultState
+  cases he : p s with
+  | success v t => exact (hp s v t hi he).2
+  | «revert» msg t => exact hi
 
 namespace Witness
 open Initialization.Witness
