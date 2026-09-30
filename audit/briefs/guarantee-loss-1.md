@@ -107,3 +107,21 @@ Spark build 22 at `ce987dd` (job `2655037d`, exit 0, receipt
 | # | target | closure commit | Spark job | exit | receipt |
 |---|--------|----------------|-----------|------|---------|
 | 22 | `ParetoCreditVault` (full library incl. `Spec/LossArithmetic`, `Source/Loss1`) | `ce987dd` | `2655037d` | 0 (2050 s, 02:56Z-03:30Z; 1265 jobs; CDO 236 s, strategy 442 s, epoch variant 1091 s; `Source/Loss1` 1.3 s; 17/17 `#check_contract`; LossArithmetic axiom-free; `Loss1.recovery_full_is_1e18` `propext`; kernel witnesses `propext`/`Classical.choice`/`Quot.sound`; clean tree `dirty=0`; mission 948aba97, durable job cc04754e, runner pid 91752) | `dgx-source-lib-build-ce987dd.json` |
+
+## M6 progress: registered-loss non-vacuity
+
+`Source/Loss1Full.lean` uses the merged step summaries and PR #18 values
+at `d4ce6a9`. `Witness.bases` checks actual prefix A=181, Q=20 and preview
+(funded=19, active loss=19) for L=20. `Witness.explicitAllocation` instantiates
+the independent predicate with those computed bases and preview values.
+`Witness.composedHypotheses` establishes every cash composition hypothesis
+simultaneously, including RefinesPareto, StopInv, wiring, zero APR0 principal,
+cash selector, borrower pull readiness, and the successful generated stop.
+The witness is kernel checked; axiom output contains only propext,
+Classical.choice and Quot.sound. Spark targeted track build exited 0 (1357 jobs).
+
+This is a concrete witness, not the universally quantified LOSS-1 closure.
+Receipt ghost-sum linkage, universal split safety, full waterfall composition,
+old funded receipts, rejection/zero-price cases and minted non-vacuity remain
+open. Loss with interest override and loss with APR0 remain open because the
+merged loss-path summaries cover interest=0 and APR0 principal=0 only.

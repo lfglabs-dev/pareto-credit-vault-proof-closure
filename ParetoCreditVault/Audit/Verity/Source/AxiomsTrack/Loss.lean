@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Loss1Full
 import ParetoCreditVault.Audit.Verity.Source.Loss1
 
 /-!
@@ -12,3 +13,9 @@ this file; `Source/Axioms.lean` keeps the entries that existed on
 namespace ParetoCreditVault.Audit.Verity.Source
 
 end ParetoCreditVault.Audit.Verity.Source
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.bases
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.explicitAllocation
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.composedHypotheses
