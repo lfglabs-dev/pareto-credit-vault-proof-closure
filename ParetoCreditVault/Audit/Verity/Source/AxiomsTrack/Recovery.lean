@@ -27,3 +27,9 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.success_total_basis_nonzero
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.success_nonzero_recovery_source
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.success_price_product_bound
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_natural_multiplier
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_spec_instantiations
