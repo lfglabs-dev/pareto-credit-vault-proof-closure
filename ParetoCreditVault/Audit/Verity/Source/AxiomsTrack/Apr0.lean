@@ -59,3 +59,8 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.preparation_closes_witness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.empty_prepare_check
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.empty_preparation_witness
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.request_preserves_settled_when_empty
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_later_request_no_double_credit
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.later_request_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.later_request_witness
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.later_request_observations

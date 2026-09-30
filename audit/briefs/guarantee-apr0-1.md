@@ -228,3 +228,15 @@ exit 0, 1455 jobs (3.149 s with warm artifacts), no error lines or sorry
 warnings. Receipt `audit/receipts/mission-M8-2b04003-build.json` contains all
 45 new theorem axiom reports, checked against all 45 theorem declarations
 and track entries. Only propext/Classical.choice/Quot.sound occur.
+
+`request_preserves_settled_when_empty` and
+`generated_later_request_no_double_credit` prove that a successful later
+request after past-epoch settlement preserves both settled words, so the
+original principal/interest is not credited twice. The timed episode's
+`later_request_witness` satisfies all four hypotheses, and
+`later_request_observations` checks the new open principal 50 at epoch 2
+while the settled words remain 100 and 90. The later request here is the
+generated APR0 helper; no additional receipt mint is claimed for this
+branch. Spark targeted track build passes (1350 jobs), all five added
+theorems have permitted axiom reports. The earlier full receipt covers
+source commit 2b04003; a fresh final build is still required for these additions.

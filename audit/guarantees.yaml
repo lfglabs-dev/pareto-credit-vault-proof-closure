@@ -133,6 +133,7 @@
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_request_epoch_safe",
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_settlement_once",
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_second_settlement_no_credit",
+        "ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_later_request_no_double_credit",
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.full_domain_rounding",
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.full_domain_residue",
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_preparation_closes",
@@ -142,7 +143,7 @@
         "ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.mid_epoch_setAprs_blocks_preparation"
       ],
       "counterexamples": [],
-      "evidence_note": "M8 work in progress on m8/apr0: generated request-epoch stamp safety for non-future stamps; generated past-epoch settlement and no second credit; full-address mapChain Nat rounding and residue with ghost-sum denominator; generated preparation bucket clearing and empty-bucket rate preservation; funded claim basis/burn distinction; kernel start -> tick -> request -> tick -> APR0 cash stop -> settle episode with principal 100 and interest 90; kernel A7 mid-epoch setAprs preparation-revert witness. All composed theorem hypotheses have matching kernel witnesses. Spark AxiomsTrack.Apr0 target exit 0 (1350 jobs), permitted axioms only. Full Spark library build at 2b04003 exits 0 (1455 jobs, warm artifacts); receipt audit/receipts/mission-M8-2b04003-build.json contains all 45 new theorem audits, with no errors or sorry warnings. This does not prove current-epoch bucket invariant establishment/preservation or connect the full-domain ghost denominator to arbitrary generated allocations; APR0 combined with override/close/loss and general episode closure remain OPEN.",
+      "evidence_note": "M8 work in progress on m8/apr0: generated request-epoch stamp safety for non-future stamps; generated past-epoch settlement, no second settlement credit, and later-request preservation of settled principal/interest; full-address mapChain Nat rounding and residue with ghost-sum denominator; generated preparation bucket clearing and empty-bucket rate preservation; funded claim basis/burn distinction; kernel start -> tick -> request -> tick -> APR0 cash stop -> settle episode with principal 100 and interest 90; kernel A7 mid-epoch setAprs preparation-revert witness. All composed theorem hypotheses have matching kernel witnesses. Spark AxiomsTrack.Apr0 target exit 0 (1350 jobs), permitted axioms only. Full Spark library build at 2b04003 exits 0 (1455 jobs, warm artifacts); receipt audit/receipts/mission-M8-2b04003-build.json contains all 45 new theorem audits, with no errors or sorry warnings. This does not prove current-epoch bucket invariant establishment/preservation or connect the full-domain ghost denominator to arbitrary generated allocations; APR0 combined with override/close/loss and general episode closure remain OPEN.",
       "independent_acceptance": null,
       "open_obligations": [
         "Establishment and preservation of current-epoch open-principal bucket equality (OpenAPR0Accounting in PR #17; not an A-DEPLOY-1 assumption)",

@@ -257,6 +257,27 @@ theorem generated_empty_preparation_preserves_rates {ctx : Contracts.ExecutableC
   intro ep
   rfl
 
+/-- Recording a new request after open principal has been cleared preserves
+both settled words; it never re-adds the cleared principal or interest. -/
+theorem request_preserves_settled_when_empty (s : ContractState) (u : Address) (amount : Uint256)
+    (hp : principal s u = 0) :
+    settledPrincipal (apr0RequestState s amount u) u = settledPrincipal s u ∧
+    settledInterest (apr0RequestState s amount u) u = settledInterest s u := by
+  have hs := settlement_empty s u hp
+  simp [apr0RequestState, hs, hp, principal, settledPrincipal, settledInterest]
+
+/-- A successful later request cannot credit the original principal again,
+even though it opens new principal for the current epoch. -/
+theorem generated_later_request_no_double_credit {s t v : ContractState} {u : Address} {amount : Uint256}
+    (hp : principal s u ≠ 0) (he : ¬ requestEpoch s u ≥ epoch s)
+    (hfirst : IdleCreditVault._settleApr0 u s = .success () t)
+    (hrequest : IdleCreditVault._requestWithdrawApr0 amount u t = .success () v) :
+    settledPrincipal v u = settledPrincipal t u ∧ settledInterest v u = settledInterest t u := by
+  have ht := settleApr0_success u hfirst
+  have hz : principal t u = 0 := by rw [ht]; exact (settlement_clears s u hp he).1
+  obtain rfl := requestWithdrawApr0_success amount u hrequest
+  exact request_preserves_settled_when_empty t u amount hz
+
 /-- Interest is paid without being part of the strategy receipt burn. -/
 theorem funded_amount_ne_burn (s : ContractState) (u : Address)
     (hi : fundedInterest s u ≠ 0) : fundedAmount s u ≠ fundedBurn s u := by
@@ -468,6 +489,23 @@ theorem empty_preparation_witness :
     IdleCreditVault.prepareStopEpochWithApr0 ctx 0 beforeSettle = .success (0, 0) emptyPrepareOutput :=
   ⟨pareto_refines cdoAddr stratAddr tokAddr, by decide +kernel, by decide +kernel,
     by decide +kernel, runStage_success empty_prepare_check⟩
+
+
+def laterRequested := runStagePost (IdleCreditVault._requestWithdrawApr0 50 (9 : Address)) settled
+
+theorem later_request_check : runStageCheck (IdleCreditVault._requestWithdrawApr0 50 (9 : Address)) () settled = true := by decide +kernel
+
+theorem later_request_witness :
+    principal beforeSettle 9 ≠ 0 ∧
+    ¬ requestEpoch beforeSettle 9 ≥ epoch beforeSettle ∧
+    IdleCreditVault._settleApr0 (9 : Address) beforeSettle = .success () settled ∧
+    IdleCreditVault._requestWithdrawApr0 50 (9 : Address) settled = .success () laterRequested :=
+  ⟨by decide +kernel, by decide +kernel, runStage_success settle_check,
+    runStage_success later_request_check⟩
+
+theorem later_request_observations :
+    principal laterRequested 9 = 50 ∧ requestEpoch laterRequested 9 = 2 ∧
+    settledPrincipal laterRequested 9 = 100 ∧ settledInterest laterRequested 9 = 90 := by decide +kernel
 
 end Episode
 end ParetoCreditVault.Audit.Verity.Source.Apr0Full
