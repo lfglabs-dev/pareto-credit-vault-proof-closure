@@ -161,7 +161,17 @@
         "ParetoCreditVault.Audit.Verity.Source.HopWitness.lossActiveBasis_reads_cdo_generated (T3: generated _lossActiveBasis, not-minted branch, with the faithful responder Links.paretoCtxAtStrategy; CDO reads and the CDO's getContractValue through real hops, G23/G24/G15 fixed; decoys in the strategy's own world)",
         "ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.bases",
         "ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.explicitAllocation",
-        "ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.composedHypotheses"
+        "ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.composedHypotheses",
+        "ParetoCreditVault.Audit.Verity.Source.Loss1Full.collectBasis_receipt",
+        "ParetoCreditVault.Audit.Verity.Source.Loss1Full.collectTransfer_receipt",
+        "ParetoCreditVault.Audit.Verity.Source.Loss1Full.collectBasis_oldPrice",
+        "ParetoCreditVault.Audit.Verity.Source.Loss1Full.collectTransfer_price",
+        "ParetoCreditVault.Audit.Verity.Source.Loss1Full.collect_receipt",
+        "ParetoCreditVault.Audit.Verity.Source.Loss1Full.collect_fullDomain_sums",
+        "ParetoCreditVault.Audit.Verity.Source.Loss1Full.collect_oldPrice",
+        "ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.collection_check",
+        "ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.collection_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.collection_differentEpoch"
       ],
       "counterexamples": [],
       "evidence_note": "Machine-checked on Spark: build 22 at ce987dd (job 2655037d, exit 0, clean tree), receipt audit/receipts/dgx-source-lib-build-ce987dd.json; LossArithmetic theorems axiom-free, Loss1.recovery_full_is_1e18 on propext only, kernel witnesses preview_zero_loss_keeps_pending / bb_first_waterfall / aa_only_absorbs_generated on propext, Classical.choice, Quot.sound (Source/Axioms.lean); full generated _stopEpoch / _lossActiveBasis remain OPEN (G23/G14) 2026-09-23: at Verity pin 3e08b8dc (main merge of PR #2441) (PR #2441: G23/G24/G15 fixed) the CDO views read by the strategy run the CDO's real storage/bodies; new T3 witness in Source/HopWitness.lean. Spark full build of lake build ParetoCreditVault at Verity pin 3e08b8dc (main merge of PR #2441) (2026-09-23T20:21Z-20:55Z, exit 0, 2086 s, 1267 jobs, 17/17 #check_contract, 0 sorry, axioms propext/Quot.sound/Classical.choice only; incremental rebuild after adding the HopWitness axiom lines exit 0 in 5 s; receipt audit/receipts/spark-pr2441-b51e5b72-build.json). 2026-09-24: revalidated at the Verity main pin 3e08b8dc: Spark clean-clone build of decf48a at Verity main pin 3e08b8dc (runner pid 2672147, lake pid 2672781, 2026-09-23T23:05:10Z-23:39:58Z, exit 0, 2088 s, 1267 jobs, 17/17 #check_contract, 0 sorry, 0 errors, 67 axiom lines on propext/Quot.sound/Classical.choice only; receipt audit/receipts/spark-main-3e08b8dc-build.json).",

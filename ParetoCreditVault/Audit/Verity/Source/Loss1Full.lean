@@ -1,3 +1,4 @@
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossFinalValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopRegisteredLossWitness
 import ParetoCreditVault.Audit.Spec.Predicates
@@ -19,6 +20,99 @@ def activeBasis (s : ContractState) (strat tok : Address) : Uint256 :=
 def pendingBasis (s : ContractState) (strat tok : Address) : Uint256 :=
   let pref := stopNormalCashPrefixState s strat tok
   (pref.enterHop pref.thisAddress strat).readSlot IdleCreditVault.pendingWithdraws.slot
+
+open scoped BigOperators
+
+/-- The real normal receipt channel, summed over the complete address domain.
+No participant list or arithmetic mapping-slot assumption is used. -/
+def normalReceiptSum (s : ContractState) (epoch : Uint256) : Nat :=
+  ∑ u : Fin (2 ^ 160),
+    (s.readMapChain IdleCreditVault.withdrawsRequestsByEpoch.slot
+      [(Core.Address.ofNat u.val).toNat, epoch.val] 0).val
+
+/-- The distinct instant receipt channel, with the same full-domain convention. -/
+def instantReceiptSum (s : ContractState) (epoch : Uint256) : Nat :=
+  ∑ u : Fin (2 ^ 160),
+    (s.readMapChain IdleCreditVault.instantWithdrawsRequestsByEpoch.slot
+      [(Core.Address.ofNat u.val).toNat, epoch.val] 0).val
+
+/-- Collection changes the funding marker, never a symbolic receipt record. -/
+theorem collectBasis_receipt (s : ContractState) (amount : Uint256)
+    (n : Nat) (keys : List Nat) (offset : Nat) :
+    (lossCollectBasisState s amount).storageWords (.mapChain n keys offset) =
+      s.storageWords (.mapChain n keys offset) := by
+  simp only [lossCollectBasisState]
+  split <;> simp [lossRecoveryCommitState, ContractState.writeSlot, ContractState.writeMapUint]
+
+/-- The token hop also leaves the receipt record untouched. -/
+theorem collectTransfer_receipt (s : ContractState) (amount : Uint256)
+    (n : Nat) (keys : List Nat) (offset : Nat) :
+    (lossTransferState s amount).storageWords (.mapChain n keys offset) =
+      s.storageWords (.mapChain n keys offset) := by
+  unfold lossTransferState
+  split
+  · apply hopEffect_sw (.mapChain n keys offset) (by simp [OwnAlias]) trivial
+    apply erc20TransferFromState_sw <;> simp [toInner]
+  · rfl
+
+/-- Earlier epochs retain their recovery multipliers in the funding summary. -/
+theorem collectBasis_oldPrice (s : ContractState) (amount epoch : Uint256)
+    (hOld : epoch ≠ s.readSlot IdleCreditVault.epochNumber.slot) :
+    (lossCollectBasisState s amount).readMapUint IdleCreditVault.lossRecoveryPriceByEpoch.slot epoch =
+      s.readMapUint IdleCreditVault.lossRecoveryPriceByEpoch.slot epoch := by
+  simp only [lossCollectBasisState]
+  split <;> simp [lossRecoveryCommitState, ContractState.readMapUint,
+    ContractState.storageMapUint, ContractState.writeSlot, ContractState.writeMapUint, hOld]
+
+/-- Token collection leaves the strategy's recovery-price mapping untouched. -/
+theorem collectTransfer_price (s : ContractState) (amount epoch : Uint256) :
+    (lossTransferState s amount).readMapUint IdleCreditVault.lossRecoveryPriceByEpoch.slot epoch =
+      s.readMapUint IdleCreditVault.lossRecoveryPriceByEpoch.slot epoch := by
+  change (lossTransferState s amount).storageWords
+    (.mapUint IdleCreditVault.lossRecoveryPriceByEpoch.slot epoch) = _
+  unfold lossTransferState
+  split
+  · apply hopEffect_sw (.mapUint IdleCreditVault.lossRecoveryPriceByEpoch.slot epoch)
+      (by simp [OwnAlias]) trivial
+    apply erc20TransferFromState_sw <;> simp [toInner]
+  · rfl
+
+/-- Successful collection cannot overwrite a different epoch's loss price. -/
+theorem collect_oldPrice {ctx : Contracts.ExecutableCallContext} {amount epoch : Uint256}
+    {s t : ContractState} (hne : s.thisAddress ≠ s.readAddrSlot IdleCreditVault.underlyingToken.slot)
+    (hOld : epoch ≠ s.readSlot IdleCreditVault.epochNumber.slot)
+    (h : IdleCreditVault.collectWithdrawFunds ctx amount s = .success () t) :
+    t.readMapUint IdleCreditVault.lossRecoveryPriceByEpoch.slot epoch =
+      s.readMapUint IdleCreditVault.lossRecoveryPriceByEpoch.slot epoch := by
+  have hj := lossCollect_success hne h
+  change t.storageWords (.mapUint IdleCreditVault.lossRecoveryPriceByEpoch.slot epoch) = _
+  rw [hj.sw]
+  change (lossCollectState s amount).readMapUint IdleCreditVault.lossRecoveryPriceByEpoch.slot epoch = _
+  unfold lossCollectState
+  rw [collectTransfer_price, collectBasis_oldPrice s amount epoch hOld]
+
+/-- Successful generated collection preserves each stored normal/instant record,
+and hence funded receipts cannot be rewritten by this loss funding stage. -/
+theorem collect_receipt {ctx : Contracts.ExecutableCallContext} {amount : Uint256}
+    {s t : ContractState} (hne : s.thisAddress ≠ s.readAddrSlot IdleCreditVault.underlyingToken.slot)
+    (h : IdleCreditVault.collectWithdrawFunds ctx amount s = .success () t)
+    (n : Nat) (keys : List Nat) (offset : Nat) :
+    t.readMapChain n keys offset = s.readMapChain n keys offset := by
+  have hj := lossCollect_success hne h
+  change t.storageWords (.mapChain n keys offset) = s.storageWords (.mapChain n keys offset)
+  rw [hj.sw]
+  unfold lossCollectState
+  rw [collectTransfer_receipt, collectBasis_receipt]
+
+/-- Both full-address-domain ghost sums survive successful generated collection. -/
+theorem collect_fullDomain_sums {ctx : Contracts.ExecutableCallContext} {amount : Uint256}
+    {s t : ContractState} (hne : s.thisAddress ≠ s.readAddrSlot IdleCreditVault.underlyingToken.slot)
+    (h : IdleCreditVault.collectWithdrawFunds ctx amount s = .success () t) (epoch : Uint256) :
+    normalReceiptSum t epoch = normalReceiptSum s epoch ∧
+      instantReceiptSum t epoch = instantReceiptSum s epoch := by
+  constructor <;> simp only [normalReceiptSum, instantReceiptSum] <;>
+    apply Finset.sum_congr rfl <;> intro u _ <;>
+    rw [collect_receipt hne h]
 
 namespace Witness
 open StopWitness StopFundedWitness StopRegisteredLossWitness
@@ -68,6 +162,32 @@ theorem composedHypotheses :
   · decide +kernel
   · rw [bases.1]; decide +kernel
   · rw [bases.2.1]; decide +kernel
+
+
+/-- A successful partial collection occurring inside the same nonzero loss stop. -/
+def collectionState : ContractState :=
+  StopRegisteredLossWitness.pulled.enterHop StopRegisteredLossWitness.pulled.thisAddress stratAddr
+
+def collectionFinished : ContractState :=
+  StopWitness.runStagePost (IdleCreditVault.collectWithdrawFunds ctx 19) collectionState
+
+theorem collection_check :
+    StopWitness.runStageCheck (IdleCreditVault.collectWithdrawFunds ctx 19) () collectionState = true := by
+  decide +kernel
+
+/-- All collection hypotheses are inhabited, with nonzero actual loss bases
+and a successful complete registered-loss stop from the same prestate. -/
+theorem collection_nonvacuous :
+    collectionState.thisAddress ≠ collectionState.readAddrSlot IdleCreditVault.underlyingToken.slot ∧
+    IdleCreditVault.collectWithdrawFunds ctx 19 collectionState = .success () collectionFinished ∧
+    collectionState.readSlot IdleCreditVault.pendingWithdraws.slot = 20 ∧
+    activeBasis state stratAddr tokAddr = 181 ∧ pendingBasis state stratAddr tokAddr = 20 ∧
+    IdleCDOEpochVariant._stopEpoch ctx 7 0 20 state = .success () StopRegisteredLossWitness.finished := by
+  refine ⟨?_, StopWitness.runStage_success collection_check, ?_, bases.1, bases.2.1,
+    StopRegisteredLossWitness.run⟩ <;> decide +kernel
+
+theorem collection_differentEpoch : (1 : Uint256) ≠ collectionState.readSlot IdleCreditVault.epochNumber.slot := by
+  decide +kernel
 
 end Witness
 end ParetoCreditVault.Audit.Verity.Source.Loss1Full

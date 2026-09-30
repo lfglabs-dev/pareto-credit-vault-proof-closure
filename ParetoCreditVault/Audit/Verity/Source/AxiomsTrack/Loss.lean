@@ -19,3 +19,23 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.explicitAllocation
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.composedHypotheses
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.collectBasis_receipt
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.collectTransfer_receipt
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.collectBasis_oldPrice
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.collect_receipt
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.collect_fullDomain_sums
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.collection_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.collection_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.collectTransfer_price
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.collect_oldPrice
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.collection_differentEpoch

@@ -125,3 +125,25 @@ Receipt ghost-sum linkage, universal split safety, full waterfall composition,
 old funded receipts, rejection/zero-price cases and minted non-vacuity remain
 open. Loss with interest override and loss with APR0 remain open because the
 merged loss-path summaries cover interest=0 and APR0 principal=0 only.
+
+### Collection-stage receipt and price preservation
+
+`Loss1Full.collect_receipt` proves every successful generated
+`collectWithdrawFunds` preserves each symbolic `mapChain` record.
+`collect_fullDomain_sums` transports both `normalReceiptSum` and
+`instantReceiptSum`, defined over the entire `Fin (2^160)` address domain
+using the actual normal 226 and instant 228 mapping channels. No mapping-slot
+injectivity assumption or requester list is used. `collect_oldPrice` preserves
+all recovery multipliers except the current epoch's, using the generated
+collection summary. These statements quantify over arbitrary successful
+collection states with the existing strategy/underlying non-aliasing wiring.
+
+`Witness.collection_nonvacuous` supplies a successful partial collection of
+19 against Q=20, at the actual collection input of the L=20, A=181, Q=20
+full loss stop. `collection_differentEpoch` inhabits the different-epoch
+hypothesis. Spark targeted axiom-track build exited 0 (1362 jobs), with only
+propext, Classical.choice and Quot.sound across all 13 new theorem entries.
+
+These are collection-stage results. The equality between pending Q and the
+open receipt ghost sum, and transport through the complete stop, remain open.
+PR #18 is now merged into main at `9674a31`; M6 has merged that main commit.
