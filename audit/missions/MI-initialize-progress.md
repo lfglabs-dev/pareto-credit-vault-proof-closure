@@ -69,6 +69,21 @@ Proved on generated bodies:
   `initialize_bb_field`: the kind 0/1 deferred creation responses become the
   final AA/BB address fields. The generated constructor and link are total for
   those two kinds; return-value decoding uses Verity's `withLinks` fidelity lemma.
+- `InitializationMinterFrame.initialize_aa_minter` / `initialize_bb_minter`:
+  both actual generated constructors install the CDO as minter and the entire
+  generated CDO initializer preserves those decoded parked address words.
+  The root frame covers every responder, ordinary storage write, approval and
+  APR hook. The typed callback proof uses the generated ABI decoder.
+- `Deployment.run_aa_minter` / `run_bb_minter`: the two minters survive the
+  complete generated deployment and the final CDO-world observation.
+- `Deployment.run_deploymentWiring`: all reviewed `DeploymentWiring` fields
+  follow universally from fresh global storage and successful generated
+  deployment with distinct owner/strategy/CDO/token/tranche addresses.
+- `Deployment.run_initialInv`: the full reviewed initial `Inv` predicate
+  follows from those same fresh-storage and address-distinctness hypotheses.
+- `Deployment.Witness.after_wiring_from_run` / `after_inv_from_run`: the
+  universal wiring and initial Inv theorems apply to the concrete generated
+  kernel success witness through the result-state observer.
 - `Deployment.Witness.succeeds_true`: the complete generated deployment
   succeeds on a concrete globally fresh state with distinct addresses.
   `after_deployState` proves the resulting state satisfies the full reviewed
@@ -88,14 +103,13 @@ Remaining exact goals:
    contract creation. G29 and Verity issue
    <https://github.com/lfglabs-dev/verity/issues/2465> contain minimal repros.
    This item has remained blocked since 2026-09-30 13:39 UTC, over two hours.
-2. Complete the two remaining `DeploymentWiring` fields, `aa_minter` and
-   `bb_minter`, and all three `DeploymentAllowances` fields, then compose the
-   universal full `DeployState` theorem. The complete `CdoWired` component,
-   strategy token configuration, borrower mode, token consistency and actual
-   final-world `RecoveryInitialized` are proved universally.
-3. Compose `Inv` and `InvD` once tranche minters and deployment allowances are proved.
-   The full universal `Inv'` and `ReceiptAccounting` establishment theorems
-   are proved; the concrete generated `Inv`, `Inv'` and `InvD` remain proved.
+2. Prove all three `DeploymentAllowances` fields (`underlying_to_strategy`,
+   `shares_to_strategy`, `no_reverse_underlying`) and compose the universal
+   full `DeployState` theorem. Every `DeploymentWiring` field, including both
+   generated constructor minters, is now proved universally.
+3. Compose `InvD` once deployment allowances are proved. Full universal initial
+   `Inv`, `Inv'` and `ReceiptAccounting` are proved, as are the concrete generated
+   `DeployState` and `InvD` witnesses.
 
 Existing operational bodies are unchanged. Build fixes consist of the two
 source-order CEI annotations, updating the APR writer inventory to include

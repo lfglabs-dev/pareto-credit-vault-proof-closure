@@ -4,12 +4,13 @@ import ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame
 import ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame
 import ParetoCreditVault.Audit.Verity.Source.InitializationAPR0Frame
 import ParetoCreditVault.Audit.Verity.Source.InitializationWiring
+import ParetoCreditVault.Audit.Verity.Source.InitializationMinterFrame
 import ParetoCreditVault.Audit.Verity.Source.Invariant
 
 /-!
 Deployment components against the reviewed M4 DeployState. Universal full
-DeployState and Inv/InvD composition remain open. Full initial Inv' and
-RecoveryInitialized are established universally below. The concrete
+DeployState and InvD composition remain open pending allowances. Full initial
+Inv, Inv', DeploymentWiring and RecoveryInitialized are established universally below. The concrete
 generated deployment satisfies both DeployState and the initial invariants. The driver below
 composes generated entrypoints through the existing cross-contract hop
 semantics; it does not define replacement storage transitions. The owner
@@ -96,6 +97,17 @@ theorem run_tokenConsistency
 /-- Observe the state of a successful transaction. -/
 def resultState (p : Contract Unit) (s : ContractState) : ContractState :=
   match p s with | .success _ t => t | .revert _ _ => s
+
+/-- Apply a universal success theorem to the result-state observer without
+normalizing the concrete storage functions produced by execution. -/
+theorem resultState_property (p : Contract Unit) (s : ContractState) (P : ContractState → Prop)
+    (hp : ∀ v t, p s = .success v t → P t)
+    (hs : (match p s with | .success _ _ => true | .revert _ _ => false) = true) :
+    P (resultState p s) := by
+  unfold resultState
+  cases he : p s with
+  | success v t => exact hp v t he
+  | «revert» msg t => rw [he] at hs; cases hs
 
 /-- The result-state observer preserves a proved mapping invariant on success
 and returns the pre-state on failure. -/
@@ -509,6 +521,44 @@ theorem run_bb_field
   rw [ContractState.exitHop_scoped_callee _ _ _ _ _ rfl]
   exact hf
 
+/-- The actual generated AA constructor minter survives complete deployment. -/
+theorem run_aa_minter
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
+    (haa : aa ≠ cdo) (hbb : bb ≠ cdo) (htr : aa ≠ owner)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    Invariant.parkedAddr (t.enterHop owner cdo) aa Tokens.IdleCDOTranche.minter.slot = cdo := by
+  rw [run_eq_setup] at h
+  obtain ⟨_, middle, hsetup, hcdo⟩ := bindM_success.mp h
+  have hdr := InitializationWiring.strategySetup_driver_owner howner hsetup
+  have hm := InitializationWiring.strategySetup_this hsetup
+  have hn : middle.thisAddress ≠ cdo := by rw [hm, hdr]; exact hocdo
+  obtain ⟨last, hinit, rfl⟩ := (hopCall_success hn).mp hcdo
+  have hf := InitializationMinterFrame.initialize_aa_minter
+    cdo strategy token aa bb decimals limit fund owner split haa hbb rfl hinit
+  exact InitializationMinterFrame.minter_observe aa cdo owner middle last haa htr hf
+
+/-- The actual generated BB constructor minter survives complete deployment. -/
+theorem run_bb_minter
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
+    (haa : aa ≠ cdo) (hbb : bb ≠ cdo) (htr : bb ≠ owner)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    Invariant.parkedAddr (t.enterHop owner cdo) bb Tokens.IdleCDOTranche.minter.slot = cdo := by
+  rw [run_eq_setup] at h
+  obtain ⟨_, middle, hsetup, hcdo⟩ := bindM_success.mp h
+  have hdr := InitializationWiring.strategySetup_driver_owner howner hsetup
+  have hm := InitializationWiring.strategySetup_this hsetup
+  have hn : middle.thisAddress ≠ cdo := by rw [hm, hdr]; exact hocdo
+  obtain ⟨last, hinit, rfl⟩ := (hopCall_success hn).mp hcdo
+  have hf := InitializationMinterFrame.initialize_bb_minter
+    cdo strategy token aa bb decimals limit fund owner split haa hbb rfl hinit
+  exact InitializationMinterFrame.minter_observe bb cdo owner middle last hbb htr hf
+
 /-- Every CDO field and strategy caller/token configuration in CdoWired
 follows from generated deployment and distinct deployment addresses. -/
 theorem run_cdoWired
@@ -610,6 +660,62 @@ theorem run_receiptAccounting
   rw [← hs] at hp
   exact Invariant.receiptAccounting_of_zero hr hp
 
+/-- Fresh successful generated deployment establishes the entire reviewed
+wiring predicate, including the two generated constructor minters. -/
+theorem run_deploymentWiring
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Fresh s)
+    (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
+    (hcstr : cdo ≠ strategy) (hctok : cdo ≠ token)
+    (hcaa : cdo ≠ aa) (hcbb : cdo ≠ bb) (hstok : strategy ≠ token)
+    (haaowner : aa ≠ owner) (hbbowner : bb ≠ owner)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    Invariant.DeploymentWiring (t.enterHop owner cdo) := by
+  have hs := run_strategy_field cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner hocdo h
+  have ht := run_token_field cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner hocdo h
+  have ha := run_aa_field cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner hocdo h
+  have hb := run_bb_field cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner hocdo h
+  refine ⟨run_cdoWired cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner hocdo hcstr hctok hcaa hcbb hstok h, ?_, ?_, ?_,
+    run_programmable_zero cdo strategy token aa bb owner manager borrower fund
+      decimals apr limit split name hfresh h⟩
+  · rw [hs, ht]
+    exact (run_strategy_config cdo strategy token aa bb owner manager borrower fund
+      decimals apr limit split name howner h).1
+  · rw [ha]
+    exact run_aa_minter cdo strategy token aa bb owner manager borrower fund
+      decimals apr limit split name howner hocdo hcaa.symm hcbb.symm haaowner h
+  · rw [hb]
+    exact run_bb_minter cdo strategy token aa bb owner manager borrower fund
+      decimals apr limit split name howner hocdo hcaa.symm hcbb.symm hbbowner h
+
+/-- The full initial Inv follows universally from the generated fresh deployment. -/
+theorem run_initialInv
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Fresh s)
+    (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
+    (hcstr : cdo ≠ strategy) (hctok : cdo ≠ token)
+    (hcaa : cdo ≠ aa) (hcbb : cdo ≠ bb) (hstok : strategy ≠ token)
+    (haaowner : aa ≠ owner) (hbbowner : bb ≠ owner)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    Invariant.Inv (t.enterHop owner cdo) := by
+  have hw := run_deploymentWiring cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name hfresh howner hocdo hcstr hctok hcaa hcbb hstok
+    haaowner hbbowner h
+  have hi := run_initialInv' cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name hfresh howner hocdo hcstr.symm h
+  have hr := run_receiptAccounting cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name hfresh howner hocdo hcstr.symm h
+  exact ⟨hw, hi.aa, hi.bb, hi.fee, hr, hi.reserve⟩
+
 namespace Witness
 open Initialization.Witness
 
@@ -648,6 +754,28 @@ theorem after_wiring : Invariant.DeploymentWiring after := by
   · decide +kernel
   · decide +kernel
   · decide +kernel
+
+/-- The universal wiring theorem applies to the kernel success witness. -/
+theorem after_wiring_from_run : Invariant.DeploymentWiring after := by
+  have hs := succeeds_true
+  unfold succeeds at hs
+  exact resultState_property program fresh (fun t => Invariant.DeploymentWiring (t.enterHop owner cdo))
+    (fun _ _ h => run_deploymentWiring cdo strategy underlying aa bb owner manager borrower fund
+      6 0 0 100000 "Borrower" (fun _ => rfl)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) h) hs
+
+/-- The full universal initial Inv theorem applies to the same generated run. -/
+theorem after_inv_from_run : Invariant.Inv after := by
+  have hs := succeeds_true
+  unfold succeeds at hs
+  exact resultState_property program fresh (fun t => Invariant.Inv (t.enterHop owner cdo))
+    (fun _ _ h => run_initialInv cdo strategy underlying aa bb owner manager borrower fund
+      6 0 0 100000 "Borrower" (fun _ => rfl)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) h) hs
 
 /-- Concrete addresses produced by the generated initializer. -/
 theorem after_addresses : Invariant.tokenOf after = underlying ∧
