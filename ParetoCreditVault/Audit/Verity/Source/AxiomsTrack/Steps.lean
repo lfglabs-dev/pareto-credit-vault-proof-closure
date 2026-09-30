@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Allocate
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Commit
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Segments
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopOverrideMint
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopOverrideMintPrefix
@@ -972,5 +974,10 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.stopEpoch_override_minted_success
 
 #print axioms Steps.apr0Prepare_segments
+
+#print axioms Steps.apr0Commit_success
+#print axioms Steps.apr0CommitState_withJ
+
+#print axioms Steps.apr0Allocate_success
 
 end ParetoCreditVault.Audit.Verity.Source
