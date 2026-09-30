@@ -3,6 +3,8 @@ import ParetoCreditVault.Audit.Verity.Source.StepsLinks
 import ParetoCreditVault.Audit.Verity.Source.Fidelity
 import ParetoCreditVault.Audit.Verity.Source.StepsCdo
 import ParetoCreditVault.Audit.Verity.Source.Steps.RequestLinks
+import ParetoCreditVault.Audit.Verity.Source.Steps.EpochOps
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopEpoch
 
 /-!
 M3c: success summaries and frames for the generated claims/default bodies.
@@ -3295,122 +3297,6 @@ theorem _virtualPriceAux_readonly (tranche : Address) (nav last trancheNav split
   all_goals exact fun s t _ => ⟨⟨rfl,rfl,rfl,rfl⟩,trivial⟩
 
 
-/-- Pure signed accounting calculators; successful checked operations select these values. -/
-def signedSub (a b : Core.Int256) : Core.Int256 := (Core.Int256.safeSub a b).getD (toInt256 0)
-def signedAdd (a b : Core.Int256) : Core.Int256 := (Core.Int256.safeAdd a b).getD (toInt256 0)
-def signedMul (a b : Core.Int256) : Core.Int256 := (Core.Int256.safeMul a b).getD (toInt256 0)
-def signedNeg (a : Core.Int256) : Core.Int256 := (Core.Int256.safeNeg a).getD (toInt256 0)
-
-def virtualGain (s : ContractState) (tranche : Address) (nav last trancheNav split : Uint256) : Core.Int256 :=
-  let gross := signedSub (toInt256 nav) (toInt256 last)
-  let net := if gross > toInt256 0 then
-    signedSub gross (signedMul gross (toInt256 (s.readSlot 227)) / toInt256 100000) else gross
-  if trancheNav = 0 then toInt256 0
-  else if last = trancheNav then net
-  else if net > toInt256 0 then
-    let bb := signedMul net (toInt256 (100000 - split)) / toInt256 100000
-    if tranche = s.readAddrSlot 214 then signedSub net bb else bb
-  else
-    let floor := signedNeg (toInt256 (s.readSlot 223))
-    let bb := if net > floor then net else floor
-    if tranche = s.readAddrSlot 214 then signedSub net bb else bb
-
-def virtualResult (s : ContractState) (tranche : Address) (nav last trancheNav split : Uint256) :
-    Uint256 × Core.Int256 :=
-  let supply := s.storageWords (.contractSlot tranche.toNat 2)
-  if supply = 0 then (s.readSlot 209,toInt256 0)
-  else if last = 0 ∧ nav = 0 then (0,toInt256 0)
-  else if signedSub (toInt256 nav) (toInt256 last) = toInt256 0 ∧ s.readSlot 1211023 = 0 then
-    (if tranche = s.readAddrSlot 214 then s.readSlot 220 else s.readSlot 221,toInt256 0)
-  else
-    let g := virtualGain s tranche nav last trancheNav split
-    (toUint256 (signedAdd (toInt256 trancheNav) g) * 1000000000000000000 / supply,g)
-
-theorem checkedOption_value {α : Type} {o : Option α} {v : α} (d : α) (h : o = some v) :
-    v = o.getD d := by rw [h]; rfl
-
-theorem checkedSignedSub_value {a b v : Core.Int256} (h : Core.Int256.safeSub a b = some v) :
-    v = signedSub a b := checkedOption_value (toInt256 0) h
-
-theorem checkedSignedAdd_value {a b v : Core.Int256} (h : Core.Int256.safeAdd a b = some v) :
-    v = signedAdd a b := checkedOption_value (toInt256 0) h
-
-theorem checkedSignedMul_value {a b v : Core.Int256} (h : Core.Int256.safeMul a b = some v) :
-    v = signedMul a b := checkedOption_value (toInt256 0) h
-
-theorem checkedSignedNeg_value {a v : Core.Int256} (h : Core.Int256.safeNeg a = some v) :
-    v = signedNeg a := checkedOption_value (toInt256 0) h
-
-theorem _tranchePrice_characterization {s t : ContractState} {tranche : Address} {price : Uint256}
-    (hne : s.thisAddress ≠ tranche)
-    (h : Cdo.IdleCDOEpochVariant._tranchePrice tranche s = .success price t) :
-    price = (if s.storageWords (.contractSlot tranche.toNat 2) = 0 then s.readSlot 209
-      else if tranche = s.readAddrSlot 214 then s.readSlot 220 else s.readSlot 221) ∧
-    t = {s with returndata := []} := by
-  simp only [Cdo.IdleCDOEpochVariant._tranchePrice,bind_assoc_c,pure_bind_c] at h
-  peel supply u hsupply
-  rw [Fidelity.trancheSupply_reads_tranche_totalSupply tranche s hne] at hsupply
-  obtain ⟨rfl,rfl⟩ := ContractResult.success.inj hsupply
-  claims_run
-  all_goals simp_all [Cdo.IdleCDOEpochVariant.oneToken,Cdo.IdleCDOEpochVariant.AATranche,
-    Cdo.IdleCDOEpochVariant.priceAA,Cdo.IdleCDOEpochVariant.priceBB,
-    ContractState.readSlot,ContractState.storage,ContractState.readAddrSlot,ContractState.storageAddr]
-
-macro "tranche_price_hyp " hs:ident : tactic => do
-  let hn := Lean.quote hs.getId
-  `(tactic| run_tac
-    Lean.Elab.Tactic.withMainContext do
-      let mut found := false
-      for decl in ← Lean.getLCtx do
-        if decl.userName == $hn then
-          found := true
-          unless decl.type.isAppOfArity ``Eq 3 &&
-            (decl.type.getAppArgs[1]!).getAppFn.isConstOf
-              ``ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant._tranchePrice do
-            throwError "not a tranche-price step"
-      unless found do throwError "missing tranche-price step")
-
-set_option hygiene false in
-macro "vp_prim " hs:ident : tactic => `(tactic| first
-  | (tranche_price_hyp $hs; with_reducible (obtain ⟨rfl,rfl⟩ := _tranchePrice_characterization (h := $hs) (by simpa using hne); try clear $hs))
-  | with_reducible (obtain ⟨hv,rfl⟩ := subI_success.mp $hs; obtain rfl := checkedSignedSub_value hv; try clear $hs; try clear hv)
-  | with_reducible (obtain ⟨hv,rfl⟩ := addI_success.mp $hs; obtain rfl := checkedSignedAdd_value hv; try clear $hs; try clear hv)
-  | with_reducible (obtain ⟨hv,rfl⟩ := mulI_success.mp $hs; obtain rfl := checkedSignedMul_value hv; try clear $hs; try clear hv)
-  | with_reducible (obtain ⟨hv,rfl⟩ := negI_success.mp $hs; obtain rfl := checkedSignedNeg_value hv; try clear $hs; try clear hv)
-  | with_reducible (obtain ⟨_,_,rfl,rfl⟩ := divI_success $hs; try clear $hs)
-  | claims_prim $hs)
-
-set_option hygiene false in
-macro "vp_run" : tactic => `(tactic| repeat' (first
-  | (vp_prim hs)
-  | (obtain ⟨rfl,rfl⟩ := pure_success.mp h; clear h)
-  | (rw [bindM_success] at h; obtain ⟨_,_,hs,h⟩ := h; try vp_prim hs)
-  | (have hx := contractIte_success h; clear h; obtain ⟨hc,h⟩ | ⟨hc,h⟩ := hx)))
-
-set_option maxHeartbeats 40000000 in
-theorem _virtualPriceAux_forced_success
-    {s t : ContractState} {tranche : Address} {nav last trancheNav split : Uint256}
-    {result : Uint256 × Core.Int256} (hne : s.thisAddress ≠ tranche)
-    (hskip : s.readSlot 1211023 ≠ 0)
-    (h : Cdo.IdleCDOEpochVariant._virtualPriceAux tranche nav last trancheNav split s = .success result t) :
-    result = virtualResult s tranche nav last trancheNav split := by
-  simp -zeta only [Cdo.IdleCDOEpochVariant._virtualPriceAux,bind_assoc_c,pure_bind_c] at h
-  peel supply u hsupply
-  rw [Fidelity.trancheSupply_reads_tranche_totalSupply tranche s hne] at hsupply
-  obtain ⟨rfl,rfl⟩ := ContractResult.success.inj hsupply
-  clear hsupply
-  vp_run
-  all_goals simp_all [virtualResult,virtualGain,
-    Cdo.IdleCDOEpochVariant.oneToken,Cdo.IdleCDOEpochVariant.AATranche,
-    Cdo.IdleCDOEpochVariant.lastNAVBB,Cdo.IdleCDOEpochVariant.fee,
-    Cdo.IdleCDOEpochVariant.skipDefaultCheck,Cdo.IdleCDOEpochVariant.FULL_ALLOC,
-    Cdo.IdleCDOEpochVariant.ONE_TRANCHE_TOKEN,ContractState.readSlot,ContractState.storage,
-    ContractState.readAddrSlot,ContractState.storageAddr]
-  all_goals try split_ifs
-  all_goals try simp_all
-  all_goals try omega
-
-
 -- Exact CDO balance reads and zero-rate accrual composition.
 theorem _erc20BalanceOf_frame {ctx : Contracts.ExecutableCallContext} {target account : Address}
     {s t : ContractState} {v : Uint256}
@@ -3664,8 +3550,8 @@ theorem _forceUpdateAccounting_clock (ctx : Contracts.ExecutableCallContext) :
   all_goals intros; exact ⟨rfl,trivial⟩
 
 
-/-- The completed finalizer records the accounting clock in its named harvest channel. -/
 set_option maxHeartbeats 4000000 in
+/-- The completed finalizer records the accounting clock in its named harvest channel. -/
 theorem finalizeDefault_harvest {strat tok : Address} {ctx : Contracts.ExecutableCallContext}
     {amount : Uint256} {source : Address} {s t : ContractState} {u : Unit}
     (hI : StepsCdo.CdoInv strat tok s)
@@ -3730,5 +3616,48 @@ theorem finalizeDefault_harvest {strat tok : Address} {ctx : Contracts.Executabl
 
 
 
+
+
+-- M3b accounting composition for the generated forced-update wrapper.
+open ParetoCreditVault.Audit.Verity.Source.Cdo
+def forcedAccountingState (s : ContractState) (strat tok : Address) : ContractState :=
+  let w := s.writeSlot 1211023 1
+  let u := updateAccountingState sdEpoch w strat tok
+  if uaShutdown w strat tok then u else u.writeSlot 1211023 (s.readSlot 1211023)
+
+set_option maxHeartbeats 4000000 in
+theorem forceAccounting_success {ctx : Contracts.ExecutableCallContext} {cdo strat tok : Address}
+    {s t : ContractState} {u : Unit} (href : RefinesPareto ctx cdo strat tok)
+    (hne : s.thisAddress ≠ strat) (hnt : s.thisAddress ≠ tok) (hst : strat ≠ tok)
+    (hs : s.readAddrSlot 213 = strat)
+    (ht : s.readAddrSlot 207 = tok)
+    (h : IdleCDOEpochVariant._forceUpdateAccounting ctx s = .success u t) :
+    Jrnl (forcedAccountingState s strat tok) t := by
+  simp -zeta only [IdleCDOEpochVariant._forceUpdateAccounting,bind_assoc_c,pure_bind_c] at h
+  simp only [IdleCDOEpochVariant.skipDefaultCheck] at h
+  peel skip q1 hskip
+  obtain ⟨hv,hq1⟩ := getStorage_inv hskip
+  subst skip
+  subst q1
+  peel written q2 hwritten
+  have hq2 := setStorage_inv hwritten
+  subst q2
+  peel shutdown q hupdate
+  have hh0 := epochUpdateAccounting_success href (h := hupdate)
+  have hh := hh0
+    (by simpa [ContractState.writeSlot,ContractState.withStorageWords] using hne)
+    (by simpa [ContractState.writeSlot,ContractState.withStorageWords] using hnt) hst
+    (by simpa [readAddrSlot_writeSlot,IdleCDOCreditVault.strategyToken] using hs)
+    (by simpa [readAddrSlot_writeSlot,IdleCDOCreditVault.token] using ht)
+  obtain ⟨hb,hguard,hj⟩ := hh
+  cases shutdown
+  · simp only [Bool.false_eq_true,if_false] at h
+    have he := setStorage_inv h
+    rw [he]
+    simpa [forcedAccountingState,← hb] using (Jrnl.write hj 1211023 (s.readSlot 1211023))
+  · simp only [if_true] at h
+    have he := (pure_success.mp h).2
+    rw [← he]
+    simpa [forcedAccountingState,← hb] using hj
 
 end ParetoCreditVault.Audit.Verity.Source.Steps
