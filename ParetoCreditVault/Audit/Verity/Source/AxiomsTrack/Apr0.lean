@@ -1,4 +1,5 @@
 import ParetoCreditVault.Audit.Verity.Source.Apr0
+import ParetoCreditVault.Audit.Verity.Source.Apr0Full
 
 /-!
 Axiom audit, track `Apr0`. One `#print axioms` line per new theorem of this
@@ -12,3 +13,13 @@ this file; `Source/Axioms.lean` keeps the entries that existed on
 namespace ParetoCreditVault.Audit.Verity.Source
 
 end ParetoCreditVault.Audit.Verity.Source
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.settlement_clears
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.settlement_waits
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.settlement_empty
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.settlement_principal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.settlement_interest
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.old_request_restamps
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_settlement_once
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.settlementWitnessCheck_true
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_settlement_once_witness

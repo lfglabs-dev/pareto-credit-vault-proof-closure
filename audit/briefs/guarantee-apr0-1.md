@@ -132,3 +132,30 @@ of generated `_settleApr0` remains OPEN (G2 keccak). Spark build 21 at
 | 19 | `ParetoCreditVault` (same; `Apr0Arithmetic` as `decide` witnesses) | `8a54937` | `03a7c951` | 1 (2046 s; still `Apr0Arithmetic`, log_tail truncated) | `dgx-source-lib-build-8a54937-failed.json` |
 | 20 | `ParetoCreditVault` (`Apr0Arithmetic` Nat-only; kernel `decide` of `_settleApr0`) | `7477e29` | `c5c66fac` | 1 (2043 s; `Source/Apr0.lean:99/119/132` `decide` stuck on keccak `structSlot`) | `dgx-source-lib-build-7477e29-failed.json` |
 | 21 | `ParetoCreditVault` (drop keccak `decide`; independent-domain + slot layout) | `2f95c0b` | `6d054d6c` | 0 (2045 s, 01:36Z-02:10Z; 1263 jobs; CDO 235 s, strategy 442 s, epoch variant 1084 s; `Source/Apr0` 1.0 s; 17/17 `#check_contract`; Apr0Arithmetic axiom-free; `Apr0.recovery_full_is_1e18` `propext`; clean tree `dirty=0`; mission 24e0f106, durable job 22f2a5ff) | `dgx-source-lib-build-2f95c0b.json` |
+
+## M8 work in progress (branch m8/apr0)
+
+`Source/Apr0Full.lean` uses the merged `Steps.Apr0Request` summaries.
+`settlement_clears`, `settlement_principal`, and `settlement_interest` prove
+past-epoch clearing, the exact EVM principal move, and the request-epoch
+rate index. `settlement_empty` proves that clearing prevents another credit;
+`settlement_waits` covers current/future epoch no-ops. `old_request_restamps`
+proves that an old open request is settled before the new request stamps the
+current epoch. Thus L571 does not leave an old epoch stamp on a later request.
+Future-stamped arbitrary states remain a reachability obligation; no
+A-DEPLOY-1 APR0 invariant is assumed here.
+
+`generated_settlement_once` instantiates `Spec.Apr0PrincipalInterestOnce`
+for a successful generated settlement with nonzero past-epoch principal and
+initially zero settled words. Its share argument is the EVM amount selected
+by the request-epoch rate, **not yet** the Nat realized allocation bound.
+`generated_settlement_once_witness` satisfies all five call/branch/account
+hypotheses by a kernel evaluation: principal 100, epoch 1, current epoch 2,
+rate 10^17, credited interest 10. This is a single-call witness, not a
+reachable multi-call epoch trace. The allocation bound, full-domain ghost
+sum, full trace witnesses, stop composition, claim interaction, and A7
+interaction are still being completed. APR0-1 remains OPEN.
+
+Targeted Spark build of `Source.AxiomsTrack.Apr0` exits 0 (1306 jobs).
+Every new theorem is audited there; only propext/Classical.choice/Quot.sound
+occur. The final full-library receipt will supersede this interim evidence.
