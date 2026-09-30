@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossPull
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossRecovery
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossPrefix
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossEntry
@@ -1076,5 +1077,9 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.stopEpoch_loss_minted_prefix_success
 
 #print axioms Steps.lossRecoveryCommit_success
+
+#print axioms Steps.stopS3_loss_pb0_success
+#print axioms Steps.stopS4_loss_pull_success
+#print axioms Steps.stopS3_loss_pull_success
 
 end ParetoCreditVault.Audit.Verity.Source
