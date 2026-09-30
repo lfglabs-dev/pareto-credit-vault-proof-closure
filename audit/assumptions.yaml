@@ -73,7 +73,7 @@
     {
       "id": "A-P1",
       "title": "PRICE-1 checkpoint coherence (named assumption of the revised PRICE-1 theorem)",
-      "statement": "At the pre-state of the accounting step, the AA tranche is nonempty and its saved checkpoint is coherent: 0 < S and priceAA * S <= lastNAVAA * ONE_TRANCHE_TOKEN. S is the real tranche token totalSupply read from its own namespaced world (Source.Fidelity.trancheSupply_reads_tranche_totalSupply); the pinned model no longer uses the historical fixed-26 supply stub. Generated-model preservation across an episode is NOT proved. M4 proves depositDuringEpoch_can_break_AP1, a successful generated mid-epoch deposit from a coherent nonempty AA checkpoint to an incoherent one, and requestWithdraw_can_empty_AA, a successful generated withdrawal that removes AA nonemptiness. The latter blocks unconditional preservation of nonemptiness; it does not refute preservation of the checkpoint inequality. The independent-domain mint/burn coherence lemmas remain separate results.",
+      "statement": "At the pre-state of the accounting step, the AA tranche is nonempty and its saved checkpoint is coherent: 0 < S and priceAA * S <= lastNAVAA * ONE_TRANCHE_TOKEN. S is the real tranche token totalSupply read from its own namespaced world (Source.Fidelity.trancheSupply_reads_tranche_totalSupply); the pinned model no longer uses the historical fixed-26 supply stub. Generated-model preservation across an episode is NOT proved. M4 proves depositDuringEpoch_can_break_AP1, a successful generated mid-epoch deposit from a coherent nonempty AA checkpoint to an incoherent one, and requestWithdraw_can_empty_AA, a successful generated withdrawal that removes AA nonemptiness. The latter blocks unconditional preservation of nonemptiness; it does not refute preservation of the checkpoint inequality. Controller decision for M4 part 2 (2026-09-30): Invariant.Inv uses supply = 0 OR Checkpoint for both AA and BB. CE4.before_inv establishes every component of that candidate, and depositDuringEpoch_can_break_Inv establishes its failure. Inv is not an episode invariant: reserve preservation also has kernel counterexamples. The strict nonempty A-P1 domain of the existing PRICE-1 theorem remains unchanged; inv_priceBounds discharges it from Inv on that nonempty domain, retaining the A-P3 int256 BB bound. The independent-domain mint/burn coherence lemmas remain separate results.",
       "classification": "named assumption (PRICE-1 revised)",
       "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)"
     },
@@ -87,7 +87,7 @@
     {
       "id": "A-P3",
       "title": "PRICE-1 parameter and word bounds (named assumption of the revised PRICE-1 theorem)",
-      "statement": "The performance fee word is at most FULL_ALLOC = 100000 (setFeeParams caps it at MAX_FEE) and lastNAVBB is below 2^255 (int256 range of the signed gain arithmetic). M4 proves preservation of the fee bound by CreditVault and EpochVariant depositAA/depositBB, CDO requestWithdraw, and depositDuringEpoch, under RefinesPareto/CdoWired and A-M3a-1 where applicable (Source.Invariant.*_preserves_fee). Initialization and episode preservation of the int256 NAV bound remain open.",
+      "statement": "The performance fee word is at most FULL_ALLOC = 100000 (setFeeParams caps it at MAX_FEE) and lastNAVBB is below 2^255 (int256 range of the signed gain arithmetic). M4 proves preservation of the fee bound by CreditVault and EpochVariant depositAA/depositBB, CDO requestWithdraw, and depositDuringEpoch, under RefinesPareto/CdoWired and A-M3a-1 where applicable (Source.Invariant.*_preserves_fee). Initialization is outside M4 part 2 by controller decision; episode preservation of the int256 NAV bound remains open.",
       "classification": "named assumption (PRICE-1 revised)",
       "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)"
     },
@@ -97,6 +97,20 @@
       "statement": "The deployed IdleCDOEpochVariant entry points depositAA / depositBB (through the epoch _deposit override), depositDuringEpoch and requestWithdraw gate the caller on isWalletAllowed. With keyring = address(0) that check returns true; with a keyring configured it calls the third-party keyring credential interface (_keyringCheckCredential), which is not modelled. The Steps theorems epochDeposit*_success, depositDuringEpoch_success and cdo_requestWithdraw_success therefore take the hypothesis `s.readAddrSlot keyringSlot = zeroAddress`. The keyring case (keyring != address(0), responder answering true without state change) is not proved and remains open; whether the audited vaults run with a keyring is not established in this repository.",
       "classification": "scope restriction (keyring-gated vaults excluded until the keyring case is proved; to be confirmed with the client)",
       "producer": "closure M3a-2 (PR #9); source L984-987 isWalletAllowed, Source/Cdo/IdleCDOEpochVariant.lean _keyringCheckCredential"
+    },
+    {
+      "id": "A-M4-Ledger",
+      "title": "Part-2 candidate receipt-ledger precondition",
+      "statement": "Invariant.ReceiptAccounting: normal aggregate 209 equals the Nat sum of 226 over epochs per user; instant epoch total 229 equals the Nat sum of 228 over all users per epoch; APR-zero principal total 218 equals the Nat sum of user principal 219/offset 0. This is an explicit pre-state field of the candidate Inv, not a proved reachable-episode invariant. Five deposit receipt-frame theorems preserve it. RequestResetCE and the three *_request*_can_break_Inv witnesses refute unconditional request closure on legacy states; generated funded normal claims clear 209 without clearing historical 226, so the predicate must be revisited with M3c. FundingCE.no_whole_unfunded_predicate refutes pendingInstantWithdraws as a sum of selected whole receipts after partial funding.",
+      "classification": "candidate state precondition; closure refuted, no reachability assertion",
+      "producer": "closure M4 part 2 (Source/Invariant.lean); controller decision 2026-09-30"
+    },
+    {
+      "id": "A-M4-Reserve",
+      "title": "Part-2 candidate reserve-coverage precondition",
+      "statement": "Invariant.ReserveBound: the strategy recovery reserve is no greater than its real underlying ERC-20 balance. This is an explicit pre-state field of Inv, not a proved deployment or episode invariant. depositDuringEpoch_can_break_InvWithoutCheckpoint refutes preservation even with every other Inv field. Four ordinary-deposit *_can_break_Inv witnesses additionally show that listed fields do not exclude inconsistent ERC-20 states with unchecked balance overflow. No caller, allowance, token-conservation or initialization restriction is added to the target.",
+      "classification": "candidate state precondition; closure refuted, no reachability assertion",
+      "producer": "closure M4 part 2 (Source/Invariant.lean); controller decision 2026-09-30"
     }
   ],
   "compiler_facts": {
