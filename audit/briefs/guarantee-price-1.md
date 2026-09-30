@@ -546,9 +546,11 @@ Both CDO claim wrappers compose that preservation around the actual generated
 strategy call. Their public hypotheses are only the input DeployState and
 generated success. Normal collection uses the merged generated-body CPS
 equality to split the proof, with every segment kernel checked. CDO accounting
-and token-transfer helpers preserve all deployment components. Full CDO
-deposit/request/stop/default composition and InvD remain open as the PR table
-records.
+and token-transfer helpers preserve all deployment components. The complete CDO finalizeDefault also preserves DeployState, including
+its successful terminal epochEndDate zero state. EpochVariant accounting,
+pause, skim, and scaled-APR composition are checked explicitly against the
+generated child body. Full CDO deposit/request/stop composition and InvD
+remain open as the PR table records.
 
 `ReceiptAlias.before_InvD` is a coherent pre-state with the CDO holding one
 billion strategy shares and an instant receipt of one billion. All corrected

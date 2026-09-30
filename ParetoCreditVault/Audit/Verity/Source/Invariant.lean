@@ -1,6 +1,7 @@
 import ParetoCreditVault.Audit.Verity.Source.StepsCdo
 import ParetoCreditVault.Audit.Verity.Source.Steps.Deposit
 import ParetoCreditVault.Audit.Verity.Source.Steps.Claims
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossCollect
 import ParetoCreditVault.Audit.Verity.Source.Price1Proof
 import ParetoCreditVault.Audit.Verity.Source.Fidelity
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -4576,6 +4577,118 @@ theorem strategy_collectWithdrawFunds_preserves_DeployState {s t : ContractState
   obtain ⟨hf, ht⟩ := strategyTokenFrm_collectWithdrawFunds s.thisAddress (strategyOf s) (tokenOf s) ctx amount
     _ _ _ (strategyTokenState_enter hi) h
   exact deployState_of_strategyToken_exit hi hf ht
+
+
+
+theorem cdoDeployFrm_epoch_accrueManagementFee (tok strat : Address) (ctx : Contracts.ExecutableCallContext) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._accrueManagementFee ctx) := by
+  simp -zeta only [IdleCDOEpochVariant._accrueManagementFee,
+    IdleCDOEpochVariant._managedContractValue, IdleCDOEpochVariant._contractTokenBalance,
+    IdleCDOEpochVariant._calculateManagementFee]
+  repeat' (first | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact cdoDeployFrm_writeSlot _ _ _ _ (by decide +kernel)
+    | exact cdoDeployFrm_withCallsRd _ _
+
+theorem cdoDeployFrm_epoch_getContractValue (tok strat : Address) (ctx : Contracts.ExecutableCallContext) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant.getContractValue ctx) := by
+  simp only [IdleCDOEpochVariant.getContractValue, IdleCDOEpochVariant._erc20BalanceOf]
+  repeat' hoare_step
+  all_goals exact cdoDeployFrm_withCallsRd _ _
+
+theorem cdoDeployFrm_epoch_virtualPriceAux (tok strat tr : Address)
+    (nav lastNav lastTrancheNav split : Uint256) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._virtualPriceAux tr nav lastNav lastTrancheNav split) := by
+  simp -zeta only [IdleCDOEpochVariant._virtualPriceAux, IdleCDOEpochVariant._trancheSupply,
+    IdleCDOEpochVariant._tranchePrice]
+  repeat' (first | exact cdoDeployFrm_mulI _ _ _ _ | exact cdoDeployFrm_divI _ _ _ _ | apply_assumption | hoare_jp | hoare_step)
+  all_goals first | exact cdoDeployFrm_withCallsRd _ _ | exact cdoDeployFrm_viewRet _ _
+
+theorem cdoDeployFrm_epoch_updateAccounting (tok strat : Address) (ctx : Contracts.ExecutableCallContext) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._updateAccounting ctx) := by
+  simp -zeta only [IdleCDOEpochVariant._updateAccounting, IdleCDOEpochVariant._emergencyShutdown,
+    IdleCDOEpochVariant.paused, IdleCDOEpochVariant._pause]
+  repeat' (first
+    | exact cdoDeployFrm_epoch_accrueManagementFee _ _ _
+    | exact cdoDeployFrm_epoch_getContractValue _ _ _
+    | exact cdoDeployFrm_epoch_virtualPriceAux _ _ _ _ _ _ _
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact cdoDeployFrm_writeSlot _ _ _ _ (by decide +kernel)
+    | exact cdoDeployFrm_withEvent _ _
+
+theorem cdoDeployFrm_epoch_forceUpdateAccounting (tok strat : Address) (ctx : Contracts.ExecutableCallContext) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._forceUpdateAccounting ctx) := by
+  simp -zeta only [IdleCDOEpochVariant._forceUpdateAccounting]
+  repeat' (first | exact cdoDeployFrm_epoch_updateAccounting _ _ _ | apply_assumption | hoare_jp | hoare_step)
+  all_goals exact cdoDeployFrm_writeSlot _ _ _ _ (by decide +kernel)
+
+theorem cdoDeployFrm_epoch_setScaledApr (tok strat : Address) (ctx : Contracts.ExecutableCallContext) (apr : Uint256) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._setScaledApr ctx apr) := by
+  simp only [IdleCDOEpochVariant._setScaledApr, IdleCDOEpochVariant._strategySetAprsWithBuffer]
+  repeat' hoare_step
+  obtain ⟨s, hi, he⟩ := (by assumption : ∃ s,
+    (cdoDeployFrm tok strat).I s ∧ _ = s.readAddrSlot 212)
+  rw [he, show s.readAddrSlot 212 = strat from hi.2.2]
+  exact cdoDeployFrm_strategyHop _ _ _ (fun cdo => strategyTokenFrm_setAprsWithBuffer cdo strat tok _ _ _)
+
+theorem cdoDeployFrm_epoch_safeTransfer (tok strat : Address) (ctx : Contracts.ExecutableCallContext)
+    (dst : Address) (amount : Uint256) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._safeTransfer ctx tok dst amount) := by
+  intro s v t hi h
+  have hb : IdleCDOCreditVault._safeTransfer ctx tok dst amount s = .success v t := by
+    simpa only [IdleCDOEpochVariant._safeTransfer, IdleCDOCreditVault._safeTransfer] using h
+  exact cdoDeployFrm_safeTransfer _ _ _ _ _ _ _ _ hi hb
+
+theorem cdoDeployFrm_epoch_transferUnderlyings (tok strat : Address) (ctx : Contracts.ExecutableCallContext)
+    (dst : Address) (amount : Uint256) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._transferUnderlyings ctx dst amount) := by
+  simp only [IdleCDOEpochVariant._transferUnderlyings]
+  repeat' hoare_step
+  obtain ⟨s, hi, he⟩ := ha
+  have hat : a = tok := he.trans hi.2.1
+  rw [hat]
+  exact cdoDeployFrm_epoch_safeTransfer _ _ _ _ _
+
+theorem cdoDeployFrm_epoch_skimDonatedAssets (tok strat : Address) (ctx : Contracts.ExecutableCallContext) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._skimDonatedAssets ctx) := by
+  simp only [IdleCDOEpochVariant._skimDonatedAssets, IdleCDOEpochVariant._contractTokenBalance]
+  repeat' (first | exact cdoDeployFrm_epoch_transferUnderlyings _ _ _ _ _ | hoare_step)
+  all_goals exact cdoDeployFrm_withCallsRd _ _
+
+
+theorem cdoDeployFrm_epoch_finalizeDefaultRecovery_read (tok strat target : Address)
+    (ctx : Contracts.ExecutableCallContext) (recovered : Uint256) (src : Address)
+    (hread : ∃ s, (cdoDeployFrm tok strat).I s ∧ target = s.readAddrSlot 212) :
+    Hoare (cdoDeployFrm tok strat)
+      (Contract.hopCall target (IdleCreditVault.finalizeDefaultRecovery ctx recovered src)) := by
+  obtain ⟨s, hi, he⟩ := hread
+  rw [he.trans (show s.readAddrSlot 212 = strat from hi.2.2)]
+  exact cdoDeployFrm_strategyHop _ _ _ (fun cdo => strategyTokenFrm_finalizeDefaultRecovery cdo strat tok ctx recovered src)
+
+theorem cdoDeployFrm_finalizeDefault (tok strat : Address) (ctx : Contracts.ExecutableCallContext)
+    (recovered : Uint256) (src : Address) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant.finalizeDefault ctx recovered src) := by
+  simp -zeta only [IdleCDOEpochVariant.finalizeDefault, IdleCDOEpochVariant._checkOnlyOwnerOrManager,
+    IdleCDOEpochVariant._checkNotAllowed, IdleCDOEpochVariant._strategyManager, IdleCDOEpochVariant.owner, IdleCDOEpochVariant._strategyFinalizeDefaultRecovery,
+    IdleCDOEpochVariant._contractTokenBalance]
+  repeat' (first
+    | exact cdoDeployFrm_epoch_skimDonatedAssets _ _ _
+    | exact cdoDeployFrm_epoch_forceUpdateAccounting _ _ _
+    | exact cdoDeployFrm_epoch_setScaledApr _ _ _ _
+    | (apply cdoDeployFrm_epoch_finalizeDefaultRecovery_read; assumption)
+    | apply_assumption | hoare_jp | hoare_step)
+  all_goals first
+    | exact cdoDeployFrm_writeSlot _ _ _ _ (by decide +kernel)
+    | exact cdoDeployFrm_withCallsRd _ _
+    | exact cdoDeployFrm_viewRet _ _
+
+theorem cdo_finalizeDefault_preserves_DeployState {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {recovered : Uint256} {src : Address} {v : Unit}
+    (hi : DeployState s)
+    (h : IdleCDOEpochVariant.finalizeDefault ctx recovered src s = .success v t) : DeployState t := by
+  exact (cdoDeployFrm_finalizeDefault (tokenOf s) (strategyOf s) ctx recovered src
+    _ _ _ ⟨hi, rfl, rfl⟩ h).2.1
 
 
 end DeploymentClosure

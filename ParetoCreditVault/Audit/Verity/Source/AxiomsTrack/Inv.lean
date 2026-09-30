@@ -386,3 +386,16 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyTokenFrm_lossCollectTransfer
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyTokenFrm_collectWithdrawFunds
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_collectWithdrawFunds_preserves_DeployState
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_accrueManagementFee
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_getContractValue
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_updateAccounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_forceUpdateAccounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_setScaledApr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_skimDonatedAssets
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_virtualPriceAux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_safeTransfer
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_transferUnderlyings
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_finalizeDefaultRecovery_read
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_finalizeDefault
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_preserves_DeployState
