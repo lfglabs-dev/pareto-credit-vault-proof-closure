@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopWitnessStages
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopNormal
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopEntry
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopPrepare
@@ -834,5 +835,21 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.stopPullState_withJ
 #print axioms Steps.stopPulledCashState_withJ
 #print axioms Steps.stopEpoch_normal_cash_success
+
+#print axioms Steps.stopS0_normal_factor
+#print axioms Steps.stopS1_normal_factor
+#print axioms Steps.stopS2_cash_factor
+#print axioms Steps.stopS3_pb0_of_pull
+
+#print axioms Steps.StopWitness.runStage_success
+#print axioms Steps.StopWitness.runEntry_check
+#print axioms Steps.StopWitness.runPreparation_check
+#print axioms Steps.StopWitness.runAccrual_check
+#print axioms Steps.StopWitness.runPull_check
+#print axioms Steps.StopWitness.runSettlement_check
+#print axioms Steps.StopWitness.runNet_check
+#print axioms Steps.StopWitness.runFinish_check
+#print axioms Steps.StopWitness.runAccrual_pb0
+#print axioms Steps.StopWitness.stopState_normal_run
 
 end ParetoCreditVault.Audit.Verity.Source

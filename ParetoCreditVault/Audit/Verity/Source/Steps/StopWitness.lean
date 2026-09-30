@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopWitnessStages
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopFrame
 
 /-!
@@ -14,16 +15,11 @@ concrete state `stopState` that
 * makes each generated call that the normal stop path performs succeed **at
   `stopState` itself**, with the value that path's summary predicts.
 
-The third item is deliberately weaker than "the normal stop path runs to
-completion from `stopState`". Each call below is checked at the *pre-state*
-`stopState`, not at the intermediate state the path would actually have
-reached when it makes that call, so these facts do not chain into a run of
-`_stopEpoch`. They are independent satisfiability checks at one wiring.
-
-The stronger statement is out of reach here: a single `decide` over the
-*whole* composed `_stopEpoch` body is not kernel feasible at this size (it
-exhausted 80 GB without finishing), which is why the calls are checked one at
-a time at a common state instead.
+The independent call checks remain useful as local satisfiability facts. The
+staged witness at the end of this module additionally proves the generated
+normal cash stop succeeds end-to-end: each isolated generated stage runs at
+its predecessor's actual post-state, and checked factorization equalities
+chain those successes into `_stopEpoch`. No whole-body computation is used.
 
 All facts below are closed by the kernel (`decide`) on the generated bodies,
 with the faithful Pareto link responder (`Links.paretoCtxAtCdo`), so the
@@ -245,5 +241,79 @@ theorem stopState_stopInv : StopInv stratAddr tokAddr aaAddr stopState where
   aa_eq := by decide
   this_ne_aa := by decide
   aa_ne_strat := by decide
+
+end ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness
+
+
+namespace ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness
+open _root_.Verity ParetoCreditVault.Audit.Common.Exec
+open ParetoCreditVault.Audit.Verity.Source ParetoCreditVault.Audit.Verity.Source.Cdo
+open ParetoCreditVault.Audit.Verity.Source.Steps ParetoCreditVault.Audit.Verity.Source.Strategy
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+
+def runStagePost {α : Type} (body : Contract α) (s : ContractState) : ContractState :=
+  match body s with
+  | .success _ t => t
+  | .revert _ t => t
+
+def runStageCheck {α : Type} [DecidableEq α] (body : Contract α) (value : α) (s : ContractState) : Bool :=
+  match body s with
+  | .success v _ => decide (v = value)
+  | .revert _ _ => false
+
+theorem runStage_success {α : Type} [DecidableEq α] {body : Contract α} {value : α} {s : ContractState}
+    (h : runStageCheck body value s = true) : body s = .success value (runStagePost body s) := by
+  cases hr : body s with
+  | success v t =>
+    have hv : v = value := by simpa [runStageCheck, hr] using h
+    subst v
+    simp only [runStagePost, hr]
+  | «revert» reason t => simp [runStageCheck, hr] at h
+
+def runEntryState := runStagePost stopNormalEntry stopState
+def runPreparationState := runStagePost (stopNormalPreparation stopCtx stratAddr) runEntryState
+def runAccrualState := runStagePost (stopNormalAccrual stopCtx stratAddr 0 0) runPreparationState
+def runPullState := runStagePost (stopNormalPull stopCtx 0 0) runAccrualState
+def runSettlementState := runStagePost (stopCashSettlement stopCtx stratAddr 0 0 0) runPullState
+def runNetState := runStagePost (stopCashNet 0 0 0) runSettlementState
+def runFinishState := runStagePost (stopCashFinish stopCtx 0 stratAddr 0 0 0 0) runNetState
+
+theorem runEntry_check : runStageCheck stopNormalEntry stratAddr stopState = true := by decide
+theorem runPreparation_check : runStageCheck (stopNormalPreparation stopCtx stratAddr)
+    (⟨0, 0, 0, 0, false⟩ : StopPreparationPacket) runEntryState = true := by decide
+theorem runAccrual_check : runStageCheck (stopNormalAccrual stopCtx stratAddr 0 0)
+    (0, 0) runPreparationState = true := by decide
+theorem runPull_check : runStageCheck (stopNormalPull stopCtx 0 0) () runAccrualState = true := by decide
+theorem runSettlement_check : runStageCheck (stopCashSettlement stopCtx stratAddr 0 0 0)
+    0 runPullState = true := by decide
+theorem runNet_check : runStageCheck (stopCashNet 0 0 0) (0, 0) runSettlementState = true := by decide
+theorem runFinish_check : runStageCheck (stopCashFinish stopCtx 0 stratAddr 0 0 0 0)
+    () runNetState = true := by decide
+
+theorem runAccrual_pb0 : runAccrualState.readSlot Cdo.IdleCDOEpochVariant.isProgrammableBorrower.slot = 0 := by decide
+
+/-- The generated normal cash stop succeeds end-to-end at this wired deployment.
+Every stage runs at the actual post-state of its predecessor. -/
+theorem stopState_normal_run : IdleCDOEpochVariant._stopEpoch stopCtx 0 0 0 stopState =
+    .success () runFinishState := by
+  rw [stopEpoch_segments, stopS0_normal_factor]
+  apply bindM_success.mpr
+  refine ⟨stratAddr, runEntryState, runStage_success runEntry_check, ?_⟩
+  rw [stopS1_normal_factor]
+  apply bindM_success.mpr
+  refine ⟨⟨0, 0, 0, 0, false⟩, runPreparationState, runStage_success runPreparation_check, ?_⟩
+  dsimp only
+  rw [stopS2_cash_factor]
+  apply bindM_success.mpr
+  refine ⟨(0, 0), runAccrualState, runStage_success runAccrual_check, ?_⟩
+  dsimp only
+  apply stopS3_pb0_of_pull runAccrual_pb0 (runStage_success runPull_check)
+  rw [stopS5_cash_settlement_factor]
+  apply bindM_success.mpr
+  refine ⟨0, runSettlementState, runStage_success runSettlement_check, ?_⟩
+  rw [stopS7_cash_factor]
+  apply bindM_success.mpr
+  exact ⟨(0, 0), runNetState, runStage_success runNet_check, runStage_success runFinish_check⟩
 
 end ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness

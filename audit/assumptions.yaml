@@ -97,6 +97,14 @@
       "statement": "The deployed IdleCDOEpochVariant entry points depositAA / depositBB (through the epoch _deposit override), depositDuringEpoch and requestWithdraw gate the caller on isWalletAllowed. With keyring = address(0) that check returns true; with a keyring configured it calls the third-party keyring credential interface (_keyringCheckCredential), which is not modelled. The Steps theorems epochDeposit*_success, depositDuringEpoch_success and cdo_requestWithdraw_success therefore take the hypothesis `s.readAddrSlot keyringSlot = zeroAddress`. The keyring case (keyring != address(0), responder answering true without state change) is not proved and remains open; whether the audited vaults run with a keyring is not established in this repository.",
       "classification": "scope restriction (keyring-gated vaults excluded until the keyring case is proved; to be confirmed with the client)",
       "producer": "closure M3a-2 (PR #9); source L984-987 isWalletAllowed, Source/Cdo/IdleCDOEpochVariant.lean _keyringCheckCredential"
+    },
+    {
+      "id": "A-M3b2-1",
+      "title": "Successful borrower pull on the normal cash stop path",
+      "statement": "Steps.stopEpoch_normal_cash_success assumes StopNormalCashPullReady: for every journal override of the exact stopNormalCashPrefixState, the generated selfCall(getFundsFromBorrower(expectedEpochInterest + pendingWithdraws)) succeeds. This selects the non-default borrower CALL continuation instead of the catch handler. The theorem also selects interest argument zero, loss argument zero, cash interest mode and zero APR0 principal; these are explicit path conditions, not conclusions that every stop follows this path. Readiness for all journal overrides is explicit and is not inferred from a successful _stopEpoch alone, since a caught borrower failure can also return success.",
+      "classification": "named execution-path hypothesis (non-default normal cash stop)",
+      "producer": "closure M3b-2; Source/Steps/StopNormal.lean StopNormalCashPullReady and stopEpoch_normal_cash_success",
+      "status": "explicit; separate generated end-to-end concrete witness in Steps.StopWitness.stopState_normal_run"
     }
   ],
   "compiler_facts": {
