@@ -3,6 +3,7 @@ import ParetoCreditVault.Audit.Verity.Source.InitializationFrame
 import ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame
 import ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame
 import ParetoCreditVault.Audit.Verity.Source.InitializationAPR0Frame
+import ParetoCreditVault.Audit.Verity.Source.InitializationWiring
 import ParetoCreditVault.Audit.Verity.Source.Invariant
 
 /-!
@@ -328,6 +329,108 @@ theorem run_initialInv'_given_strategy
   rw [← hstrategy] at hp
   exact ⟨haa, hbb, hfee, Invariant.openAPR0Accounting_of_zero hr hp,
     Invariant.noOrphanReceipts_of_zero hr, instantAccounting_of_zero hr, hreserve⟩
+
+/-- Regroup the source-ordered deployment into the strategy prefix and CDO call. -/
+theorem run_eq_setup (ctx : ExecutableCallContext)
+    (cdo strategy token owner manager borrower fund : Address) (name : String) (apr limit split : Uint256) :
+    run ctx cdo strategy token owner manager borrower fund name apr limit split =
+      (Initialization.strategySetup ctx strategy token owner manager borrower cdo name apr >>= fun _ =>
+        Contract.hopCall cdo (Cdo.IdleCDOEpochVariant.«initialize»
+          ctx limit token fund owner zeroAddress strategy split)) := by
+  simp only [run, Initialization.strategySetup, bind_assoc_c]
+
+/-- The deployment owner/driver identification follows from generated owner
+assignment and the successful owner-only gate transaction. -/
+theorem run_driver_owner
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hne : owner ≠ strategy)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    s.thisAddress = owner := by
+  rw [run_eq_setup] at h
+  obtain ⟨_, middle, hsetup, _⟩ := bindM_success.mp h
+  exact InitializationWiring.strategySetup_driver_owner hne hsetup
+
+/-- Final CDO strategy wiring is established by the generated initializer;
+no post-state address-identification hypothesis is needed. -/
+theorem run_strategy_field
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    Invariant.strategyOf (t.enterHop owner cdo) = strategy := by
+  rw [run_eq_setup] at h
+  obtain ⟨_, middle, hsetup, hcdo⟩ := bindM_success.mp h
+  have hdr := InitializationWiring.strategySetup_driver_owner howner hsetup
+  have hm := InitializationWiring.strategySetup_this hsetup
+  have hn : middle.thisAddress ≠ cdo := by rw [hm, hdr]; exact hocdo
+  obtain ⟨last, hinit, rfl⟩ := (hopCall_success hn).mp hcdo
+  have hf := InitializationWiring.initialize_strategy_field
+    cdo strategy token aa bb decimals limit fund owner split hinit
+  change wordToAddress ((middle.exitHop last middle.thisAddress cdo).storageWords
+    (.scoped cdo.toNat (.addr Cdo.IdleCDOEpochVariant.strategy.slot))) = strategy
+  rw [ContractState.exitHop_scoped_callee _ _ _ _ _ rfl]
+  exact hf
+
+/-- Every fresh successful generated deployment establishes the complete
+reviewed initial Inv' predicate on the CDO world. All hypotheses are fresh
+storage or distinct deployment addresses; owner/driver wiring is derived. -/
+theorem run_initialInv'
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Fresh s)
+    (howner : owner ≠ strategy) (hocdo : owner ≠ cdo) (hscdo : strategy ≠ cdo)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    Invariant.Inv' (t.enterHop owner cdo) := by
+  have hdr := run_driver_owner cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner h
+  have hs := run_strategy_field cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner hocdo h
+  exact run_initialInv'_given_strategy cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name hfresh (by rw [hdr]; exact howner) hscdo howner h hs
+
+/-- RecoveryInitialized is established in the actual final strategy world,
+with its address identified by the generated CDO initializer. -/
+theorem run_recoveryInitialized
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    Invariant.RecoveryInitialized (t.enterHop owner cdo) := by
+  have hdr := run_driver_owner cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner h
+  have hs := run_strategy_field cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner hocdo h
+  have hf := run_recovery_flag cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name (by rw [hdr]; exact howner) howner h
+  unfold Invariant.RecoveryInitialized
+  rw [hs, hf]
+  decide
+
+/-- Every initial receipt-accounting field, including the complete normal
+and instant epoch sums, follows from the generated fresh deployment. -/
+theorem run_receiptAccounting
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Fresh s)
+    (howner : owner ≠ strategy) (hocdo : owner ≠ cdo) (hscdo : strategy ≠ cdo)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    Invariant.ReceiptAccounting (t.enterHop owner cdo) := by
+  have hdr := run_driver_owner cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner h
+  have hs := run_strategy_field cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner hocdo h
+  have hr := (run_receipts cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name hfresh h).1
+  have hp := run_apr0_total_zero cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name hfresh (by rw [hdr]; exact howner) hscdo howner h
+  rw [← hs] at hp
+  exact Invariant.receiptAccounting_of_zero hr hp
 
 namespace Witness
 open Initialization.Witness

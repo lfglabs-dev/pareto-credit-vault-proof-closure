@@ -45,6 +45,16 @@ Proved on generated bodies:
 - `Deployment.run_initialInv'_given_strategy`: all initial `Inv'` fields
   compose, conditional on identifying final `strategyOf` with the supplied
   strategy address. This wiring identification is still open.
+- `Deployment.run_initialInv'`: the full reviewed initial `Inv'` predicate
+  follows from every fresh successful generated deployment with distinct
+  owner/strategy/CDO addresses. No post-state wiring hypothesis remains.
+- `Deployment.run_recoveryInitialized`: full deployment establishes the
+  recovery flag in the strategy world selected by the final CDO field.
+- `Deployment.run_receiptAccounting`: every normal/instant/APR0 receipt
+  identity holds on its full address and epoch domain after fresh deployment.
+- `Deployment.run_driver_owner` and `run_strategy_field`: both environment
+  identifications follow from generated calls. The successful owner gate
+  transaction forces driver = owner; CDO initialization assigns the strategy.
 - `Deployment.Witness.succeeds_true`: the complete generated deployment
   succeeds on a concrete globally fresh state with distinct addresses.
   `after_deployState` proves the resulting state satisfies the full reviewed
@@ -63,21 +73,14 @@ Remaining exact goals:
    contract creation. G29 and Verity issue
    <https://github.com/lfglabs-dev/verity/issues/2465> contain minimal repros.
    This item has remained blocked since 2026-09-30 13:39 UTC, over two hours.
-2. Generalize full wiring and allowances across
-   CDO initialization to obtain, for every fresh globally zero state and
-   distinct deployment addresses, successful generated deployment implies
-   `Invariant.DeployState` in the final CDO world. The token conjuncts are
-   proved, as is preservation of the supplied strategy address's recovery
-   flag through the complete generated deployment. Connecting that address
-   to `strategyOf` belongs to the remaining wiring proof; the full universal
-   conjunction remains open.
-3. Generalize the full initial `Inv` / `Inv'` establishment theorem to all
-   fresh globally zero states and distinct deployment addresses. The complete
-   concrete generated-state predicates are proved; universal zero receipt
-   channels, no-orphan receipts, AA/BB empty-or-checkpoint, fee and reserve
-   fields are also proved. APR0-total zero is proved at the supplied strategy
-   address. `run_initialInv'_given_strategy` composes the full initial predicate
-   once the remaining strategy-address identification is supplied.
+2. Complete the remaining `DeploymentWiring` fields (token/share/tranche
+   addresses, strategy token/underlying/gate fields, tranche minters, distinct
+   addresses and borrower mode) and `DeploymentAllowances`, then compose the
+   universal full `DeployState` theorem. Token consistency and actual final-world
+   `RecoveryInitialized` are fully proved.
+3. Compose `Inv` and `InvD` once full deployment wiring/allowances are proved.
+   The full universal `Inv'` and `ReceiptAccounting` establishment theorems
+   are proved; the concrete generated `Inv`, `Inv'` and `InvD` remain proved.
 
 Existing operational bodies are unchanged. Build fixes consist of the two
 source-order CEI annotations, updating the APR writer inventory to include
