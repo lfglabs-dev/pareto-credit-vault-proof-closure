@@ -48,12 +48,31 @@ end ParetoCreditVault.Audit.Verity.Source
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_reserve_sum
 
-#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.BackingOverflowWitness.generated_backing_overflow
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.TokenConsistencyStress.generated_cash_wrap_in_inconsistent_state
 
-#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.BackingOverflowWitness.before_cash_and_receipt
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.TokenConsistencyStress.before_cash_and_receipt
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.old_funded_receipt_excluded
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.public_finalization_prices
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.instant_channel_separation
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.public_finalization_fee_waiver
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.success_recovery_source_balance
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_cash_backing
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_funded_backing_preserved
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.tokenConsistent_pair
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.FundedWitness.generated_success
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.FundedWitness.token_consistent
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.FundedWitness.composition_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.public_composition_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.tokenConsistency_of_two_balances

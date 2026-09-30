@@ -48,15 +48,17 @@ and `Spec.RecoveryMultiplier externalRecoveryR0 totalBasisT`, defined only for
 | one-time writes | set `defaultRecoveryFinalized=1`, `defaultRecoveryReserve=R0`, `defaultRecoveryPrice=r`, `defaultRecoveryEpoch=epoch` | L1015-1019 |
 | active/BB NAV | `activeFinalNAV = floor(activeBasis * r / 1e18)`, `defaultBBNav = floor(BBbasis * r / 1e18)` — the SAME `r` | L1026-1029 |
 | reserve accrual lock | `reserveDefaultRecovery` L629-633: revert `NotAllowed` if finalized, else `defaultRecoveryReserve += _amount` | L965-974 |
-| exclude old funded | funded claims have already left `pendingWithdraws`/the instant buckets; `defaultPendingClaimBasis` reads only the current pending state (LOSS-1 `pendingWithdraws` haircut) | `pendingWithdraws` slot 211 / instant slots |
+| exclude old funded | the generated successful recovery formula reads pending aggregate 211 and current instant mapUint 229 only; funded normal aggregate 209, per-user epoch receipts mapChain 226, and noncurrent instant buckets do not enter T or R0 | revised `Recovery1Full.old_funded_receipt_excluded`; prior receipt accounting/reachability is not inferred |
 
 Replaying the owner clauses on the pin: `r` is computed ONCE at the total-basis
 level (`R0 * 1e18 / T`) and then applied to the AA and BB bases (`* r / 1e18`),
 i.e. equal ratio via a shared multiplier, not two independently rounded
 percentages. `T == 0` reverts; the guard `defaultRecoveryFinalized ≠ 0` makes
-finalization one-time and is checked before any CDO read. Waived fees are the
-`fee == 0` branch of `_defaultActiveInterestBasis`. Already-funded claims are
-not in the pending/instant buckets read by `defaultPendingClaimBasis`.
+finalization one-time and is checked before any CDO read. The helper's
+`fee == 0` branch is separate from the public CDO fee waiver: the latter
+sets fee 227, managementFee 241 and unclaimedFees 225 to zero after recovery,
+before forced accounting. Revised generated-step statements and their
+non-vacuity witnesses are listed in the controller-review table below.
 
 ## Result 1: independent-domain arithmetic (`Spec/RecoveryArithmetic.lean`)
 
@@ -156,14 +158,18 @@ pre/post flags and recorded price. Active NAV and BB NAV use that recorded
 price; the BB basis uses the saved NAVs and `trancheAPRSplitRatio`. Zero,
 true subprecision (`R0*1e18<T`), below-par, par, and above-par regimes are
 covered for successful calls. Above-par gives at least par; integer flooring
-can erase a small excess. Waived fees retain positive net interest.
+can erase a small excess. `active_interest_fee_waived` is only a conditional
+calculator lemma; the generated CDO fee writes are covered separately by
+`public_finalization_fee_waiver`.
 
 The natural-number total-basis sum contains active gross balance, applicable
 interest, and the pending basis once each. The pending basis reads normal
 pending withdrawals plus the full current instant bucket only when instant
 withdrawals remain pending; prefunding is the positive excess of that bucket
-over pending instant withdrawals. Funded/APR0 receipt words in maps 209,
-227, 228 and every mapChain-219 offset remain unchanged on finalization.
+over pending instant withdrawals. Funded normal aggregate 209 and post-default map 227 remain unchanged;
+normal/instant per-user mapChain 226/228 receipts are preserved for every
+epoch, as is every mapChain-219 APR0 offset. The proof uses those generated
+channels rather than treating map 228 as an equivalent channel.
 
 Channel correction: in this exact generated model, the instant bucket at
 slot 229 is read by `getMappingUint` / `readMapUint`, hence `StorageKey.mapUint`.
@@ -175,39 +181,42 @@ model/source channel reconciliation; it is not established by these lemmas.
 The natural-number reserve sum also contains external recovery, partial
 instant prefunding and the held reserve once each, without wraparound.
 
-`old_funded_receipt_excluded` proves that changing an old-funded normal
-receipt does not change pending basis, recovery reserve or recovery price.
-These are generated aggregate-bucket statements, not a proof that arbitrary
-per-user receipt maps equal those aggregates: that requires a preserved
-receipt accounting invariant across the prior episode. No new receipt
-consistency assumption is silently introduced. The unrestricted cash-backing
-clause is falsified by the witness below. RECOVERY-1 remains OPEN rather than
-being marked fully proved. The mapping-channel discrepancy above is disclosed.
-All new theorems have #print axioms entries in AxiomsTrack/Recovery.lean and
-use only propext, Classical.choice and Quot.sound.
+`old_funded_receipt_excluded` now starts from successful generated
+`finalizeDefaultRecovery`. It exposes the recorded recovery price from the
+current aggregate basis and the reserve from external recovery, current
+instant prefunding and the held reserve. It also preserves funded normal
+aggregate 209, epoch receipt mapChain 226, instant receipt mapChain 228 and
+old mapUint 229 buckets. These formulas do not read the old funded fields.
+No assertion equates arbitrary per-user maps with the pending aggregates or
+establishes an episode invariant from initialization.
 
-## M7 finding: arbitrary-state incoming cash overflow
+## M7 obstruction: inconsistent token state
 
-`Recovery1Full.BackingOverflowWitness.generated_backing_overflow` kernel-checks
-the entire generated finalizeDefaultRecovery path under the faithful Pareto
-context. Initial active basis is one, interest and pending basis are zero,
-external recovery is one, and there is a preserved postDefaultRequests receipt
-of one. Underlying cash at the strategy is MAX_UINT256 and the recovery source
-has one token with unlimited allowance. Finalization succeeds, records the par
-multiplier, returns BB NAV zero, and leaves the receipt at one while cash wraps
-to zero. `before_cash_and_receipt` checks the initial cash, receipt and wiring.
+`Recovery1Full.TokenConsistencyStress.generated_cash_wrap_in_inconsistent_state`
+is a kernel witness on the entire generated path. It has active basis one,
+zero interest/pending basis, external recovery one, and an old funded normal
+aggregate 209 and epoch receipt 226 of one (epoch one, current epoch two).
+Strategy token cash is MAX_UINT256, source cash is one and allowance is
+unlimited; finalization succeeds at par while cash wraps to zero. This
+violates A-TOK-1's full-domain balance/supply consistency, so it is recorded
+as an obstruction to an unrestricted arbitrary-state proof, not a
+RECOVERY-1 counterexample under the selected token assumption.
 
-The pinned OpenZeppelin ERC20 `_transfer` uses unchecked recipient addition
-and relies on the global sum-of-balances/totalSupply invariant to prevent this
-case. That token reachability invariant is absent from the all-state wiring
-hypotheses. This is an admissibility finding, not a reachable-token exploit.
-No unconditional old-funded cash-backing theorem is claimed.
+The source ERC20 uses unchecked recipient addition. The corrected backing
+preservation proof uses A-TOK-1, the token-consistency component of the named
+A-DEPLOY-1 candidate from M4-3. Its local statement repeats M4-3 exactly:
+the natural-number sum of all balances over Fin (2^160) is at most the token's
+contract-slot totalSupply, which is below 2^256. The generated balance
+summary and successful source-availability extraction then rule out incoming
+cash overflow. This does not prove establishment or inductive preservation
+of A-DEPLOY-1; those remain M4 obligations.
 
 Forge replay: `tests/solidity/M7RecoveryBackingOverflow.t.sol`, command
 `forge test --match-contract M7RecoveryBackingOverflowTest` on Spark: one passed,
-zero failed. It uses the pinned vault through its proxy, faithful zero-interest
-CDO views, and the pinned underlying ERC20; vm.store explicitly injects the
-inconsistent token balance. The test does not claim to reach it by public calls.
+zero failed in the predecessor run. It uses the pinned vault through its
+proxy, faithful zero-interest CDO views, and **MockERC20**; vm.store injects
+inconsistent token cash. It does not establish public-call reachability and
+does not execute the pinned OpenZeppelin underlying implementation.
 
 ## M7 full-library build receipt
 
@@ -239,3 +248,41 @@ Final M7 full-library verification after public-price composition:
 `audit/receipts/mission-M7-ff1e0b6-build.json` supersedes the earlier receipt
 for the final proof set and embeds all 23 Recovery axiom outputs. No errors
 or sorry warnings; only propext, Classical.choice and Quot.sound.
+
+
+## Controller review closure (2026-09-30)
+
+All six requested corrections are covered by generated-step theorems or
+corrected documentation. These statements preserve the owner statement and
+retain successful execution, faithful links and the named state hypotheses.
+
+| item | result | generated-step evidence |
+|---|---|---|
+| 1: old funded claims excluded | PROVED | `old_funded_receipt_excluded` states the actual recorded price from the active/current pending basis and the reserve from external recovery/current prefunding/held reserve; neither formula reads funded normal aggregate 209, receipt mapChain 226, or noncurrent mapUint 229. These old fields are preserved. |
+| 2: public CDO fee waiver and gross backing | PROVED | `public_finalization_fee_waiver` gives post-step fee 227, managementFee 241 and unclaimedFees 225 equal to zero. `public_finalization_prices` exposes zero fee words at the accounting seed, whose backing is the gross strategy-token map-101 `balanceOf(CDO)`; it does not subtract unclaimed fees. |
+| 3: AA remainder before forced accounting | PROVED | `public_finalization_prices` states seed lastNAVAA = gross strategy-token `balanceOf(CDO)` minus returned BB NAV, and retains the actual later forced-accounting NAV/price equations. AA is the subtraction remainder, not a second independent basis division. |
+| 4: old funded cash backing | PROVED under A-TOK-1 | `successful_cash_backing` says strategy underlying cash never decreases; `successful_funded_backing_preserved` preserves every initially covered funded cash budget. A-TOK-1 is the full-address token-consistency component of the named A-DEPLOY-1 candidate. The inconsistent-token overflow witness is an obstruction note. The Forge replay uses MockERC20. |
+| 5: per-user epoch receipts | PROVED | `successful_preserves_claim_receipts` frames mapChain 228 and 226 at `[user.toNat, epoch.val]`, offset zero, for every user and every Uint256 epoch. |
+| 6: brief/PR scope | CORRECTED | Exclusion is now a generated-success formula/frame theorem; public fee writes are distinguished from the conditional `active_interest_fee_waived` calculator fact. |
+
+`FundedWitness.generated_success` kernel-checks a one-word external recovery
+with an old funded normal entitlement of one in aggregate 209 and receipt 226
+(epoch one, current epoch two). `FundedWitness.token_consistent` proves the
+full token balance sum is two, covered by actual totalSupply two.
+`FundedWitness.composition_nonvacuous` provides all strategy-composition
+hypotheses together, including positive initially backed funded budget one.
+`public_composition_nonvacuous` reuses the merged kernel witness for generated
+public `finalizeDefault` with its actual CDO invariant and wiring; it covers
+both public compositions. No successful-path assumption is vacuous.
+
+The new backing proof composes the merged generated balance summary and
+extracts only the missing source-availability guard from generated success.
+The other new compositions use the merged recovery and CDO accounting
+summaries. `Steps/Claims.lean` and generated contracts are unchanged.
+
+RECOVERY-1 remains OPEN for independent acceptance. MISSING: establishing
+and preserving A-DEPLOY-1 from initialization, and proving episode receipt
+accounting that identifies per-user eligible receipts with the aggregate
+pending buckets. No such reachability or aggregate-ledger claim follows
+from these review fixes. The earlier mapUint/mapChain instant-channel
+obstruction remains disclosed above.
