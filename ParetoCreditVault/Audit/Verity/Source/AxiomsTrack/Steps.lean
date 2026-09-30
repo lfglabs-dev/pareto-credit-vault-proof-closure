@@ -906,7 +906,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.claimJournal_readMap
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.strategyMint_wiring
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryWriteSlot_this
-#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryFinalPost_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryFinalPostWorld_zero
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_success
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryCalculators_congr
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.recoveryFinalPost_accounting
@@ -972,3 +972,26 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.exitHop_foreign_ubal
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.cdoFinalizePost_balances
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_balances
+
+-- M3c part 2: success guards, bounds and concrete public-entry witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.checkedSub_bound
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._claimFundedWithdrawRequest_world
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._claimFundedWithdrawRequest_eligibility
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._transferDefaultRecovery_world
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._transferDefaultRecovery_bounds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.postDefaultClaimPost_bounds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.defaultedClaimPost_bounds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.claimWithdrawRequest_recoveryBounds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.claimWithdrawRequest_reserve_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_world
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._cdoDefaulted_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_guards
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_seedBound
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.resultValue_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.publicWitness_refines
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.publicWitness_cdoInv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.publicWitness_cdoWired
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.claimWithdrawRequest_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.claimInstantWithdrawRequest_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefaultRecovery_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_nonvacuous
