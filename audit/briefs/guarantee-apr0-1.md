@@ -128,6 +128,10 @@ finding or corresponding Forge replay is claimed.
 
 Every new theorem is listed in `Source/AxiomsTrack/Apr0.lean`; permitted
 axioms are only propext/Classical.choice/Quot.sound. Implicit variables are
-disabled for the new module. Earlier full receipts at 2b04003 and 12cc0fe
-are historical and do not certify later additions. A fresh full Spark
-build/receipt for the current proof commit is required before the PR.
+disabled for the new module. The full Spark build of proof commit
+`02dbbe5d7fb30f107f4344d8acbb87d325aea8f6` passed: exit 0, 1455 jobs,
+3.154 seconds with the warm cache. Receipt:
+`audit/receipts/mission-M8-02dbbe5-build.json`. Its 110 axiom reports
+match every theorem declaration and track entry exactly; all use only
+propext/Classical.choice/Quot.sound. There are no errors or sorry warnings.
+Earlier receipts at 2b04003 and 12cc0fe are historical.
