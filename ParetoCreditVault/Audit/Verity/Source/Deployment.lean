@@ -2,6 +2,7 @@ import ParetoCreditVault.Audit.Verity.Source.Initialization
 import ParetoCreditVault.Audit.Verity.Source.InitializationFrame
 import ParetoCreditVault.Audit.Verity.Source.InitializationScalarFrame
 import ParetoCreditVault.Audit.Verity.Source.InitializationRecoveryFrame
+import ParetoCreditVault.Audit.Verity.Source.InitializationAPR0Frame
 import ParetoCreditVault.Audit.Verity.Source.Invariant
 
 /-!
@@ -245,6 +246,88 @@ theorem run_recovery_flag
   · intro he
     have he' : strategy.toNat = owner.toNat := by simpa using he
     exact howner (Core.Address.toNat_injective _ _ he'.symm)
+
+/-- APR0 principal values outside the CDO world are preserved by the entire
+source-ordered generated deployment. CDO slot218 is its unrelated split ratio. -/
+theorem run_apr0Frame (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String) (values : Nat → Uint256) :
+    Hoare (InitializationAPR0Frame.valueFrm cdo values)
+      (run (Links.initializationCtx cdo strategy token aa bb decimals)
+        cdo strategy token owner manager borrower fund name apr limit split) := by
+  unfold run
+  apply Hoare.bind' (InitializationAPR0Frame.profile_hop _ _
+    (InitializationAPR0Frame.profile_initializeStrategy _ _ _ _ _ _ _))
+  intro _
+  apply Hoare.bind' (InitializationAPR0Frame.profile_hop _ _
+    (InitializationAPR0Frame.profile_whitelist cdo))
+  intro _
+  exact InitializationAPR0Frame.root_hop _
+    (InitializationAPR0Frame.profile_initializeCdo cdo strategy token aa bb decimals limit fund owner split)
+
+/-- The actual supplied strategy's APR0 principal total is zero after every
+fresh successful generated deployment, including CDO initialization. -/
+theorem run_apr0_total_zero
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Fresh s)
+    (hne : s.thisAddress ≠ strategy) (hcdo : strategy ≠ cdo) (howner : owner ≠ strategy)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    (t.enterHop owner cdo).storageWords
+      (.contractSlot strategy.toNat Strategy.IdleCreditVault.apr0TotalPrincipal.slot) = 0 := by
+  have hi : InitializationAPR0Frame.ValueProfile cdo (fun _ => 0) s :=
+    ⟨fun _ => hfresh _, fun _ _ _ => hfresh _⟩
+  obtain ⟨ht, hp⟩ := run_apr0Frame cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name (fun _ => 0) s v t hi h
+  change t.thisAddress = s.thisAddress at ht
+  have hn : strategy.toNat ≠ t.thisAddress.toNat := by
+    rw [ht]; intro he; exact hne (Core.Address.toNat_injective _ _ he.symm)
+  have hncd : strategy.toNat ≠ cdo.toNat := fun he => hcdo (Core.Address.toNat_injective _ _ he)
+  have hz := hp.2 strategy.toNat hncd hn
+  change (if strategy.toNat == owner.toNat then t.storageWords (.slot 218)
+    else t.storageWords (.contractSlot strategy.toNat 218)) = 0
+  rw [if_neg]
+  · exact hz
+  · intro he
+    have he' : strategy.toNat = owner.toNat := by simpa using he
+    exact howner (Core.Address.toNat_injective _ _ he'.symm)
+
+/-- Receipt-channel zero discharges the instant epoch identities on their
+full address domain, without needing the separate APR0 scalar identity. -/
+theorem instantAccounting_of_zero {s : ContractState} (h : Invariant.ReceiptWordsZero s) :
+    ∀ e : Uint256,
+      (s.storageWords (.scoped (Invariant.strategyOf s).toNat (.mapUint 229 e))).val =
+        Invariant.instantEpochBucket s e := by
+  intro e
+  rw [h.2.2 e]
+  change 0 = _
+  symm
+  apply Finset.sum_eq_zero
+  intro u _
+  rw [Invariant.instantReceipt, (h.2.1 (Core.Address.ofNat u.val) e).2]
+  rfl
+
+/-- Compose every initial Inv' field once the supplied strategy address is
+identified with the generated final strategy field. This remaining wiring
+identification is explicit; it is not assumed discharged by this lemma. -/
+theorem run_initialInv'_given_strategy
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Fresh s)
+    (hne : s.thisAddress ≠ strategy) (hcdo : strategy ≠ cdo) (howner : owner ≠ strategy)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t)
+    (hstrategy : Invariant.strategyOf (t.enterHop owner cdo) = strategy) :
+    Invariant.Inv' (t.enterHop owner cdo) := by
+  obtain ⟨haa, hbb, hfee, hreserve⟩ := run_initialFields
+    cdo strategy token aa bb owner manager borrower fund decimals apr limit split name hfresh h
+  have hr := (run_receipts cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name hfresh h).1
+  have hp := run_apr0_total_zero cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name hfresh hne hcdo howner h
+  rw [← hstrategy] at hp
+  exact ⟨haa, hbb, hfee, Invariant.openAPR0Accounting_of_zero hr hp,
+    Invariant.noOrphanReceipts_of_zero hr, instantAccounting_of_zero hr, hreserve⟩
 
 namespace Witness
 open Initialization.Witness

@@ -235,6 +235,8 @@
         "full_run_initial_fields": "discharged by Deployment.run_initialFields for AA/BB empty-or-checkpoint, fee and recovery-reserve bounds after every fresh successful generated deployment; universal APR0-total zero and full initial InvD remain OPEN",
         "full_run_token_consistency": "discharged by Deployment.run_tokenConsistency for every successful full generated deployment using Links.initializationCtx from Fresh global storage; both sums range over Fin (2^160)",
         "full_run_concrete_witness": "PROVED: Deployment.Witness.succeeds_true, after_deployState, after_inv, after_inv', and after_InvD on the actual generated deployment result. Deployment.run_receipts universally establishes zero receipt channels and no-orphan receipts; full universal DeployState and initial InvD establishment remain OPEN",
+        "full_run_apr0_total": "PROVED: Deployment.run_apr0_total_zero from Fresh global storage with the supplied strategy distinct from the CDO, driver and owner; CDO slot218 is excluded because it stores the split ratio",
+        "initial_invariant_composition": "PROVED CONDITIONALLY: Deployment.run_initialInv'_given_strategy establishes all Inv' fields after fresh successful deployment once final strategyOf is identified with the supplied strategy. That wiring fact remains OPEN",
         "metadata": "OPEN G29: _concat and metadata creation/storage are unsupported at the unchanged Verity pin; issue lfglabs-dev/verity#2465"
       },
       "legacy_proxy_scope": "The recovery flag component excludes upgraded legacy proxies whose added flag defaults to false. This is the selected scope for this proof; client confirmation remains pending. The mission does not initialize or migrate those proxies.",

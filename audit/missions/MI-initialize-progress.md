@@ -39,6 +39,12 @@ Proved on generated bodies:
 - `Deployment.run_initialFields`: every successful fresh generated deployment
   establishes the AA/BB empty-or-checkpoint cases, fee bound and recovery-reserve
   bound. The protected scalar frame covers every world and every responder.
+- `Deployment.run_apr0_total_zero`: fresh successful deployment leaves the
+  supplied strategy's APR0 principal total zero. Its world differs from the
+  CDO, driver and owner; CDO slot 218 may hold the split ratio.
+- `Deployment.run_initialInv'_given_strategy`: all initial `Inv'` fields
+  compose, conditional on identifying final `strategyOf` with the supplied
+  strategy address. This wiring identification is still open.
 - `Deployment.Witness.succeeds_true`: the complete generated deployment
   succeeds on a concrete globally fresh state with distinct addresses.
   `after_deployState` proves the resulting state satisfies the full reviewed
@@ -69,8 +75,9 @@ Remaining exact goals:
    fresh globally zero states and distinct deployment addresses. The complete
    concrete generated-state predicates are proved; universal zero receipt
    channels, no-orphan receipts, AA/BB empty-or-checkpoint, fee and reserve
-   fields are also proved. Universal APR0-total zero and address establishment
-   are still needed for the complete conjunction.
+   fields are also proved. APR0-total zero is proved at the supplied strategy
+   address. `run_initialInv'_given_strategy` composes the full initial predicate
+   once the remaining strategy-address identification is supplied.
 
 Existing operational bodies are unchanged. Build fixes consist of the two
 source-order CEI annotations, updating the APR writer inventory to include
