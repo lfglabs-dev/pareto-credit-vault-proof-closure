@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopFinalSlots
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopSummaryWitness
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopFinishValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Values
@@ -1448,3 +1449,12 @@ end ParetoCreditVault.Audit.Verity.Source
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_pullReady
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopWitness.stopState_summary
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.stopFinishWithDepositState_other
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.stopCashFlagsState_pendingFees
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.stopFinishWithDepositState_pendingFees
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.stopCashFinishState_eq
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.stopCashAccountingState_priceAA
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.stopCashAccountingState_priceBB
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.stopCashAccountingState_navAA
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.stopCashAccountingState_navBB
