@@ -168,3 +168,15 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.allocationNonvacuous
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.allocationNonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.preview_excessLoss_rejected
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.preview_zeroBasis_rejected
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.zeroBasisHypotheses
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.zeroBasis_rejected
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.excessBasisHypotheses
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.excessBasis_rejected

@@ -268,6 +268,45 @@ theorem preview_lossBound {ctx : Contracts.ExecutableCallContext}
           rw [← hav, han] at hlt
           omega
 
+theorem preview_excessLoss_rejected {ctx : Contracts.ExecutableCallContext}
+    {cdo strat tok : Address} {loss : Uint256} {s : ContractState}
+    (href : RefinesPareto ctx cdo strat tok) (hne : s.thisAddress ≠ cdo)
+    (hC : s.readAddrSlot IdleCreditVault.idleCDO.slot = cdo)
+    (hcs : cdo ≠ strat) (hct : cdo ≠ tok) (hst : strat ≠ tok)
+    (hST : (s.enterHop s.thisAddress cdo).readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hTok : (s.enterHop s.thisAddress cdo).readAddrSlot IdleCDOEpochVariant.token.slot = tok)
+    (hL : loss ≠ 0)
+    (hBad :
+      (s.readSlot IdleCreditVault.pendingWithdraws.slot = 0 ∧
+        loss.val > (lossActiveBasisValue s cdo strat tok).val) ∨
+      (s.readSlot IdleCreditVault.pendingWithdraws.slot ≠ 0 ∧
+        loss.val ≥ (lossActiveBasisValue s cdo strat tok).val +
+          (s.readSlot IdleCreditVault.pendingWithdraws.slot).val)) :
+    ¬ ∃ result t, IdleCreditVault.previewLossAdjustedWithdrawFunds ctx loss s = .success result t := by
+  rintro ⟨result, t, h⟩
+  have hb := preview_lossBound href hne hC hcs hct hst hST hTok hL h
+  rcases hBad with ⟨hq, hl⟩ | ⟨hq, hl⟩
+  · rw [if_pos (beq_iff_eq.mpr hq)] at hb
+    omega
+  · rw [if_neg (fun he => hq (beq_iff_eq.mp he))] at hb
+    omega
+
+theorem preview_zeroBasis_rejected {ctx : Contracts.ExecutableCallContext}
+    {cdo strat tok : Address} {loss : Uint256} {s : ContractState}
+    (href : RefinesPareto ctx cdo strat tok) (hne : s.thisAddress ≠ cdo)
+    (hC : s.readAddrSlot IdleCreditVault.idleCDO.slot = cdo)
+    (hcs : cdo ≠ strat) (hct : cdo ≠ tok) (hst : strat ≠ tok)
+    (hST : (s.enterHop s.thisAddress cdo).readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hTok : (s.enterHop s.thisAddress cdo).readAddrSlot IdleCDOEpochVariant.token.slot = tok)
+    (hL : loss ≠ 0)
+    (hZero : (lossActiveBasisValue s cdo strat tok).val +
+      (s.readSlot IdleCreditVault.pendingWithdraws.slot).val = 0) :
+    ¬ ∃ result t, IdleCreditVault.previewLossAdjustedWithdrawFunds ctx loss s = .success result t := by
+  rintro ⟨result, t, h⟩
+  have hp := preview_explicitAllocation href hne hC hcs hct hst hST hTok hL h
+  have ht := hp.1
+  omega
+
 /-- Allocation at a CDO state immediately before the actual strategy preview. -/
 def PrefixAllocation (s : ContractState) (strat tok : Address) (loss : Uint256) : Prop :=
   let w := s.enterHop s.thisAddress strat
@@ -1060,6 +1099,64 @@ theorem allocationNonvacuous :
     minted_explicitAllocation href hi hst hc hp hm hl hr⟩
 
 end MintedWitness
+
+
+namespace Witness
+open StopWitness StopFundedWitness StopRegisteredLossWitness
+set_option maxRecDepth 20000
+set_option maxHeartbeats 6000000
+set_option Elab.async false
+
+/-- Actual strategy coordinates of the empty normal-stop world. -/
+def zeroWorld := stopState.enterHop cdoAddr stratAddr
+
+/-- Actual strategy coordinates of the nonzero cash-loss prefix. -/
+def cashPreviewWorld := (stopNormalCashPrefixState state stratAddr tokAddr).enterHop cdoAddr stratAddr
+
+
+/-- Every rejection premise is inhabited in the generated strategy world. -/
+theorem zeroBasisHypotheses :
+    RefinesPareto ctx cdoAddr stratAddr tokAddr ∧
+    zeroWorld.thisAddress ≠ cdoAddr ∧
+    zeroWorld.readAddrSlot IdleCreditVault.idleCDO.slot = cdoAddr ∧
+    cdoAddr ≠ stratAddr ∧ cdoAddr ≠ tokAddr ∧ stratAddr ≠ tokAddr ∧
+    (zeroWorld.enterHop zeroWorld.thisAddress cdoAddr).readAddrSlot IdleCDOEpochVariant.strategyToken.slot = stratAddr ∧
+    (zeroWorld.enterHop zeroWorld.thisAddress cdoAddr).readAddrSlot IdleCDOEpochVariant.token.slot = tokAddr ∧
+    (1 : Uint256) ≠ 0 ∧
+    ((lossActiveBasisValue zeroWorld cdoAddr stratAddr tokAddr).val +
+      (zeroWorld.readSlot IdleCreditVault.pendingWithdraws.slot).val = 0) := by
+  refine ⟨pareto_refines cdoAddr stratAddr tokAddr, ?_⟩
+  decide +kernel
+
+/-- Kernel-inhabited rejection follows from the universal generated preview theorem. -/
+theorem zeroBasis_rejected :
+    ¬ ∃ result t, IdleCreditVault.previewLossAdjustedWithdrawFunds ctx 1 zeroWorld = .success result t := by
+  obtain ⟨href, hn, hc, hcs, hct, hst, hST, hTok, hL, hBad⟩ := zeroBasisHypotheses
+  exact preview_zeroBasis_rejected href hn hc hcs hct hst hST hTok hL hBad
+
+
+/-- Every rejection premise is inhabited in the generated strategy world. -/
+theorem excessBasisHypotheses :
+    RefinesPareto ctx cdoAddr stratAddr tokAddr ∧
+    cashPreviewWorld.thisAddress ≠ cdoAddr ∧
+    cashPreviewWorld.readAddrSlot IdleCreditVault.idleCDO.slot = cdoAddr ∧
+    cdoAddr ≠ stratAddr ∧ cdoAddr ≠ tokAddr ∧ stratAddr ≠ tokAddr ∧
+    (cashPreviewWorld.enterHop cashPreviewWorld.thisAddress cdoAddr).readAddrSlot IdleCDOEpochVariant.strategyToken.slot = stratAddr ∧
+    (cashPreviewWorld.enterHop cashPreviewWorld.thisAddress cdoAddr).readAddrSlot IdleCDOEpochVariant.token.slot = tokAddr ∧
+    (201 : Uint256) ≠ 0 ∧
+    (cashPreviewWorld.readSlot IdleCreditVault.pendingWithdraws.slot ≠ 0 ∧
+      (201 : Uint256).val ≥ (lossActiveBasisValue cashPreviewWorld cdoAddr stratAddr tokAddr).val +
+        (cashPreviewWorld.readSlot IdleCreditVault.pendingWithdraws.slot).val) := by
+  refine ⟨pareto_refines cdoAddr stratAddr tokAddr, ?_⟩
+  decide +kernel
+
+/-- Kernel-inhabited rejection follows from the universal generated preview theorem. -/
+theorem excessBasis_rejected :
+    ¬ ∃ result t, IdleCreditVault.previewLossAdjustedWithdrawFunds ctx 201 cashPreviewWorld = .success result t := by
+  obtain ⟨href, hn, hc, hcs, hct, hst, hST, hTok, hL, hBad⟩ := excessBasisHypotheses
+  exact preview_excessLoss_rejected href hn hc hcs hct hst hST hTok hL (Or.inr hBad)
+
+end Witness
 
 namespace DualWitness
 open StopWitness StopFundedWitness
