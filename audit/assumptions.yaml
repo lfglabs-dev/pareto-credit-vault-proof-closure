@@ -229,10 +229,10 @@
       ],
       "initialization_note": "Pinned Solidity IdleCreditVault.initialize L147 sets defaultRecoveryInitialized true. EpochVariant._additionalInit L75 sets epochEndDate to block.timestamp minus five days, nonzero on the deployment timestamp domain. Terminal states may have epochEndDate zero; A-DEPLOY-1 imposes no epochEndDate constraint.",
       "initialization_evidence_MI": {
-        "full_deployment": "OPEN: no universal fresh-state run -> DeployState or initial InvD theorem is claimed",
+        "full_deployment": "OPEN: universal fresh-state run -> full DeployState and initial InvD establishment",
         "strategy_prefix_recovery_and_gate": "PROVED: Initialization.strategy_setup_recovery_and_gate for every successful generated strategy initializer plus owner gate transaction",
         "full_run_token_consistency": "discharged by Deployment.run_tokenConsistency for every successful full generated deployment using Links.initializationCtx from Fresh global storage; both sums range over Fin (2^160)",
-        "full_run_concrete_witness": "PROVED: Deployment.Witness.succeeds_true and after_deployState; after_emptyAA, after_emptyBB, after_fee and after_reserve also hold. Universal full DeployState and initial receipt-accounting establishment remain OPEN",
+        "full_run_concrete_witness": "PROVED: Deployment.Witness.succeeds_true, after_deployState, after_inv, after_inv', and after_InvD on the actual generated deployment result. Deployment.run_receipts universally establishes zero receipt channels and no-orphan receipts; full universal DeployState and initial InvD establishment remain OPEN",
         "metadata": "OPEN G29: _concat and metadata creation/storage are unsupported at the unchanged Verity pin; issue lfglabs-dev/verity#2465"
       },
       "legacy_proxy_scope": "The recovery flag component excludes upgraded legacy proxies whose added flag defaults to false. This is the selected scope for this proof; client confirmation remains pending. The mission does not initialize or migrate those proxies.",

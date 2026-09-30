@@ -4,7 +4,8 @@ import ParetoCreditVault.Audit.Verity.Source.Invariant
 
 /-!
 Deployment components against the reviewed M4 DeployState. Universal full
-DeployState closure and initial receipt accounting remain open. The driver below
+DeployState and initial invariant establishment remain open. The concrete
+generated deployment satisfies both DeployState and the initial invariants. The driver below
 composes generated entrypoints through the existing cross-contract hop
 semantics; it does not define replacement storage transitions. The owner
 configuration transaction is required because initialize does not set idleCDO.
@@ -85,7 +86,7 @@ theorem run_tokenConsistency
   have hi : InitializationFrame.MapsZero s := ⟨fun n u => hfresh _, fun c n u => hfresh _⟩
   have hz := (run_maps cdo strategy token aa bb owner manager borrower fund decimals apr limit split name s v t hi h).2
   have ha : InitializationFrame.MapsZero (t.enterHop owner cdo) := InitializationFrame.maps_switch t _ _ hz
-  exact ⟨tokenConsistency_of_zero_balances (ha.2 _ _), tokenConsistency_of_zero_balances (ha.2 _ _)⟩
+  exact ⟨tokenConsistency_of_zero_balances (fun u => maps_balance_zero _ ha _ _ u), tokenConsistency_of_zero_balances (fun u => maps_balance_zero _ ha _ _ u)⟩
 
 /-- Observe the state of a successful transaction. -/
 def resultState (p : Contract Unit) (s : ContractState) : ContractState :=
@@ -99,6 +100,34 @@ theorem resultState_maps (p : Contract Unit) (s : ContractState)
   cases he : p s with
   | success v t => exact (hp s v t hi he).2
   | «revert» msg t => exact hi
+
+/-- Tracked mapping zeros establish the complete receipt-channel zero predicate. -/
+theorem receiptWordsZero_of_maps {s : ContractState} (h : MapsZero s) :
+    Invariant.ReceiptWordsZero s :=
+  ⟨fun u => ⟨maps_balance_zero _ h _ _ u,
+    maps_balance_zero _ h _ _ u, maps_balance_zero _ h _ _ u,
+    h.2 _ (.mapChain 219 [u.toNat] 0) rfl,
+    h.2 _ (.mapChain 219 [u.toNat] 2) rfl,
+    h.2 _ (.mapChain 219 [u.toNat] 3) rfl⟩,
+    fun u e => ⟨h.2 _ (.mapChain 226 [u.toNat, e.val] 0) rfl,
+      h.2 _ (.mapChain 228 [u.toNat, e.val] 0) rfl⟩,
+    fun e => h.2 _ (.mapUint 229 e) rfl⟩
+
+/-- Every successful full fresh deployment establishes zero receipt channels
+and the no-orphan-receipt field of the initial invariant. -/
+theorem run_receipts
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Fresh s)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    let after := t.enterHop owner cdo
+    Invariant.ReceiptWordsZero after ∧ Invariant.NoOrphanReceipts after := by
+  have hi : MapsZero s := ⟨fun k hk => hfresh _, fun c k hk => hfresh _⟩
+  have hz := (run_maps cdo strategy token aa bb owner manager borrower fund decimals apr limit split name s v t hi h).2
+  have ha : MapsZero (t.enterHop owner cdo) := maps_enter t _ _ hz
+  have hr := receiptWordsZero_of_maps ha
+  exact ⟨hr, Invariant.noOrphanReceipts_of_zero hr⟩
 
 namespace Witness
 open Initialization.Witness
@@ -166,11 +195,11 @@ theorem after_maps_zero : MapsZero after :=
 
 theorem after_underlying_consistent : Invariant.TokenConsistency after (Invariant.tokenOf after)
     Tokens.ERC20._balances.slot Tokens.ERC20._totalSupply.slot :=
-  tokenConsistency_of_zero_balances (after_maps_zero.2 _ _)
+  tokenConsistency_of_zero_balances (fun u => maps_balance_zero _ after_maps_zero _ _ u)
 
 theorem after_strategy_consistent : Invariant.TokenConsistency after (Invariant.strategyOf after)
     Strategy.ERC20Upgradeable._balances.slot Strategy.ERC20Upgradeable._totalSupply.slot :=
-  tokenConsistency_of_zero_balances (after_maps_zero.2 _ _)
+  tokenConsistency_of_zero_balances (fun u => maps_balance_zero _ after_maps_zero _ _ u)
 
 /-- Full DeployState witness on the result of the generated deployment. -/
 theorem after_deployState : Invariant.DeployState after :=
@@ -197,9 +226,32 @@ theorem after_emptyBB : Invariant.EmptyOrCheckpoint after (Invariant.bbOf after)
 
 theorem after_reserve : Invariant.ReserveBound after := by
   unfold Invariant.ReserveBound
-  rw [after_maps_zero.2]
+  rw [maps_balance_zero _ after_maps_zero]
   rw [after_addresses.2.1]
   decide +kernel
+
+/-- Every receipt channel is zero after actual generated deployment. -/
+theorem after_receipts_zero : Invariant.ReceiptWordsZero after :=
+  receiptWordsZero_of_maps after_maps_zero
+
+theorem after_apr0_total_zero :
+    after.storageWords (.contractSlot (Invariant.strategyOf after).toNat 218) = 0 := by
+  rw [after_addresses.2.1]
+  decide +kernel
+
+theorem after_receiptAccounting : Invariant.ReceiptAccounting after :=
+  Invariant.receiptAccounting_of_zero after_receipts_zero after_apr0_total_zero
+
+theorem after_inv : Invariant.Inv after :=
+  ⟨after_wiring, after_emptyAA, after_emptyBB, after_fee, after_receiptAccounting, after_reserve⟩
+
+theorem after_inv' : Invariant.Inv' after :=
+  ⟨after_emptyAA, after_emptyBB, after_fee,
+    Invariant.openAPR0Accounting_of_zero after_receipts_zero after_apr0_total_zero,
+    Invariant.noOrphanReceipts_of_zero after_receipts_zero,
+    after_receiptAccounting.instant, after_reserve⟩
+
+theorem after_InvD : Invariant.InvD after := ⟨after_deployState, after_inv'⟩
 
 end Witness
 

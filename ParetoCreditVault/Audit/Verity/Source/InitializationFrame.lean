@@ -1,7 +1,7 @@
 import ParetoCreditVault.Audit.Verity.Source.Initialization
 import ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant
 
-/-! Balance-mapping frame through generated initialization and all typed
+/-! Balance and receipt-ledger mapping frame through generated initialization and all typed
 deployment responder branches. Contract hops transport all parked worlds;
 no execution body or storage transition is replaced. -/
 set_option maxRecDepth 16384
@@ -56,9 +56,13 @@ macro "maps_step" : tactic => `(tactic| first
   | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.hopCallView' _ _ ?_
   | with_reducible refine ParetoCreditVault.Audit.Common.Exec.Hoare.static' _ _ _ _ _ _ ?_)
 
+def LedgerKey : StorageKey → Bool
+  | .map _ _ | .mapUint _ _ | .mapChain _ _ _ => true
+  | _ => false
+
 def MapsZero (s : ContractState) : Prop :=
-  (∀ n u, s.storageWords (.map n u) = 0) ∧
-  (∀ c n u, s.storageWords (.scoped c (.map n u)) = 0)
+  (∀ k, LedgerKey k = true → s.storageWords k = 0) ∧
+  (∀ c k, LedgerKey k = true → s.storageWords (.scoped c k) = 0)
 
 def mapsFrm : Frm where
   R := fun _ _ => True
@@ -66,23 +70,38 @@ def mapsFrm : Frm where
   refl := fun _ => trivial
   trans := fun _ _ => trivial
 
+theorem maps_balance_zero (s : ContractState) (h : MapsZero s) (c n : Nat) (u : Address) :
+    s.storageWords (.scoped c (.map n u)) = 0 := h.2 c (.map n u) rfl
+
 theorem maps_writeSlot (s : ContractState) (n : Nat) (v : Uint256) (h : MapsZero s) :
     MapsZero (s.writeSlot n v) := by
   constructor
-  · intro m u; simpa [ContractState.writeSlot] using h.1 m u
-  · intro c m u; simpa [ContractState.writeSlot] using h.2 c m u
+  · intro k hk
+    cases k <;> simp [LedgerKey] at hk
+    all_goals simpa [ContractState.writeSlot] using h.1 _ (by rfl)
+  · intro c k hk
+    cases k <;> simp [LedgerKey] at hk
+    all_goals simpa [ContractState.writeSlot] using h.2 c _ (by rfl)
 
 theorem maps_writeAddr (s : ContractState) (n : Nat) (v : Address) (h : MapsZero s) :
     MapsZero (s.writeAddrSlot n v) := by
   constructor
-  · intro m u; simpa [ContractState.writeAddrSlot] using h.1 m u
-  · intro c m u; simpa [ContractState.writeAddrSlot] using h.2 c m u
+  · intro k hk
+    cases k <;> simp [LedgerKey] at hk
+    all_goals simpa [ContractState.writeAddrSlot] using h.1 _ (by rfl)
+  · intro c k hk
+    cases k <;> simp [LedgerKey] at hk
+    all_goals simpa [ContractState.writeAddrSlot] using h.2 c _ (by rfl)
 
 theorem maps_writeMap2 (s : ContractState) (n : Nat) (a b : Address) (v : Uint256) (h : MapsZero s) :
     MapsZero (s.writeMap2 n a b v) := by
   constructor
-  · intro m u; simpa [ContractState.writeMap2] using h.1 m u
-  · intro c m u; simpa [ContractState.writeMap2] using h.2 c m u
+  · intro k hk
+    cases k <;> simp [LedgerKey] at hk
+    all_goals simpa [ContractState.writeMap2] using h.1 _ (by rfl)
+  · intro c k hk
+    cases k <;> simp [LedgerKey] at hk
+    all_goals simpa [ContractState.writeMap2] using h.2 c _ (by rfl)
 
 theorem maps_context (s : ContractState) (c : List ExternalCall) (r : List Nat) (h : MapsZero s) :
     MapsZero (withCallsRd s c r) := h
@@ -113,10 +132,14 @@ theorem maps_constructor : Hoare mapsFrm Tokens.IdleCDOTranche._constructor := b
 theorem maps_switch (s : ContractState) (a b : Nat) (h : MapsZero s) :
     MapsZero (s.switchSlotWorld a b) := by
   constructor
-  · intro n u
-    simpa [ContractState.switchSlotWorld, StorageKey.isPlainNonSlot] using h.2 b n u
-  · intro c n u
-    simp [ContractState.switchSlotWorld, StorageKey.isPlainNonSlot, h.1, h.2]
+  · intro k hk
+    cases k <;> simp [LedgerKey] at hk
+    all_goals simpa [ContractState.switchSlotWorld, StorageKey.isPlainNonSlot] using h.2 b _ (by rfl)
+  · intro c k hk
+    cases k <;> simp [LedgerKey] at hk
+    all_goals
+      simp only [ContractState.switchSlotWorld, ContractState.withStorageWords, StorageKey.isPlainNonSlot, Bool.and_true]
+      split_ifs <;> first | exact h.1 _ (by rfl) | exact h.2 _ _ (by rfl)
 
 theorem maps_enter (s : ContractState) (caller callee : Address) (h : MapsZero s) :
     MapsZero (s.enterHop caller callee) := maps_switch s _ _ h
@@ -264,17 +287,24 @@ theorem maps_initializeStrategy (ctx : ExecutableCallContext) (token owner manag
     (name : String) (apr : Uint256) :
     Hoare mapsFrm (Strategy.IdleCreditVault.«initialize» ctx token owner manager borrower name apr) := by
   intro s v t hi h
-  obtain ⟨_, _, _, _, _, _, hp, _, _, hk, _⟩ := Initialization.strategy_initialize_observations h
+  obtain ⟨_, _, _, _, _, _, hp, _, _, hk, hu, hc, _⟩ := Initialization.strategy_initialize_observations h
   refine ⟨trivial, ?_, ?_⟩
-  · intro n u; rw [hp]; exact hi.1 n u
-  · intro c n u; rw [hk]; exact hi.2 c n u
+  · intro k hl
+    cases k <;> simp [LedgerKey] at hl
+    · rw [hp]; exact hi.1 _ (by rfl)
+    · rw [hu]; exact hi.1 _ (by rfl)
+    · rw [hc]; exact hi.1 _ (by rfl)
+  · intro c k hl; rw [hk]; exact hi.2 c k hl
 
 theorem maps_whitelist (cdo : Address) : Hoare mapsFrm (Strategy.IdleCreditVault.setWhitelistedCDO cdo) := by
   intro s v t hi h
   obtain ⟨_, _, _, hk⟩ := Initialization.strategy_whitelist_observations h
   refine ⟨trivial, ?_, ?_⟩
-  · intro n u; rw [hk _ (by simp)]; exact hi.1 n u
-  · intro c n u; rw [hk _ (by simp)]; exact hi.2 c n u
+  · intro k hl
+    have hn : k ≠ .addr Strategy.IdleCreditVault.idleCDO.slot := by
+      intro he; subst k; cases hl
+    rw [hk k hn]; exact hi.1 k hl
+  · intro c k hl; rw [hk _ (by simp)]; exact hi.2 c k hl
 
 theorem maps_setAprs (apr duration buffer : Uint256) :
     Hoare mapsFrm (Strategy.IdleCreditVault.setAprsWithBuffer apr duration buffer) := by

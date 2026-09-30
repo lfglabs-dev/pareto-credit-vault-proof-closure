@@ -583,3 +583,13 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_emptyAA
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_emptyBB
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_reserve
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationFrame.maps_balance_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_receipts_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_apr0_total_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_receiptAccounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_inv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_inv'
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.receiptWordsZero_of_maps
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_receipts
