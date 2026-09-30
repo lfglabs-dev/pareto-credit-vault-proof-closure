@@ -1,107 +1,120 @@
-# Mission brief: INTEREST-1 on the generated model
+# INTEREST-1: generated start, adjustments, and stop
 
-Goal: prove or falsify INTEREST-1 on the `verity_contract`-generated model
-(`ParetoCreditVault/Audit/Verity/Source/`, Verity pin `6cbcbd51`), with one
-Spark build of the full `ParetoCreditVault` library (PID/log/exit receipt) and
-no `sorry`/`admit`/`native_decide`/project axiom. Predecessors: PRICE-1
-(`guarantee-price-1.md`) and APR-1 (`guarantee-apr-1.md`); the generated model
-is unchanged since `d8789c1`.
+M5 branch `m5/interest-stop`, based on merged `main` `b1a52f7` (PR #15).
+Source: Idle-Labs/idle-tranches `54502d1`; Verity pin
+`600014d5be3ece57be639d8ec617b9c4736d02cd`. Primary scope is AA-only;
+BB is modeled by the shared mid-epoch summaries. Prefunded and programmable
+borrower variants are excluded. The original owner statement in
+`audit/guarantees.yaml` is unchanged. INTEREST-1 remains **OPEN** for the
+combined paths, fidelity/review obligations below; fixed-APR override
+protection is **refuted** by CE-INTEREST-2.
 
-## Owner statement (`audit/guarantees.yaml`, INTEREST-1)
+## Proved clauses
 
-> Start, permitted adjustments and stop use specified APR
-> scaling/duration/signed adjustments/rounding. Balances, active NAV,
-> withdrawal liabilities and fees reconcile without double attribution or
-> counting recalled principal as interest. Include expected interest,
-> override, close-pool sentinel, cash-funded/minted-interest modes, relevant
-> mid-epoch deposits/write-offs and nonzero fees. No separate fee-bounds
-> audit. Principal-backed strategy tokens ≠ current cash. Preserve division
-> order. Prior start pendingFees + max(calcInterest(NAV)+signedAdjustment,0),
-> then clear adjustment: verify current formula AND producers/consumers, not
-> isolated arithmetic.
+All new declarations below are in `Source/Interest1Stop.lean`, namespace
+`ParetoCreditVault.Audit.Verity.Source.Interest1Stop`. Every new theorem is
+listed in `Source/AxiomsTrack/Interest.lean` (40 entries). The targeted Spark
+build succeeds with only `propext`, `Classical.choice`, `Quot.sound`.
 
-Independent predicate (`Audit/Spec/Predicates.lean`):
-`Spec.CorrectEpochInterest pendingFees nav apr epochDuration signedAdjustment
-recordedExpectedInterest adjustmentAfter` :=
-`recordedExpectedInterest = pendingFees + max(calcInterestWithApr nav apr
-epochDuration + signedAdjustment, 0) ∧ adjustmentAfter = 0`, with
-`Spec.Units.calcInterestWithApr amount apr d = amount * (apr / 100) * d /
-(365 days * 1e18)` (source division order, `apr / 100` truncated first).
-This is the START fragment of INTEREST-1; the predicate module says so
-itself and the remaining clauses are listed under "Not covered" below.
-
-## Interest surface in the pinned source (idle-tranches `54502d1`, `IdleCDOEpochVariant.sol`)
-
-| item | where | generated model (`Cdo/IdleCDOEpochVariant.lean`) |
+| Clause | Kernel-checked evidence | Scope/result |
 |---|---|---|
-| APR scaling | `_calcInterestWithApr` L807-809: `_amount * (_apr / 100) * epochDuration / (365 days * ONE_TRANCHE_TOKEN)` | `_calcInterestWithApr` (lines 296-304): `divPanic _apr 100`, `mulPanic`, `getStorage epochDuration`, `mulPanic`, `mulPanic 31536000 ONE_TRANCHE_TOKEN`, `divPanic` in the same order |
-| APR input | `_calcInterest` L800-802 → `_getStrategyApr` → strategy `getApr` (slot 206) | `_calcInterest` (lines 307-311): view hop into the generated strategy (Gate-1 lemmas 1/2, APR-1 brief) |
-| start formula | `startEpoch` L260-263: `adjustedActiveInterest = int256(_calcInterest(getContractValue())) + interestForOverUnderPerformance; if < 0 then 0; expectedEpochInterest = pendingWithdrawFees + uint256(adjustedActiveInterest); interestForOverUnderPerformance = 0` | `startEpoch` (lines 669-751): `toInt256 activeInterest`, Int256 `addPanic`, clamp, `toUint256`, Uint256 `addPanic` with `pendingWithdrawFees` (slot 294), `setStorage expectedEpochInterest` (slot 289), `setStorage interestForOverUnderPerformance (toInt256 0)` (slot 300) |
-| producers of the adjustment | `requestWithdraw` L773-784 (`_calcInterestWithdrawRequest` diff, `interestForOverUnderPerformance += diff`, `pendingWithdrawFees += totalFees`), `writeOffDeposit` L946-962 (`expectedEpochInterest -= interest` while running) | same call graph (`requestWithdraw` lines 1122-1184, `writeOffDeposit` 1201-1225) |
-| consumers of `expectedEpochInterest` | `_stopEpoch` L362-388 through `prepareStopEpochWithApr0(_interest)` (override `_interest > 1`, close-pool sentinel `_interest == 1`), `depositDuringEpoch` L699-728 (`expectedEpochInterest += interest`), `finalizeDefault` L215 | `_stopEpoch` (lines 761-997) through the `linked_externals` call (G14), `depositDuringEpoch` (1039-1120), `finalizeDefault` (638-667) |
-| tail of `startEpoch` after the write | L266-303: end date, deadline, `sendInterestAndDeposits`, `collectInstantWithdrawFunds`, `try sendFundsToBorrower ... catch _handleBorrowerDefault` | same; `_handleBorrowerDefault` (lines 421-438) writes `defaulted`, `isEpochRunning`, the two request flags only, never slot 289/300 |
+| APR/scaling/rounding | existing `Interest1.calcInterestWithApr_faithful`, `calcInterest_faithful` | Source division order: APR `/100` first, duration multiplication before final division |
+| Start commitment | existing `Interest1Start.startEpoch_expectedEpochInterest` | Every successful generated start: prior pending fees + clamped calculated NAV interest plus signed adjustment; clear adjustment |
+| Mid-epoch deposit | `interestStep_sound`, merged `Steps.depositDuringEpoch_expectedEpochInterest` | Adds `ddInterest` at the observed remaining duration; retains generated word arithmetic and tranche/accounting effects |
+| L936 write-off | `writeOffDeposit_interest`, `writeoff_step` | Exact natural reconciliation: post expected + write-off interest = pre expected; signed addition, cast, full-period/buffer scaling and division order retained |
+| Withdrawal request | `interestStep_sound`, merged `Steps.cdo_requestWithdraw_expectedEpochInterest`, `cdo_requestWithdraw_adjustment`, request fee summaries | Current expected interest is preserved. Normal requests produce pending fees and the next-start adjustment; instant requests preserve these channels. G28 applies |
+| Finite adjustment sequences | `interestTrace_sound`, `start_trace_correctEpochInterest` | Stop pre-state expected = start expected + certified signed sum of mid-epoch changes |
+| Normal cash/minted start-to-stop | `start_trace_cash_settlement`, `start_trace_minted_settlement` | Actual generated start, adjustment trace and stop; `Spec.CorrectEpochInterest` on reconstructed start commitment AND exact fee-adjusted `lastEpochInterest` |
+| Cash net interest | `stopEpoch_cash_interest` | Generated gross commitment less pending fees and capped accounting fees, clamped at zero |
+| Minted net interest | `stopEpoch_minted_interest` | Gross strategy interest minted; pending fees paid in cash; accounting fees paid in AA shares; net is gross less accounting fees, clamped at zero |
+| Fee split | `cash_fee_split`, `minted_fee_split` | Receiver share = fee × split / FULL_ALLOC; owner gets remainder. Minted mode converts the two value shares separately at the generated current price, preserving share rounding |
+| Recalled principal / close sentinel | `closeGross_excludes_principal`, `stopEpoch_close_interest`, `stopEpoch_close_sentinel` | Recalled strategy principal enters the pull and is canceled from gross interest. Sentinel 1 settles in cash, even with minted configuration; clears expected, duration/end date, disables instant withdrawals |
+| APR0 principal | `stopEpoch_apr0_cash_interest`, `stopEpoch_apr0_minted_interest` | Uses merged preparation's allocated active-interest component and adjusted pending fees; APR0 principal/rate bucket writes remain in the exact step summary |
+| Loss paths | `stopEpoch_loss_cash_interest`, `stopEpoch_loss_minted_interest` | Pending/active principal losses are separate from gross interest; final forced accounting preserves the recorded net-interest slot |
+| Override counterexample | `interest2_override_refuted`, `interest2Check_true` | Complete generated fixed-APR cash stop settles committed 1,000,000 interest for override 2 without default |
 
-Replaying the owner's "prior start formula" on the pinned source: L260-263
-is exactly `pendingWithdrawFees + max(calcInterest(NAV) + signed
-adjustment, 0)` followed by the clear (confirmed on the pin; the generated
-body follows the same statement order).
+`Spec.CorrectEpochInterest` is explicitly the **start fragment**. It is not
+silently redefined as a settlement predicate. For a trace with signed sum
+`delta`, the composition instantiates it with
+`(stopPre.expectedEpochInterest.val - delta).toNat` and the adjustment
+immediately after start. `interestTrace_sound` proves that this reconstructed
+value equals the recorded start commitment. The same theorem also gives the
+actual stop's exact net credit. Requests contribute zero to the current
+commitment; their produced signed adjustment is for the next start. A request
+may change pending fees used by settlement, so the stop net formula reads
+pending fees from the stop pre-state, not the original start state.
 
-## Result 1: APR scaling / duration / rounding, symbolic (`Source/Interest1.lean`)
+`InterestStep.writeoff` carries observations and reconciliation obtained by
+`writeOffDeposit_interest`; `writeoff_step` constructs that certificate for
+**every** successful generated write-off under the listed wiring. These are
+proved execution outputs, not a new assumed write-off law. Deposit deltas are
+signed differences of the merged word-arithmetic result; write-off deltas are
+the negated natural write-off amount. This does not assert a new Solidity
+signed-request theorem across G28.
 
-| name | statement |
-|---|---|
-| `divPanic_run_of_ne`, `mulPanic_run_of_le` | success paths of the generated checked division/multiplication (`requireSomeUint`/`safeDiv`/`safeMul`) |
-| `calcInterestWithApr_faithful` | for EVERY state `s` and inputs `amount`, `apr` whose two intermediate products fit in a word, `_calcInterestWithApr amount apr s = success (ofNat (Spec.Units.calcInterestWithApr amount apr (epochDuration s))) s`: the generated body computes exactly the independent formula, truncating `apr / 100` first and dividing last (division order preserved) |
-| `child_getStrategyApr` | lemma 2 restated on the epoch variant's own re-elaborated `_getStrategyApr` (view hop into the generated strategy's `getApr`) |
-| `calcInterest_faithful` | for every state with a distinct strategy address: `_calcInterest amount s = success (ofNat (Spec.Units.calcInterestWithApr amount lastApr (epochDuration s))) {s with returndata := []}` where `lastApr` is the strategy's namespaced slot-206 word |
-| `calc_witness`, `calc_witness_truncation` | kernel evaluations: `2e12 * 10% * 30 days = 16438356164` and the same with `apr + 99` (the `/ 100` truncation is applied before the multiplications); dividing before the duration multiplication would give `16435872000`, so the witness distinguishes the division order |
+## Hypotheses and accounting fidelity
 
-## Result 2: independent-domain start formula (`Spec.CorrectEpochInterest`)
+Stop value corollaries consume only merged `Steps/Stop*.lean` summaries,
+including `stopEpoch_segments` / `stopEpoch_frame`. No generated stop body is
+re-derived. Exact `Jrnl` summaries retain the full balance, NAV, fee, strategy
+supply and withdrawal-liability world; the new projections identify the
+interest channel in those states. The `cashNet`, `mintNet`, `closeNet`, and
+loss net definitions name the merged accounting expressions, not replacement
+programs. A scalar credit formula does not mean principal-backed strategy
+tokens are cash.
 
-The pinned start formula is `pendingFees + max(calcInterest(NAV) +
-signedAdjustment, 0)` with the adjustment then cleared. The numbers below
-are the same as the intended generated-model witnesses W1-W3 of predecessor
-commit `1c91d1c` (NAV `2e12`, APR `10e18`, 30-day epoch, fees 777).
+The inherited facts are `RefinesPareto`, `StopInv`, distinct/wired addresses,
+strategyToken = strategy, strategy's idleCDO/underlying wiring, the APR0
+principal and cash/minted branch selectors, actual generated success, and
+non-default borrower-pull readiness. Readiness is registered as
+A-M3b2-1/2 (normal), -3 (close), -4 (cash override), -7/8 (APR0), -9/10
+(loss); A-M3b2-6 selects the APR0 allocation branch. It is not implied by
+success of a stop that catches borrower default. Mid-epoch actions carry
+`CdoWired`, refinement and (deposit/request) keyring = zeroAddress, as in M3a.
+Start carries the existing distinct-address, strategy wiring and
+non-programmable scope facts. No new environmental assumption was added.
 
-| name | statement |
-|---|---|
-| `start_formula_positive_adjustment` | `CorrectEpochInterest 777 2e12 10e18 2592000 12345 16438369286 0` |
-| `start_formula_clamped_negative` | `CorrectEpochInterest 777 2e12 10e18 2592000 (-1e11) 777 0` (clamp; pending fees still due) |
-| `start_formula_small_negative` | `CorrectEpochInterest 777 2e12 10e18 2592000 (-1000) 16438355941 0` |
+G28 (`audit/VERITY-GAPS.md`) remains: requestWithdraw L784 uses unsigned
+checked `addPanic` in the generated model for a Solidity signed compound
+assignment. The request summaries and trace are sound on successful generated
+runs; they cover fewer negative-diff executions than the source. The signed
+write-off addition is modeled with checked Int256 addition and is proved
+separately. No transcription or fixed pin was changed.
 
-Kernel evaluation of the FULL generated `startEpoch` (source L233-304,
-including strategy hops, ERC-20 hops and the borrower `try`/`catch`) is NOT
-in this module. Spark job `6c91944e` (mission 5bbe0652, label
-`15-lib-interest1-1c91d1c-r2`) on `1c91d1c` spent >34 min / ~21 GiB RSS
-inside `by decide` of that body, was SIGTERM'd at the durable-job deadline
-with no `exit` file, and never produced an olean. That kernel path is
-recorded as an OPEN obligation, not as a theorem.
+## CE-INTEREST-2
 
-## Not covered (OPEN obligations on top of the start fragment)
+`interest2State` has 1,000,000 principal, nonzero scaled/unscaled fixed APR,
+1,000,000 expected interest satisfying the independent start formula, zero
+fees, and a funded/approved borrower. Kernel reduction of the **complete
+generated** `_stopEpoch ctx 0 2 0` and its faithful links succeeds and records
+`lastEpochInterest = 2 < 1,000,000`, `defaulted = 0`. The pre-state commitment
+is instantiated with `Spec.CorrectEpochInterest`; this concrete witness does
+not replay its preceding start call. The symbolic start/trace compositions
+above supply the general start connection. Existing Forge replay and proposed
+patch are documented in `audit/FINDINGS.md`; this mission does not validate
+the patched Solidity.
 
-Kernel evaluation of the full generated `startEpoch` (producers/consumers on
-the generated body, not isolated arithmetic). Stop-side reconciliation
-(`_stopEpoch`: override, close-pool sentinel, cash-funded vs minted fee
-split, `netInterest`, `lastEpochInterest`), `depositDuringEpoch` /
-`writeOffDeposit` mid-epoch adjustments of `expectedEpochInterest`,
-`requestWithdraw`'s production of the signed adjustment and pending fees,
-and the "recalled principal ≠ interest" clause. These need the
-`linked_externals` two-value strategy call (`prepareStopEpochWithApr0`, G14)
-and the APR0 bucket machinery; next slice. No counterexample was found on
-the arithmetic core: `_calcInterestWithApr` is faithful for all inputs.
+## Explicitly open
 
-## Status
+- Combined loss+override, APR0+override, APR0+close, and loss+APR0: no merged
+  per-path summaries; no value closure is claimed.
+- Borrower-default-catching stop values: selected non-default paths use the
+  named readiness assumptions. Default-catching calls can return success.
+- Full on-chain signed request adjustment coverage across G28.
+- Arbitrary intervening entrypoints outside the certified deposit/request/
+  write-off trace, and automatic preservation of wiring/scope throughout an
+  arbitrary episode. Each trace step carries its own established wiring.
+- Independent exact-commit source/spec review and broader differential
+  acceptance. The original fixed-APR override protection is false, retained
+  as CE-INTEREST-2 rather than weakened into an assumption.
 
-INTEREST-1: OPEN. Start fragment machine-checked on the generated model:
-THEOREM `calcInterestWithApr_faithful` / `calcInterest_faithful` (all states,
-APR scaling/duration/rounding/division order) plus kernel-evaluated
-witnesses `calc_witness` / `calc_witness_truncation` of the arithmetic core
-and independent-domain instantiations `start_formula_positive_adjustment` /
-`start_formula_clamped_negative` / `start_formula_small_negative` of
-`Spec.CorrectEpochInterest`. No CE. Full generated `startEpoch` kernel
-evaluation, stop-side and mid-epoch clauses remain OPEN (above).
-Machine-checked: Spark build 17 on the clean tree `d5ae666` (job
-`7164a369`, exit 0, receipt `audit/receipts/dgx-source-lib-build-d5ae666.json`).
+## M5 build
+
+Targeted Spark builds: `lake build
+ParetoCreditVault.Audit.Verity.Source.AxiomsTrack.Interest`, exit 0, 1336 jobs.
+Full-library build receipt will be added here after verification. Historical
+builds below concern the earlier arithmetic/start slice; they do not substitute
+for the M5 full-library gate.
 
 ## Build table
 
