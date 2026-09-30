@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossNormal
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Mint
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Cash
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossBurn
@@ -410,5 +411,64 @@ theorem stopEpoch_apr0_minted_interest {ctx : Contracts.ExecutableCallContext}
   · change (stopApr0PrefixState s strat tok).thisAddress ≠ aa
     rw [(keep_stopApr0Prefix hI).this_eq]
     exact hI.this_ne_aa
+
+theorem closeFlags_lastInterest (s : ContractState) :
+    (stopCloseFlagsState s).readSlot IdleCDOEpochVariant.lastEpochInterest.slot =
+      s.readSlot IdleCDOEpochVariant.lastEpochInterest.slot := by
+  unfold stopCloseFlagsState
+  dsimp only
+  split <;> repeat' rw [ContractState.readSlot_writeSlot_other _ (by decide)]
+
+theorem closeFinish_lastInterest (s : ContractState) (strat : Address)
+    (apr net deposit : Uint256) (hne : s.thisAddress ≠ strat) :
+    (stopCloseFinishState s strat apr net deposit).readSlot IdleCDOEpochVariant.lastEpochInterest.slot = net := by
+  unfold stopCloseFinishState
+  rw [closeFlags_lastInterest, stopSetScaledAprState_readSlot _ _ _
+      (by change s.thisAddress ≠ strat; exact hne),
+    ContractState.readSlot_writeSlot_other _ (by decide), stopStrategyDepositState_readSlot
+      (s.writeSlot IdleCDOEpochVariant.lastEpochInterest.slot net) strat deposit hne,
+    ContractState.readSlot_writeSlot_same]
+
+def closeNet (s : ContractState) (strat tok : Address) (gross pendingFees borrowed : Uint256) : Uint256 :=
+  stopCashNetValue gross pendingFees
+    (stopCashFees (stopCloseFundingState s strat pendingFees borrowed) strat tok gross pendingFees)
+
+theorem closeTail_lastInterest (s : ContractState) (strat tok : Address)
+    (apr pendingFees borrowed gross : Uint256) (hne : s.thisAddress ≠ strat) :
+    (stopCloseTailState s strat tok apr pendingFees borrowed gross).readSlot
+      IdleCDOEpochVariant.lastEpochInterest.slot = closeNet s strat tok gross pendingFees borrowed := by
+  unfold stopCloseTailState closeNet
+  apply closeFinish_lastInterest
+  unfold stopCloseSettlementState stopCashAccountingState
+  dsimp only [ContractState.writeSlot]
+  rw [transferFee_this, (keep_updateAccounting sdEpoch keep_sdEpoch _ strat tok).this_eq]
+  unfold stopCloseFundingState stopCashFundingState
+  rw [underlyingTo_this, transferFee_this]
+  exact hne
+
+/-- The close-pool sentinel recalls principal but credits only committed
+interest, settles in cash even when the configured mode is minted, and ends
+with the close-specific flags and zero duration. -/
+theorem stopEpoch_close_interest {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {apr : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
+    (hReady : StopClosePullReady ctx s strat tok)
+    (h : IdleCDOEpochVariant._stopEpoch ctx apr 1 0 s = .success () t) :
+    t.readSlot IdleCDOEpochVariant.lastEpochInterest.slot =
+      closeNet (stopPullState (stopClosePrefixState s strat tok) strat
+        (EVM.Uint256.add (stopCloseExpected s strat tok)
+          (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot))))
+        strat tok (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot)
+        (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) (stopCloseBorrowed s strat tok) := by
+  have hj := stopEpoch_close_success href hI hST hC hUT hP hReady h
+  rw [stopJrnl_readSlot hj]
+  unfold stopCloseState stopPulledCloseState
+  rw [closeTail_lastInterest _ _ _ _ _ _ _ (by
+    change (stopClosePrefixState s strat tok).thisAddress ≠ strat
+    rw [(keep_stopClosePrefix hI).this_eq]; exact hI.base.this_ne_strat), closeGross_excludes_principal]
 
 end ParetoCreditVault.Audit.Verity.Source.Interest1Stop
