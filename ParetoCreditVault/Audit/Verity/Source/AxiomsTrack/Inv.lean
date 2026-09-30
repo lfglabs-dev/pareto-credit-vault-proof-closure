@@ -1,4 +1,5 @@
 import ParetoCreditVault.Audit.Verity.Source.Invariant
+import ParetoCreditVault.Audit.Verity.Source.Initialization
 
 /-!
 Axiom audit, track `Inv`. One `#print axioms` line per new theorem of this
@@ -525,3 +526,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_stopEpochWithDuration_preserves_DeployState
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.invD_strategyInstant_preservation_impossible
+#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.strategy_initialize_recovery
+#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.Witness.fresh_storage_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.Witness.succeeds_true
+#print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.Witness.strategy_initialization_witness
