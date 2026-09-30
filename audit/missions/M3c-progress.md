@@ -89,7 +89,7 @@ active-interest / BB-basis lemmas using main's executable-context
 | `_clearWithdrawClaimForEpoch` (L434) | `_clearWithdrawClaimForEpoch_success/frame/addresses/epochReceipt/totalPrincipal` | done (exact amounts, every storage key, caller addresses, named receipt/principal projections) |
 | `claimInstantWithdrawRequest` (L790) | `claimInstantWithdrawRequest_success/frame/receipt/reserve/balances` | done (default recovery branch and funded tail, named receipt/reserve effects, token movements) |
 | `_claimDefaultedInstantWithdrawRequest` (L553) | `_claimDefaultedInstantWithdrawRequest_success/local/frame/epochReceipt/reserve/pending/epochClaims/balances` | done (returned claim basis, scaled payout, exact receipts/burn/saturating pending/epoch claims/reserve/token effects) |
-| `finalizeDefault` (CDO L651) | `finalizeDefault_success/frame/fees/unclaimedFees` | exact CDO NAV, price and harvest accounting remains |
+| `finalizeDefault` (CDO L651) | `finalizeDefault_success/frame/fees/unclaimedFees/harvest` | exact CDO NAV and price accounting remains |
 | `reserveDefaultRecovery` (L990) | `reserveDefaultRecovery_success`, `reserveDefaultRecovery_frame` | done (reserve word) |
 | `finalizeDefaultRecovery` (L1002) | `finalizeDefaultRecovery_success/frame/channels/balances`, `recoveryFinalPost_accounting/allowances` | done (initialization, reserve, price, flags, epoch, exact share words, BB NAV, underlying balances and allowance effects) |
 | `_defaultPrefundedInstantReserve` (L581) | `_defaultPrefundedInstantReserve_success/frame` | done |
@@ -113,3 +113,48 @@ Recovery finalizer: full generated success composition, plain-key frame, named r
 Direct finalizer share-balance / supply projections, faithful underlying / strategy balance-read lemmas, management-fee accrual at zero rates, and the full read-only frame of the generated virtual-price helper passed standalone Spark Lean and the combined audit (exit 0, 1256 jobs), `/tmp/m3c-sol-accounting-helpers-axioms.log`. All eight new dependency lists contain only permitted axioms. Full CDO NAV/price and post-accrual fee composition remain temporary proof obligations.
 
 Forced virtual-price success now has an explicit pure price/gain formula at the generated caller's nonzero skip flag, with native tranche supply reads and successful signed arithmetic. Combined Spark axiom track passed (exit 0, 1256 jobs), `/tmp/m3c-sol-virtual-price-axioms.log`; all seven new dependency lists use only permitted axioms. Faithful contract-value arithmetic, full zero-rate accrual state, force-update zero fees, and the public `finalizeDefault_unclaimedFees` projection passed standalone Lean. Their combined audit is pending. Full public CDO NAV/price composition remains open; harvest-clock composition is being checked.
+
+## Remaining obligation and bounded fallback
+
+The same public CDO `finalizeDefault` accounting composition has been under
+active investigation for approximately two hours (from about 01:35 UTC on
+2026-09-30). The independently checked recovery finalizer, claims, fee resets,
+contract-value reads, and forced virtual-price formula are retained. Deliver
+these as a draft under mission rule 10; this is a proof-composition gap, not a
+counterexample or an added deployment assumption.
+
+The exact remaining goal is the public finalizer's four accounting words.
+Let `A` be the finalized strategy share balance, `B` the returned recovery BB
+NAV, `U` the CDO underlying balance after donation skimming and recovery
+collection, and `q` the CDO accounting seed with fee / management / unclaimed
+fees zero, `lastNAVAA = A - B`, `lastNAVBB = B`, and `skipDefaultCheck = 1`.
+The seed must be derived from the successful generated donation/recovery
+stages and the original wiring / faithful context, rather than assumed.
+Set `N = A + U`, `L = (A - B) + B`, and
+
+```text
+rAA = virtualResult q q.AATranche N L (A - B) q.trancheAPRSplitRatio
+rBB = virtualResult q q.BBTranche N L B       q.trancheAPRSplitRatio
+shutdown = (rBB.2 < toInt256 0 && signedNeg rBB.2 >= toInt256 B)
+           || (L != 0 && N == 0)
+```
+
+The missing public composition must prove:
+
+```text
+t.lastNAVAA = toUint256 (signedAdd (toInt256 (A - B)) rAA.2)
+t.lastNAVBB = toUint256 (signedAdd (toInt256 B) rBB.2)
+t.priceAA   = if shutdown && N == 0 then 0 else rAA.1
+t.priceBB   = rBB.1
+```
+
+`_virtualPriceAux_forced_success` already proves the exact `rAA` / `rBB`
+formula for a successful helper call with the derived nonzero skip flag and
+tranche/caller wiring separation. `_getContractValue_value` proves its
+faithful strategy-plus-underlying-minus-fees read. What remains is composing
+those summaries through `_forceUpdateAccounting` and eliminating the staged
+seed / balance witnesses in the public finalizer; successful checked
+arithmetic must continue supplying all bounds. No temporary failed proof is
+part of the branch.
+
+`finalizeDefault_harvest` passed standalone Spark Lean: the named latest-harvest slot equals the completed finalizer's block timestamp, using exact zero-rate accrual and proved accounting/APR clock preservation. This projects the final execution clock; it does not separately assert that the original pre-state clock survived all earlier recovery calls. The full combined audit and full-library build are now the final validation step.

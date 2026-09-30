@@ -3624,4 +3624,111 @@ theorem _accrueManagementFee_zero_state {ctx : Contracts.ExecutableCallContext} 
     ContractState.withStorageWords,ContractState.readSlot,ContractState.storage,
     Core.Uint256.mul_zero,Core.Uint256.zero_mul,Core.Uint256.zero_div,Core.Uint256.add_zero]
 
+
+-- Caller clock is preserved by accounting and native strategy APR writes.
+def clockFrm : Frm where
+  R s t := t.blockTimestamp = s.blockTimestamp
+  I _ := True
+  refl _ := rfl
+  trans h1 h2 := h2.trans h1
+
+theorem setAprsWithBuffer_clock (apr duration buffer : Uint256) :
+    Hoare clockFrm (IdleCreditVault.setAprsWithBuffer apr duration buffer) := by
+  simp only [IdleCreditVault.setAprsWithBuffer,IdleCreditVault.setApr]
+  repeat' hoare_step
+  all_goals intros; exact ⟨rfl,trivial⟩
+
+theorem _setScaledApr_clock {ctx : Contracts.ExecutableCallContext} {s t : ContractState} {u : Unit} {apr : Uint256}
+    (hne : s.thisAddress ≠ s.readAddrSlot 212)
+    (h : Cdo.IdleCDOEpochVariant._setScaledApr ctx apr s = .success u t) :
+    t.blockTimestamp = s.blockTimestamp := by
+  simp only [Cdo.IdleCDOEpochVariant._setScaledApr,Cdo.IdleCDOEpochVariant._strategySetAprsWithBuffer,
+    bind_assoc_c,pure_bind_c] at h
+  claims_run
+  obtain ⟨q,hq,rfl⟩ := (hopCall_success (by simpa [Cdo.IdleCDOEpochVariant.strategy] using hne)).mp h
+  have hh := hoare_result (setAprsWithBuffer_clock _ _ _) hq trivial
+  exact hh.1
+
+set_option maxHeartbeats 4000000 in
+theorem _forceUpdateAccounting_clock (ctx : Contracts.ExecutableCallContext) :
+    Hoare clockFrm (Cdo.IdleCDOEpochVariant._forceUpdateAccounting ctx) := by
+  simp -zeta only [Cdo.IdleCDOEpochVariant._forceUpdateAccounting,
+    Cdo.IdleCDOEpochVariant._updateAccounting,Cdo.IdleCDOEpochVariant._accrueManagementFee,
+    Cdo.IdleCDOEpochVariant._managedContractValue,Cdo.IdleCDOEpochVariant._calculateManagementFee,
+    Cdo.IdleCDOEpochVariant.getContractValue,Cdo.IdleCDOEpochVariant._contractTokenBalance,
+    Cdo.IdleCDOEpochVariant._erc20BalanceOf,Cdo.IdleCDOEpochVariant._virtualPriceAux,
+    Cdo.IdleCDOEpochVariant._trancheSupply,Cdo.IdleCDOEpochVariant._tranchePrice,
+    Cdo.IdleCDOEpochVariant._emergencyShutdown,Cdo.IdleCDOEpochVariant.paused,
+    Cdo.IdleCDOEpochVariant._pause,Cdo.IdleCDOEpochVariant._msgSender]
+  repeat' (first | apply_assumption | exact hoare_mulI _ _ _ | exact hoare_divI _ _ _ | hoare_jp | hoare_step)
+  all_goals intros; exact ⟨rfl,trivial⟩
+
+
+/-- The completed finalizer records the accounting clock in its named harvest channel. -/
+set_option maxHeartbeats 4000000 in
+theorem finalizeDefault_harvest {strat tok : Address} {ctx : Contracts.ExecutableCallContext}
+    {amount : Uint256} {source : Address} {s t : ContractState} {u : Unit}
+    (hI : StepsCdo.CdoInv strat tok s)
+    (h : Cdo.IdleCDOEpochVariant.finalizeDefault ctx amount source s = ContractResult.success u t) :
+    t.readSlot Cdo.IdleCDOEpochVariant.latestHarvestBlock.slot = t.blockTimestamp := by
+  simp only [Cdo.IdleCDOEpochVariant.finalizeDefault,
+    Cdo.IdleCDOEpochVariant._strategyFinalizeDefaultRecovery,
+    Cdo.IdleCDOEpochVariant._contractTokenBalance, bind_assoc_c, pure_bind_c] at h
+  claims_run
+  obtain ⟨c, r, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ (by assumption)
+  have hc := hoare_result (_checkOnlyOwnerOrManager_frame strat tok FinalizeCdoKeep)
+    (by assumption) hI
+  have hk := hoare_result (_skimDonatedAssets_frame strat tok FinalizeCdoKeep ctx)
+    (by assumption) hc.2
+  simp only [hk.2.strat_eq] at *
+  have hr := hoare_result (StepsCdo.cdo_hop_strategy (strat := strat) (tok := tok)
+    (keep := FinalizeCdoKeep) (fun x => finalizeDefaultRecovery_wiring_frame x ctx amount source))
+    (by assumption) hk.2
+  have ha := hoare_result (_forceUpdateAccounting_fee_frame strat tok ctx) (by assumption) (by
+    repeat' (first | exact hr.2 | apply cdoInv_withCallsRd | (apply cdoInv_writeSlot; on_goal 1 => decide)))
+  have hf := hoare_result (_setScaledApr_frame strat tok (fun _ => True) ctx 0) (by assumption) (by
+    repeat' (first | exact ha.2 | apply cdoInv_withCallsRd | (apply cdoInv_writeSlot; on_goal 1 => decide)))
+  have hw := fun n => hf.1.keep_eq n (Or.inl trivial)
+  have hz0 := _forceUpdateAccounting_zeroFees (h := by assumption)
+  have hz := hz0
+    (by simp [Cdo.IdleCDOEpochVariant.managementFee,Cdo.IdleCDOEpochVariant.fee,
+      Cdo.IdleCDOEpochVariant.unclaimedFees,Cdo.IdleCDOEpochVariant.latestHarvestBlock,
+      Cdo.IdleCDOEpochVariant.lastNAVAA,Cdo.IdleCDOEpochVariant.lastNAVBB,
+      ContractState.readSlot,ContractState.storage,ContractState.writeSlot,
+      ContractState.withStorageWords,withCallsRd])
+    (by simp [Cdo.IdleCDOEpochVariant.managementFee,Cdo.IdleCDOEpochVariant.fee,
+      Cdo.IdleCDOEpochVariant.unclaimedFees,Cdo.IdleCDOEpochVariant.latestHarvestBlock,
+      Cdo.IdleCDOEpochVariant.lastNAVAA,Cdo.IdleCDOEpochVariant.lastNAVBB,
+      ContractState.readSlot,ContractState.storage,ContractState.writeSlot,
+      ContractState.withStorageWords,withCallsRd])
+    (by simp [Cdo.IdleCDOEpochVariant.managementFee,Cdo.IdleCDOEpochVariant.fee,
+      Cdo.IdleCDOEpochVariant.unclaimedFees,Cdo.IdleCDOEpochVariant.latestHarvestBlock,
+      Cdo.IdleCDOEpochVariant.lastNAVAA,Cdo.IdleCDOEpochVariant.lastNAVBB,
+      ContractState.readSlot,ContractState.storage,ContractState.writeSlot,
+      ContractState.withStorageWords,withCallsRd])
+  have hzero := hz.2.1
+  have hcclock := hoare_result (_forceUpdateAccounting_clock ctx) (by assumption) trivial
+  dsimp only [clockFrm] at hcclock
+  have htclock0 := _setScaledApr_clock (h := h)
+  have htclock := htclock0 (by
+    simp only [readAddrSlot_writeSlot]
+    have hstrat := ha.2.strat_eq
+    simp only [StepsCdo.strategySlot,Cdo.IdleCDOEpochVariant.strategy] at hstrat
+    rw [hstrat]
+    simpa only [ContractState.writeSlot,ContractState.withStorageWords] using ha.2.this_ne_strat)
+  simp only [Cdo.IdleCDOEpochVariant.latestHarvestBlock,hw]
+  simp only [ContractState.readSlot,ContractState.storage] at *
+  simp only [ContractState.writeSlot,ContractState.withStorageWords,
+    Cdo.IdleCDOEpochVariant.expectedEpochInterest,Cdo.IdleCDOEpochVariant.pendingWithdrawFees,
+    Cdo.IdleCDOEpochVariant.allowAAWithdrawRequest,Cdo.IdleCDOEpochVariant.allowBBWithdrawRequest,
+    Cdo.IdleCDOEpochVariant.allowInstantWithdraw,Cdo.IdleCDOEpochVariant.disableInstantWithdraw,
+    Cdo.IdleCDOEpochVariant.epochDuration,Cdo.IdleCDOEpochVariant.epochEndDate] at *
+  simp_all [Cdo.IdleCDOEpochVariant.fee,Cdo.IdleCDOEpochVariant.managementFee,
+    Cdo.IdleCDOEpochVariant.unclaimedFees,Cdo.IdleCDOEpochVariant.latestHarvestBlock,
+    Cdo.IdleCDOEpochVariant.lastNAVAA,Cdo.IdleCDOEpochVariant.lastNAVBB,withCallsRd]
+
+
+
+
+
 end ParetoCreditVault.Audit.Verity.Source.Steps

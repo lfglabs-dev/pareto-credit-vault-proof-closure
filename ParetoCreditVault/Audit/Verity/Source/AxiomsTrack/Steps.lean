@@ -306,3 +306,9 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps._forceUpdateAccounting_zeroFees
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_unclaimedFees
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps._accrueManagementFee_zero_state
+
+-- M3c accounting clock preservation.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.setAprsWithBuffer_clock
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._setScaledApr_clock
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps._forceUpdateAccounting_clock
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_harvest
