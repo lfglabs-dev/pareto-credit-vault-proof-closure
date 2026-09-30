@@ -1,0 +1,73 @@
+# MI initialization: proved components and remaining obligations
+
+The source and Verity pins remain `54502d1` and `600014d5`.
+`mi/initialize` merges M4's reviewed `Invariant.DeployState`, including
+`origin/m4/invariant-3` head `7f51d4c` (source head `9ff2a8c`, followed by its full-build receipt).
+
+The generated numeric/address projection includes the strategy initializer,
+CDO initializer, `_deployTranche`, `_allowUnlimitedSpend`, both initialization
+hooks and fresh-proxy initializer bookkeeping. The strategy's owner installs
+its CDO gate in a separate generated `setWhitelistedCDO` transaction.
+
+Creation uses `linked_contracts ... := deferred`. `Links.initializationCtx`
+resolves the four exact new deferred sites. Its creation responder executes
+`Tokens.IdleCDOTranche._constructor` through contract hops at two fresh
+addresses supplied by the environment. The DSL constructor delegates to this
+same generated helper. Token approvals execute the generated ERC20 bodies.
+No responder writes storage itself. String reads/concatenation/storage and
+CREATE address derivation remain the explicit G29 boundary.
+
+Proved on generated bodies:
+
+- `Initialization.strategy_initialize_recovery`: every successful strategy
+  initialization sets `defaultRecoveryInitialized` to one.
+- `Initialization.strategy_setup_recovery_and_gate`: successful strategy
+  initialization plus its owner configuration call installs the recovery flag
+  and CDO gate in the parked strategy world.
+- `Deployment.run_tokenConsistency`: from globally fresh storage, every
+  successful complete generated deployment in `Links.initializationCtx`
+  establishes both `Invariant.TokenConsistency` components in the CDO world.
+  Both sums range over the entire `Fin (2^160)` address domain. The mapping
+  frame proves preservation through approvals, both generated tranche
+  constructors, the epoch hook and every initialization responder branch.
+- `Deployment.run_receipts`: every successful fresh generated deployment
+  establishes zero receipt channels and no-orphan receipts.
+- `Deployment.Witness.succeeds_true`: the complete generated deployment
+  succeeds on a concrete globally fresh state with distinct addresses.
+  `after_deployState` proves the resulting state satisfies the full reviewed
+  `DeployState`. `after_inv`, `after_inv'` and `after_InvD` establish the
+  full initial invariant predicates. Receipt and APR0 sums cover their full
+  finite domains; no requester or epoch domain is truncated.
+
+`audit/assumptions.yaml` discharges only the two token-consistency components
+for general fresh successful deployment. The concrete witness is identified
+as concrete evidence, not a universal establishment theorem.
+
+Remaining exact goals:
+
+1. Faithful `_concat` and initialization metadata transcription. The fixed
+   DSL rejects String-returning internal helpers, String storage, and direct
+   contract creation. G29 and Verity issue
+   <https://github.com/lfglabs-dev/verity/issues/2465> contain minimal repros.
+   This item has remained blocked since 2026-09-30 13:39 UTC, over two hours.
+2. Generalize full wiring, recovery-flag preservation and allowances across
+   CDO initialization to obtain, for every fresh globally zero state and
+   distinct deployment addresses, successful generated deployment implies
+   `Invariant.DeployState` in the final CDO world. The token conjuncts are
+   proved; the full universal conjunction remains open.
+3. Generalize the full initial `Inv` / `Inv'` establishment theorem to all
+   fresh globally zero states and distinct deployment addresses. The complete
+   concrete generated-state predicates are proved; universal zero receipt
+   channels and no-orphan receipts are also proved. Universal scalar and
+   address establishment is still needed for the complete conjunction.
+
+Existing operational bodies are unchanged. Build fixes consist of the two
+source-order CEI annotations, updating the APR writer inventory to include
+initialize and its internal twin, and changing the generated deferred-call
+site IDs in `_cdoDefaulted_value` (10 -> 11) and `apr0CdoTvl_value` (6 -> 7).
+No theorem statement was weakened, no pin was changed, and all MI theorems
+have `#print axioms` entries in `Source/AxiomsTrack/Inv.lean`.
+
+The PR is a draft under the common mission rule for an obligation blocked
+for more than two hours. The full build receipt and axiom transcript are
+committed in `audit/receipts/`.
