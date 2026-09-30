@@ -46,3 +46,9 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.second_settlement_witness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.request_helper_check
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.request_epoch_safe_witness
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.funded_amount_ne_burn
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.generated_claim_basis_distinct
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.claim_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.claim_basis_witness
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.mid_epoch_setAprs_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr0Full.Episode.mid_epoch_setAprs_blocks_preparation

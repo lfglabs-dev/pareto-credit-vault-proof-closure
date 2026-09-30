@@ -1,6 +1,7 @@
 import ParetoCreditVault.Audit.Verity.Source.Steps.Apr0Frame
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Values
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness
+import ParetoCreditVault.Audit.Verity.Source.Steps.Claims
 import ParetoCreditVault.Audit.Spec.Predicates
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -220,6 +221,25 @@ theorem generated_second_settlement_no_credit {s t v : ContractState} {u : Addre
   have hz : principal t u = 0 := by rw [ht]; exact (settlement_clears s u hp he).1
   exact (settleApr0_success u hsecond).trans (settlement_empty t u hz)
 
+/-- Interest is paid without being part of the strategy receipt burn. -/
+theorem funded_amount_ne_burn (s : ContractState) (u : Address)
+    (hi : fundedInterest s u ≠ 0) : fundedAmount s u ≠ fundedBurn s u := by
+  intro h
+  have hc : fundedInterest s u + fundedBurn s u = 0 + fundedBurn s u := by
+    simpa only [fundedAmount, Core.Uint256.add_comm, Core.Uint256.zero_add] using h
+  exact hi (Core.Uint256.add_right_cancel hc)
+
+/-- Generated successful funded claim pays the APR0 interest separately from
+its principal receipt burn, on every successful state with positive interest. -/
+theorem generated_claim_basis_distinct {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {u : Address} {amount : Uint256}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (hi : fundedInterest s u ≠ 0)
+    (hcall : IdleCreditVault._claimFundedWithdrawRequest ctx u s = .success amount t) :
+    amount = fundedBurn s u + fundedInterest s u ∧ amount ≠ fundedBurn s u := by
+  have ha := (_claimFundedWithdrawRequest_world hSU hcall).1
+  exact ⟨ha, ha ▸ funded_amount_ne_burn s u hi⟩
+
 namespace Episode
 open ParetoCreditVault.Audit.Common.Exec
 open ParetoCreditVault.Audit.Verity.Source.Cdo
@@ -349,6 +369,36 @@ theorem request_epoch_safe_witness :
     requestEpoch helperInput 9 ≤ epoch helperInput ∧
     IdleCreditVault._requestWithdrawApr0 100 (9 : Address) helperInput = .success () helperOutput :=
   ⟨by decide +kernel, runStage_success request_helper_check⟩
+
+
+def claimed := runStagePost (IdleCreditVault._claimFundedWithdrawRequest ctx (9 : Address)) settled
+
+theorem claim_check : runStageCheck (IdleCreditVault._claimFundedWithdrawRequest ctx (9 : Address)) 190 settled = true := by decide +kernel
+
+theorem claim_basis_witness :
+    settled.thisAddress.toNat ≠ (settled.readAddrSlot 204).toNat ∧
+    fundedInterest settled (9 : Address) ≠ 0 ∧
+    IdleCreditVault._claimFundedWithdrawRequest ctx (9 : Address) settled = .success 190 claimed :=
+  ⟨by decide +kernel, by decide +kernel, runStage_success claim_check⟩
+
+/-- A7 interaction: manager sets nonzero unscaled APR while the bucket is
+open in the generated running epoch. This branch is excluded by optional A7. -/
+def managerInput : ContractState :=
+  { (tick requested 3).enterHop cdoAddr stratAddr with sender := ownerAddr }
+def aprChanged := runStagePost (IdleCreditVault.setAprs 1 1) managerInput
+def blockedPreparation : ContractState := { aprChanged with sender := cdoAddr }
+
+theorem mid_epoch_setAprs_check : runStageCheck (IdleCreditVault.setAprs 1 1) () managerInput = true := by decide +kernel
+
+def preparationBlockedCheck : Bool :=
+  match Contract.run (IdleCreditVault.prepareStopEpochWithApr0 ctx 0) blockedPreparation with
+  | .success _ _ => false
+  | .revert _ t => decide (t.readSlot 218 = 100 ∧ t.readSlot 217 = 1 ∧
+      principal t 9 = 100 ∧ t.storageWords (.contractSlot cdoAddr.toNat 286) = 1)
+
+/-- Kernel witness of the A7 liveness interaction: preparation reverts and
+Contract.run restores the open bucket; no settlement credit is produced. -/
+theorem mid_epoch_setAprs_blocks_preparation : preparationBlockedCheck = true := by decide +kernel
 
 end Episode
 end ParetoCreditVault.Audit.Verity.Source.Apr0Full

@@ -193,3 +193,20 @@ classification results, not an assertion of reachable-state closure for
 future stamps. No counterexample to L571 has been found, and no new
 reachable-state assumption was added. Spark track build exits 0 (1346 jobs),
 with all added theorem audits on permitted axioms only.
+
+`funded_amount_ne_burn` and `generated_claim_basis_distinct` use the merged
+Claims summary to prove that any successful funded claim with nonzero APR0
+interest pays a basis different from its receipt burn. The episode's
+`claim_check` pays 190 underlying; `claim_basis_witness` satisfies every
+hypothesis, including token/strategy separation and positive interest.
+
+The optional operational assumption A7 excludes manager APR setters while
+an epoch runs. The pinned generated source has no such guard. In the
+same started/requested episode, `mid_epoch_setAprs_check` proves the manager
+can call `setAprs 1 1` at timestamp 3. Then
+`mid_epoch_setAprs_blocks_preparation` kernel-checks that preparation reverts
+under `Contract.run` and restores principal/bucket 100, unscaled APR 1, and
+the running flag. Thus A7 matters for APR0 stop liveness; it is not an
+assumption used by the accounting theorems. This known APR-1 interaction is
+not a counterexample to the L571 restamping result. Track build passes
+(1347 jobs); all six added theorem axiom audits are permitted.
