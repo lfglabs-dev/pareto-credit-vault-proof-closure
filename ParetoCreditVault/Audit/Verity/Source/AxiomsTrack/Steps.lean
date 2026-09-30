@@ -1,3 +1,7 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintFinalValues
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintEndValues
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintScopeValues
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintScalarValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopCashFinalValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopCashStrategyValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopRateCarry
@@ -1549,3 +1553,43 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_normal_cash_values
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_override_cash_values
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_apr0_cash_values
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintAtPrice_other
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.updateSplit_other
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintReceiver_other
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintFeeShares_other
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintFeePayment_other
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintAccounting_unclaimed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintAccounting_priceAA
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintAccounting_priceBB
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintAtPrice_navAA
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintAtPrice_navBB
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintReceiver_navAA
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintReceiver_navBB
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintFeeShares_navAA
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintFeeShares_navBB
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintAccounting_navAA
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintAccounting_navBB
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintAtPrice_strategySlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintReceiver_strategySlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.updateSplit_strategySlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintFeeShares_strategySlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintFeePayment_strategySlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintAccounting_strategySlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintInterest_other
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintAtPrice_strategyRate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintReceiver_strategyRate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.updateSplit_strategyRate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintFeeShares_strategyRate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintFeePayment_strategyRate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintAccounting_strategyRate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintInterest_rate
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintTail_finish_other
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintTail_values
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport.mintEndValues_jrnl
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_normal_minted_values
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_override_minted_values
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_apr0_minted_values
