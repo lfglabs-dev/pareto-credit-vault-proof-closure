@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Recovery1Full
 import ParetoCreditVault.Audit.Verity.Source.Recovery1
 
 /-!
@@ -12,3 +13,7 @@ this file; `Source/Axioms.lean` keeps the entries that existed on
 namespace ParetoCreditVault.Audit.Verity.Source
 
 end ParetoCreditVault.Audit.Verity.Source
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_shared_multiplier
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.current_instant_channels
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.no_pending_instant_channels

@@ -1,0 +1,47 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.Claims
+import ParetoCreditVault.Audit.Spec.Predicates
+
+namespace ParetoCreditVault.Audit.Verity.Source.Recovery1Full
+
+open _root_.Verity
+open ParetoCreditVault.Audit.Verity.Source
+open ParetoCreditVault.Audit.Verity.Source.Strategy
+open ParetoCreditVault.Audit.Verity.Source.Steps
+
+/-- The generated successful finalization records one price and applies that
+same price to the BB basis. Initialization is included in the snapshot. -/
+theorem successful_shared_multiplier {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {source : Address} {recovered nav : Uint256}
+    (href : RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204))
+    (hne : s.thisAddress ≠ s.readAddrSlot 205)
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = ContractResult.success nav t) :
+    t.readSlot 225 = 1 ∧
+    t.readSlot 222 = finalRecoveryReserve (recoverySnapshot s) recovered ∧
+    t.readSlot 223 = finalRecoveryPrice (recoverySnapshot s) (s.readAddrSlot 205) recovered ∧
+    nav = bbRecoveryBasis (recoverySnapshot s) (s.readAddrSlot 205)
+      ((recoverySnapshot s).readMap 101 (s.readAddrSlot 205))
+      (activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)) *
+      t.readSlot 223 / IdleCreditVault.RECOVERY_FULL := by
+  have hc := finalizeDefaultRecovery_channels href hne hSU h
+  have hp : t.readSlot 223 = finalRecoveryPrice (recoverySnapshot s) (s.readAddrSlot 205) recovered := hc.2.2.1
+  refine ⟨hc.2.2.2.1, hc.2.1, hp, ?_⟩
+  rw [hp]
+  exact hc.1
+
+/-- Current normal/APR0 pending receipts and the complete current instant
+claim bucket occur once; partial prefunding contributes separately to R0. -/
+theorem current_instant_channels (s : ContractState) (hpending : s.readSlot 212 ≠ 0) :
+    pendingClaimBasis s = s.readSlot 211 + s.readMapUint 229 (s.readSlot 216) ∧
+    prefundedInstantReserve s =
+      if s.readMapUint 229 (s.readSlot 216) > s.readSlot 212 then
+        s.readMapUint 229 (s.readSlot 216) - s.readSlot 212 else 0 := by
+  simp [pendingClaimBasis, prefundedInstantReserve, hpending]
+
+/-- Without pending instant claims, the historical instant bucket contributes
+neither to pending basis nor to prefunding. -/
+theorem no_pending_instant_channels (s : ContractState) (hpending : s.readSlot 212 = 0) :
+    pendingClaimBasis s = s.readSlot 211 ∧ prefundedInstantReserve s = 0 := by
+  simp [pendingClaimBasis, prefundedInstantReserve, hpending]
+
+end ParetoCreditVault.Audit.Verity.Source.Recovery1Full
