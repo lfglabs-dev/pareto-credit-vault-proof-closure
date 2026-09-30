@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopCompose
 import ParetoCreditVault.Audit.Verity.Source.Steps.ManagementFee
 import ParetoCreditVault.Audit.Verity.Source.Steps.AccountingArithmetic
@@ -735,5 +736,29 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.stopS0_frame
 #print axioms Steps.stopEpoch_frame
 #print axioms Steps.stopEpochWithDuration_frame
+
+
+#print axioms Steps.stopFeeReceiverAmount_value
+#print axioms Steps.stopTransferFee_success
+#print axioms Steps.stopCollectFull_success
+#print axioms Steps.stopCollectFullHop_success
+#print axioms Steps.stopS5_cash_factor
+#print axioms Steps.stopCashFunding_success
+#print axioms Steps.stopUnderlyingsTo_readSlot
+#print axioms Steps.stopUnderlyingsTo_readAddrSlot
+#print axioms Steps.stopUnderlyingsTo_thisAddress
+#print axioms Steps.stopTransferFeeState_readSlot
+#print axioms Steps.stopJrnl_readSlot
+#print axioms Steps.stopS6_cash_factor
+#print axioms Steps.stopCashAvailable_success
+#print axioms Steps.stopCashAccounting_success
+
+
+#print axioms Steps.stopTransferFeeState_withJ
+#print axioms Steps.stopCashFees_withJ
+#print axioms Steps.stopCashAccountingState_withJ
+#print axioms Steps.stopS5_cash_settlement_factor
+#print axioms Steps.stopCashFunding_frame
+#print axioms Steps.stopCashSettlement_success
 
 end ParetoCreditVault.Audit.Verity.Source
