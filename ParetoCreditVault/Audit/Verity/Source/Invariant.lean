@@ -83,6 +83,174 @@ theorem priceConjuncts_priceBounds {s : ContractState} (h : PriceConjuncts s) :
     Price1Proof.PriceBounds s :=
   ⟨h.aa.1, h.aa.2, h.fee, h.navBB_int256⟩
 
+/-- Transport deployment wiring using the address frame and the scope word.
+The frame covers tranche minters as well as CDO and strategy addresses. -/
+theorem deployment_of_keep {s t : ContractState} (h : DeploymentWiring s)
+    (hk : Steps.AddrKeep s t)
+    (hpb : t.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot =
+      s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot) : DeploymentWiring t := by
+  have ha (n : Nat) : t.readAddrSlot n = s.readAddrSlot n :=
+    congrArg wordToAddress (hk.keys (.addr n) trivial)
+  have hp (a : Address) (hne : s.thisAddress ≠ a) (n : Nat) :
+      parkedAddr t a n = parkedAddr s a n := by
+    unfold parkedAddr
+    exact congrArg wordToAddress (hk.keys (.scoped a.toNat (.addr n)) (Steps.natne hne.symm))
+  constructor
+  · simpa only [strategyOf, tokenOf, aaOf, bbOf, ha] using h.cdo.of_keep hk
+  · simpa only [strategyOf, tokenOf, ha, hp _ h.cdo.ne_strat] using h.strategy_token
+  · simpa only [aaOf, ha, hp _ h.cdo.ne_aa, hk.this_eq] using h.aa_minter
+  · simpa only [bbOf, ha, hp _ h.cdo.ne_bb, hk.this_eq] using h.bb_minter
+  · rw [hpb]; exact h.programmable_zero
+
+/-- Address preservation of the merged depositDuringEpoch post-state. -/
+theorem ddState_keep {strat tok aa bb tr : Address} {s : ContractState} (amount : Uint256)
+    (hw : Steps.CdoWired strat tok aa bb s) (htr : s.thisAddress ≠ tr) :
+    Steps.AddrKeep s (Steps.ddState s strat tok tr amount) := by
+  unfold Steps.ddState
+  split
+  · exact Steps.AddrKeep.refl s
+  · unfold Steps.ddTailState
+    dsimp only
+    have hk := Steps.ddX4_keep amount hw htr
+      (Steps.ddMinted (Steps.ddReceived s strat tok amount) strat tr amount s.blockTimestamp (Steps.supplyAt s tr))
+      (EVM.Uint256.add ((Steps.ddReceived s strat tok amount).readSlot Steps.expectedEpochInterestSlot)
+        (Steps.ddInterest (Steps.ddReceived s strat tok amount) strat amount s.blockTimestamp))
+    refine hk.trans (Steps.keep_underlyingsTo _ _ _ ?_)
+    have hw' := hw.of_keep hk
+    exact fun e => hw'.ne_tok (Core.Address.toNat_injective _ _
+      (e.trans (congrArg Core.Address.toNat hw'.tok_eq)))
+
+/-- depositDuringEpoch preserves the deployment wiring, including minters.
+This theorem deliberately makes no A-P1 preservation claim. -/
+theorem depositDuringEpoch_preserves_deployment {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount v : Uint256} {tr : Address}
+    (hi : DeploymentWiring s)
+    (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hkey : s.readAddrSlot Steps.keyringSlot = (0 : Address))
+    (h : IdleCDOEpochVariant.depositDuringEpoch ctx amount tr s = .success v t) :
+    DeploymentWiring t := by
+  obtain ⟨htr, -, -, -, hj⟩ := Steps.depositDuringEpoch_success href hi.cdo hkey h
+  have hne : s.thisAddress ≠ tr := by
+    rcases htr with e | e
+    · rw [e]; exact hi.cdo.ne_aa
+    · rw [e]; exact hi.cdo.ne_bb
+  have hk := (ddState_keep amount hi.cdo hne).of_jrnl hj
+  apply deployment_of_keep hi hk
+  exact Steps.depositDuringEpoch_frame href hi.cdo hkey h
+    (.slot IdleCDOEpochVariant.isProgrammableBorrower.slot)
+    (by simp [Steps.OwnAlias]) (by simp [Steps.WfKey])
+    (by simp [Steps.DdW, Steps.DdW1, Steps.AccW, Steps.SkimW]; decide)
+
+/-- The A-P3 performance-fee bound, separated from the checkpoint predicates. -/
+def FeeBound (s : ContractState) : Prop :=
+  (s.readSlot IdleCDOEpochVariant.fee.slot).val ≤ IdleCDOCreditVault.FULL_ALLOC.val
+
+/-- Successful generated `IdleCDOCreditVault.depositAA` preserves the A-P3 fee bound. -/
+theorem depositAA_preserves_fee {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa bb : Address} {amount : Uint256} 
+    {s t : ContractState} {v : Uint256}
+    (href : Steps.RefinesPareto ctx s.thisAddress strat tok)
+    (hw : Steps.CdoWired strat tok aa bb s)
+    (hfee : FeeBound s)
+    (h : IdleCDOCreditVault.depositAA ctx amount s = .success v t) : FeeBound t := by
+  have he := Steps.depositAA_frame href hw h
+    (.slot IdleCDOEpochVariant.fee.slot) (by simp [Steps.OwnAlias]) (by simp [Steps.WfKey])
+    (by simp [Steps.DepositW, Steps.AccW, Steps.SkimW, Steps.BurnW, Steps.StratReqW,
+      Steps.DdW1, Steps.DepositW]; decide)
+  unfold FeeBound at *
+  change (t.storageWords (.slot IdleCDOEpochVariant.fee.slot)).val ≤ _
+  rw [he]
+  exact hfee
+
+/-- Successful generated `IdleCDOCreditVault.depositBB` preserves the A-P3 fee bound. -/
+theorem depositBB_preserves_fee {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa bb : Address} {amount : Uint256} 
+    {s t : ContractState} {v : Uint256}
+    (href : Steps.RefinesPareto ctx s.thisAddress strat tok)
+    (hw : Steps.CdoWired strat tok aa bb s)
+    (hfee : FeeBound s)
+    (h : IdleCDOCreditVault.depositBB ctx amount s = .success v t) : FeeBound t := by
+  have he := Steps.depositBB_frame href hw h
+    (.slot IdleCDOEpochVariant.fee.slot) (by simp [Steps.OwnAlias]) (by simp [Steps.WfKey])
+    (by simp [Steps.DepositW, Steps.AccW, Steps.SkimW, Steps.BurnW, Steps.StratReqW,
+      Steps.DdW1, Steps.DepositW]; decide)
+  unfold FeeBound at *
+  change (t.storageWords (.slot IdleCDOEpochVariant.fee.slot)).val ≤ _
+  rw [he]
+  exact hfee
+
+/-- Successful generated `IdleCDOEpochVariant.depositAA` preserves the A-P3 fee bound. -/
+theorem epochDepositAA_preserves_fee {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa bb : Address} {amount : Uint256} 
+    {s t : ContractState} {v : Uint256}
+    (href : Steps.RefinesPareto ctx s.thisAddress strat tok)
+    (hw : Steps.CdoWired strat tok aa bb s)
+    (hkey : s.readAddrSlot Steps.keyringSlot = (0 : Address))
+    (hfee : FeeBound s)
+    (h : IdleCDOEpochVariant.depositAA ctx amount s = .success v t) : FeeBound t := by
+  have he := Steps.epochDepositAA_frame href hw hkey h
+    (.slot IdleCDOEpochVariant.fee.slot) (by simp [Steps.OwnAlias]) (by simp [Steps.WfKey])
+    (by simp [Steps.EpochDepositW, Steps.AccW, Steps.SkimW, Steps.BurnW, Steps.StratReqW,
+      Steps.DdW1, Steps.DepositW]; decide)
+  unfold FeeBound at *
+  change (t.storageWords (.slot IdleCDOEpochVariant.fee.slot)).val ≤ _
+  rw [he]
+  exact hfee
+
+/-- Successful generated `IdleCDOEpochVariant.depositBB` preserves the A-P3 fee bound. -/
+theorem epochDepositBB_preserves_fee {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa bb : Address} {amount : Uint256} 
+    {s t : ContractState} {v : Uint256}
+    (href : Steps.RefinesPareto ctx s.thisAddress strat tok)
+    (hw : Steps.CdoWired strat tok aa bb s)
+    (hkey : s.readAddrSlot Steps.keyringSlot = (0 : Address))
+    (hfee : FeeBound s)
+    (h : IdleCDOEpochVariant.depositBB ctx amount s = .success v t) : FeeBound t := by
+  have he := Steps.epochDepositBB_frame href hw hkey h
+    (.slot IdleCDOEpochVariant.fee.slot) (by simp [Steps.OwnAlias]) (by simp [Steps.WfKey])
+    (by simp [Steps.EpochDepositW, Steps.AccW, Steps.SkimW, Steps.BurnW, Steps.StratReqW,
+      Steps.DdW1, Steps.DepositW]; decide)
+  unfold FeeBound at *
+  change (t.storageWords (.slot IdleCDOEpochVariant.fee.slot)).val ≤ _
+  rw [he]
+  exact hfee
+
+/-- Successful generated `IdleCDOEpochVariant.requestWithdraw` preserves the A-P3 fee bound. -/
+theorem cdo_requestWithdraw_preserves_fee {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa bb : Address} {amount : Uint256} {tr : Address}
+    {s t : ContractState} {v : Uint256}
+    (href : Steps.RefinesPareto ctx s.thisAddress strat tok)
+    (hw : Steps.CdoWired strat tok aa bb s)
+    (hkey : s.readAddrSlot Steps.keyringSlot = (0 : Address))
+    (hfee : FeeBound s)
+    (h : IdleCDOEpochVariant.requestWithdraw ctx amount tr s = .success v t) : FeeBound t := by
+  have he := Steps.cdo_requestWithdraw_frame href hw hkey h
+    (.slot IdleCDOEpochVariant.fee.slot) (by simp [Steps.OwnAlias]) (by simp [Steps.WfKey])
+    (by simp [Steps.RequestW, Steps.AccW, Steps.SkimW, Steps.BurnW, Steps.StratReqW,
+      Steps.DdW1, Steps.DepositW]; decide)
+  unfold FeeBound at *
+  change (t.storageWords (.slot IdleCDOEpochVariant.fee.slot)).val ≤ _
+  rw [he]
+  exact hfee
+
+/-- Successful generated `IdleCDOEpochVariant.depositDuringEpoch` preserves the A-P3 fee bound. -/
+theorem depositDuringEpoch_preserves_fee {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa bb : Address} {amount : Uint256} {tr : Address}
+    {s t : ContractState} {v : Uint256}
+    (href : Steps.RefinesPareto ctx s.thisAddress strat tok)
+    (hw : Steps.CdoWired strat tok aa bb s)
+    (hkey : s.readAddrSlot Steps.keyringSlot = (0 : Address))
+    (hfee : FeeBound s)
+    (h : IdleCDOEpochVariant.depositDuringEpoch ctx amount tr s = .success v t) : FeeBound t := by
+  have he := Steps.depositDuringEpoch_frame href hw hkey h
+    (.slot IdleCDOEpochVariant.fee.slot) (by simp [Steps.OwnAlias]) (by simp [Steps.WfKey])
+    (by simp [Steps.DdW, Steps.AccW, Steps.SkimW, Steps.BurnW, Steps.StratReqW,
+      Steps.DdW1, Steps.DepositW]; decide)
+  unfold FeeBound at *
+  change (t.storageWords (.slot IdleCDOEpochVariant.fee.slot)).val ≤ _
+  rw [he]
+  exact hfee
+
 /-! CE-4 witness: the deposit receives interest-bearing shares against a
 checkpoint whose expected-interest word is zero. This uses the merged
 post-state summary and kernel evaluation, never a replacement program. -/

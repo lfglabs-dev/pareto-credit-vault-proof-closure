@@ -23,4 +23,16 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Invariant.CE4.summary_breaks_checkpoint
 #print axioms Invariant.depositDuringEpoch_can_break_AP1
 
+#print axioms Invariant.depositAA_preserves_fee
+#print axioms Invariant.depositBB_preserves_fee
+#print axioms Invariant.epochDepositAA_preserves_fee
+#print axioms Invariant.epochDepositBB_preserves_fee
+#print axioms Invariant.cdo_requestWithdraw_preserves_fee
+#print axioms Invariant.depositDuringEpoch_preserves_fee
+
+
+#print axioms Invariant.deployment_of_keep
+#print axioms Invariant.ddState_keep
+#print axioms Invariant.depositDuringEpoch_preserves_deployment
+
 end ParetoCreditVault.Audit.Verity.Source
