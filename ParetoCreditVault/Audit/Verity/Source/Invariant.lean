@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossBurn
 import ParetoCreditVault.Audit.Verity.Source.TokenConsistency
 import ParetoCreditVault.Audit.Verity.Source.StepsCdo
 import ParetoCreditVault.Audit.Verity.Source.Steps.Deposit
@@ -6502,6 +6503,186 @@ theorem breaks_InvD : ∃ s t v, InvD s ∧
     apply reserve_fails
     simpa only [after, hc, hs] using hi.2.reserve
 end ReserveDefaultCE
+
+/-- Observations protected by a strategy mint/burn to the CDO. Token
+consistency is proved separately from the generated successful body. -/
+structure CdoShareFrame (s t : ContractState) : Prop where
+  addr : Steps.AddrKeep s t
+  scalar : ∀ n, t.readSlot n = s.readSlot n
+  slots : ∀ c n, c ≠ s.thisAddress.toNat → n ≠ 103 →
+    t.storageWords (.contractSlot c n) = s.storageWords (.contractSlot c n)
+  maps : ∀ c k, c ≠ s.thisAddress.toNat → k.isPlainNonSlot = true →
+    k ≠ .map 101 s.thisAddress →
+    t.storageWords (.scoped c k) = s.storageWords (.scoped c k)
+
+theorem invD_of_cdoShareFrame {s t : ContractState} (hi : InvD s)
+    (hd : DeployState t) (hf : CdoShareFrame s t) : InvD t := by
+  have hst : strategyOf t = strategyOf s := congrArg wordToAddress
+    (hf.addr.keys (.addr IdleCDOEpochVariant.strategy.slot) trivial)
+  have htok : tokenOf t = tokenOf s := congrArg wordToAddress
+    (hf.addr.keys (.addr IdleCDOEpochVariant.token.slot) trivial)
+  have haa : aaOf t = aaOf s := congrArg wordToAddress
+    (hf.addr.keys (.addr IdleCDOEpochVariant.AATranche.slot) trivial)
+  have hbb : bbOf t = bbOf s := congrArg wordToAddress
+    (hf.addr.keys (.addr IdleCDOEpochVariant.BBTranche.slot) trivial)
+  have hns := Steps.natne hi.1.deployment.cdo.ne_strat.symm
+  have hnu := Steps.natne hi.1.deployment.cdo.ne_tok.symm
+  have hsupply (tr : Address) (hne : s.thisAddress ≠ tr) :
+      Price1Proof.supplyOf t tr = Price1Proof.supplyOf s tr := by
+    simp only [Price1Proof.supplyOf, hf.addr.this_eq, if_neg hne]
+    exact hf.slots tr.toNat 2 (Steps.natne hne.symm) (by decide +kernel)
+  have hm (n : Nat) (u : Address) (hn : n ≠ 101) :
+      t.storageWords (.scoped (strategyOf s).toNat (.map n u)) =
+      s.storageWords (.scoped (strategyOf s).toNat (.map n u)) :=
+    hf.maps _ _ hns rfl (by simp [hn])
+  have hc (n : Nat) (ks : List Nat) (o : Nat) :
+      t.storageWords (.scoped (strategyOf s).toNat (.mapChain n ks o)) =
+      s.storageWords (.scoped (strategyOf s).toNat (.mapChain n ks o)) :=
+    hf.maps _ _ hns rfl (by simp)
+  have hu (n : Nat) (e : Uint256) :
+      t.storageWords (.scoped (strategyOf s).toNat (.mapUint n e)) =
+      s.storageWords (.scoped (strategyOf s).toNat (.mapUint n e)) :=
+    hf.maps _ _ hns rfl (by simp)
+  have hp (n : Nat) (hn : n ≠ 103) :
+      t.storageWords (.contractSlot (strategyOf s).toNat n) =
+      s.storageWords (.contractSlot (strategyOf s).toNat n) := hf.slots _ _ hns hn
+  have hr (u : Address) : receiptShareBasis t u = receiptShareBasis s u := by
+    unfold receiptShareBasis
+    rw [hst, hm 209 u (by decide +kernel), hm 210 u (by decide +kernel),
+      hm 227 u (by decide +kernel), hc 219 [u.toNat] 0, hc 219 [u.toNat] 2]
+  refine ⟨hd, ⟨?_, ?_⟩⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · unfold EmptyOrCheckpoint Checkpoint
+      rw [haa, hsupply _ hi.1.deployment.cdo.ne_aa, hf.scalar, hf.scalar]
+      exact hi.2.aa
+    · unfold EmptyOrCheckpoint Checkpoint
+      rw [hbb, hsupply _ hi.1.deployment.cdo.ne_bb, hf.scalar, hf.scalar]
+      exact hi.2.bb
+    · unfold FeeBound
+      rw [hf.scalar]
+      exact hi.2.fee
+    · unfold OpenAPR0Accounting openAPR0Principal
+      simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber]
+      rw [hst, hp 218 (by decide +kernel)]
+      simp_rw [hc, hp 216 (by decide +kernel)]
+      exact hi.2.apr0
+    · intro u
+      rw [hr]
+      by_cases he : u = s.thisAddress
+      · subst u
+        rw [hi.2.cdo_no_receipts]
+        exact Nat.zero_le _
+      · rw [hst, hf.maps _ _ hns rfl (by simp [he])]
+        exact hi.2.no_orphans u
+    · intro e
+      unfold instantEpochBucket instantReceipt
+      rw [hst, hu]
+      simp_rw [hc]
+      exact hi.2.instant_epochs e
+    · unfold ReserveBound
+      simp only [IdleCreditVault.defaultRecoveryReserve, Tokens.ERC20._balances]
+      rw [hst, htok, hp 222 (by decide +kernel), hf.maps _ _ hnu rfl (by simp)]
+      exact hi.2.reserve
+  · unfold CdoNoReceipts
+    rw [hf.addr.this_eq, hr]
+    exact hi.2.cdo_no_receipts
+
+/-- Transport a strategy body frame to the CDO coordinate. Only the
+strategy's supply and the CDO's own strategy shares may change. -/
+theorem cdoShareFrame_of_strategyFrame {s t : ContractState}
+    (hne : s.thisAddress.toNat ≠ (strategyOf s).toNat)
+    (ha : Steps.AddrKeep (s.enterHop s.thisAddress (strategyOf s)) t)
+    (hw : ∀ k, k ≠ .slot 103 → k ≠ .map 101 s.thisAddress →
+      t.storageWords k = (s.enterHop s.thisAddress (strategyOf s)).storageWords k) :
+    CdoShareFrame s (s.exitHop t s.thisAddress (strategyOf s)) := by
+  have ho : ClaimCore.OwnWorld (s.enterHop s.thisAddress (strategyOf s)) t :=
+    ⟨fun c n => hw _ (by simp) (by simp), fun c k => hw _ (by simp) (by simp)⟩
+  have hh := Steps.AddrKeep.hop (f := fun _ => t) hne ha
+  refine ⟨⟨rfl, rfl, hh.keys⟩, ?_, ?_, ?_⟩
+  · intro n
+    exact ClaimCore.exitHop_slot s t _ _ hne ho n
+  · intro c n hn h103
+    by_cases hc : c = (strategyOf s).toNat
+    · subst c
+      rw [ClaimCore.exitHop_contractSlot_callee s t _ _ hne n,
+        hw _ (by simp [h103]) (by simp), ClaimCore.enterHop_slot]
+    · exact ClaimCore.exitHop_contractSlot_other s t _ _ hne ho c hn hc n
+  · intro c k hn hk hmap
+    by_cases hc : c = (strategyOf s).toNat
+    · subst c
+      have hslot : k ≠ .slot 103 := by intro he; subst k; contradiction
+      rw [ClaimCore.exitHop_scoped_callee s t _ _ hne k hk,
+        hw _ hslot hmap, ClaimCore.enterHop_plainNonSlot s _ _ k hk]
+    · exact ClaimCore.exitHop_scoped_other s t _ _ hne ho c hn hc k
+
+
+/-- Complete repaired InvD preservation by the generated strategy mint.
+Only input InvD and actual successful execution are public hypotheses. -/
+theorem mintStrategyTokens_preserves_InvD {s t : ContractState} {amount : Uint256} {v : Unit}
+    (hi : InvD s)
+    (h : IdleCreditVault.mintStrategyTokens amount
+      (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+    InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+  have hd := mintStrategyTokens_preserves_DeployState hi.1 h
+  have hj := (Steps.strategy_mintStrategyTokens_success h).2
+  have hj' : Steps.Jrnl
+      (Steps.strategyMint (s.enterHop s.thisAddress (strategyOf s))
+        (s.enterHop s.thisAddress (strategyOf s)).sender amount) t := hj
+  have ha := (Steps.keep_strategyMint _ _ _).of_jrnl hj'
+  apply invD_of_cdoShareFrame hi hd
+  apply cdoShareFrame_of_strategyFrame (Steps.natne hi.1.deployment.cdo.ne_strat) ha
+  intro k hn hm
+  rw [hj'.sw]
+  simp only [Steps.strategyMint, mapState_storageWords, ContractState.storageWords_writeMap]
+  rw [if_neg (by simpa [ContractState.enterHop] using hm)]
+  rw [ContractState.storageWords_writeSlot, if_neg (by simpa using hn)]
+
+/-- Complete repaired InvD preservation by the generated strategy burn.
+CdoNoReceipts protects backing when the CDO's shares decrease. -/
+theorem burnStrategyTokens_preserves_InvD {s t : ContractState} {amount : Uint256} {v : Unit}
+    (hi : InvD s)
+    (h : IdleCreditVault.burnStrategyTokens amount
+      (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+    InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+  have hd := burnStrategyTokens_preserves_DeployState hi.1 h
+  have hj := (Steps.strategy_burnStrategyTokens_success h).2
+  have ha' : Steps.AddrKeep (s.enterHop s.thisAddress (strategyOf s))
+      (Steps.strategyBurn (s.enterHop s.thisAddress (strategyOf s))
+        (s.enterHop s.thisAddress (strategyOf s)).sender amount) :=
+    (Steps.AddrKeep.mapState _ _ _ _).trans (Steps.AddrKeep.writeSlot _ _ _)
+  have ha := ha'.of_jrnl hj
+  apply invD_of_cdoShareFrame hi hd
+  apply cdoShareFrame_of_strategyFrame (Steps.natne hi.1.deployment.cdo.ne_strat) ha
+  intro k hn hm
+  rw [hj.sw]
+  simp only [Steps.strategyBurn, ContractState.storageWords_writeSlot]
+  rw [if_neg (by simpa using hn)]
+  rw [mapState_storageWords, ContractState.storageWords_writeMap, if_neg (by simpa [ContractState.enterHop] using hm)]
+
+namespace StrategyShareNonvacuity
+open Steps Steps.Witness
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+
+def mintRun := (IdleCreditVault.mintStrategyTokens 1).run
+  (CE4Deployed.before.enterHop CE4Deployed.before.thisAddress (strategyOf CE4Deployed.before))
+def burnRun := (IdleCreditVault.burnStrategyTokens 1).run
+  (CE4Deployed.before.enterHop CE4Deployed.before.thisAddress (strategyOf CE4Deployed.before))
+
+theorem mint_succeeds : okB mintRun = true := by decide +kernel
+theorem burn_succeeds : okB burnRun = true := by decide +kernel
+
+theorem mint_nonvacuous : ∃ s t v, InvD s ∧
+    IdleCreditVault.mintStrategyTokens 1 (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
+  obtain ⟨v, t, h⟩ := ok_of_okB mint_succeeds
+  exact ⟨CE4Deployed.before, t, v, CE4Deployed.before_InvD, run_success_iff.mp h⟩
+
+theorem burn_nonvacuous : ∃ s t v, InvD s ∧
+    IdleCreditVault.burnStrategyTokens 1 (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
+  obtain ⟨v, t, h⟩ := ok_of_okB burn_succeeds
+  exact ⟨CE4Deployed.before, t, v, CE4Deployed.before_InvD, run_success_iff.mp h⟩
+end StrategyShareNonvacuity
+
 
 end DeploymentClosure
 

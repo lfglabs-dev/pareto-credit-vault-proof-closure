@@ -673,3 +673,15 @@ strategy-entry statements under the current InvD are false.
 
 Full entry-point preservation, a nonzero InvD witness for each remaining
 entry, episode composition, and the final full-build receipt remain open.
+
+
+M4 part-4 verified preservation increment: `mintStrategyTokens_preserves_InvD`
+and `burnStrategyTokens_preserves_InvD` prove the complete repaired predicate,
+for arbitrary input InvD states and actual successful generated entries. No
+recipient restriction, postcondition assumption, or numeric hypothesis is
+added. The proof composes the merged mint/burn summaries with checked
+DeployState preservation and `CdoNoReceipts`; decreasing the CDO's balance
+cannot orphan its receipts because their basis is zero. Both entries have
+nonzero amount-1 witnesses (`StrategyShareNonvacuity.mint_nonvacuous` and
+`burn_nonvacuous`) on `CE4Deployed.before`. All other closure obligations
+listed above remain open; this does not establish episode PRICE-1/A-P1.

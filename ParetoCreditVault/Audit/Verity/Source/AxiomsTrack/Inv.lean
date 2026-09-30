@@ -562,3 +562,12 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReserveDefaultCE.reserve_fails
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReserveDefaultCE.after_deployState
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ReserveDefaultCE.breaks_InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.invD_of_cdoShareFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoShareFrame_of_strategyFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.mintStrategyTokens_preserves_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.burnStrategyTokens_preserves_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StrategyShareNonvacuity.mint_succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StrategyShareNonvacuity.burn_succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StrategyShareNonvacuity.mint_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StrategyShareNonvacuity.burn_nonvacuous
