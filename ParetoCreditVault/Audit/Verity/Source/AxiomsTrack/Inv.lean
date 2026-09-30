@@ -731,3 +731,25 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_stopEpochWithDuration_preserves_DeployState
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.invD_strategyInstant_preservation_impossible
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationAddressFrame.profile_initializeCdo
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationAddressFrame.initializeCdo_addresses
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationWiring.strategyToken_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationWiring.constructor_succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationWiring.hop_total
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationWiring.deploy_link_succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationWiring.deploy_callback_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationWiring.address_roundtrip
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationWiring.deployTranche_value
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationWiring.profile_deployTranche
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationWiring.initialize_share_field
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationWiring.strategySetup_token_fields
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationWiring.initialize_aa_field
+#print axioms ParetoCreditVault.Audit.Verity.Source.InitializationWiring.initialize_bb_field
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_token_field
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_share_field
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_strategy_config
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_programmable_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_aa_field
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_bb_field
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_cdoWired

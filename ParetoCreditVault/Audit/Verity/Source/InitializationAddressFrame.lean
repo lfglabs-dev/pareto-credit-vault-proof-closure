@@ -12,7 +12,7 @@ open _root_.Contracts hiding Int256 toInt256 toUint256 contractAddress blockTime
 open ParetoCreditVault.Audit.Common.Exec
 open ParetoCreditVault.Audit.Verity.Source
 
-/-- Observe the recovery word in every contract's authoritative storage world. -/
+/-- Observe one address word in every contract's authoritative storage world. -/
 def ValueProfile (fieldIndex : Nat) (values : Nat → Uint256) (s : ContractState) : Prop :=
   s.storageWords (.addr fieldIndex) = values s.thisAddress.toNat ∧
   ∀ c, c ≠ s.thisAddress.toNat → s.storageWords (.scoped c (.addr fieldIndex)) = values c
@@ -259,6 +259,40 @@ theorem profile_setAprs (apr duration buffer : Uint256) :
   repeat' hoare_step
   all_goals exact fun s hi => ⟨rfl, profile_writeSlot s _ _ hi⟩
 
+/-- Address fields untouched by the CDO initializer or its constructors. -/
+def CdoProtected (n : Nat) : Prop := n ∉ [5, 101, 202, 207, 208, 212, 213, 214, 215]
+
+/-- Generated CDO initialization preserves the strategy token, underlying
+and caller-gate address channels in every world. -/
+theorem profile_initializeCdo (hn : CdoProtected fieldIndex)
+    (cdo strategy token aa bb : Address) (decimals : Uint256)
+    (limit : Uint256) (fund owner : Address) (split : Uint256) :
+    Hoare (valueFrm fieldIndex values) (Cdo.IdleCDOEpochVariant.«initialize»
+      (Links.initializationCtx cdo strategy token aa bb decimals)
+      limit token fund owner zeroAddress strategy split) := by
+  have hn5 : fieldIndex ≠ 5 := by
+    intro he; subst fieldIndex; simp [CdoProtected] at hn
+  simp -zeta only [Cdo.IdleCDOEpochVariant.«initialize», Cdo.IdleCDOEpochVariant._additionalInit,
+    Cdo.IdleCDOEpochVariant._transferOwnership, Cdo.IdleCDOEpochVariant.transferOwnership,
+    Cdo.IdleCDOEpochVariant._checkIs0, Cdo.IdleCDOEpochVariant._checkAmountTooHigh,
+    Cdo.IdleCDOEpochVariant._allowUnlimitedSpend, Cdo.IdleCDOEpochVariant._deployTranche,
+    Cdo.IdleCDOEpochVariant._getStrategyApr, Cdo.IdleCDOEpochVariant._strategyGetApr,
+    Cdo.IdleCDOEpochVariant._initStrategySetAprsWithBuffer]
+  repeat' first
+    | (with_reducible refine profile_addr _ _ ?_)
+    | with_reducible exact profile_hop _ _ (profile_setAprs _ _ _)
+    | scalar_step
+  all_goals first
+    | exact profile_external _ _ _ _ _ _ (profile_transition hn5 cdo strategy token aa bb decimals)
+    | exact fun s hi => ⟨rfl, profile_writeSlot s _ _ hi⟩
+    | exact fun s e hi => ⟨rfl, hi⟩
+    | exact fun s c r hi => ⟨rfl, hi⟩
+    | (simp [CdoProtected] at hn; simp_all [ne_comm, Cdo.IdleCDOEpochVariant._owner,
+        Cdo.IdleCDOEpochVariant.governanceRecoveryFund, Cdo.IdleCDOEpochVariant.token,
+        Cdo.IdleCDOEpochVariant.strategy, Cdo.IdleCDOEpochVariant.strategyToken,
+        Cdo.IdleCDOEpochVariant.AATranche, Cdo.IdleCDOEpochVariant.BBTranche,
+        Cdo.IdleCDOEpochVariant.guardian])
+
 /-- Read an address word from each world's authoritative channel. -/
 def observedValues (fieldIndex : Nat) (s : ContractState) (c : Nat) : Uint256 :=
   if c = s.thisAddress.toNat then s.storageWords (.addr fieldIndex)
@@ -303,5 +337,21 @@ theorem external_address_observations {α : Type} [ExternalResult α]
         t.storageWords (.scoped c (.addr fieldIndex)) = s.storageWords (.scoped c (.addr fieldIndex)) :=
   address_observations _ (fun _ => profile_external _ _ _ _ _ _
     (profile_transition hn cdo strategy token aa bb decimals)) h
+
+/-- A generated CDO hop preserves every protected address in its caller and
+all parked worlds, including worlds distinct from its deployment target. -/
+theorem initializeCdo_addresses (hn : CdoProtected fieldIndex)
+    (cdo strategy token aa bb : Address) (decimals : Uint256)
+    (limit : Uint256) (fund owner : Address) (split : Uint256)
+    {s t : ContractState} {v : Unit}
+    (h : Contract.hopCall cdo (Cdo.IdleCDOEpochVariant.«initialize»
+      (Links.initializationCtx cdo strategy token aa bb decimals)
+      limit token fund owner zeroAddress strategy split) s = .success v t) :
+    t.thisAddress = s.thisAddress ∧
+    t.storageWords (.addr fieldIndex) = s.storageWords (.addr fieldIndex) ∧
+    ∀ c, c ≠ s.thisAddress.toNat →
+      t.storageWords (.scoped c (.addr fieldIndex)) = s.storageWords (.scoped c (.addr fieldIndex)) :=
+  address_observations _ (fun _ => profile_hop _ _
+    (profile_initializeCdo hn cdo strategy token aa bb decimals limit fund owner split)) h
 
 end ParetoCreditVault.Audit.Verity.Source.InitializationAddressFrame

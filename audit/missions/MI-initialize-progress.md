@@ -57,6 +57,18 @@ Proved on generated bodies:
 - `Deployment.run_driver_owner` and `run_strategy_field`: both environment
   identifications follow from generated calls. The successful owner gate
   transaction forces driver = owner; CDO initialization assigns the strategy.
+- `Deployment.run_cdoWired`: the complete `Steps.CdoWired` predicate follows
+  from generated deployment success and distinct owner/strategy/CDO/token/tranche
+  addresses. This includes the final CDO strategy, share, token and AA/BB fields,
+  all CDO address distinctions, and the parked strategy underlying/CDO gate.
+- `Deployment.run_strategy_config`: both strategy token/underlying fields and
+  its CDO caller gate survive all generated deployment callbacks and the hook.
+- `Deployment.run_programmable_zero`: every fresh successful generated deployment
+  leaves the programmable-borrower mode zero.
+- `InitializationWiring.deployTranche_value` and `initialize_aa_field` /
+  `initialize_bb_field`: the kind 0/1 deferred creation responses become the
+  final AA/BB address fields. The generated constructor and link are total for
+  those two kinds; return-value decoding uses Verity's `withLinks` fidelity lemma.
 - `Deployment.Witness.succeeds_true`: the complete generated deployment
   succeeds on a concrete globally fresh state with distinct addresses.
   `after_deployState` proves the resulting state satisfies the full reviewed
@@ -76,12 +88,12 @@ Remaining exact goals:
    contract creation. G29 and Verity issue
    <https://github.com/lfglabs-dev/verity/issues/2465> contain minimal repros.
    This item has remained blocked since 2026-09-30 13:39 UTC, over two hours.
-2. Complete the remaining `DeploymentWiring` fields (token/share/tranche
-   addresses, strategy token/underlying/gate fields, tranche minters, distinct
-   addresses and borrower mode) and `DeploymentAllowances`, then compose the
-   universal full `DeployState` theorem. Token consistency and actual final-world
-   `RecoveryInitialized` are fully proved.
-3. Compose `Inv` and `InvD` once full deployment wiring/allowances are proved.
+2. Complete the two remaining `DeploymentWiring` fields, `aa_minter` and
+   `bb_minter`, and all three `DeploymentAllowances` fields, then compose the
+   universal full `DeployState` theorem. The complete `CdoWired` component,
+   strategy token configuration, borrower mode, token consistency and actual
+   final-world `RecoveryInitialized` are proved universally.
+3. Compose `Inv` and `InvD` once tranche minters and deployment allowances are proved.
    The full universal `Inv'` and `ReceiptAccounting` establishment theorems
    are proved; the concrete generated `Inv`, `Inv'` and `InvD` remain proved.
 

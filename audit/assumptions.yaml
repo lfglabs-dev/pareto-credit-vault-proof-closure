@@ -238,7 +238,12 @@
         "full_run_concrete_witness": "PROVED: Deployment.Witness.succeeds_true, after_deployState, after_inv, after_inv', and after_InvD on the actual generated deployment result. Deployment.run_receipts universally establishes zero receipt channels and no-orphan receipts; full universal DeployState and initial InvD establishment remain OPEN",
         "full_run_apr0_total": "PROVED: Deployment.run_apr0_total_zero from Fresh global storage with the supplied strategy distinct from the CDO, driver and owner; CDO slot218 is excluded because it stores the split ratio",
         "initial_invariant_composition": "discharged by Deployment.run_initialInv'; final strategy identification is established by Deployment.run_strategy_field, and driver=owner is established by Deployment.run_driver_owner",
-        "metadata": "OPEN G29: _concat and metadata creation/storage are unsupported at the unchanged Verity pin; issue lfglabs-dev/verity#2465"
+        "metadata": "OPEN G29: _concat and metadata creation/storage are unsupported at the unchanged Verity pin; issue lfglabs-dev/verity#2465",
+        "cdo_wiring": "discharged by Deployment.run_cdoWired after every successful generated deployment with distinct owner/strategy/CDO/token/tranche addresses; all Steps.CdoWired fields, including share and tranche identities and strategy underlying/gate, follow from generated bodies",
+        "strategy_token": "discharged by Deployment.run_strategy_config together with run_strategy_field/run_token_field for successful generated deployment and distinct owner/strategy/CDO addresses",
+        "programmable_zero": "discharged by Deployment.run_programmable_zero after every successful generated deployment from Fresh global storage",
+        "remaining_deployment_wiring": "OPEN: universal establishment of aa_minter and bb_minter, then composition of full DeploymentWiring",
+        "deployment_allowances": "OPEN: all three DeploymentAllowances establishment fields"
       },
       "legacy_proxy_scope": "The recovery flag component excludes upgraded legacy proxies whose added flag defaults to false. This is the selected scope for this proof; client confirmation remains pending. The mission does not initialize or migrate those proxies.",
       "scope_note": "The RecoveryInitialized component (defaultRecoveryInitialized != 0) excludes upgraded legacy proxies whose flag is still false (LegacyReset: the lazy migration zeroes apr0TotalPrincipal on a closed vault with pending principal). Sound for fresh deployments (initialize sets the flag at L147; never cleared, proved). Whether audited vaults are fresh deployments or upgraded legacy proxies is pending client confirmation."

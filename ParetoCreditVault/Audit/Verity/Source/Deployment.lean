@@ -375,6 +375,183 @@ theorem run_strategy_field
   rw [ContractState.exitHop_scoped_callee _ _ _ _ _ rfl]
   exact hf
 
+/-- Generated deployment installs the supplied underlying token in the CDO. -/
+theorem run_token_field
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    Invariant.tokenOf (t.enterHop owner cdo) = token := by
+  rw [run_eq_setup] at h
+  obtain ⟨_, middle, hsetup, hcdo⟩ := bindM_success.mp h
+  have hdr := InitializationWiring.strategySetup_driver_owner howner hsetup
+  have hm := InitializationWiring.strategySetup_this hsetup
+  have hn : middle.thisAddress ≠ cdo := by rw [hm, hdr]; exact hocdo
+  obtain ⟨last, hinit, rfl⟩ := (hopCall_success hn).mp hcdo
+  have hf := InitializationWiring.initialize_token_field
+    cdo strategy token aa bb decimals limit fund owner split hinit
+  change wordToAddress ((middle.exitHop last middle.thisAddress cdo).storageWords
+    (.scoped cdo.toNat (.addr Cdo.IdleCDOEpochVariant.token.slot))) = token
+  rw [ContractState.exitHop_scoped_callee _ _ _ _ _ rfl]
+  exact hf
+
+/-- The final CDO share-token field is the generated strategy address. -/
+theorem run_share_field
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    (t.enterHop owner cdo).readAddrSlot Cdo.IdleCDOEpochVariant.strategyToken.slot = strategy := by
+  rw [run_eq_setup] at h
+  obtain ⟨_, middle, hsetup, hcdo⟩ := bindM_success.mp h
+  have hdr := InitializationWiring.strategySetup_driver_owner howner hsetup
+  have hm := InitializationWiring.strategySetup_this hsetup
+  have hn : middle.thisAddress ≠ cdo := by rw [hm, hdr]; exact hocdo
+  obtain ⟨last, hinit, rfl⟩ := (hopCall_success hn).mp hcdo
+  have hf := InitializationWiring.initialize_share_field
+    cdo strategy token aa bb decimals limit fund owner split hinit
+  change wordToAddress ((middle.exitHop last middle.thisAddress cdo).storageWords
+    (.scoped cdo.toNat (.addr Cdo.IdleCDOEpochVariant.strategyToken.slot))) = strategy
+  rw [ContractState.exitHop_scoped_callee _ _ _ _ _ rfl]
+  exact hf
+
+/-- Complete deployment preserves the installed strategy token, underlying
+and CDO caller configuration through all generated initialization effects. -/
+theorem run_strategy_config
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (howner : owner ≠ strategy)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    Invariant.parkedAddr (t.enterHop owner cdo) strategy 201 = token ∧
+    Invariant.parkedAddr (t.enterHop owner cdo) strategy 204 = token ∧
+    Invariant.parkedAddr (t.enterHop owner cdo) strategy 205 = cdo := by
+  rw [run_eq_setup] at h
+  obtain ⟨_, middle, hsetup, hcdo⟩ := bindM_success.mp h
+  have hdr := InitializationWiring.strategySetup_driver_owner howner hsetup
+  have hm := InitializationWiring.strategySetup_this hsetup
+  have hne : s.thisAddress ≠ strategy := by rw [hdr]; exact howner
+  have hfields := InitializationWiring.strategySetup_token_fields hne hsetup
+  have hgate := (Initialization.strategy_setup_recovery_and_gate hne hsetup).2
+  have hn : strategy.toNat ≠ middle.thisAddress.toNat := by
+    rw [hm, hdr]; intro he; exact howner (Core.Address.toNat_injective _ _ he.symm)
+  have keep (n : Nat) (hp : InitializationAddressFrame.CdoProtected n) :
+      t.storageWords (.scoped strategy.toNat (.addr n)) =
+        middle.storageWords (.scoped strategy.toNat (.addr n)) := by
+    exact (InitializationAddressFrame.initializeCdo_addresses hp
+      cdo strategy token aa bb decimals limit fund owner split hcdo).2.2 strategy.toNat hn
+  have observe (n : Nat) :
+      Invariant.parkedAddr (t.enterHop owner cdo) strategy n =
+        wordToAddress (t.storageWords (.scoped strategy.toNat (.addr n))) := by
+    simp [Invariant.parkedAddr, ContractState.enterHop, ContractState.switchSlotWorld,
+      ContractState.withStorageWords, howner.symm, StorageKey.isPlainNonSlot]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [observe, keep 201 (by simp [InitializationAddressFrame.CdoProtected])]; exact hfields.1
+  · rw [observe, keep 204 (by simp [InitializationAddressFrame.CdoProtected])]; exact hfields.2
+  · rw [observe, keep 205 (by simp [InitializationAddressFrame.CdoProtected])]; exact hgate
+
+/-- Fresh deployment leaves the excluded programmable-borrower mode zero. -/
+theorem run_programmable_zero
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Fresh s)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    (t.enterHop owner cdo).readSlot Cdo.IdleCDOEpochVariant.isProgrammableBorrower.slot = 0 := by
+  have hi : InitializationScalarFrame.ScalarsZero s :=
+    ⟨fun n _ => hfresh _, fun c n _ => hfresh _⟩
+  have hz := (run_scalars cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name s v t hi h).2
+  have ha := InitializationScalarFrame.scalar_enter t owner cdo hz
+  exact ha.1 240 (by simp [InitializationScalarFrame.Protected])
+
+/-- The deferred AA creation address is installed by complete deployment. -/
+theorem run_aa_field
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    Invariant.aaOf (t.enterHop owner cdo) = aa := by
+  rw [run_eq_setup] at h
+  obtain ⟨_, middle, hsetup, hcdo⟩ := bindM_success.mp h
+  have hdr := InitializationWiring.strategySetup_driver_owner howner hsetup
+  have hm := InitializationWiring.strategySetup_this hsetup
+  have hn : middle.thisAddress ≠ cdo := by rw [hm, hdr]; exact hocdo
+  obtain ⟨last, hinit, rfl⟩ := (hopCall_success hn).mp hcdo
+  have hf := InitializationWiring.initialize_aa_field
+    cdo strategy token aa bb decimals limit fund owner split (by rfl) hinit
+  change wordToAddress ((middle.exitHop last middle.thisAddress cdo).storageWords
+    (.scoped cdo.toNat (.addr Cdo.IdleCDOEpochVariant.AATranche.slot))) = aa
+  rw [ContractState.exitHop_scoped_callee _ _ _ _ _ rfl]
+  exact hf
+
+/-- The deferred BB creation address is installed by complete deployment. -/
+theorem run_bb_field
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    Invariant.bbOf (t.enterHop owner cdo) = bb := by
+  rw [run_eq_setup] at h
+  obtain ⟨_, middle, hsetup, hcdo⟩ := bindM_success.mp h
+  have hdr := InitializationWiring.strategySetup_driver_owner howner hsetup
+  have hm := InitializationWiring.strategySetup_this hsetup
+  have hn : middle.thisAddress ≠ cdo := by rw [hm, hdr]; exact hocdo
+  obtain ⟨last, hinit, rfl⟩ := (hopCall_success hn).mp hcdo
+  have hf := InitializationWiring.initialize_bb_field
+    cdo strategy token aa bb decimals limit fund owner split (by rfl) hinit
+  change wordToAddress ((middle.exitHop last middle.thisAddress cdo).storageWords
+    (.scoped cdo.toNat (.addr Cdo.IdleCDOEpochVariant.BBTranche.slot))) = bb
+  rw [ContractState.exitHop_scoped_callee _ _ _ _ _ rfl]
+  exact hf
+
+/-- Every CDO field and strategy caller/token configuration in CdoWired
+follows from generated deployment and distinct deployment addresses. -/
+theorem run_cdoWired
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit}
+    (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
+    (hcstr : cdo ≠ strategy) (hctok : cdo ≠ token)
+    (hcaa : cdo ≠ aa) (hcbb : cdo ≠ bb) (hstok : strategy ≠ token)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    let after := t.enterHop owner cdo
+    Steps.CdoWired (Invariant.strategyOf after) (Invariant.tokenOf after)
+      (Invariant.aaOf after) (Invariant.bbOf after) after := by
+  have hs := run_strategy_field cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner hocdo h
+  have ht := run_token_field cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner hocdo h
+  have ha := run_aa_field cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner hocdo h
+  have hb := run_bb_field cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner hocdo h
+  have hshare := run_share_field cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner hocdo h
+  have hconfig := run_strategy_config cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner h
+  refine ⟨rfl, ?_, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hs]; exact hshare
+  · change cdo ≠ Invariant.strategyOf (t.enterHop owner cdo)
+    rw [hs]; exact hcstr
+  · change cdo ≠ Invariant.tokenOf (t.enterHop owner cdo)
+    rw [ht]; exact hctok
+  · change cdo ≠ Invariant.aaOf (t.enterHop owner cdo)
+    rw [ha]; exact hcaa
+  · change cdo ≠ Invariant.bbOf (t.enterHop owner cdo)
+    rw [hb]; exact hcbb
+  · rw [hs, ht]; exact hstok
+  · change Invariant.parkedAddr (t.enterHop owner cdo)
+      (Invariant.strategyOf (t.enterHop owner cdo)) 205 = cdo
+    rw [hs]; exact hconfig.2.2
+  · change Invariant.parkedAddr (t.enterHop owner cdo)
+      (Invariant.strategyOf (t.enterHop owner cdo)) 204 = Invariant.tokenOf (t.enterHop owner cdo)
+    rw [hs, ht]; exact hconfig.2.1
 /-- Every fresh successful generated deployment establishes the complete
 reviewed initial Inv' predicate on the CDO world. All hypotheses are fresh
 storage or distinct deployment addresses; owner/driver wiring is derived. -/
