@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossCollect
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossFundingValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossPull
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossRecovery
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossPrefix
@@ -1081,5 +1083,32 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.stopS3_loss_pb0_success
 #print axioms Steps.stopS4_loss_pull_success
 #print axioms Steps.stopS3_loss_pull_success
+
+#print axioms Steps.lossRecoveryCommitState_pending
+#print axioms Steps.lossRecoveryCommitState_rate
+#print axioms Steps.lossCollectBasisState_pending
+#print axioms Steps.lossCollectBasisState_rate
+
+#print axioms Steps.lossCollect_cps_segments
+#print axioms Steps.lossRecoveryCommit_bind
+#print axioms Steps.lossRecoveryFinishCps_success
+#print axioms Steps.lossRecoveryCalcScaledCps_success
+#print axioms Steps.lossRecoveryCalcCps_success
+#print axioms Steps.lossInitializedGuard_success
+#print axioms Steps.lossCollectPartialCps_success
+#print axioms Steps.lossCollectRestCps_success
+#print axioms Steps.lossCollectBasisCps_success
+#print axioms Steps.lossCollectTransfer_success
+#print axioms Steps.lossCollect_success
+#print axioms Steps.stopLossCollectHop_success
+#print axioms Steps.lossRecoveryCommitState_withJ
+#print axioms Steps.lossCollectBasisState_withJ
+#print axioms Steps.lossTransferState_withJ
+#print axioms Steps.lossCollectState_withJ
+#print axioms Steps.stopLossCollectHopState_withJ
+#print axioms Steps.keep_lossCollectBasisState
+#print axioms Steps.keep_lossTransferState
+#print axioms Steps.keep_lossCollectState
+#print axioms Steps.keep_stopLossCollectHop
 
 end ParetoCreditVault.Audit.Verity.Source
