@@ -42,3 +42,10 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.lossMintTail_lastInterest
 #print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.stopEpoch_loss_cash_interest
 #print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.stopEpoch_loss_minted_interest
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.received_expectedInterest
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.writeoff_step
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.interestStep_sound
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.interestTrace_sound
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.start_trace_correctEpochInterest
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.start_trace_cash_settlement
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.start_trace_minted_settlement
