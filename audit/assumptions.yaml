@@ -121,6 +121,14 @@
       "classification": "named execution-path hypothesis (non-default close-pool stop)",
       "producer": "closure M3b-2; Source/Steps/StopCloseNormal.lean StopClosePullReady and stopEpoch_close_success",
       "status": "explicit; universal journal readiness is a hypothesis"
+    },
+    {
+      "id": "A-M3b2-4",
+      "title": "Successful borrower pull on the cash-interest override stop path",
+      "statement": "Steps.stopEpoch_override_cash_success assumes StopOverrideCashPullReady: selfCall(getFundsFromBorrower(supplied interest + pending withdrawals)) succeeds for every journal override of the exact override preparation/accrual prefix. This selects the non-default CALL continuation. The theorem selects supplied interest greater than one, next APR zero, loss zero, cash interest mode and zero APR0 principal. The generated entry guard still checks the supplied interest against pending withdrawal fees. Readiness is not inferred from successful _stopEpoch, because the borrower-default catch may succeed.",
+      "classification": "named execution-path hypothesis (non-default cash-interest override stop)",
+      "producer": "closure M3b-2; Source/Steps/StopOverrideCash.lean StopOverrideCashPullReady and stopEpoch_override_cash_success",
+      "status": "explicit; universal journal readiness is a hypothesis"
     }
   ],
   "compiler_facts": {
