@@ -49,3 +49,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.start_trace_correctEpochInterest
 #print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.start_trace_cash_settlement
 #print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.start_trace_minted_settlement
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.cash_fee_split
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.minted_fee_split
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.closeFlags_sentinel
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.stopEpoch_close_sentinel

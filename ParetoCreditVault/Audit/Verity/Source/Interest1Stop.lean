@@ -798,4 +798,71 @@ theorem start_trace_minted_settlement {ctx : Contracts.ExecutableCallContext}
     hne_s hne_t hts hpb hw hstart htrace
   exact ⟨u, nav, u', hu, hv, hs, stopEpoch_minted_interest href hI hST hC hUT hP hM hReady h⟩
 
+/-- Cash fees split at the source rounding point. Both transfer amounts are
+explicit, and the owner's amount is the remainder after the receiver share. -/
+theorem cash_fee_split {ctx : Contracts.ExecutableCallContext} {strat tok aa : Address}
+    {fees : Uint256} {s t : ContractState} (hI : StopInv strat tok aa s)
+    (h : IdleCDOEpochVariant._transferFeeUnderlyings ctx fees s = .success () t) :
+    Jrnl (underlyingsToState
+      (underlyingsToState s (s.readAddrSlot IdleCDOEpochVariant.feeReceiver.slot)
+        (EVM.Uint256.div (EVM.Uint256.mul fees (s.readSlot IdleCDOEpochVariant.feeSplit.slot))
+          IdleCDOEpochVariant.FULL_ALLOC))
+      (s.readAddrSlot IdleCDOEpochVariant._owner.slot)
+      (EVM.Uint256.sub fees (stopFeeReceiverValue s fees))) t := by
+  exact stopTransferFee_success hI h
+
+/-- Minted-mode fees use the same underlying-value split, converted separately
+to AA shares at the current generated price; share rounding is retained in
+`mintAtPriceState`, and these are not underlying cash transfers. -/
+theorem minted_fee_split {ctx : Contracts.ExecutableCallContext} {strat tok aa : Address}
+    {fees : Uint256} {s t : ContractState} (hI : StopInv strat tok aa s)
+    (h : stopMintFeePayment ctx fees s = .success () t) :
+    Jrnl (if fees != 0 then
+      let first := stopMintReceiverState s (stopFeeReceiverValue s fees)
+        (s.readAddrSlot IdleCDOEpochVariant.feeReceiver.slot) aa
+      let second := mintAtPriceState first (EVM.Uint256.sub fees (stopFeeReceiverValue s fees))
+        (s.readAddrSlot IdleCDOEpochVariant._owner.slot) aa
+      updateSplitState second (aaRatioInstant second)
+      else s) t := by
+  exact stopMintFeePayment_success hI h
+
+theorem closeFlags_sentinel (s : ContractState) :
+    (stopCloseFlagsState s).readSlot IdleCDOEpochVariant.epochDuration.slot = 0 ∧
+    (stopCloseFlagsState s).readSlot IdleCDOEpochVariant.epochEndDate.slot = 0 ∧
+    (stopCloseFlagsState s).readSlot IdleCDOEpochVariant.disableInstantWithdraw.slot = 1 ∧
+    (stopCloseFlagsState s).readSlot IdleCDOEpochVariant.expectedEpochInterest.slot = 0 := by
+  unfold stopCloseFlagsState
+  dsimp only
+  split
+  all_goals
+    constructor
+    · rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_same]
+    constructor
+    · exact ContractState.readSlot_writeSlot_same _ _ _
+    constructor
+    · repeat' first
+      | rw [ContractState.readSlot_writeSlot_same]
+      | rw [ContractState.readSlot_writeSlot_other _ (by decide)]
+    · repeat' first
+      | rw [ContractState.readSlot_writeSlot_same]
+      | rw [ContractState.readSlot_writeSlot_other _ (by decide)]
+
+theorem stopEpoch_close_sentinel {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {apr : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
+    (hReady : StopClosePullReady ctx s strat tok)
+    (h : IdleCDOEpochVariant._stopEpoch ctx apr 1 0 s = .success () t) :
+    t.readSlot IdleCDOEpochVariant.epochDuration.slot = 0 ∧
+    t.readSlot IdleCDOEpochVariant.epochEndDate.slot = 0 ∧
+    t.readSlot IdleCDOEpochVariant.disableInstantWithdraw.slot = 1 ∧
+    t.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot = 0 := by
+  have hj := stopEpoch_close_success href hI hST hC hUT hP hReady h
+  simp only [stopJrnl_readSlot hj]
+  change (stopCloseFlagsState _).readSlot IdleCDOEpochVariant.epochDuration.slot = 0 ∧ _
+  exact closeFlags_sentinel _
+
 end ParetoCreditVault.Audit.Verity.Source.Interest1Stop
