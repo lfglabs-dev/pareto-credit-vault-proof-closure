@@ -5,21 +5,30 @@ Non-vacuity of the stop families: one concrete wired deployment.
 
 Every theorem of `StopEpoch.lean`, `StopFrame.lean` and `StopChannels.lean`
 is universally quantified over states satisfying named wiring hypotheses, so
-it would be vacuous if no state satisfied them, or if the generated stop
-could never succeed. This module exhibits one concrete state that
+it would be vacuous if no state satisfied them. This module exhibits one
+concrete state `stopState` that
 * satisfies the CDO scope invariant `StepsCdo.CdoInv` and the stop invariant
-  `StopInv` of `StopFrame.lean`, and
-* makes the generated normal-stop path live: every generated call that path
-  performs succeeds there, with the values the path's summary predicts.
+  `StopInv` of `StopFrame.lean`, so those hypothesis bundles are satisfiable;
+* satisfies the entry conditions the stop guards require, so the guard
+  theorems of `StopEpoch.lean` have a non-empty premise set; and
+* makes each generated call that the normal stop path performs succeed **at
+  `stopState` itself**, with the value that path's summary predicts.
+
+The third item is deliberately weaker than "the normal stop path runs to
+completion from `stopState`". Each call below is checked at the *pre-state*
+`stopState`, not at the intermediate state the path would actually have
+reached when it makes that call, so these facts do not chain into a run of
+`_stopEpoch`. They are independent satisfiability checks at one wiring.
+
+The stronger statement is out of reach here: a single `decide` over the
+*whole* composed `_stopEpoch` body is not kernel feasible at this size (it
+exhausted 80 GB without finishing), which is why the calls are checked one at
+a time at a common state instead.
 
 All facts below are closed by the kernel (`decide`) on the generated bodies,
 with the faithful Pareto link responder (`Links.paretoCtxAtCdo`), so the
 cross-contract hops run the real callee bodies. Tier T3: one concrete
 deployment, not a general theorem.
-
-A single `decide` over the *whole* composed `_stopEpoch` body is not kernel
-feasible at this size (it exhausted 80 GB without finishing); the facts below
-cover its calls one at a time at the same concrete state instead.
 -/
 set_option linter.unusedVariables false
 
@@ -75,12 +84,6 @@ def stopState : ContractState :=
   t4.writeContractSlot stratAddr.toNat IdleCreditVault.maxApr.slot 0
 
 abbrev stopCtx : Contracts.ExecutableCallContext := Links.paretoCtxAtCdo stopState
-
-/-- Does the generated normal stop succeed here? -/
-def stopNormalCheck : Bool :=
-  match IdleCDOEpochVariant._stopEpoch stopCtx 5000 0 0 stopState with
-  | .success _ _ => true
-  | .revert _ _ => false
 
 theorem stopState_running : stopState.readSlot IdleCDOEpochVariant.isEpochRunning.slot = 1 := by decide
 
@@ -234,9 +237,9 @@ def unpauseCheck : Bool :=
 theorem stopState_unpause : unpauseCheck = true := by decide
 
 
-/-- The stop frame's invariant is satisfied here, so `stopEpoch_frame`,
-`stopEpoch_duration_frame_closed` and every per-channel corollary of
-`StopChannels.lean` are non-vacuous. -/
+/-- The stop frame's invariant is satisfied here, so every `stopFrm` frame of
+`StopFrame.lean` and every corollary of `StopChannels.lean` that assumes
+`StopInv` has a non-empty premise set. -/
 theorem stopState_stopInv : StopInv stratAddr tokAddr aaAddr stopState where
   base := stopState_cdoInv
   aa_eq := by decide

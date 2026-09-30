@@ -1,22 +1,30 @@
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopEpoch
 
 /-!
-Frame family for the generated epoch stop.
+Per-call frames for the generated epoch stop.
 
 `StopEpoch.lean` characterises the individual generated helpers of
-`IdleCDOEpochVariant._stopEpoch`. This module composes them into one
-storage frame for the whole generated body, on every path (normal,
-close-pool sentinel, override, registered loss and the borrower-default
-catch outcome): outside the explicitly listed stop write set `stopKeep`,
-`_stopEpoch` changes no CDO scalar slot, no CDO address slot and neither of
-the strategy's two parked token address fields.
+`IdleCDOEpochVariant._stopEpoch`. This module adds **one frame per generated
+call that `_stopEpoch` makes** — authorization, the entry guards, the strategy
+and token hops, the tranche traffic, both accounting routines, unpausing and
+the borrower-default outcome — each stated against the explicitly listed stop
+write set `stopKeep`: a successful *call* changes no CDO scalar slot outside
+`stopKeep`, no CDO address slot, not the CDO's own address and neither of the
+strategy's two parked token address fields.
 
-The frame is stated over `stopFrm`, which is `StepsCdo.cdoFrm` with the
+**These per-call frames are not composed here.** A frame for `_stopEpoch`
+itself — `Hoare (stopFrm strat tok aa stopKeep) (_stopEpoch ctx apr interest
+loss)`, and its per-path specialisations — is **open**, and is the obligation
+a follow-up mission takes on. Every *leaf* of that goal is discharged by a
+lemma below; what is missing is the walk over the composed body. Nothing in
+this module states anything about `_stopEpoch` as a whole.
+
+The frames are stated over `stopFrm`, which is `StepsCdo.cdoFrm` with the
 AA-tranche wiring added to the invariant. The extra wiring is needed only
 for the minted-interest fee branch, whose generated
 `_mintSharesAtCurrPrice` performs a *mutable* hop into the AA tranche; the
-remaining tranche traffic is view hops. Since `_stopEpoch` writes no
-address slot, `cdoFrm`'s relation already transports the extra invariant,
+remaining tranche traffic is view hops. Since no call of `_stopEpoch` writes
+an address slot, `cdoFrm`'s relation already transports the extra invariant,
 so every `cdoFrm` frame lemma lifts (`stop_of_cdo`).
 -/
 
@@ -239,14 +247,19 @@ theorem stop_bind_pb0_skip {strat tok aa : Address} {keep : Nat → Prop} {β : 
 
 /-! ## 4. The stop write set -/
 
-/-- Every CDO scalar slot the generated `_stopEpoch` can leave unchanged, on
-every path. Its complement is the stop write set: accounting (`unclaimedFees`,
-`latestHarvestBlock`, the two NAVs, the two saved prices, the pause and
-request flags, `skipDefaultCheck`), interest settlement
-(`expectedEpochInterest`, `pendingWithdrawFees`, `lastEpochInterest`,
-`lastEpochApr`), epoch bookkeeping (`isEpochRunning`, the two instant flags,
-`epochDuration`, `epochEndDate`), the default sentinel and the APR split
-ratio written by the minted-interest fee branch. -/
+/-- The kept-slot set the per-call frames below are stated against. Its
+complement is the union of the write sets of the generated calls
+`_stopEpoch` makes: accounting (`unclaimedFees`, `latestHarvestBlock`, the two
+NAVs, the two saved prices, the pause and request flags, `skipDefaultCheck`),
+interest settlement (`expectedEpochInterest`, `pendingWithdrawFees`,
+`lastEpochInterest`, `lastEpochApr`), epoch bookkeeping (`isEpochRunning`, the
+two instant flags, `epochDuration`, `epochEndDate`), the default sentinel and
+the APR split ratio written by the minted-interest fee branch.
+
+This list is read off the generated body and is what the per-call frames are
+proved against; that `_stopEpoch` as a whole writes nothing outside it is
+**not** proved here (it needs the open composed frame, see the module
+docstring). -/
 def stopKeep (n : Nat) : Prop := n ∉
   [IdleCDOEpochVariant.unclaimedFees.slot, IdleCDOEpochVariant.latestHarvestBlock.slot,
    IdleCDOEpochVariant.lastNAVAA.slot, IdleCDOEpochVariant.lastNAVBB.slot,
@@ -631,5 +644,49 @@ theorem stop_stratDeposit_frame (ctx : Contracts.ExecutableCallContext) (amt : U
 
 end
 
+
+/-! ## 8. The duration wrapper, restated over the stop frame -/
+
+set_option maxHeartbeats 1000000 in
+/-- `stopEpoch_duration_frame` restated over `stopFrm`.
+
+The original premise is a frame for `_stopEpoch` over `cdoFrm`, but the
+composed frame a follow-up mission will prove is over `stopFrm`, whose
+invariant is strictly stronger (it adds the AA-tranche wiring). A
+`stopFrm` frame therefore does **not** discharge the `cdoFrm` premise
+directly, so this variant is the one that will compose. Both are still
+conditional on that composed frame, which is open: this theorem asserts
+nothing about `_stopEpoch` itself. -/
+theorem stopEpoch_duration_frame_stop (ctx : Contracts.ExecutableCallContext)
+    (strat tok aa : Address) (keep : Nat → Prop) (apr interest duration loss : Uint256)
+    (hd : ¬ keep IdleCDOEpochVariant.epochDuration.slot)
+    (hb : ¬ keep IdleCDOEpochVariant.bufferPeriod.slot)
+    (hstop : Hoare (stopFrm strat tok aa keep)
+      (IdleCDOEpochVariant._stopEpoch ctx apr interest loss)) :
+    Hoare (stopFrm strat tok aa keep)
+      (IdleCDOEpochVariant.stopEpochWithDuration ctx apr interest duration loss) := by
+  intro s v t hI h
+  obtain ⟨u, hu, halt | hupdate⟩ :=
+    stopEpoch_duration_success ctx apr interest duration loss s t h
+  · obtain ⟨-, rfl⟩ := halt
+    exact hstop s () _ hI hu
+  · have hs := hstop s () u hI hu
+    obtain ⟨-, rd, hscaled⟩ := hupdate
+    have hzero := stop_withCallsRd (strat := strat) (tok := tok) (aa := aa) (keep := keep)
+      u u.calls rd hs.2
+    have hfirst := stop_writeSlot (strat := strat) (tok := tok) (aa := aa) (keep := keep)
+      IdleCDOEpochVariant.epochDuration.slot duration hd (by decide)
+      { u with returndata := rd } hzero.2
+    have hsecond := stop_writeSlot (strat := strat) (tok := tok) (aa := aa) (keep := keep)
+      IdleCDOEpochVariant.bufferPeriod.slot
+      (u.readSlot IdleCDOEpochVariant.bufferPeriod.slot) hb (by decide)
+      ({ u with returndata := rd }.writeSlot IdleCDOEpochVariant.epochDuration.slot duration)
+      hfirst.2
+    have ha := stop_of_cdo (aa := aa)
+      (stopEpoch_setScaledApr_frame ctx strat tok keep apr) _ () t hsecond.2 hscaled
+    exact ⟨(stopFrm strat tok aa keep).trans hs.1
+      ((stopFrm strat tok aa keep).trans hzero.1
+        ((stopFrm strat tok aa keep).trans hfirst.1
+          ((stopFrm strat tok aa keep).trans hsecond.1 ha.1))), ha.2⟩
 
 end ParetoCreditVault.Audit.Verity.Source.Steps

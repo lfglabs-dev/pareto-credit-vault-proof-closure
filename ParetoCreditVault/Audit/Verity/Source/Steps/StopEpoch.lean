@@ -859,7 +859,15 @@ theorem stopEpoch_duration_success (ctx : Contracts.ExecutableCallContext)
     simpa only [Bool.and_eq_true, bne_iff_ne, beq_iff_eq] using hg
 
 /-- Duration wrapping preserves any stop frame that permits the two epoch
-parameter writes. This composes with each path-specific stop frame. -/
+parameter writes.
+
+The `hstop` premise is a frame for the generated `_stopEpoch` over `cdoFrm`,
+and it is **not discharged anywhere in this branch**: the composed stop frame
+is open (see the `StopFrame.lean` module docstring). Note also that the
+composed frame a follow-up will prove is over `StopFrame.stopFrm`, whose
+invariant is strictly stronger than `cdoFrm`'s, so it will not discharge this
+premise directly; `Steps.stopEpoch_duration_frame_stop` is the same statement
+restated over `stopFrm` for that purpose. -/
 theorem stopEpoch_duration_frame (ctx : Contracts.ExecutableCallContext)
     (strat tok : Address) (keep : Nat → Prop) (apr interest duration loss : Uint256)
     (hd : ¬ keep IdleCDOEpochVariant.epochDuration.slot)
@@ -885,7 +893,14 @@ theorem stopEpoch_duration_frame (ctx : Contracts.ExecutableCallContext)
         ((cdoFrm strat tok keep).trans hsecond.1 ha.1))), ha.2⟩
 
 /-- On a non-close, non-default outcome, the duration wrapper's final epoch
-parameters and parked strategy APR are explicit in the stop result. -/
+parameters and parked strategy APR are explicit in the stop result.
+
+Both premises are undischarged obligations, not facts established here: the
+successful intermediate `_stopEpoch` result `hstop` is assumed, and the
+`CdoInv strat tok u` premise is about the **post-stop** state `u`, which only
+a frame for `_stopEpoch` can supply from the pre-state invariant. That
+composed frame is open (see the `StopFrame.lean` module docstring), so the
+statement below is conditional on it. -/
 theorem stopEpoch_duration_post (ctx : Contracts.ExecutableCallContext)
     (strat tok : Address) (apr interest duration loss : Uint256) (s u t : ContractState)
     (hstop : IdleCDOEpochVariant._stopEpoch ctx apr interest loss s = ContractResult.success () u)

@@ -232,6 +232,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.stop_mintStrategy_frame
 #print axioms Steps.stop_burnStrategy_frame
 #print axioms Steps.stop_stratDeposit_frame
+#print axioms Steps.stopEpoch_duration_frame_stop
 
 -- M3b, per-channel projections (Steps/StopChannels.lean)
 #print axioms Steps.channelSlots_kept
