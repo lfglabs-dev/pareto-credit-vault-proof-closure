@@ -7995,3 +7995,119 @@ theorem cdo_breaks_InvD : ∃ s t, InvD s ∧ IdleCDOEpochVariant.claimWithdrawR
  exact after_not_apr0 hi.2.apr0
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant.ClaimPhaseCE
+
+open _root_.Verity
+open ParetoCreditVault.Audit.Verity.Source
+open ParetoCreditVault.Audit.Common.Exec
+open Cdo Strategy Steps Steps.Witness
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE
+open scoped BigOperators
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 8000000
+
+def before := (AprPrepareCE.before.writeAddrSlot IdleCDOEpochVariant._owner.slot user).writeSlot IdleCDOEpochVariant.epochEndDate.slot 1000
+
+theorem scoped_words (a : Address) (k : StorageKey) : before.storageWords (.scoped a.toNat k) = AprPrepareCE.before.storageWords (.scoped a.toNat k) := by
+ simp [before,ContractState.writeAddrSlot,ContractState.writeSlot]
+theorem contract_slots (a : Address) (n : Nat) : before.storageWords (.contractSlot a.toNat n) = AprPrepareCE.before.storageWords (.contractSlot a.toNat n) := by
+ simp [before,ContractState.writeAddrSlot,ContractState.writeSlot]
+
+theorem before_inv : Inv' before := by
+ have hn : strategyOf before = strat := by decide +kernel
+ have ho : strategyOf AprPrepareCE.before = strat := by decide +kernel
+ have hc : before.thisAddress = AprPrepareCE.before.thisAddress := by decide +kernel
+ refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+ · right; unfold Checkpoint; decide +kernel
+ · left; decide +kernel
+ · unfold FeeBound; decide +kernel
+ · simpa only [OpenAPR0Accounting,openAPR0Principal,hn,ho,scoped_words,contract_slots] using AprPrepareCE.before_inv.apr0
+ · simpa only [NoOrphanReceipts,receiptShareBasis,hn,ho,scoped_words] using AprPrepareCE.before_inv.no_orphans
+ · intro e
+   simpa only [instantEpochBucket,instantReceipt,hn,ho,scoped_words] using AprPrepareCE.before_inv.instant_epochs e
+ · unfold ReserveBound; decide +kernel
+ · simpa only [CdoNoReceipts,receiptShareBasis,hn,ho,hc,scoped_words] using AprPrepareCE.before_inv.cdo_no_receipts
+
+theorem before_deploy : DeployState before := by
+ refine ⟨?_, ?_, ?_, ?_, ?_⟩
+ · constructor
+   · constructor <;> decide +kernel
+   · decide +kernel
+   · decide +kernel
+   · decide +kernel
+   · decide +kernel
+ · have ht : tokenOf before = tok := by decide +kernel
+   have ho : tokenOf AprPrepareCE.before = tok := by decide +kernel
+   rw [ht]
+   constructor
+   · simpa only [Tokens.ERC20._balances,Tokens.ERC20._totalSupply,scoped_words,contract_slots,ho] using AprPrepareCE.before_deploy.underlying.balances_le_supply
+   · exact (before.storageWords (.contractSlot tok.toNat 2)).isLt
+ · have ht : strategyOf before = strat := by decide +kernel
+   have ho : strategyOf AprPrepareCE.before = strat := by decide +kernel
+   rw [ht]
+   constructor
+   · simpa only [ERC20Upgradeable._balances,ERC20Upgradeable._totalSupply,scoped_words,contract_slots,ho] using AprPrepareCE.before_deploy.strategy.balances_le_supply
+   · exact (before.storageWords (.contractSlot strat.toNat 103)).isLt
+ · unfold RecoveryInitialized; decide +kernel
+ · constructor <;> decide +kernel
+
+theorem before_InvD : InvD before := ⟨before_deploy,before_inv⟩
+
+theorem entry_fields : before.readSlot IdleCDOEpochVariant.isEpochRunning.slot = 1 ∧
+ before.readSlot IdleCDOEpochVariant.epochEndDate.slot = 1000 ∧ before.blockTimestamp = 1000 ∧
+ before.storageWords (.contractSlot strat.toNat 218) = 200 := by decide +kernel
+def result := (IdleCDOEpochVariant.stopEpoch ctx 7 0).run before
+def after := match result with | .success _ t => t | .revert _ t => t
+attribute [local irreducible] after
+
+theorem succeeds : okB result = true := by decide +kernel
+
+theorem actual_success : ∃ v, IdleCDOEpochVariant.stopEpoch ctx 7 0 before = .success v after := by
+ obtain ⟨v,t,h⟩ := ok_of_okB succeeds
+ have ht : after = t := by simp [after,h]
+ exact ⟨v,by simpa only [ht] using run_success_iff.mp h⟩
+
+theorem accounting_fields :
+ (after.storageWords (.contractSlot (strategyOf after).toNat IdleCreditVault.apr0TotalPrincipal.slot)).val = 0 ∧
+ openAPR0Principal after (Core.Address.ofNat RequestResetCE.requester.val) = 200 ∧
+ after.readSlot IdleCDOEpochVariant.defaulted.slot = 1 := by decide +kernel
+
+theorem after_not_apr0 : ¬ OpenAPR0Accounting after := by
+ intro hh
+ have hs : openAPR0Principal after (Core.Address.ofNat RequestResetCE.requester.val) ≤
+   ∑ u : Fin (2 ^ 160), openAPR0Principal after (Core.Address.ofNat u.val) :=
+   Finset.single_le_sum (s := Finset.univ) (f := fun u : Fin (2 ^ 160) => openAPR0Principal after (Core.Address.ofNat u.val))
+     (a := RequestResetCE.requester) (fun _ _ => Nat.zero_le _) (Finset.mem_univ _)
+ unfold OpenAPR0Accounting at hh
+ rw [← hh,accounting_fields.1,accounting_fields.2.1] at hs
+ omega
+
+theorem after_deploy : DeployState after := by
+ obtain ⟨v,h⟩ := actual_success
+ exact cdo_stopEpoch_preserves_DeployState before_deploy h
+
+theorem breaks_InvD : ∃ s t v, InvD s ∧ IdleCDOEpochVariant.stopEpoch ctx 7 0 s = .success v t ∧ DeployState t ∧ ¬ InvD t := by
+ obtain ⟨v,h⟩ := actual_success
+ refine ⟨before,after,v,before_InvD,h,after_deploy,?_⟩
+ intro hi
+ exact after_not_apr0 hi.2.apr0
+theorem duration_success : IdleCDOEpochVariant.stopEpochWithDuration ctx 7 0 1 0 before = .success () after := by
+ obtain ⟨v,h⟩ := actual_success
+ have hi : IdleCDOEpochVariant._stopEpoch ctx 7 0 0 before = .success () after := by
+   cases v
+   simpa only [IdleCDOEpochVariant.stopEpoch] using h
+ unfold IdleCDOEpochVariant.stopEpochWithDuration
+ apply bindM_success.mpr
+ refine ⟨(),after,hi,?_⟩
+ have hd := accounting_fields.2.2
+ simp only [getStorage,Bind.bind,_root_.Verity.bind,_root_.Verity.pure,hd]
+ have hb : ((0 : Uint256) != 1 && (1 : Uint256) == 0) = false := by decide +kernel
+ rw [hb]
+ rfl
+
+theorem duration_breaks_InvD : ∃ s t, InvD s ∧ IdleCDOEpochVariant.stopEpochWithDuration ctx 7 0 1 0 s = .success () t ∧ DeployState t ∧ ¬ InvD t := by
+ refine ⟨before,after,before_InvD,duration_success,after_deploy,?_⟩
+ intro hi
+ exact after_not_apr0 hi.2.apr0
+
+end ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE

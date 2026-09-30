@@ -705,8 +705,8 @@ Remaining closure obligations for the repaired predicate (not completed):
 | CDO depositDuringEpoch | OPEN for other InvD clauses; existing CE-4 refutes A-P1 | cdo_depositDuringEpoch_nonvacuous (amount 1,000,000) |
 | CDO claimWithdrawRequest | unconditional statement REFUTED by ClaimPhaseCE.cdo_breaks_InvD | ClaimNonvacuity.normal_cdo_nonvacuous; ClaimPhaseCE pays 200 |
 | CDO claimInstantWithdrawRequest | OPEN | ClaimNonvacuity.instant_cdo_nonvacuous |
-| CDO stopEpoch | OPEN | FundedStopNonvacuity, empty physical tranches |
-| CDO stopEpochWithDuration | OPEN | `FundedDurationNonvacuity.duration_nonvacuous`: full repaired InvD pre-state, borrower pull 120, new duration 1 and scaled APR 7; physical tranche supplies empty |
+| CDO stopEpoch | unconditional statement REFUTED by StopPhaseCE.breaks_InvD (APR0 borrower-failure branch) | FundedStopNonvacuity, empty physical tranches |
+| CDO stopEpochWithDuration | unconditional statement REFUTED by StopPhaseCE.duration_breaks_InvD (same default branch) | `FundedDurationNonvacuity.duration_nonvacuous`: full repaired InvD pre-state, borrower pull 120, new duration 1 and scaled APR 7; physical tranche supplies empty |
 | CDO finalizeDefault | OPEN | FinalizationNonvacuity.cdo_nonvacuous |
 | strategy requestWithdraw / requestInstantWithdraw | OPEN under distinct user/CDO; new receipt component only | RequestNonvacuity (both) |
 | strategy deposit | unconditional statement REFUTED by EpochAdvanceCE | FundingNonvacuity.deposit_nonvacuous (amount 1) |
@@ -788,3 +788,26 @@ Solidity trace or reachable exploit is established. Client question: should
 closed CDO boundaries require no current open APR0 principal, with a separate
 checked phase predicate during preparation and strategy calls? The unconditional
 normal-claim preservation laws on the present InvD domain are false.
+
+M4 part-4 checked default-stop obstruction: `StopPhaseCE.breaks_InvD` and
+`StopPhaseCE.duration_breaks_InvD` start with full repaired InvD, initialized
+APR0 aggregate/user principal 200, user strategy shares 200, an authorized
+owner caller, epochRunning = 1, and epochEndDate = blockTimestamp = 1,000.
+The generated public stop with new APR 7 succeeds through borrower failure
+and sets defaulted = 1. APR0 preparation has cleared aggregate principal,
+but user principal 200 still has the current epoch stamp. The complete
+address sum is at least 200 while the aggregate is zero. DeployState holds
+after both public entries; OpenAPR0Accounting fails. The duration wrapper
+with duration 1 skips its parameter update on the default branch and has
+the same post-state. The separate funded normal-stop witnesses remain valid.
+
+Source strategy L540 clears the aggregate. Successful CDO stop invokes
+strategy deposit at L467, which advances the epoch and closes the current
+principal sum. The borrower-failure catch at CDO L503-L505 calls default
+handling and skips that deposit/epoch advance. This explains why the
+intermediate APR0 mismatch survives the public default boundary. No
+deployed Solidity trace is established, and no loss-of-funds claim is made.
+Client question: must the APR0 bucket invariant distinguish the default
+phase (where current stamped receipts remain eligible for default claims)
+from the ordinary open-bucket phase? The requested unconditional InvD
+stop laws are false on the present domain; no clause is silently weakened.

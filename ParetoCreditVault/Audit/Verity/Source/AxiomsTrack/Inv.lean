@@ -702,3 +702,17 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ClaimPhaseCE.breaks_InvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ClaimPhaseCE.cdo_success
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ClaimPhaseCE.cdo_breaks_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE.scoped_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE.contract_slots
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE.before_inv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE.before_deploy
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE.before_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE.entry_fields
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE.succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE.actual_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE.accounting_fields
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE.after_not_apr0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE.after_deploy
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE.breaks_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE.duration_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE.duration_breaks_InvD
