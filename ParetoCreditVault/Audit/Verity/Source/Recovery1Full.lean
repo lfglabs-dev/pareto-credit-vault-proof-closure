@@ -68,4 +68,50 @@ theorem success_not_previously_finalized {ctx : Contracts.ExecutableCallContext}
     rw [hinit.1] at hg
     simpa [recoveryInitializedWords] using hg
 
+/-- The successful generated path reads a true default flag from the actual
+CDO storage through a faithful linked view. -/
+theorem success_requires_default {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {source : Address} {recovered nav : Uint256}
+    (href : RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204))
+    (hne : s.thisAddress ≠ s.readAddrSlot 205)
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = ContractResult.success nav t) :
+    s.storageWords (.contractSlot (s.readAddrSlot 205).toNat
+      Cdo.IdleCDOEpochVariant.defaulted.slot) ≠ 0 := by
+  simp only [IdleCreditVault.finalizeDefaultRecovery, bind_assoc_c, pure_bind_c] at h
+  peel auth a ha
+  obtain ⟨hcaller, rfl⟩ := _onlyIdleCDO_success ha
+  peel initialized i hi
+  have hinit := _ensureDefaultRecoveryInitialized_success hi
+  have wi := recoveryInitialized_wiring hinit
+  peel cdo j hcdo
+  obtain ⟨rfl, rfl⟩ := getStorageAddr_inv hcdo
+  peel finalized j hfinalized
+  obtain ⟨rfl, rfl⟩ := getStorage_inv hfinalized
+  obtain ⟨hg, h⟩ | ⟨hg, h⟩ := contractIte_success h
+  · peel bad j hbad
+    exact absurd hbad revertCustomError_not_success
+  · peel defaulted j2 hd
+    simp only [IdleCreditVault._cdoDefaulted, bind_assoc_c, pure_bind_c] at hd
+    rw [bindM_success] at hd
+    obtain ⟨b, j3, hread, hpure⟩ := hd
+    obtain ⟨rfl, rfl⟩ := pure_success.mp hpure
+    have hr : RefinesPareto ctx (j.readAddrSlot 205) j.thisAddress (j.readAddrSlot 204) := by
+      simpa only [wi.1, wi.2.2 205, wi.2.2 204] using href
+    have hn : j.thisAddress ≠ j.readAddrSlot 205 := by
+      simpa only [wi.1, wi.2.2 205] using hne
+    have hb := linkedBool_read hr
+      (name := "IIdleCDOEpochVariant.defaulted")
+      (fld := Cdo.IdleCDOEpochVariant.defaulted)
+      (by simp [Links.paretoLinks, Links.cdoLinks]) hn hread
+    obtain ⟨hg, h⟩ | ⟨hg, h⟩ := contractIte_success h
+    · peel bad j hbad
+      exact absurd hbad revertCustomError_not_success
+    · have htrue : b = true := by simpa using hg
+      rw [htrue] at hb
+      have hw : j.storageWords (.contractSlot (j.readAddrSlot 205).toNat
+        Cdo.IdleCDOEpochVariant.defaulted.slot) ≠ 0 := by simpa using hb.symm
+      simp only [wi.2.2 205] at hw
+      rw [hinit.1] at hw
+      simpa [recoveryInitializedWords] using hw
+
 end ParetoCreditVault.Audit.Verity.Source.Recovery1Full

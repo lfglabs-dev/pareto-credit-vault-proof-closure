@@ -19,3 +19,5 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.no_pending_instant_channels
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.success_not_previously_finalized
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.success_requires_default
