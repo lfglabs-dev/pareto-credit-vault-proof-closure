@@ -703,14 +703,16 @@ Remaining closure obligations for the repaired predicate (not completed):
 | parent and epoch depositAA/depositBB | OPEN | DepositNonvacuity (all four) |
 | CDO requestWithdraw | OPEN; A-CDO-SELF-1 is registered, new receipt component only | CdoRequestNonvacuity |
 | CDO depositDuringEpoch | OPEN for other InvD clauses; existing CE-4 refutes A-P1 | cdo_depositDuringEpoch_nonvacuous (amount 1,000,000) |
-| CDO claimWithdrawRequest / claimInstantWithdrawRequest | OPEN | ClaimNonvacuity (both) |
+| CDO claimWithdrawRequest | unconditional statement REFUTED by ClaimPhaseCE.cdo_breaks_InvD | ClaimNonvacuity.normal_cdo_nonvacuous; ClaimPhaseCE pays 200 |
+| CDO claimInstantWithdrawRequest | OPEN | ClaimNonvacuity.instant_cdo_nonvacuous |
 | CDO stopEpoch | OPEN | FundedStopNonvacuity, empty physical tranches |
 | CDO stopEpochWithDuration | OPEN | `FundedDurationNonvacuity.duration_nonvacuous`: full repaired InvD pre-state, borrower pull 120, new duration 1 and scaled APR 7; physical tranche supplies empty |
 | CDO finalizeDefault | OPEN | FinalizationNonvacuity.cdo_nonvacuous |
 | strategy requestWithdraw / requestInstantWithdraw | OPEN under distinct user/CDO; new receipt component only | RequestNonvacuity (both) |
 | strategy deposit | unconditional statement REFUTED by EpochAdvanceCE | FundingNonvacuity.deposit_nonvacuous (amount 1) |
 | strategy mintStrategyTokens / burnStrategyTokens | PROVED | StrategyShareNonvacuity (both) |
-| strategy claimWithdrawRequest / claimInstantWithdrawRequest | OPEN | ClaimNonvacuity (both) |
+| strategy claimWithdrawRequest | unconditional statement REFUTED by ClaimPhaseCE.breaks_InvD | ClaimNonvacuity.normal_strategy_nonvacuous; ClaimPhaseCE pays 200 |
+| strategy claimInstantWithdrawRequest | OPEN | ClaimNonvacuity.instant_strategy_nonvacuous |
 | strategy collectInstantWithdrawFunds / collectWithdrawFunds | OPEN | FundingNonvacuity (both, amount 1) |
 | strategy prepareStopEpochWithApr0 | unconditional statement REFUTED by AprPrepareCE | AprPrepareCE |
 | strategy sendInterestAndDeposits | unconditional statement REFUTED by SendReserveCE | SendReserveCE |
@@ -765,3 +767,24 @@ shares 200 and real funded underlying. `FundingNonvacuity` gives full InvD
 pre-states and successful amount-1 strategy deposit, instant collection and
 normal collection. These are satisfiability witnesses, with no upgrade to
 the OPEN preservation rows.
+
+M4 part-4 checked public-boundary obstruction: `ClaimPhaseCE.breaks_InvD` and
+`ClaimPhaseCE.cdo_breaks_InvD` start from the full repaired InvD with initialized
+recovery, current-epoch APR0 principal 200, aggregate principal 200, user
+strategy shares 200, and actual strategy underlying funds 100,000,000. The
+CDO epoch end date is zero. The generated strategy normal claim pays 200,
+burns the receipt shares, and clears the user's principal, while leaving
+aggregate principal 200 unchanged. The complete finite-address Nat sum of
+current-epoch principal is then zero, so OpenAPR0Accounting fails. The public
+CDO `claimWithdrawRequest` executes the same strategy call and has the same
+post-state. Both results retain DeployState; neither weakens InvD.
+
+Source strategy L319-L350 clears principal in the funded-claim path without
+changing aggregate principal. CDO claim L967-L971 forwards msg.sender. The
+witness is closed-epoch but still has current-epoch open principal: InvD has
+no phase condition excluding it. Normal stop preparation clears the aggregate
+before claims, and a later strategy deposit advances the epoch. No deployed
+Solidity trace or reachable exploit is established. Client question: should
+closed CDO boundaries require no current open APR0 principal, with a separate
+checked phase predicate during preparation and strategy calls? The unconditional
+normal-claim preservation laws on the present InvD domain are false.
