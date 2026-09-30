@@ -1,3 +1,7 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Mint
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0MintPrefix
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Cash
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Prefix
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Entry
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Hop
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Ready
@@ -1004,5 +1008,21 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.stopPrepareApr0Hop_readSlot
 
 #print axioms Steps.stopS1_apr0_cash_success
+
+#print axioms Steps.stopApr0PreparationState_withJ
+#print axioms Steps.stopApr0PreparedValues_withJ
+#print axioms Steps.keep_stopApr0Preparation
+#print axioms Steps.stopApr0PreparationState_readSlot
+#print axioms Steps.stopEpoch_apr0_cash_prefix_success
+#print axioms Steps.keep_stopApr0Prefix
+#print axioms Steps.stopApr0Prefix_pb0
+#print axioms Steps.stopApr0Prefix_pending
+
+#print axioms Steps.stopEpoch_apr0_cash_success
+
+#print axioms Steps.stopS1_apr0_minted_success
+#print axioms Steps.stopEpoch_apr0_minted_prefix_success
+
+#print axioms Steps.stopEpoch_apr0_minted_success
 
 end ParetoCreditVault.Audit.Verity.Source

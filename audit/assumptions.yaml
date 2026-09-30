@@ -144,7 +144,23 @@
       "statement": "Steps.apr0Prepare_principal_success selects strategy apr0TotalPrincipal != 0. This is the explicit branch predicate for the allocation path, complementary to stopPrepare_principal0_success; it is not asserted for every stop. No hypothesis substitutes the allocation values or the linked CDO contract value. Successful generated execution supplies the checked-arithmetic and unscaled-APR guard requirements. Remaining hypotheses are deployment context and address wiring facts.",
       "classification": "explicit execution-path predicate (APR0 principal allocation)",
       "producer": "closure M3b-2; Source/Steps/StopApr0Ready.lean apr0Prepare_principal_success",
-      "status": "explicit branch selection; preparation summary, composed stop summary still in progress"
+      "status": "explicit branch selection; preparation and composed cash/minted stop summaries proved"
+    },
+    {
+      "id": "A-M3b2-7",
+      "title": "Successful borrower pull on the APR0 cash-allocation stop path",
+      "statement": "Steps.stopEpoch_apr0_cash_success assumes StopApr0CashPullReady: selfCall(getFundsFromBorrower(APR0-adjusted active interest + post-preparation pending withdrawals)) succeeds for every journal override of the exact APR0 preparation/accrual prefix. Allocation, the CDO TVL read, adjusted fees, pending increase and epoch rate are proved from generated execution; they are not assumed. This selects the non-default continuation. The theorem selects initial interest argument zero, loss zero, cash mode and nonzero APR0 principal. A successful _stopEpoch alone does not imply readiness because the default catch handler may succeed.",
+      "classification": "named execution-path hypothesis (non-default APR0 cash allocation stop)",
+      "producer": "closure M3b-2; Source/Steps/StopApr0Cash.lean StopApr0CashPullReady and stopEpoch_apr0_cash_success",
+      "status": "explicit; universal journal readiness is a hypothesis"
+    },
+    {
+      "id": "A-M3b2-8",
+      "title": "Successful borrower pull on the APR0 minted-allocation stop path",
+      "statement": "Steps.stopEpoch_apr0_minted_success assumes StopApr0MintPullReady: selfCall(getFundsFromBorrower(0 + post-preparation pending withdrawals)) succeeds for every journal override of the exact APR0 preparation/accrual prefix. The generated preparation allocates APR0 net interest to pending withdrawals and the remaining active interest is minted as strategy tokens; all allocation values are proved from execution. This selects the non-default continuation. The theorem selects initial interest argument zero, loss zero, minted mode and nonzero APR0 principal. A successful _stopEpoch alone does not imply readiness because the default catch handler may succeed.",
+      "classification": "named execution-path hypothesis (non-default APR0 minted allocation stop)",
+      "producer": "closure M3b-2; Source/Steps/StopApr0Mint.lean StopApr0MintPullReady and stopEpoch_apr0_minted_success",
+      "status": "explicit; universal journal readiness is a hypothesis"
     }
   ],
   "compiler_facts": {
