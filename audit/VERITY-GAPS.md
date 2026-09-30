@@ -69,3 +69,25 @@ addresses. Metadata remains an explicit modelling limitation until its
 faithful boundary is established. No deployment assumption is discharged by
 this gap record, and no handwritten storage transition substitutes for a
 generated body.
+
+MI implementation detail (work in progress): `ITrancheDeployment.deploy(kind)`
+uses the existing `linked_contracts ... := deferred` boundary. The responder
+`Source/LinksInitialization.lean` runs `Tokens.IdleCDOTranche._constructor`
+through `Contract.hopCall` at the two fresh environment-supplied addresses.
+Kinds 0/1 identify the AA/BB source name prefixes; metadata string reads,
+concatenation and storage are erased consistently with the existing token
+model. This does **not** claim to transcribe `_concat` or prove metadata
+fidelity. Underlying decimals are an immutable deployment input; allowances
+are dispatched to generated `Tokens.ERC20` or `Strategy.IdleCreditVault`
+according to the runtime token address. `setWhitelistedCDO` is a separate
+owner transaction needed for the final strategy-caller wiring predicate.
+
+The pinned macro emits executable constructor definitions only for mixins
+and include-expanded hosts, not ordinary `verity_contract` declarations.
+MI extracts IdleCDOTranche.sol L16-22 into the internal DSL helper
+`_constructor`, and the constructor delegates to that helper. Both the model
+constructor and the deferred responder therefore use the same generated
+source body; the responder does not set storage itself. The inherited
+operational functions are unchanged. The existing Fidelity stub audit admits
+only the four exact new deferred site names implemented by the initialization
+responder (decimals, allowance, approve, deploy), with no blanket exception.

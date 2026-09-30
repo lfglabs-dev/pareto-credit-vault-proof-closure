@@ -36,7 +36,8 @@ Conventions are those of `IdleCDOCreditVault.lean`. Additional deviations:
   elaborated at the parent's position), so `_deposit` and `updateAccounting`
   inline `isWalletAllowed`/`_skimDonatedAssets`; `super._deposit` (no `super`
   in Verity) is inlined as the parent body (VERITY-GAP).
-* `_additionalInit` is initialization-only (assumption A1) and not translated.
+* `_additionalInit` is transcribed; its scaled-APR helper body is inlined at
+  the initialization call site for parent override ordering (G6).
 * Programmable-borrower branches are translated but out of scope (client
   answer 4).
 -/
@@ -445,9 +446,12 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     setStorage allowBBWithdrawRequest 1
     setStorage disableInstantWithdraw 1
     setStorage isDepositDuringEpochDisabled 1
-    -- L89
+    -- L89; _setScaledApr L544-546 inlined for G6 parent override ordering.
     let apr ← _getStrategyApr
-    _setScaledApr apr
+    let strat ← getStorageAddr strategy
+    let duration ← getStorage epochDuration
+    let buffer ← getStorage bufferPeriod
+    _initStrategySetAprsWithBuffer strat apr duration buffer
 
   -- L577-599: `_handleBorrowerDefault(uint256 funds) internal`
   function internal reentrancy_trusted allow_post_interaction_writes _handleBorrowerDefault (funds : Uint256) : Unit := do

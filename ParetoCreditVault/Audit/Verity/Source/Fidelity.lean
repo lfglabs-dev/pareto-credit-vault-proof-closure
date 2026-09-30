@@ -614,7 +614,10 @@ def isSiteName (l : String) : Bool :=
 def allowedSite (l : String) : Bool :=
   l.startsWith "IProgrammableBorrower." || l.startsWith "IKeyring." ||
   l == "IERC20Upgradeable.balanceOf" || l == "IERC20Upgradeable.transfer" ||
-  l.startsWith "IIdleCDOEpochVariant."
+  l.startsWith "IIdleCDOEpochVariant." ||
+  -- MI: deferred initialization rows, answered by LinksInitialization.
+  l == "IDeploymentDecimals.decimals" || l == "IDeploymentERC20.allowance" ||
+  l == "IDeploymentERC20.approve" || l == "ITrancheDeployment.deploy"
 
 def audit : CoreM (List Name × List String) := do
   let env ← getEnv
