@@ -55,3 +55,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.collect_partial_initialized
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.collection_zeroPrice_case
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.cash_repricing
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.cashRemainder_nonzero

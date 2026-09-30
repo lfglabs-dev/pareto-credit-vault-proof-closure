@@ -197,6 +197,48 @@ theorem collect_partial_initialized {ctx : Contracts.ExecutableCallContext} {amo
   unfold lossCollectPartialCps at h
   exact initializedGuard_nonzero h
 
+open StopValuesSupport
+
+/-- Actual settlement state immediately before the registered-loss burn. -/
+def cashBeforeLoss (s : ContractState) (strat tok : Address) (apr loss : Uint256) : ContractState :=
+  let pref := stopNormalCashPrefixState s strat tok
+  let preview := stopLossPreviewValue pref strat tok loss
+  lossCashBeforeFinalState (stopPullState pref strat (stopLossCashPullAmount s strat tok loss))
+    strat tok apr preview.1 (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
+    (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot)
+
+/-- The actual preview remainder is burned before forced accounting. -/
+def cashRepricingInput (s : ContractState) (strat tok : Address) (apr loss : Uint256) : ContractState :=
+  (stopLossBurnState (cashBeforeLoss s strat tok apr loss) strat
+    (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).2).writeSlot
+      IdleCDOEpochVariant.skipDefaultCheck.slot 1
+
+/-- Both tranche NAVs and prices in the successful full cash loss stop come
+from accounting after burning its computed active remainder. -/
+theorem cash_repricing {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {apr loss : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
+    (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
+    (hReady : StopLossCashPullReady ctx s strat tok loss)
+    (hR : (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).2 ≠ 0)
+    (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
+    let burned := cashRepricingInput s strat tok apr loss
+    t.readSlot IdleCDOEpochVariant.lastNAVAA.slot = uaNewNavAA burned strat tok ∧
+    t.readSlot IdleCDOEpochVariant.lastNAVBB.slot = uaNewNavBB burned strat tok ∧
+    t.readSlot IdleCDOEpochVariant.priceAA.slot =
+      (if uaShutdown burned strat tok && uaNav burned strat tok == 0 then 0 else (uaAA burned strat tok).1) ∧
+    t.readSlot IdleCDOEpochVariant.priceBB.slot = (uaBB burned strat tok).1 := by
+  have hx := stopEpoch_loss_cash_values href hI hST hC hUT hP hM hReady h
+  simp only [LossCashEndValues] at hx
+  have hr : ((stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).2 != 0) = true :=
+    bne_iff_ne.mpr hR
+  simp only [hr, if_true] at hx
+  exact ⟨hx.2.2.1, hx.2.2.2.1, hx.2.2.2.2.1, hx.2.2.2.2.2.1⟩
+
 namespace Witness
 open StopWitness StopFundedWitness StopRegisteredLossWitness
 set_option maxRecDepth 20000
@@ -283,6 +325,12 @@ theorem collection_zeroPrice_case :
     EVM.Uint256.div (EVM.Uint256.mul 0 IdleCreditVault.RECOVERY_FULL)
       (collectionState.readSlot IdleCreditVault.pendingWithdraws.slot) = 0 := by
   rw [collection_nonvacuous.2.2.1]
+  decide +kernel
+
+/-- Non-vacuity of the additional active-burn selector in cash_repricing. -/
+theorem cashRemainder_nonzero :
+    (stopLossPreviewValue (stopNormalCashPrefixState state stratAddr tokAddr) stratAddr tokAddr 20).2 ≠ 0 := by
+  rw [bases.2.2]
   decide +kernel
 
 end Witness

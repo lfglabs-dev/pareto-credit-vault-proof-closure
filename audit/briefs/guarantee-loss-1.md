@@ -163,3 +163,18 @@ exited 0 (1362 jobs); all 21 theorem audits use only the three allowed axioms.
 
 These guard results are about collection. The registered-loss preview's
 zero-basis/excess-loss rejection and full-stop propagation remain open.
+
+### Full cash-stop burn and repricing composition
+
+`cash_repricing` proves the final AA/BB NAV and price equations for every
+successful generated cash loss stop under the merged scope, wiring, refinement,
+zero-interest, zero-APR0-principal and borrower-pull hypotheses, with nonzero
+computed active remainder. Its accounting input is constructed from the actual
+prefix, preview, borrower pull, funding and settlement states; the preview's
+active remainder is burned before forced accounting. The poststate uses the
+merged `uaNewNavAA`, `uaNewNavBB`, `uaAA`, `uaBB` and shutdown summaries.
+`Witness.composedHypotheses` plus `cashRemainder_nonzero` inhabit every premise
+simultaneously at the nonzero L=20, A=181, Q=20 full generated cash stop.
+Spark targeted track build exited 0 (1362 jobs); all 23 audits use only allowed
+axioms. These exact accounting equations do not yet establish the natural-number
+BB-first loss inequalities or the universal independent allocation predicate.
