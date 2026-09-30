@@ -610,11 +610,11 @@ it at the CDO level from `msgSender != thisAddress` for `requestWithdraw`.
 Pending-funding identities and full closure for the remaining merged entries
 remain open. No PRICE-1/A-P1 status is upgraded.
 
-`invD_strategyInstant_preservation_impossible` also negates the exact
-universally quantified pre-InvD/success/post-InvD proposition. It follows
+`invDBeforeRepair_strategyInstant_preservation_impossible` negates the historical
+universally quantified pre-InvDBeforeRepair/success/post-InvDBeforeRepair proposition. It follows
 from the generated-body receipt-alias witness; no reachability or exploit
-claim is added. Thus full all-state InvD preservation cannot be claimed
-for the current candidate, even though full DeployState preservation now
+claim is added. Thus full all-state preservation of that historical candidate cannot be claimed,
+even though full DeployState preservation now
 covers every merged entry in the table.
 
 
@@ -685,3 +685,39 @@ cannot orphan its receipts because their basis is zero. Both entries have
 nonzero amount-1 witnesses (`StrategyShareNonvacuity.mint_nonvacuous` and
 `burn_nonvacuous`) on `CE4Deployed.before`. All other closure obligations
 listed above remain open; this does not establish episode PRICE-1/A-P1.
+
+M4 part-4 non-vacuity increment: `DepositNonvacuity` establishes full repaired
+InvD pre-states and generated successes of nonzero amount 1,000,000 for parent
+and epoch `depositAA`/`depositBB`. `FundedStopNonvacuity.stop_nonvacuous` proves
+the actual public `stopEpoch` succeeds from full repaired InvD, using the
+merged stage factorizations. The witness has underlying supply 1,000, strategy
+supply and CDO shares 100, expected interest 100 and pending withdrawals 20;
+the real borrower transfer funds 120. Its physical AA/BB supplies are empty,
+which `EmptyOrCheckpoint` allows. This is a funded successful-entry witness;
+it does not prove nonempty-tranche preservation or source reachability.
+
+Remaining closure obligations for the repaired predicate (not completed):
+
+| entry family | full repaired InvD result | nonzero InvD success evidence |
+|---|---|---|
+| parent and epoch depositAA/depositBB | OPEN | DepositNonvacuity (all four) |
+| CDO requestWithdraw | OPEN; A-CDO-SELF-1 is registered, new receipt component only | CdoRequestNonvacuity |
+| CDO depositDuringEpoch | OPEN for other InvD clauses; existing CE-4 refutes A-P1 | CE4Deployed pre-InvD and generated-success witness |
+| CDO claimWithdrawRequest / claimInstantWithdrawRequest | OPEN | OPEN |
+| CDO stopEpoch | OPEN | FundedStopNonvacuity, empty physical tranches |
+| CDO stopEpochWithDuration | OPEN | OPEN |
+| CDO finalizeDefault | OPEN | OPEN |
+| strategy requestWithdraw / requestInstantWithdraw | OPEN under distinct user/CDO; new receipt component only | RequestNonvacuity (both) |
+| strategy deposit | OPEN | OPEN |
+| strategy mintStrategyTokens / burnStrategyTokens | PROVED | StrategyShareNonvacuity (both) |
+| strategy claimWithdrawRequest / claimInstantWithdrawRequest | OPEN | OPEN |
+| strategy collectInstantWithdrawFunds / collectWithdrawFunds | OPEN | OPEN |
+| strategy prepareStopEpochWithApr0 | OPEN | OPEN |
+| strategy sendInterestAndDeposits | unconditional statement REFUTED by SendReserveCE | SendReserveCE |
+| strategy reserveDefaultRecovery | unconditional statement REFUTED by ReserveDefaultCE | ReserveDefaultCE |
+| strategy finalizeDefaultRecovery | OPEN | OPEN |
+
+Every DeployState-only theorem remains a component result. The two full
+mint/burn InvD theorems do not fill any other row. Episode composition and
+PRICE-1/A-P1 discharge remain OPEN, including the appropriate client-approved
+strategy call domain for the refuted unconditional rows.
