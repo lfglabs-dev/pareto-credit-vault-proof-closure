@@ -255,12 +255,12 @@ new theorem audits list only propext, Classical.choice and Quot.sound.
 | Actual active A and pending Q | `activeBasis`, `pendingBasis`, `pendingBasis_entry`; cash/minted `bases` witnesses; `cash_explicitAllocation`, `minted_explicitAllocation` | Nonzero APR0 and override paths remain outside the merged summaries |
 | Pending floor and pending + active = L | `preview_explicitAllocation`, `cash_explicitAllocation`, `minted_explicitAllocation`; both `allocationNonvacuous` witnesses | Proved on the zero-override, zero-APR0-principal summary domain |
 | Active remainder burned and repriced | `cash_repricing`, `mint_repricing`, simultaneous cash/minted witnesses | BB-first inequalities for the actual net negative accounting gain |
-| Old funded receipts not charged again | `collect_receipt`, `collect_oldPrice`, collection non-vacuity | Transport through the entire stop and classify open versus already funded buckets |
-| Full-domain mapChain ledger | `collect_fullDomain_sums`, `entryReceiptSum_channel` | Establish Q equality to the correct open-bucket sum; raw stop hypotheses have `entryLedger_mismatch` |
+| Old funded receipts not charged again | `cash_receipts`, `mint_receipts` preserve all mapChain records through complete stops; `collect_oldPrice` preserves old multipliers at collection | Full-stop old recovery-price preservation and open/funded classification remain open |
+| Full-domain mapChain ledger | `cash_fullDomain_sums`, `mint_fullDomain_sums` preserve both sums through complete stops; `entryReceiptSum_channel` identifies real mapping | Establish Q equality to the correct open-bucket sum on permitted reachable states |
 | Normal versus instant pending | `pendingBasis_entry`; distinct full-domain normal/instant channels | Normal open-bucket ledger classification, including previously funded epochs |
 | APR0 open principal | Stop compositions explicitly require principal slot 218 = 0 | Nonzero APR0 stays open; no summary-backed loss+APR0 closure claimed |
 | Zero-price rejection | `collect_zeroPrice_rejected`, `collection_zeroPrice_case` | Propagate rejection through the complete stop |
-| Zero-basis and excessive-loss rejection | `preview_explicitAllocation` requires positive actual total basis; `preview_lossBound` extracts the loss cap from successful preview | Explicit rejection corollaries and guard non-vacuity witnesses |
+| Zero-basis and excessive-loss rejection | `preview_zeroBasis_rejected`, `preview_excessLoss_rejected`; `Witness.zeroBasisHypotheses`, `excessBasisHypotheses` inhabit every guard premise | Preview rejection is proved; complete-stop guard propagation remains open |
 | Loss with override | No composed theorem | Remains open |
 
 The salvaged `DualWitness` proofs passed the Spark Loss-track build (1363
@@ -323,3 +323,33 @@ Classical.choice and Quot.sound. Receipt:
 `audit/receipts/mission-M6-8baaff1-build.json`. This certifies the universal
 allocation, guard bounds, non-vacuity and witness-exclusion proof set;
 it does not certify the still-open ledger and full-path receipt clauses.
+
+
+### Complete-stop receipt transport and preview rejection
+
+`cash_receipts` and `mint_receipts` use the merged generated `_stopEpoch`
+storage summaries to preserve every symbolic strategy mapChain word through
+the entire zero-override, zero-APR0-principal registered-loss stop, under
+the existing refinement, StopInv, wiring, representation selector and
+borrower-pull-readiness premises. `ReceiptFrame` checks each summary effect,
+including preparation, borrower transfers, partial collection, fee payments,
+strategy/tranche mints, epoch completion, active burn and forced accounting.
+The only key separation is constructor separation in the symbolic storage
+model and the existing contract-address wiring; no hash or mapping-slot
+injectivity axiom is used.
+
+`cash_fullDomain_sums` and `mint_fullDomain_sums` lift pointwise preservation
+to normal and instant sums over every address in `Fin (2^160)` at every epoch.
+Both `receiptsNonvacuous` witnesses satisfy all composed premises together
+and apply the universal receipt/sum results to successful nonzero full stops.
+These theorems preserve the actual ledger. They do not establish that the
+entry scalar Q equals the correctly classified open ledger sum.
+
+`preview_zeroBasis_rejected` and `preview_excessLoss_rejected` exclude every
+successful generated preview on zero actual total basis or excessive loss.
+`Witness.zeroBasisHypotheses` and `excessBasisHypotheses` supply every
+refinement, address-wiring, nonzero-loss and rejection selector premise in
+actual generated strategy coordinates; their rejection conclusions follow
+from the universal theorems. The excessive witness uses A=181, Q=20 and
+L=201; the zero-basis witness uses the empty normal-stop world and L=1.
+Targeted Spark Loss-track build: exit 0, 1396 jobs, allowed axioms only.

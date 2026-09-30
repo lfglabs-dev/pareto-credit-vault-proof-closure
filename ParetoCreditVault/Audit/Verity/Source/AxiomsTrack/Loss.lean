@@ -180,3 +180,114 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.excessBasisHypotheses
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.excessBasis_rejected
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.ChainFrame.refl
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.ChainFrame.trans
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.ChainFrame.writeSlot
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.ChainFrame.mapState
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.ChainFrame.writeMap2
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.ChainFrame.writeMapUint
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.ChainFrame.hop
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.ercMove
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.ercFrom
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.ercTo
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.ercMint
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.trancheMint
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.stratMint
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.stratBurn
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.managed
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.accounted
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.force
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.toUnderlying
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.fromUnderlying
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.transferredFees
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.ChainFrame.readAddr
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.ChainFrame.ne_readAddr
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.ChainFrame.ne_addr
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.ChainFrame.stratTok
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.collectedBasis
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.collected
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.strategyDeposit
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.strategyDepositHop
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.prepared
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.prefixed
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.pulled
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.cashFunded
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.cashAccounted
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.flags
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.aprSet
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.finished
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.lossFinal
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.ChainFrame.underlying
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.mintedAtPrice
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.mintedReceiver
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.splitUpdated
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.mintedFees
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.mintedFeePayment
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.mintAccounted
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.interestMinted
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.mintFunded
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.cashTail
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.mintTail
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.cashState
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.ReceiptFrame.mintState
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.cash_receipts
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.cash_fullDomain_sums
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.mint_receipts
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.mint_fullDomain_sums
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.Witness.receiptsNonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Loss1Full.MintedWitness.receiptsNonvacuous

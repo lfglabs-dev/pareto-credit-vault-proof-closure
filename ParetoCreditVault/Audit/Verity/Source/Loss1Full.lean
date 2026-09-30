@@ -1286,4 +1286,484 @@ theorem composedHypotheses :
   · rw [bases.2.1]; decide +kernel
 
 end DualWitness
+/-! Receipt observations transported through the merged complete stop summaries.
+The frame protects every real mapChain word, both in the executing world
+and in non-alias parked worlds. Only existing hop wiring is required. -/
+namespace ReceiptFrame
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+structure ChainFrame (s t : ContractState) : Prop where
+  addresses : AddrKeep s t
+  own : ∀ n ks o, t.storageWords (.mapChain n ks o) = s.storageWords (.mapChain n ks o)
+  parked : ∀ c n ks o, c ≠ s.thisAddress.toNat →
+    t.storageWords (.scoped c (.mapChain n ks o)) = s.storageWords (.scoped c (.mapChain n ks o))
+
+theorem ChainFrame.refl (s : ContractState) : ChainFrame s s :=
+  ⟨AddrKeep.refl s, fun _ _ _ => rfl, fun _ _ _ _ _ => rfl⟩
+theorem ChainFrame.trans {s t u : ContractState} (h : ChainFrame s t) (g : ChainFrame t u) : ChainFrame s u :=
+  ⟨h.addresses.trans g.addresses, fun n ks o => (g.own n ks o).trans (h.own n ks o),
+    fun c n ks o hn => (g.parked c n ks o (by rw [h.addresses.this_eq]; exact hn)).trans (h.parked c n ks o hn)⟩
+theorem ChainFrame.writeSlot (s : ContractState) (n : Nat) (v : Uint256) : ChainFrame s (s.writeSlot n v) := by
+  refine ⟨AddrKeep.writeSlot s n v, ?_, ?_⟩
+  · intro k ks o; simp [ContractState.writeSlot]
+  · intro c k ks o _; simp [ContractState.writeSlot]
+theorem ChainFrame.mapState (s : ContractState) (n : Nat) (a : Address) (v : Uint256) : ChainFrame s (mapState s n a v) := by
+  refine ⟨AddrKeep.mapState s n a v, ?_, ?_⟩
+  · intro k ks o; simp [mapState, ContractState.writeMap]
+  · intro c k ks o _; simp [mapState, ContractState.writeMap]
+theorem ChainFrame.writeMap2 (s : ContractState) (n : Nat) (a b : Address) (v : Uint256) : ChainFrame s (s.writeMap2 n a b v) := by
+  refine ⟨AddrKeep.writeMap2 s n a b v, ?_, ?_⟩
+  · intro k ks o; simp [ContractState.writeMap2]
+  · intro c k ks o _; simp [ContractState.writeMap2]
+theorem ChainFrame.writeMapUint (s : ContractState) (n : Nat) (a v : Uint256) : ChainFrame s (s.writeMapUint n a v) := by
+  refine ⟨?_, ?_, ?_⟩
+  · refine ⟨rfl,rfl,?_⟩
+    intro k hk
+    cases k <;> simp [IsAddrKey] at hk <;> simp [ContractState.writeMapUint]
+  · intro k ks o; simp [ContractState.writeMapUint]
+  · intro c k ks o _; simp [ContractState.writeMapUint]
+theorem ChainFrame.hop {s : ContractState} {callee : Address} {f : ContractState → ContractState}
+    (hne : s.thisAddress ≠ callee)
+    (h : ChainFrame (s.enterHop s.thisAddress callee) (f (s.enterHop s.thisAddress callee))) :
+    ChainFrame s (hopEffect s callee f) := by
+  refine ⟨AddrKeep.hop (natne hne) h.addresses, ?_, ?_⟩
+  · intro n ks o
+    apply hopEffect_sw (.mapChain n ks o) (by simp [OwnAlias]) trivial
+    exact h.parked _ n ks o (natne hne)
+  · intro c n ks o hn
+    apply hopEffect_sw (.scoped c (.mapChain n ks o)) hn (by simp [HopKey, StorageKey.isPlainNonSlot])
+    by_cases hc : c = callee.toNat
+    · simpa [toInner,hc] using h.own n ks o
+    · simpa [toInner,hc] using h.parked c n ks o hc
+
+theorem ercMove (s : ContractState) (a b : Address) (v : Uint256) : ChainFrame s (erc20Move s a b v) :=
+  (ChainFrame.mapState _ _ _ _).trans (ChainFrame.mapState _ _ _ _)
+theorem ercFrom (s : ContractState) (a b : Address) (v : Uint256) : ChainFrame s (erc20TransferFromState s a b v) := by
+  unfold erc20TransferFromState
+  try dsimp only
+  split
+  · exact ercMove _ _ _ _
+  · exact (ChainFrame.writeMap2 _ _ _ _ _).trans (ercMove _ _ _ _)
+theorem ercTo (s : ContractState) (a : Address) (v : Uint256) : ChainFrame s (erc20TransferState s a v) := ercMove _ _ _ _
+theorem ercMint (s : ContractState) (a : Address) (v : Uint256) : ChainFrame s (erc20Mint s a v) :=
+  (ChainFrame.writeSlot _ _ _).trans (ChainFrame.mapState _ _ _ _)
+theorem trancheMint (s : ContractState) (a : Address) (v : Uint256) : ChainFrame s (trancheMintState s a v) := by
+  unfold trancheMintState
+  split
+  · exact (ercMint _ _ _).trans (ercMint _ _ _)
+  · exact ercMint _ _ _
+theorem stratMint (s : ContractState) (a : Address) (v : Uint256) : ChainFrame s (strategyMint s a v) :=
+  (ChainFrame.writeSlot _ _ _).trans (ChainFrame.mapState _ _ _ _)
+theorem stratBurn (s : ContractState) (a : Address) (v : Uint256) : ChainFrame s (strategyBurn s a v) :=
+  (ChainFrame.mapState _ _ _ _).trans (ChainFrame.writeSlot _ _ _)
+theorem managed (s : ContractState) (strat : Address) : ChainFrame s (managementAccruedState s strat) :=
+  (ChainFrame.writeSlot _ _ _).trans (ChainFrame.writeSlot _ _ _)
+theorem accounted (s : ContractState) (strat tok : Address) : ChainFrame s (updateAccountingState sdEpoch s strat tok) := by
+  have hfee : ChainFrame s (uaFeeState s strat tok) := by
+    unfold uaFeeState
+    split
+    · exact (managed _ _).trans (ChainFrame.writeSlot _ _ _)
+    · exact managed _ _
+  have hnav : ChainFrame s (uaNavState s strat tok) :=
+    (hfee.trans (ChainFrame.writeSlot _ _ _)).trans (ChainFrame.writeSlot _ _ _)
+  have hsd : ChainFrame s (sdEpoch (uaNavState s strat tok)) := by
+    unfold sdEpoch
+    try dsimp only
+    have hbase : ChainFrame s (if (uaNavState s strat tok).readSlot pausedSlot != 0 then
+        uaNavState s strat tok else (uaNavState s strat tok).writeSlot pausedSlot 1) := by
+      split
+      · exact hnav
+      · exact hnav.trans (ChainFrame.writeSlot _ _ _)
+    exact (hbase.trans (ChainFrame.writeSlot _ _ _)).trans (ChainFrame.writeSlot _ _ _)
+  unfold updateAccountingState
+  try dsimp only
+  have hbase : ChainFrame s (if uaShutdown s strat tok then sdEpoch (uaNavState s strat tok) else uaNavState s strat tok) := by
+    split
+    · exact hsd
+    · exact hnav
+  exact (hbase.trans (ChainFrame.writeSlot _ _ _)).trans (ChainFrame.writeSlot _ _ _)
+theorem force (s : ContractState) (strat tok : Address) : ChainFrame s (stopForceState s strat tok) := by
+  unfold stopForceState
+  try dsimp only
+  split
+  · exact (ChainFrame.writeSlot _ _ _).trans (accounted _ _ _)
+  · exact ((ChainFrame.writeSlot _ _ _).trans (accounted _ _ _)).trans (ChainFrame.writeSlot _ _ _)
+theorem toUnderlying (s : ContractState) (a : Address) (v : Uint256)
+    (hn : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot) : ChainFrame s (underlyingsToState s a v) := by
+  unfold underlyingsToState
+  split
+  · exact ChainFrame.refl _
+  · exact ChainFrame.hop hn (ercTo _ _ _)
+theorem fromUnderlying (s : ContractState) (a b : Address) (v : Uint256)
+    (hn : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot) : ChainFrame s (underlyingsFromState s a b v) := by
+  unfold underlyingsFromState
+  split
+  · exact ChainFrame.refl _
+  · exact ChainFrame.hop hn (ercFrom _ _ _ _)
+theorem transferredFees (s : ContractState) (v : Uint256)
+    (hn : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot) : ChainFrame s (stopTransferFeeState s v) := by
+  unfold stopTransferFeeState
+  try dsimp only
+  have hf := toUnderlying s (s.readAddrSlot IdleCDOEpochVariant.feeReceiver.slot) (stopFeeReceiverValue s v) hn
+  apply hf.trans
+  apply toUnderlying
+  rw [hf.addresses.this_eq]
+  change s.thisAddress ≠ wordToAddress _
+  rw [hf.addresses.keys (.addr tokenAddrSlot) trivial]
+  exact hn
+
+
+theorem ChainFrame.readAddr {s t : ContractState} (h : ChainFrame s t) (n : Nat) :
+    t.readAddrSlot n = s.readAddrSlot n := by
+  change wordToAddress _ = wordToAddress _
+  rw [h.addresses.keys (.addr n) trivial]
+theorem ChainFrame.ne_readAddr {s t : ContractState} (h : ChainFrame s t) (n : Nat)
+    (hn : s.thisAddress ≠ s.readAddrSlot n) : t.thisAddress ≠ t.readAddrSlot n := by
+  rw [h.addresses.this_eq, h.readAddr n]
+  exact hn
+theorem ChainFrame.ne_addr {s t : ContractState} (h : ChainFrame s t) (a : Address)
+    (hn : s.thisAddress ≠ a) : t.thisAddress ≠ a := by
+  rw [h.addresses.this_eq]
+  exact hn
+theorem ChainFrame.stratTok {s t : ContractState} (h : ChainFrame s t) (strat : Address) (n : Nat)
+    (hn : s.thisAddress ≠ strat) : StepsCdo.stratTok t strat n = StepsCdo.stratTok s strat n := by
+  unfold StepsCdo.stratTok
+  rw [h.addresses.keys (.scoped strat.toNat (.addr n)) (natne hn.symm)]
+theorem collectedBasis (s : ContractState) (v : Uint256) : ChainFrame s (lossCollectBasisState s v) := by
+  unfold lossCollectBasisState
+  try dsimp only
+  split
+  · exact (ChainFrame.writeSlot _ _ _).trans (ChainFrame.writeMapUint _ _ _ _)
+  · exact ChainFrame.writeSlot _ _ _
+theorem collected (s : ContractState) (v : Uint256)
+    (hn : s.thisAddress ≠ s.readAddrSlot IdleCreditVault.underlyingToken.slot) : ChainFrame s (lossCollectState s v) := by
+  have h := collectedBasis s v
+  unfold lossCollectState lossTransferState
+  split
+  · exact h.trans (ChainFrame.hop (h.ne_readAddr _ hn) (ercFrom _ _ _ _))
+  · exact h
+theorem strategyDeposit (s : ContractState) (v : Uint256)
+    (hn : s.thisAddress ≠ s.readAddrSlot 204) : ChainFrame s (strategyDepositState s v) := by
+  have hbase : ChainFrame s (if v > 0 then
+      strategyMint (hopEffect s (s.readAddrSlot 204) (fun w =>
+        erc20TransferFromState w s.sender s.thisAddress v)) s.sender v else s) := by
+    split
+    · exact (ChainFrame.hop hn (ercFrom _ _ _ _)).trans (stratMint _ _ _)
+    · exact ChainFrame.refl _
+  unfold strategyDepositState
+  try dsimp only
+  generalize hu : (if v > 0 then strategyMint (hopEffect s (s.readAddrSlot 204)
+    (fun w => erc20TransferFromState w s.sender s.thisAddress v)) s.sender v else s) = u1 at hbase ⊢
+  split
+  · exact (hbase.trans (ChainFrame.writeSlot _ _ _)).trans (ChainFrame.writeSlot _ _ _)
+  · exact hbase.trans (ChainFrame.writeSlot _ _ _)
+theorem strategyDepositHop (s : ContractState) (strat : Address) (v : Uint256)
+    (hn : s.thisAddress ≠ strat) (hu : strat ≠ StepsCdo.stratTok s strat 204) : ChainFrame s (stopStrategyDepositState s strat v) :=
+  ChainFrame.hop hn (strategyDeposit _ v hu)
+theorem prepared (s : ContractState) (strat tok : Address)
+    (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot) : ChainFrame s (stopPreparationState s strat tok) := by
+  have h := toUnderlying s (s.readAddrSlot feeReceiverSlot) (s.storageWords (.scoped tok.toNat (.map 0 s.thisAddress))) ht
+  exact h.trans (ChainFrame.hop (h.ne_addr strat hn) (ChainFrame.refl _))
+theorem prefixed (s : ContractState) (strat tok : Address)
+    (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot) : ChainFrame s (stopNormalCashPrefixState s strat tok) :=
+  ((((prepared s strat tok hn ht).trans (managed _ _)).trans (ChainFrame.writeSlot _ _ _)).trans (ChainFrame.writeSlot _ _ _))
+theorem pulled (s : ContractState) (strat : Address) (v : Uint256)
+    (hn : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot) : ChainFrame s (stopPullState s strat v) := by
+  have h := fromUnderlying {s with sender := s.thisAddress, msgValue := 0, returndata := []}
+    (strategyBorrowerValue s strat) s.thisAddress v hn
+  refine ⟨?_, h.own, ?_⟩
+  · exact ⟨rfl, rfl, h.addresses.keys⟩
+  · exact h.parked
+theorem cashFunded (s : ContractState) (strat : Address) (p f : Uint256)
+    (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot)
+    (hu : strat ≠ StepsCdo.stratTok s strat 204) : ChainFrame s (stopLossCashFundingState s strat p f) := by
+  have h := ChainFrame.hop (f := fun u => lossCollectState u p) hn (collected (s.enterHop s.thisAddress strat) p hu)
+  exact h.trans (transferredFees _ f (h.ne_readAddr _ ht))
+theorem cashAccounted (s : ContractState) (strat tok : Address) (g f : Uint256)
+    (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot) : ChainFrame s (stopCashAccountingState s strat tok g f) := by
+  have h := accounted s strat tok
+  exact (h.trans (transferredFees _ _ (h.ne_readAddr _ ht))).trans (ChainFrame.writeSlot _ _ _)
+theorem flags (s : ContractState) : ChainFrame s (stopCashFlagsState s) := by
+  let u := ((s.writeSlot IdleCDOEpochVariant.isEpochRunning.slot 0).writeSlot
+    IdleCDOEpochVariant.expectedEpochInterest.slot 0).writeSlot IdleCDOEpochVariant.pendingWithdrawFees.slot 0
+  have h : ChainFrame s u := ((ChainFrame.writeSlot _ _ _).trans
+    (ChainFrame.writeSlot _ _ _)).trans (ChainFrame.writeSlot _ _ _)
+  have hbase : ChainFrame s (if u.readSlot IdleCDOEpochVariant.skipDefaultCheck.slot == 0 then
+      ((u.writeSlot IdleCDOEpochVariant._paused.slot 0).writeSlot
+        IdleCDOEpochVariant.allowAAWithdrawRequest.slot 1).writeSlot IdleCDOEpochVariant.allowBBWithdrawRequest.slot 1 else u) := by
+    split
+    · exact ((h.trans (ChainFrame.writeSlot _ _ _)).trans (ChainFrame.writeSlot _ _ _)).trans (ChainFrame.writeSlot _ _ _)
+    · exact h
+  exact hbase.trans (ChainFrame.writeSlot _ _ _)
+theorem aprSet (s : ContractState) (strat : Address) (apr : Uint256)
+    (hn : s.thisAddress ≠ strat) : ChainFrame s (stopSetScaledAprState s strat apr) :=
+  ChainFrame.hop hn ((ChainFrame.writeSlot _ _ _).trans (ChainFrame.writeSlot _ _ _))
+theorem finished (s : ContractState) (strat : Address) (apr net dep : Uint256)
+    (hn : s.thisAddress ≠ strat) (hu : strat ≠ StepsCdo.stratTok s strat 204) : ChainFrame s (stopFinishWithDepositState s strat apr net dep) := by
+  have h1 := ChainFrame.writeSlot s IdleCDOEpochVariant.lastEpochInterest.slot net
+  have h2 := strategyDepositHop _ strat dep (h1.ne_addr _ hn) (by rw [h1.stratTok strat 204 hn]; exact hu)
+  let s2 := stopStrategyDepositState (s.writeSlot IdleCDOEpochVariant.lastEpochInterest.slot net) strat dep
+  have h3 := (h1.trans h2).trans (ChainFrame.writeSlot s2 IdleCDOEpochVariant.lastEpochApr.slot
+    (strategyUnscaledAprValue s2 strat))
+  exact (h3.trans (aprSet _ strat apr (h3.ne_addr _ hn))).trans (flags _)
+theorem lossFinal (s : ContractState) (strat tok : Address) (loss : Uint256)
+    (hn : s.thisAddress ≠ strat) : ChainFrame s (stopLossFinalState s strat tok loss) := by
+  unfold stopLossFinalState
+  split
+  · exact (ChainFrame.hop hn (stratBurn _ _ _)).trans (force _ _ _)
+  · exact ChainFrame.refl _
+
+
+theorem ChainFrame.underlying {s t : ContractState} (h : ChainFrame s t) (strat : Address)
+    (hn : s.thisAddress ≠ strat) (hu : strat ≠ StepsCdo.stratTok s strat 204) : strat ≠ StepsCdo.stratTok t strat 204 := by
+  rw [h.stratTok strat 204 hn]
+  exact hu
+
+theorem mintedAtPrice (s : ContractState) (a tr : Address) (v : Uint256)
+    (hn : s.thisAddress ≠ tr) : ChainFrame s (mintAtPriceState s v a tr) := by
+  have h : ChainFrame s (hopEffect s tr (fun u => trancheMintState u a (mintedValue s v tr))) :=
+    ChainFrame.hop hn (trancheMint _ _ _)
+  unfold mintAtPriceState mintSharesState
+  try dsimp only
+  split <;> exact h.trans (ChainFrame.writeSlot _ _ _)
+theorem mintedReceiver (s : ContractState) (a tr : Address) (v : Uint256)
+    (hn : s.thisAddress ≠ tr) : ChainFrame s (stopMintReceiverState s v a tr) := by
+  unfold stopMintReceiverState
+  split
+  · exact mintedAtPrice _ _ _ _ hn
+  · exact ChainFrame.refl _
+theorem splitUpdated (s : ContractState) (v : Uint256) : ChainFrame s (updateSplitState s v) := by
+  unfold updateSplitState
+  split
+  · exact ChainFrame.writeSlot _ _ _
+  · exact ChainFrame.refl _
+theorem mintedFees (s : ContractState) (aa : Address) (v : Uint256)
+    (hn : s.thisAddress ≠ aa) : ChainFrame s (stopMintFeeSharesState s aa v) := by
+  have h1 := mintedReceiver s (s.readAddrSlot IdleCDOEpochVariant.feeReceiver.slot) aa (stopFeeReceiverValue s v) hn
+  have h2 := mintedAtPrice _ (s.readAddrSlot IdleCDOEpochVariant._owner.slot) aa
+    (EVM.Uint256.sub v (stopFeeReceiverValue s v)) (h1.ne_addr _ hn)
+  exact (h1.trans h2).trans (splitUpdated _ _)
+theorem mintedFeePayment (s : ContractState) (aa : Address) (v : Uint256)
+    (hn : s.thisAddress ≠ aa) : ChainFrame s (stopMintFeePaymentState s aa v) := by
+  unfold stopMintFeePaymentState
+  split
+  · exact mintedFees _ _ _ hn
+  · exact ChainFrame.refl _
+theorem mintAccounted (s : ContractState) (strat tok aa : Address)
+    (hn : s.thisAddress ≠ aa) : ChainFrame s (stopMintAccountingState s strat tok aa) := by
+  have h := accounted s strat tok
+  exact (h.trans (mintedFeePayment _ aa _ (h.ne_addr _ hn))).trans (ChainFrame.writeSlot _ _ _)
+theorem interestMinted (s : ContractState) (strat : Address) (v : Uint256)
+    (hn : s.thisAddress ≠ strat) : ChainFrame s (stopMintInterestState s strat v) := by
+  unfold stopMintInterestState
+  split
+  · exact ChainFrame.hop hn (stratMint _ _ _)
+  · exact ChainFrame.refl _
+theorem mintFunded (s : ContractState) (strat : Address) (p f g : Uint256)
+    (hn : s.thisAddress ≠ strat) (hu : strat ≠ StepsCdo.stratTok s strat 204) : ChainFrame s (stopLossMintFundingState s strat p f g) := by
+  have h := ChainFrame.hop (f := fun u => lossCollectState u p) hn (collected (s.enterHop s.thisAddress strat) p hu)
+  exact (h.trans (interestMinted _ strat g (h.ne_addr _ hn))).trans (ChainFrame.writeSlot _ _ _)
+theorem cashTail (s : ContractState) (strat tok : Address) (apr p f g loss : Uint256)
+    (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot)
+    (hu : strat ≠ StepsCdo.stratTok s strat 204) : ChainFrame s (stopLossCashTailState s strat tok apr p f g loss) := by
+  let funded := stopLossCashFundingState s strat p f
+  let acc := stopCashAccountingState funded strat tok g f
+  let net := stopCashNetValue g f (stopCashFees funded strat tok g f)
+  have hfund := cashFunded s strat p f hn ht hu
+  have hacc := cashAccounted funded strat tok g f (hfund.ne_readAddr _ ht)
+  have h := hfund.trans hacc
+  have hfinish := finished acc strat apr net net (h.ne_addr _ hn) (h.underlying _ hn hu)
+  exact (h.trans hfinish).trans (lossFinal _ strat tok loss ((h.trans hfinish).ne_addr _ hn))
+theorem mintTail (s : ContractState) (strat tok aa : Address) (apr p f g loss : Uint256)
+    (hn : s.thisAddress ≠ strat) (ha : s.thisAddress ≠ aa)
+    (hu : strat ≠ StepsCdo.stratTok s strat 204) : ChainFrame s (stopLossMintTailState s strat tok aa apr p f g loss) := by
+  let funded := stopLossMintFundingState s strat p f g
+  let acc := stopMintAccountingState funded strat tok aa
+  let net := stopMintNetValue g ((updateAccountingState sdEpoch funded strat tok).readSlot IdleCDOEpochVariant.unclaimedFees.slot)
+  have hfund := mintFunded s strat p f g hn hu
+  have hacc := mintAccounted funded strat tok aa (hfund.ne_addr _ ha)
+  have h := hfund.trans hacc
+  have hfinish := finished acc strat apr net 0 (h.ne_addr _ hn) (h.underlying _ hn hu)
+  exact (h.trans hfinish).trans (lossFinal _ strat tok loss ((h.trans hfinish).ne_addr _ hn))
+theorem cashState (s : ContractState) (strat tok : Address) (apr loss : Uint256)
+    (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot)
+    (hu : strat ≠ StepsCdo.stratTok s strat 204) : ChainFrame s (stopLossCashState s strat tok apr loss) := by
+  let pref := stopNormalCashPrefixState s strat tok
+  let preview := stopLossPreviewValue pref strat tok loss
+  have hp := prefixed s strat tok hn ht
+  have hl := pulled pref strat (stopLossCashPullAmount s strat tok loss) (hp.ne_readAddr _ ht)
+  have h := hp.trans hl
+  exact h.trans (cashTail _ strat tok apr preview.1
+    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
+    (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot) preview.2
+    (h.ne_addr _ hn) (h.ne_readAddr _ ht) (h.underlying _ hn hu))
+theorem mintState (s : ContractState) (strat tok aa : Address) (apr loss : Uint256)
+    (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot)
+    (ha : s.thisAddress ≠ aa) (hu : strat ≠ StepsCdo.stratTok s strat 204) : ChainFrame s (stopLossMintState s strat tok aa apr loss) := by
+  let pref := stopNormalCashPrefixState s strat tok
+  let preview := stopLossPreviewValue pref strat tok loss
+  have hp := prefixed s strat tok hn ht
+  have hl := pulled pref strat (stopLossMintPullAmount s strat tok loss) (hp.ne_readAddr _ ht)
+  have h := hp.trans hl
+  exact h.trans (mintTail _ strat tok aa apr preview.1
+    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
+    (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot) preview.2
+    (h.ne_addr _ hn) (h.ne_addr _ ha) (h.underlying _ hn hu))
+
+end ReceiptFrame
+theorem cash_receipts {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {apr loss : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
+    (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
+    (hReady : StopLossCashPullReady ctx s strat tok loss)
+    (n : Nat) (keys : List Nat) (offset : Nat)
+    (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
+    t.storageWords (.scoped strat.toNat (.mapChain n keys offset)) =
+      s.storageWords (.scoped strat.toNat (.mapChain n keys offset)) := by
+  have hj := stopEpoch_loss_cash_success href hI hST hC hUT hP hM hReady h
+  have ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot := by
+    change s.thisAddress ≠ s.readAddrSlot tokenSlot
+    rw [hI.base.tok_eq]
+    exact hI.base.this_ne_tok
+  have hf := ReceiptFrame.cashState s strat tok apr loss
+    hI.base.this_ne_strat ht hUT
+  rw [hj.sw]
+  exact hf.parked strat.toNat n keys offset (natne hI.base.this_ne_strat.symm)
+
+theorem cash_fullDomain_sums {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {apr loss : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
+    (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
+    (hReady : StopLossCashPullReady ctx s strat tok loss)
+    (epoch : Uint256)
+    (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
+    entryNormalReceiptSum t strat epoch = entryNormalReceiptSum s strat epoch ∧
+      instantReceiptSum (t.enterHop t.thisAddress strat) epoch =
+        instantReceiptSum (s.enterHop s.thisAddress strat) epoch := by
+  constructor
+  · unfold entryNormalReceiptSum
+    apply Finset.sum_congr rfl
+    intro u _
+    rw [cash_receipts href hI hST hC hUT hP hM hReady _ _ _ h]
+  · unfold instantReceiptSum
+    apply Finset.sum_congr rfl
+    intro u _
+    change (t.storageWords (.scoped strat.toNat (.mapChain _ _ _))).val =
+      (s.storageWords (.scoped strat.toNat (.mapChain _ _ _))).val
+    rw [cash_receipts href hI hST hC hUT hP hM hReady _ _ _ h]
+
+theorem mint_receipts {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {apr loss : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
+    (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0)
+    (hReady : StopLossMintPullReady ctx s strat tok loss)
+    (n : Nat) (keys : List Nat) (offset : Nat)
+    (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
+    t.storageWords (.scoped strat.toNat (.mapChain n keys offset)) =
+      s.storageWords (.scoped strat.toNat (.mapChain n keys offset)) := by
+  have hj := stopEpoch_loss_minted_success href hI hST hC hUT hP hM hReady h
+  have ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot := by
+    change s.thisAddress ≠ s.readAddrSlot tokenSlot
+    rw [hI.base.tok_eq]
+    exact hI.base.this_ne_tok
+  have hf := ReceiptFrame.mintState s strat tok aa apr loss
+    hI.base.this_ne_strat ht hI.this_ne_aa hUT
+  rw [hj.sw]
+  exact hf.parked strat.toNat n keys offset (natne hI.base.this_ne_strat.symm)
+
+theorem mint_fullDomain_sums {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {apr loss : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
+    (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0)
+    (hReady : StopLossMintPullReady ctx s strat tok loss)
+    (epoch : Uint256)
+    (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
+    entryNormalReceiptSum t strat epoch = entryNormalReceiptSum s strat epoch ∧
+      instantReceiptSum (t.enterHop t.thisAddress strat) epoch =
+        instantReceiptSum (s.enterHop s.thisAddress strat) epoch := by
+  constructor
+  · unfold entryNormalReceiptSum
+    apply Finset.sum_congr rfl
+    intro u _
+    rw [mint_receipts href hI hST hC hUT hP hM hReady _ _ _ h]
+  · unfold instantReceiptSum
+    apply Finset.sum_congr rfl
+    intro u _
+    change (t.storageWords (.scoped strat.toNat (.mapChain _ _ _))).val =
+      (s.storageWords (.scoped strat.toNat (.mapChain _ _ _))).val
+    rw [mint_receipts href hI hST hC hUT hP hM hReady _ _ _ h]
+
+
+
+
+namespace Witness
+open StopWitness StopFundedWitness StopRegisteredLossWitness
+set_option maxHeartbeats 6000000
+/-- Full-stop receipt and ghost-sum preservation has simultaneous kernel non-vacuity. -/
+theorem receiptsNonvacuous :
+    ∃ s t, RefinesPareto ctx s.thisAddress stratAddr tokAddr ∧
+      StopInv stratAddr tokAddr aaAddr s ∧
+      s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = stratAddr ∧
+      stratTok s stratAddr IdleCreditVault.idleCDO.slot = s.thisAddress ∧
+      stratAddr ≠ stratTok s stratAddr IdleCreditVault.underlyingToken.slot ∧
+      s.storageWords (.contractSlot stratAddr.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0 ∧
+      s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0 ∧
+      StopLossCashPullReady ctx s stratAddr tokAddr 20 ∧
+      IdleCDOEpochVariant._stopEpoch ctx 7 0 20 s = .success () t ∧
+      (∀ n keys offset, t.storageWords (.scoped stratAddr.toNat (.mapChain n keys offset)) =
+        s.storageWords (.scoped stratAddr.toNat (.mapChain n keys offset))) ∧
+      (∀ epoch, entryNormalReceiptSum t stratAddr epoch = entryNormalReceiptSum s stratAddr epoch ∧
+        instantReceiptSum (t.enterHop t.thisAddress stratAddr) epoch =
+          instantReceiptSum (s.enterHop s.thisAddress stratAddr) epoch) := by
+  obtain ⟨href, hi, hst, hc, hut, hp, hm, hready, hr, ha, hq⟩ := composedHypotheses
+  refine ⟨state, StopRegisteredLossWitness.finished, href, hi, hst, hc, hut, hp, hm, hready, hr, ?_, ?_⟩
+  · intro n keys offset
+    exact cash_receipts href hi hst hc hut hp hm hready n keys offset hr
+  · intro epoch
+    exact cash_fullDomain_sums href hi hst hc hut hp hm hready epoch hr
+end Witness
+
+namespace MintedWitness
+open StopWitness StopFundedWitness StopRegisteredLossWitness
+set_option maxHeartbeats 6000000
+/-- Full-stop receipt and ghost-sum preservation has simultaneous kernel non-vacuity. -/
+theorem receiptsNonvacuous :
+    ∃ s t, RefinesPareto ctx s.thisAddress stratAddr tokAddr ∧
+      StopInv stratAddr tokAddr aaAddr s ∧
+      s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = stratAddr ∧
+      stratTok s stratAddr IdleCreditVault.idleCDO.slot = s.thisAddress ∧
+      stratAddr ≠ stratTok s stratAddr IdleCreditVault.underlyingToken.slot ∧
+      s.storageWords (.contractSlot stratAddr.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0 ∧
+      s.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0 ∧
+      StopLossMintPullReady ctx s stratAddr tokAddr 20 ∧
+      IdleCDOEpochVariant._stopEpoch ctx 7 0 20 s = .success () t ∧
+      (∀ n keys offset, t.storageWords (.scoped stratAddr.toNat (.mapChain n keys offset)) =
+        s.storageWords (.scoped stratAddr.toNat (.mapChain n keys offset))) ∧
+      (∀ epoch, entryNormalReceiptSum t stratAddr epoch = entryNormalReceiptSum s stratAddr epoch ∧
+        instantReceiptSum (t.enterHop t.thisAddress stratAddr) epoch =
+          instantReceiptSum (s.enterHop s.thisAddress stratAddr) epoch) := by
+  obtain ⟨href, hi, hst, hc, hut, hp, hm, hready, hr, ha, hq⟩ := composedHypotheses
+  refine ⟨state, finished, href, hi, hst, hc, hut, hp, hm, hready, hr, ?_, ?_⟩
+  · intro n keys offset
+    exact mint_receipts href hi hst hc hut hp hm hready n keys offset hr
+  · intro epoch
+    exact mint_fullDomain_sums href hi hst hc hut hp hm hready epoch hr
+end MintedWitness
+
 end ParetoCreditVault.Audit.Verity.Source.Loss1Full
