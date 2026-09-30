@@ -33,6 +33,13 @@ Every theorem in Claims is printed by `AxiomsTrack/Steps.lean`. No `sorry`,
 `admit`, unchecked casts or new axioms are used. Only `propext`,
 `Classical.choice` and `Quot.sound` are permitted in dependency output.
 
-Standalone Spark Lean checks passed for the complete merged baseline module,
-public default composition, and named NAV/price projection. Final full-library
-build and exhaustive axiom receipt are pending on the frozen proof head.
+Validation completed on Spark at proof commit `561cf96`:
+`lake exe cache get && lake build ParetoCreditVault 2>&1 | tee build.log`
+returned exit 0 in 705 seconds, with 1,320 jobs. There were zero error lines
+and zero sorry warnings. All 872 Steps dependency outputs (including all 201
+Claims theorems) contain only permitted axioms, or are empty.
+
+Receipt: `audit/receipts/mission-M3c-561cf96-build.json`.
+Complete dependency output: `audit/receipts/mission-M3c-561cf96-axioms.txt`.
+The receipt records the frozen proof commit, source hashes and build-log hash.
+No M3c entry-point proof remains open.
