@@ -312,3 +312,14 @@ from PR #17): borrower balance 1000, totalSupply zero. This is not a
 reachable counterexample. Excluding that witness does not prove the
 ledger equality for deployment-consistent reachable states; the open
 receipt invariant still needs establishment and preservation.
+
+### Universal-allocation full build receipt
+
+Spark `lake exe cache get && lake build ParetoCreditVault` exited 0 at
+`8baaff11aa09f1cf53113204f6c9f978abddb3ec` (1457 jobs, 73.470 seconds,
+zero error lines and zero sorry warnings). All 78 Loss-track audits were
+present in the full build transcript and used only propext,
+Classical.choice and Quot.sound. Receipt:
+`audit/receipts/mission-M6-8baaff1-build.json`. This certifies the universal
+allocation, guard bounds, non-vacuity and witness-exclusion proof set;
+it does not certify the still-open ledger and full-path receipt clauses.
