@@ -240,3 +240,9 @@ generated APR0 helper; no additional receipt mint is claimed for this
 branch. Spark targeted track build passes (1350 jobs), all five added
 theorems have permitted axiom reports. The earlier full receipt covers
 source commit 2b04003; a fresh final build is still required for these additions.
+
+Refreshed full Spark build at source commit `12cc0fe`: exit 0, 1455 jobs.
+Receipt `audit/receipts/mission-M8-12cc0fe-build.json` contains all 50 new
+theorem axiom reports, verified against the track entries with permitted
+axioms only and no error lines or sorry warnings. This supersedes the
+2b04003 build for the later-request additions.
