@@ -732,3 +732,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.initialized_eq_of_flag
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.instant_slots_post
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.strategy_requestInstantWithdraw_preserves_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.initialized_mapUint
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.initialized_epoch
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.initialized_map
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.initialized_chain
