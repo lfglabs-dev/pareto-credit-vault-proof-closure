@@ -63,14 +63,14 @@ on the Spark, Lean v4.31.0, against the unchanged Verity pin.
 
 Upstream: https://github.com/lfglabs-dev/verity/issues/2465.
 
-MI will represent the deployment boundary through existing typed deferred
+MI represents the deployment boundary through existing typed deferred
 calls, with a responder that runs generated tranche initialization at fresh
 addresses. Metadata remains an explicit modelling limitation until its
 faithful boundary is established. No deployment assumption is discharged by
 this gap record, and no handwritten storage transition substitutes for a
 generated body.
 
-MI implementation detail (work in progress): `ITrancheDeployment.deploy(kind)`
+MI implementation detail: `ITrancheDeployment.deploy(kind)`
 uses the existing `linked_contracts ... := deferred` boundary. The responder
 `Source/LinksInitialization.lean` runs `Tokens.IdleCDOTranche._constructor`
 through `Contract.hopCall` at the two fresh environment-supplied addresses.
@@ -91,3 +91,9 @@ source body; the responder does not set storage itself. The inherited
 operational functions are unchanged. The existing Fidelity stub audit admits
 only the four exact new deferred site names implemented by the initialization
 responder (decimals, allowance, approve, deploy), with no blanket exception.
+
+The constructor executable-name repro `audit/repros/MI/ConstructorExecutable.lean`
+was also run against the fixed pin and fails with `Unknown identifier
+MIConstructorExecutable.constructor`. The metadata/`_concat` obligation has
+remained blocked since 2026-09-30 13:39 UTC (commit `e4433ee`); the pin is
+unchanged and upstream issue #2465 remains open.

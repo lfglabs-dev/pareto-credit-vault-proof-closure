@@ -432,7 +432,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     _strategySetAprsWithBuffer _strategy _newApr _epochDuration _bufferPeriod
 
   -- L67-90: `_additionalInit() internal virtual override`.
-  function internal reentrancy_trusted override _additionalInit () : Unit := do
+  function internal reentrancy_trusted allow_post_interaction_writes override _additionalInit () : Unit := do
     -- L69
     setStorage isAYSActive 0
     -- L72-76; Solidity checked timestamp subtraction.

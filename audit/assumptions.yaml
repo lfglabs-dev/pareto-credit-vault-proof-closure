@@ -181,7 +181,7 @@
     {
       "id": "A-DEPLOY-1",
       "title": "Initialized deployment state with coherent token worlds and deployed allowances",
-      "statement": "Invariant.DeployState s contains DeploymentWiring; A-TOK-1 for underlying (balances 0, totalSupply 2) and strategy (balances 101, totalSupply 103); RecoveryInitialized (strategy defaultRecoveryInitialized != 0); and DeploymentAllowances (CDO-to-strategy MAX_UINT256 approval on underlying and strategy token, strategy-to-CDO underlying approval zero). The strategy gate's configured CDO is DeploymentWiring.cdo.strat_cdo; a user's CDO caller address is unrestricted. APR0 current-epoch accounting and NoOrphanReceipts belong to Inv' and are proof obligations, not assumptions. No initializer is added.",
+      "statement": "Invariant.DeployState s contains DeploymentWiring; A-TOK-1 for underlying (balances 0, totalSupply 2) and strategy (balances 101, totalSupply 103); RecoveryInitialized (strategy defaultRecoveryInitialized != 0); and DeploymentAllowances (CDO-to-strategy MAX_UINT256 approval on underlying and strategy token, strategy-to-CDO underlying approval zero). The strategy gate's configured CDO is DeploymentWiring.cdo.strat_cdo; a user's CDO caller address is unrestricted. APR0 current-epoch accounting and NoOrphanReceipts belong to Inv' and are proof obligations, not assumptions. MI adds generated numeric/address initialization; full deployment establishment remains open.",
       "classification": "named deployment-state assumption; to be discharged by the initialize transcription",
       "producer": "closure M4 part 3; corrected controller review of PR #17",
       "status": "corrected predicate; full deployment preservation proved for strategy requests, deposit, mint/burn, claims, fund collections and default recovery, and both variants of CDO depositAA/depositBB and depositDuringEpoch, both CDO claim entry points, requestWithdraw, finalizeDefault, and complete stopEpoch/stopEpochWithDuration; combined InvD preservation fails for strategy requestInstantWithdraw only on an unreachable CDO-as-recipient state (ReceiptAlias: the CDO never calls its own requestWithdraw and strategy request callers pass the CDO's msg.sender, so the CDO cannot be _user); this is a flaw in the InvD statement, not a protocol finding - fix: add CdoNoReceipts (receipt basis of the CDO = 0) to Inv' and a user != CDO premise; initialization transcription deferred",
@@ -228,6 +228,13 @@
         "cdo_stopEpochWithDuration_preserves_DeployState"
       ],
       "initialization_note": "Pinned Solidity IdleCreditVault.initialize L147 sets defaultRecoveryInitialized true. EpochVariant._additionalInit L75 sets epochEndDate to block.timestamp minus five days, nonzero on the deployment timestamp domain. Terminal states may have epochEndDate zero; A-DEPLOY-1 imposes no epochEndDate constraint.",
+      "initialization_evidence_MI": {
+        "full_deployment": "OPEN: no universal fresh-state run -> DeployState or initial InvD theorem is claimed",
+        "strategy_prefix_recovery_and_gate": "PROVED: Initialization.strategy_setup_recovery_and_gate for every successful generated strategy initializer plus owner gate transaction",
+        "strategy_prefix_token_consistency": "PROVED: Deployment.strategy_setup_tokenConsistency from Fresh global storage over the full address domain; preservation through CDO initialization remains OPEN",
+        "full_run_concrete_witness": "PROVED: Deployment.Witness.succeeds_true, after_wiring, after_addresses, after_recovery_initialized, after_allowances; this is a concrete witness, not universal deployment establishment",
+        "metadata": "OPEN G29: _concat and metadata creation/storage are unsupported at the unchanged Verity pin; issue lfglabs-dev/verity#2465"
+      },
       "legacy_proxy_scope": "The recovery flag component excludes upgraded legacy proxies whose added flag defaults to false. This is the selected scope for this proof; client confirmation remains pending. The mission does not initialize or migrate those proxies.",
       "scope_note": "The RecoveryInitialized component (defaultRecoveryInitialized != 0) excludes upgraded legacy proxies whose flag is still false (LegacyReset: the lazy migration zeroes apr0TotalPrincipal on a closed vault with pending principal). Sound for fresh deployments (initialize sets the flag at L147; never cleared, proved). Whether audited vaults are fresh deployments or upgraded legacy proxies is pending client confirmation."
     },

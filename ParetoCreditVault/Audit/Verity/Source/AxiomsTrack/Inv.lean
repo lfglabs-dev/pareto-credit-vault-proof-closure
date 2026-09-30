@@ -537,3 +537,11 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.strategy_whitelist_observations
 #print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.strategy_setup_recovery_and_gate
 #print axioms ParetoCreditVault.Audit.Verity.Source.Initialization.strategy_setup_zero_balances
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.strategy_setup_tokenConsistency
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.succeeds_true
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.fresh_storage_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.addresses_distinct
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_addresses
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_recovery_initialized
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_allowances
