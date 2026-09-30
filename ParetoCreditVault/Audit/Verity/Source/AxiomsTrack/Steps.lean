@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopMintedWitness
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossFinalValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossEndValues
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossBeforeValues
@@ -1690,3 +1691,31 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_loss_cash_values
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Steps.stopEpoch_loss_minted_values
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopMintedWitness.entry_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopMintedWitness.preparation_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopMintedWitness.accrual_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopMintedWitness.pulled_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopMintedWitness.funding_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopMintedWitness.accounting_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopMintedWitness.netted_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopMintedWitness.finished_check
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopMintedWitness.accrual_pb0
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopMintedWitness.run
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopMintedWitness.stopInv
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopMintedWitness.pullReady
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopMintedWitness.summary
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.StopMintedWitness.nondegenerate
