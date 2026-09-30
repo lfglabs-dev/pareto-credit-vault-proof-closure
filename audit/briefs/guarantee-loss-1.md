@@ -209,3 +209,13 @@ preserves that scalar and does not replace it with pendingInstantWithdraws.
 Targeted Spark build exited 0 (1363 jobs); all 42 theorem audits are allowed.
 The natural-number split, BB-first inequalities and receipt-basis equality
 remain open; exact repricing equations are not advertised as those clauses.
+
+### M6 full-library build receipt
+
+Spark `lake exe cache get && lake build ParetoCreditVault` exited 0 at
+`b6457af2994b46d410759e694c75396f5e103dcd` on 2026-09-30 (1455 jobs,
+6.298 seconds with the warm cache, zero errors and zero sorry warnings).
+All 42 new Loss-track theorem audits contain only the allowed axioms.
+Receipt: `audit/receipts/mission-M6-b6457af-build.json`, including the complete
+Loss axiom transcript and build-log SHA256. This receipt certifies the current
+partial proof set; it does not close the remaining semantic obligations.
