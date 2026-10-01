@@ -1173,34 +1173,43 @@ import ParetoCreditVault.Audit.Verity.Source.KeyringWitnesses
 #print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.links.eq_2
 
 -- Private equations generated while elaborating the new oracle modules.
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withViewLinks.match_1.eq_1
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withViewLinks.match_1.eq_2
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withViewLinks.match_3.eq_1
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withViewLinks.match_3.eq_2
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.ParetoCreditVault.Audit.Verity.Source.Keyring.credentialLink.match_1.eq_1
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.ParetoCreditVault.Audit.Verity.Source.Keyring.credentialLink.match_1.eq_2
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.ParetoCreditVault.Audit.Verity.Source.Keyring.links.match_1.eq_1
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.ParetoCreditVault.Audit.Verity.Source.Keyring.links.match_1.eq_2
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.Verity.instReprContractResult.repr.match_1.eq_1
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.Verity.instReprContractResult.repr.match_1.eq_2
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withViewLinks.match_1.eq_1
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withViewLinks.match_1.eq_2
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withViewLinks.match_3.eq_1
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withViewLinks.match_3.eq_2
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Keyring.links.match_1.eq_1
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Keyring.links.match_1.eq_2
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_1
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_10
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_11
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_12
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_2
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_3
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_4
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_5
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_6
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_7
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_8
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_9
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.tokenLinks.match_1.eq_1
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.tokenLinks.match_1.eq_2
-#print axioms _private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.tokenLinks.match_1.eq_3
+-- Numeric private-name components require constructing the identifier explicitly.
+run_cmd do
+  let names : List String := [
+    "_private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withViewLinks.match_1.eq_1",
+    "_private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withViewLinks.match_1.eq_2",
+    "_private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withViewLinks.match_3.eq_1",
+    "_private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withViewLinks.match_3.eq_2",
+    "_private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.ParetoCreditVault.Audit.Verity.Source.Keyring.credentialLink.match_1.eq_1",
+    "_private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.ParetoCreditVault.Audit.Verity.Source.Keyring.credentialLink.match_1.eq_2",
+    "_private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.ParetoCreditVault.Audit.Verity.Source.Keyring.links.match_1.eq_1",
+    "_private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.ParetoCreditVault.Audit.Verity.Source.Keyring.links.match_1.eq_2",
+    "_private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.Verity.instReprContractResult.repr.match_1.eq_1",
+    "_private.ParetoCreditVault.Audit.Verity.Source.Keyring.0.Verity.instReprContractResult.repr.match_1.eq_2",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withViewLinks.match_1.eq_1",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withViewLinks.match_1.eq_2",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withViewLinks.match_3.eq_1",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withViewLinks.match_3.eq_2",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Keyring.links.match_1.eq_1",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Keyring.links.match_1.eq_2",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_1",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_10",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_11",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_12",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_2",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_3",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_4",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_5",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_6",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_7",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_8",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.cdoLinks.match_1.eq_9",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.tokenLinks.match_1.eq_1",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.tokenLinks.match_1.eq_2",
+    "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.tokenLinks.match_1.eq_3"]
+  for text in names do
+    let name := text.splitOn "." |>.foldl (fun prefix part =>
+      match part.toNat? with
+      | some n => Lean.Name.num prefix n
+      | none => Lean.Name.str prefix part) Lean.Name.anonymous
+    Lean.Elab.Command.elabCommand (← `(#print axioms $(Lean.mkIdent name)))
