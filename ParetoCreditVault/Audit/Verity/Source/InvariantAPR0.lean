@@ -643,3 +643,102 @@ theorem public_request_apr0_preserves_domain {ctx : Contracts.ExecutableCallCont
     · rw [hj]; rfl
     · intro u o _; rw [hj]; rfl
 end ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure
+open _root_.Verity
+open ParetoCreditVault.Audit.Common.Exec
+open ParetoCreditVault.Audit.Verity.Source
+open Strategy Steps
+set_option maxRecDepth 16384
+set_option maxHeartbeats 2400000
+
+theorem nonAPR_request_slot (s : ContractState) (amount : Uint256) (user : Address)
+    (principal endDate : Uint256) (hinit : s.readSlot 231 ≠ 0)
+    (hc : amount = 0 ∨ s.readSlot 225 ≠ 0 ∨ s.readSlot 217 ≠ 0 ∨ endDate = 0)
+    (n : Nat) (hn : n ≠ 103) (hp : n ≠ 211) :
+    (strategyWithdrawState s amount user principal endDate).readSlot n = s.readSlot n := by
+  rcases hc with hz | hf | ha | hd
+  all_goals simp_all [strategyWithdrawState,requestInitializedState,normalWithdrawState,strategyMoveState,
+    ContractState.readSlot_writeSlot_other]
+  all_goals split_ifs <;> simp_all [strategyMoveState,ContractState.readSlot_writeSlot_other]
+
+theorem nonAPR_request_words (s : ContractState) (amount : Uint256) (user : Address)
+    (principal endDate : Uint256) (hinit : s.readSlot 231 ≠ 0)
+    (hc : amount = 0 ∨ s.readSlot 225 ≠ 0 ∨ s.readSlot 217 ≠ 0 ∨ endDate = 0)
+    (u : Address) (o : Nat) :
+    (strategyWithdrawState s amount user principal endDate).readMapChain 219 [u.toNat] o = s.readMapChain 219 [u.toNat] o := by
+  rcases hc with hz | hf | ha | hd
+  all_goals simp_all [strategyWithdrawState,requestInitializedState,normalWithdrawState,strategyMoveState]
+  all_goals split_ifs <;> simp_all [strategyMoveState]
+end ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure
+open _root_.Verity
+open ParetoCreditVault.Audit.Common.Exec
+open ParetoCreditVault.Audit.Verity.Source
+open Strategy Steps
+set_option maxRecDepth 16384
+set_option maxHeartbeats 2400000
+/-- All successful generated normal-request branches preserve the APR0 phase
+and stamp domain when entered from an initialized deployed strategy. -/
+theorem public_request_preserves_domain {ctx : Contracts.ExecutableCallContext}
+    {cdo strat tok : Address} (href : RefinesPareto ctx cdo strat tok)
+    (amount : Uint256) (user : Address) (principal defaulted : Uint256)
+    {s t : ContractState} {v : Unit}
+    (hi : ActivePhaseAccounting s defaulted) (hr : ActiveStampRange s)
+    (hcaller : s.sender = cdo) (hne : s.thisAddress ≠ cdo)
+    (hinit : s.readSlot 231 ≠ 0)
+    (h : IdleCreditVault.requestWithdraw ctx amount user principal s = .success v t) :
+    ActivePhaseAccounting t defaulted ∧ ActiveStampRange t := by
+  by_cases hc : amount = 0 ∨ s.readSlot 225 ≠ 0 ∨ s.readSlot 217 ≠ 0 ∨
+      s.storageWords (.contractSlot cdo.toNat 290) = 0
+  · have hj := strategy_requestWithdraw_success href amount user principal hcaller hne (run_success_iff.mpr h)
+    have hslots (n : Nat) (hn : n ≠ 103) (hp : n ≠ 211) : t.readSlot n = s.readSlot n := by
+      rw [hj]
+      exact nonAPR_request_slot s amount user principal _ hinit hc n hn hp
+    have hwords (u : Address) (o : Nat) : t.readMapChain 219 [u.toNat] o = s.readMapChain 219 [u.toNat] o := by
+      rw [hj]
+      exact nonAPR_request_words s amount user principal _ hinit hc u o
+    constructor
+    · exact phase_of_frame defaulted hi (hslots 218 (by decide) (by decide))
+        (hslots 216 (by decide) (by decide)) (fun u o _ => hwords u o)
+    · exact stampRange_of_frame hr (hslots 216 (by decide) (by decide)) (fun u o _ => hwords u o)
+  · push_neg at hc
+    exact public_request_apr0_preserves_domain href amount user principal defaulted hi hr
+      hcaller hne hinit hc.1 hc.2.1 hc.2.2.1 hc.2.2.2 h
+end ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure
+open _root_.Verity
+open ParetoCreditVault.Audit.Common.Exec
+open ParetoCreditVault.Audit.Verity.Source
+open Strategy Steps
+open scoped BigOperators
+set_option maxRecDepth 16384
+set_option maxHeartbeats 2400000
+
+def ActiveClosedPool (s : ContractState) (endDate defaulted : Uint256) : Prop :=
+  endDate = 0 → defaulted = 0 → s.readSlot 218 = 0 ∧
+    (∑ u : Fin (2 ^ 160), activeOpenPrincipal s (Core.Address.ofNat u.val)) = 0
+
+/-- On the closed-pool arm the generated request skips APR0 and frames the
+whole principal bucket, including the full address sum. -/
+theorem public_request_preserves_closedPool {ctx : Contracts.ExecutableCallContext}
+    {cdo strat tok : Address} (href : RefinesPareto ctx cdo strat tok)
+    (amount : Uint256) (user : Address) (principal defaulted : Uint256)
+    {s t : ContractState} {v : Unit}
+    (hi : ActiveClosedPool s (s.storageWords (.contractSlot cdo.toNat 290)) defaulted)
+    (hcaller : s.sender = cdo) (hne : s.thisAddress ≠ cdo) (hinit : s.readSlot 231 ≠ 0)
+    (h : IdleCreditVault.requestWithdraw ctx amount user principal s = .success v t) :
+    ActiveClosedPool t (s.storageWords (.contractSlot cdo.toNat 290)) defaulted := by
+  intro hend hdefault
+  have hc : amount = 0 ∨ s.readSlot 225 ≠ 0 ∨ s.readSlot 217 ≠ 0 ∨
+      s.storageWords (.contractSlot cdo.toNat 290) = 0 := Or.inr (Or.inr (Or.inr hend))
+  have hj := strategy_requestWithdraw_success href amount user principal hcaller hne (run_success_iff.mpr h)
+  have hslots (n : Nat) (hn : n ≠ 103) (hp : n ≠ 211) : t.readSlot n = s.readSlot n := by
+    rw [hj]
+    exact nonAPR_request_slot s amount user principal _ hinit hc n hn hp
+  have hwords (u : Address) (o : Nat) : t.readMapChain 219 [u.toNat] o = s.readMapChain 219 [u.toNat] o := by
+    rw [hj]
+    exact nonAPR_request_words s amount user principal _ hinit hc u o
+  unfold activeOpenPrincipal
+  simp only [hwords,hslots 216 (by decide) (by decide),hslots 218 (by decide) (by decide)]
+  exact hi hend hdefault
+end ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure

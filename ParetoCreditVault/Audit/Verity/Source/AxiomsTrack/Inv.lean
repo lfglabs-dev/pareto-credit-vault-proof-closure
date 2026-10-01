@@ -1186,3 +1186,8 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.normalAPR0_state
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.normalAPR0_state_preserves_domain
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.public_request_apr0_preserves_domain
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.nonAPR_request_slot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.nonAPR_request_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.public_request_preserves_domain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.public_request_preserves_closedPool
