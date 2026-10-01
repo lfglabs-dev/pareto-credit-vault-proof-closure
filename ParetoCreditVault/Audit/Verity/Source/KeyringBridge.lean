@@ -115,5 +115,25 @@ theorem cdo_requestWithdraw_transfer (base : Contracts.ExecutableCallContext)
   obtain ⟨hv, hj⟩ := hs
   exact hc v _ t hj.1 (hv.symm ▸ hp)
 
+theorem depositAA_transfer (base : Contracts.ExecutableCallContext)
+    (allowed : Keyring.Allowed) (fails : Keyring.Reverts)
+    {strat tok aa bb : Address} {amount v : Uint256} {s t : ContractState}
+    (href : RefinesPareto base s.thisAddress strat tok) (hw : CdoWired strat tok aa bb s)
+    (h : IdleCDOCreditVault.depositAA (Keyring.context base allowed fails) amount s = .success v t)
+    (P : Uint256 → ContractState → Prop) (hc : SummaryConsumer P)
+    (hp : P (depositReturn s strat tok aa amount) (depositState s strat tok aa amount)) : P v t := by
+  obtain ⟨hv, hj⟩ := (Steps.depositAA_success (Keyring.context_refines href allowed fails) hw h)
+  exact hc v _ t hj (hv.symm ▸ hp)
+
+theorem depositBB_transfer (base : Contracts.ExecutableCallContext)
+    (allowed : Keyring.Allowed) (fails : Keyring.Reverts)
+    {strat tok aa bb : Address} {amount v : Uint256} {s t : ContractState}
+    (href : RefinesPareto base s.thisAddress strat tok) (hw : CdoWired strat tok aa bb s)
+    (h : IdleCDOCreditVault.depositBB (Keyring.context base allowed fails) amount s = .success v t)
+    (P : Uint256 → ContractState → Prop) (hc : SummaryConsumer P)
+    (hp : P (depositReturn s strat tok bb amount) (depositState s strat tok bb amount)) : P v t := by
+  obtain ⟨hv, hj⟩ := (Steps.depositBB_success (Keyring.context_refines href allowed fails) hw h).2
+  exact hc v _ t hj (hv.symm ▸ hp)
+
 
 end ParetoCreditVault.Audit.Verity.Source.KeyringBridge

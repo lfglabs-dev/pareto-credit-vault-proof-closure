@@ -12,7 +12,7 @@
       "Keyring.depositDuringEpoch_success",
       "Keyring.cdo_requestWithdraw_success"
     ],
-    "statement": "The oracle-aware generated entry family preserves the original merged accounting and storage-frame conclusions for arbitrary Boolean answers and arbitrary revert decisions. Successful entry execution entails keyring = 0 or allowed(policyId, msg.sender) = true. Legacy Steps declarations remain zero-keyring compatibility results; this metadata does not change any guarantee status or claim full invariant closure.",
+    "statement": "The oracle-aware generated entry family and all named downstream safety/accounting residuals support arbitrary Boolean answers and arbitrary revert decisions. KeyringBridge supplies six public-entry summary-consumer transfers modulo Jrnl; KeyringBridgeFrame preserves keyring address, policy and withdrawal flag. Successful execution entails keyring = 0 or allowed(policyId, msg.sender) = true. Fee/receipt/recovery-flag corollaries, the existing InvD non-price deposit result, CDO request receipt results, 23 Projections corollaries and interest trace/settlement compositions are rebased in new KeyringBridge files. The bridge does not assert equality of journals, returndata or events or a raw-state erasure simulation. Legacy zero-keyring declarations remain compatibility evidence; no guarantee status, full invariant closure or liveness claim changes.",
     "liveness": "Expired or blacklisted credentials can block requestWithdraw. keyringAllowWithdraw is never read; no eventual-withdrawal or always-valid-credential guarantee is assumed.",
     "brief": "audit/briefs/keyring.md"
   },
