@@ -424,14 +424,13 @@ theorem cashFixedFrm_epoch_depositBB (cdo tok strat : Address)
 
  theorem credit_depositAA_nonprice_nonvacuous : ∃ s t v,
     InvD s ∧ RefinesPareto Steps.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
-    s.readAddrSlot keyringSlot = 0 ∧
     IdleCDOCreditVault.depositAA Steps.Witness.ctx 1000000 s = .success v t ∧
     DeployState t ∧ FeeBound t ∧ PhaseAPR0Accounting t ∧ NoOrphanReceipts t ∧
     (∀ e : Uint256, (t.storageWords (.scoped (strategyOf t).toNat (.mapUint 229 e))).val = instantEpochBucket t e) ∧
     ReserveBound t ∧ CdoNoReceipts t ∧ APR0StampRange t ∧ ClosedPoolAPR0 t ∧
     RunningPaused t ∧ aaOf t ≠ bbOf t := by
-  obtain ⟨s,t,v,hi,href,hkey,h,_,_,_⟩ := credit_depositAA_strengthened_nonvacuous
-  exact ⟨s,t,v,hi,href,hkey,h,credit_depositAA_preserves_nonprice href hi h⟩
+  obtain ⟨s,t,v,hi,href,h,_,_,_⟩ := credit_depositAA_strengthened_nonvacuous
+  exact ⟨s,t,v,hi,href,h,credit_depositAA_preserves_nonprice href hi h⟩
 
  theorem credit_depositBB_preserves_reserve {s t : ContractState}
     {ctx : Contracts.ExecutableCallContext} {amount v : Uint256}
@@ -467,14 +466,13 @@ theorem cashFixedFrm_epoch_depositBB (cdo tok strat : Address)
 
  theorem credit_depositBB_nonprice_nonvacuous : ∃ s t v,
     InvD s ∧ RefinesPareto Steps.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
-    s.readAddrSlot keyringSlot = 0 ∧
     IdleCDOCreditVault.depositBB Steps.Witness.ctx 1000000 s = .success v t ∧
     DeployState t ∧ FeeBound t ∧ PhaseAPR0Accounting t ∧ NoOrphanReceipts t ∧
     (∀ e : Uint256, (t.storageWords (.scoped (strategyOf t).toNat (.mapUint 229 e))).val = instantEpochBucket t e) ∧
     ReserveBound t ∧ CdoNoReceipts t ∧ APR0StampRange t ∧ ClosedPoolAPR0 t ∧
     RunningPaused t ∧ aaOf t ≠ bbOf t := by
-  obtain ⟨s,t,v,hi,href,hkey,h,_,_,_⟩ := credit_depositBB_strengthened_nonvacuous
-  exact ⟨s,t,v,hi,href,hkey,h,credit_depositBB_preserves_nonprice href hi h⟩
+  obtain ⟨s,t,v,hi,href,h,_,_,_⟩ := credit_depositBB_strengthened_nonvacuous
+  exact ⟨s,t,v,hi,href,h,credit_depositBB_preserves_nonprice href hi h⟩
 
 open Steps.Witness in
 def ordinaryCashSupportChecks (s : ContractState) : List Bool := [

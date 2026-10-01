@@ -451,26 +451,24 @@ theorem epoch_depositBB_ledger_nonvacuous : ∃ s t v,
 
 theorem credit_depositAA_ledger_nonvacuous : ∃ s t v,
     InvD s ∧ RefinesPareto Steps.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
-    s.readAddrSlot keyringSlot = 0 ∧
     IdleCDOCreditVault.depositAA Steps.Witness.ctx 1000000 s = .success v t ∧
     t.storageWords (.contractSlot (strategyOf t).toNat 216) = s.storageWords (.contractSlot (strategyOf s).toNat 216) ∧
     DeployState t ∧ FeeBound t ∧ PhaseAPR0Accounting t ∧ NoOrphanReceipts t ∧
     (∀ e : Uint256, (t.storageWords (.scoped (strategyOf t).toNat (.mapUint 229 e))).val = instantEpochBucket t e) ∧
     CdoNoReceipts t ∧ APR0StampRange t ∧ ClosedPoolAPR0 t := by
-  obtain ⟨s,t,v,hi,href,hk,h,_,_,_⟩ := credit_depositAA_strengthened_nonvacuous
-  exact ⟨s,t,v,hi,href,hk,h,credit_depositAA_preserves_epochNumber href hi h,
+  obtain ⟨s,t,v,hi,href,h,_,_,_⟩ := credit_depositAA_strengthened_nonvacuous
+  exact ⟨s,t,v,hi,href,h,credit_depositAA_preserves_epochNumber href hi h,
     credit_depositAA_preserves_ledger href hi h⟩
 
 theorem credit_depositBB_ledger_nonvacuous : ∃ s t v,
     InvD s ∧ RefinesPareto Steps.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
-    s.readAddrSlot keyringSlot = 0 ∧
     IdleCDOCreditVault.depositBB Steps.Witness.ctx 1000000 s = .success v t ∧
     t.storageWords (.contractSlot (strategyOf t).toNat 216) = s.storageWords (.contractSlot (strategyOf s).toNat 216) ∧
     DeployState t ∧ FeeBound t ∧ PhaseAPR0Accounting t ∧ NoOrphanReceipts t ∧
     (∀ e : Uint256, (t.storageWords (.scoped (strategyOf t).toNat (.mapUint 229 e))).val = instantEpochBucket t e) ∧
     CdoNoReceipts t ∧ APR0StampRange t ∧ ClosedPoolAPR0 t := by
-  obtain ⟨s,t,v,hi,href,hk,h,_,_,_⟩ := credit_depositBB_strengthened_nonvacuous
-  exact ⟨s,t,v,hi,href,hk,h,credit_depositBB_preserves_epochNumber href hi h,
+  obtain ⟨s,t,v,hi,href,h,_,_,_⟩ := credit_depositBB_strengthened_nonvacuous
+  exact ⟨s,t,v,hi,href,h,credit_depositBB_preserves_epochNumber href hi h,
     credit_depositBB_preserves_ledger href hi h⟩
 
 open Steps.Witness in

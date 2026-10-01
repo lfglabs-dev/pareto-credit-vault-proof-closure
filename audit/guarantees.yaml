@@ -12,7 +12,7 @@
       "Keyring.depositDuringEpoch_success",
       "Keyring.cdo_requestWithdraw_success"
     ],
-    "statement": "The oracle-aware generated entry family preserves the original merged accounting and storage-frame conclusions for arbitrary Boolean answers and arbitrary revert decisions. Successful entry execution entails keyring = 0 or allowed(policyId, msg.sender) = true. Legacy Steps declarations remain zero-keyring compatibility results; this metadata does not change any guarantee status or claim full invariant closure.",
+    "statement": "The oracle-aware generated entry family and the KR2 Phase4 downstream safety/accounting results support arbitrary Boolean answers and arbitrary revert decisions. KeyringBridge supplies six public-entry summary-consumer transfers modulo Jrnl; KeyringBridgeFrame preserves keyring address, policy and withdrawal flag. Successful execution entails keyring = 0 or allowed(policyId, msg.sender) = true. Fee/receipt/recovery-flag corollaries, the existing Phase4InvD non-price deposit result, CDO request receipt results, 23 Projections corollaries and interest trace/settlement compositions are rebased in new KeyringBridge files. The bridge does not assert equality of journals, returndata or events or a raw-state erasure simulation. Legacy zero-keyring declarations remain compatibility evidence; no guarantee status, full invariant closure or liveness claim changes.",
     "liveness": "Expired or blacklisted credentials can block requestWithdraw. keyringAllowWithdraw is never read; no eventual-withdrawal or always-valid-credential guarantee is assumed.",
     "brief": "audit/briefs/keyring.md"
   },
@@ -572,7 +572,17 @@
         "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_nonprice_nonvacuous",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_preserves_reserve",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_preserves_nonprice",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_nonprice_nonvacuous"
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_nonprice_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_not_running_keyring",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_not_running_keyring",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_preserves_runningPaused_keyring",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_preserves_runningPaused_keyring",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_preserves_distinctTranches_keyring",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_preserves_distinctTranches_keyring",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_preserves_epochNumber_keyring",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_preserves_epochNumber_keyring",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_keyring_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_keyring_nonvacuous"
       ],
       "open_obligations": [
         "B1 full ordinary-deposit AA/BB price-checkpoint composition; every nonprice Inv' clause proved for all four entries, including reserve/running/distinct tranches. Running and distinct-tranche transport on all remaining public entries is open.",

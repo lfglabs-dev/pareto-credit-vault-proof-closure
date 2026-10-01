@@ -30,7 +30,7 @@ proved/transported field of `Inv'`, not an implicit new A-DEPLOY-1 assumption.
 | stopEpoch / duration | MISSING | B4 every non-default, loss, minted and borrower-default branch |
 | finalizeDefault / recovery | MISSING | B5 actual recovery inflow and self-allowance domain; A-INV-COLLECTED-1 remains explicit |
 | startEpoch / first deposit / episodes | MISSING | B6 universal closure and A-P1/A-P3 composition; PRICE-1 unchanged |
-| Oracle-aware counterparts | MISSING | B7; A-M3a-1 residual list includes the new zero-keyring gate/frame laws |
+| Oracle-aware counterparts | PROVED eight gate/frame laws; MISSING six ledger/reserve/nonprice laws | `InvariantRunningKeyring`: arbitrary allowed/revert oracles, strengthened pre-InvD, faithful base context and successful generated keyring entry; two live-keyring witnesses. Exact residuals in A-M3a-1 |
 
 `DepositAliasCE.depositAA_breaks_RunningInvD` preserves the kernel-checked
 obstruction on the intermediate running-paused domain. AA and BB both point
@@ -186,3 +186,11 @@ none asserts deployment reachability or a protocol exploit:
 The final receipt records a complete Spark `ParetoCreditVault` build and all
 printed axioms. Only `propext`, `Classical.choice` and `Quot.sound` are allowed.
 PR #22 is a partial increment; INV-1 remains OPEN.
+
+M4-8 integration with KR2: `config_Phase4InvD` transports the historical ten-clause domain;
+`config_InvD` additionally transports running/paused and distinct tranches. Live-keyring CE-4
+and request witnesses are explicitly Phase4InvD witnesses. `InvariantRunningKeyring`
+adds arbitrary-oracle AA/BB not-running, running/paused, distinct-tranche and strategy
+epoch-number laws with live-keyring, nonzero-amount witnesses covering all hypotheses.
+Six strengthened ledger/reserve/nonprice obligations remain on the legacy zero-keyring
+model, as listed in A-M3a-1. INV-1 remains OPEN.

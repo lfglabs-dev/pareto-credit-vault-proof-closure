@@ -92,17 +92,7 @@ update this file in the same PR.
   (verified, immutable; admin whitelist OR delegate to KeyringCore
   `0xb0B5…e666`, a UUPS proxy with credential expiry and blacklist);
   `keyringPolicyId()` = 18.
-- **Machine-checked today (KR).** A-M3a-1 is retired *for the entry summaries and deployment wiring only* (about 35 downstream results — fee/receipt/recovery-flag preservation, Projections lemmas, Interest1Stop, InvD deposit theorems — remain stated on the legacy keyring = 0 model; a bridge lemma is open). CdoRequestClosure.cdo_requestWithdraw_preserves_cdoNoReceipts and cdo_requestWithdraw_preserves_foreign_stampRange (plus cdo_requestWithdraw_receipt_nonvacuous) also use the legacy zero-keyring model and have no oracle-aware counterpart. The new B1 Invariant.epoch_depositAA_not_running, epoch_depositBB_not_running, epoch_depositAA_preserves_runningPaused and epoch_depositBB_preserves_runningPaused; epoch_depositAA_preserves_distinctTranches / BB, epoch_depositAA_preserves_epochNumber / BB, epoch_depositAA_preserves_ledger / BB, epoch_depositAA_preserves_reserve / BB, epoch_depositAA_preserves_nonprice / BB and their strengthened/ledger/nonprice nonvacuity witnesses also retain the zero-keyring specialization. The replacement is
-  A-KEYRING-STATIC (EIP-214). The generated inherited
-  `IdleCDOEpochVariantKeyring` model registers the credential STATICCALL,
-  answered by an arbitrary Boolean oracle plus arbitrary revert decisions.
-  `Keyring.epochDeposit*_success`, `depositDuringEpoch_success` and
-  `cdo_requestWithdraw_success` derive `keyring = 0 ∨ allowed policyId
-  msg.sender = true` from success and keep the old accounting conclusions
-  and storage frames. Six kernel witnesses have a nonzero keyring and policy
-  18: true answers succeed; false answers revert with full rollback. Legacy
-  generated declarations and zero-keyring corollaries remain available;
-  `Source/Invariant.lean` is unchanged. See `audit/briefs/keyring.md`.
+- **Machine-checked today (KR / KR2).** A-M3a-1 is RETIRED for the named downstream safety/accounting closure. Under A-KEYRING-STATIC, the generated oracle-aware entries satisfy the original return and accounting post-state summaries on the original input state, modulo `Jrnl`. Six public-entry `KeyringBridge.*_transfer` theorems transport journal-stable summary consumers; `KeyringBridgeFrame` proves all three keyring configuration fields unchanged. Arbitrary-oracle corollaries cover fee, receipts, recovery initialization, the complete existing non-price Phase4InvD deposit result, both CDO request receipt results, all 23 affected Projections lemmas and the interest trace/settlement compositions. Seven nonzero-amount, nonzero-keyring summary witnesses, two live-keyring Phase4InvD witnesses and a live-keyring CE-4 counterexample are kernel checked. Historical zero-keyring declarations remain compatibility results. This is a summary-level bridge and rebase, not equality of the executable call journal, returndata or events; no raw-state erasure simulation or additional invariant closure is claimed. See [keyring brief](briefs/keyring.md).
 - **Trust / liveness.** An expired or blacklisted credential, or a KeyringCore
   upgrade, can block `requestWithdraw` for an existing lender. The storage
   flag `keyringAllowWithdraw` (L56) is declared but never read in the audited
@@ -139,3 +129,5 @@ source), A-KEYRING-STATIC (arbitrary read-only keyring oracle; A-M3a-1 retired b
   revoked credentials intended? Is `keyringAllowWithdraw` meant to be used?
 - **CQ-3 (deployed bytecode).** Which source commit is implementation
   `0xDD59…A18D`, and which commits will the other upgrades use?
+
+M4-8 integration: A-M3a-1 is **PARTIALLY RETIRED** for strengthened InvD. Remaining sites: Invariant.epoch_depositAA_preserves_ledger, epoch_depositBB_preserves_ledger, epoch_depositAA_preserves_reserve, epoch_depositBB_preserves_reserve, epoch_depositAA_preserves_nonprice, epoch_depositBB_preserves_nonprice, and their legacy strengthened/ledger/nonprice existential witnesses. Eight new arbitrary-oracle counterparts in InvariantRunningKeyring cover not_running, runningPaused, distinctTranches and epochNumber for AA/BB. The legacy universal declarations remain compatibility results; the six listed obligations have no strengthened arbitrary-oracle counterpart yet.

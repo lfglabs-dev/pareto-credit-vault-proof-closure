@@ -359,7 +359,6 @@ theorem epoch_depositBB_strengthened_nonvacuous : ∃ s t v,
 
 theorem credit_depositAA_strengthened_nonvacuous : ∃ s t v,
     InvD s ∧ RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
-    s.readAddrSlot keyringSlot = 0 ∧
     IdleCDOCreditVault.depositAA ctx 1000000 s = .success v t ∧
     s.readSlot IdleCDOEpochVariant.isEpochRunning.slot = 0 ∧
     RunningPaused t ∧ aaOf t ≠ bbOf t := by
@@ -370,18 +369,16 @@ theorem credit_depositAA_strengthened_nonvacuous : ∃ s t v,
   have href : RefinesPareto ctx DepositNonvacuity.before.thisAddress
       (strategyOf DepositNonvacuity.before) (tokenOf DepositNonvacuity.before) := by
     rw [hc,hs,ht]; exact pareto_refines cdo strat tok
-  have hk : DepositNonvacuity.before.readAddrSlot keyringSlot = 0 := by decide +kernel
   obtain ⟨v,t,h⟩ := ok_of_okB DepositNonvacuity.creditAA_succeeds
   have hrun : IdleCDOCreditVault.depositAA ctx 1000000 DepositNonvacuity.before = .success v t :=
     run_success_iff.mp h
-  exact ⟨DepositNonvacuity.before,t,v,hi,href,hk,hrun,
+  exact ⟨DepositNonvacuity.before,t,v,hi,href,hrun,
     credit_depositAA_not_running hi hrun,
     credit_depositAA_preserves_runningPaused href hi hrun,
     credit_depositAA_preserves_distinctTranches href hi hrun⟩
 
 theorem credit_depositBB_strengthened_nonvacuous : ∃ s t v,
     InvD s ∧ RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
-    s.readAddrSlot keyringSlot = 0 ∧
     IdleCDOCreditVault.depositBB ctx 1000000 s = .success v t ∧
     s.readSlot IdleCDOEpochVariant.isEpochRunning.slot = 0 ∧
     RunningPaused t ∧ aaOf t ≠ bbOf t := by
@@ -392,11 +389,10 @@ theorem credit_depositBB_strengthened_nonvacuous : ∃ s t v,
   have href : RefinesPareto ctx DepositNonvacuity.before.thisAddress
       (strategyOf DepositNonvacuity.before) (tokenOf DepositNonvacuity.before) := by
     rw [hc,hs,ht]; exact pareto_refines cdo strat tok
-  have hk : DepositNonvacuity.before.readAddrSlot keyringSlot = 0 := by decide +kernel
   obtain ⟨v,t,h⟩ := ok_of_okB DepositNonvacuity.creditBB_succeeds
   have hrun : IdleCDOCreditVault.depositBB ctx 1000000 DepositNonvacuity.before = .success v t :=
     run_success_iff.mp h
-  exact ⟨DepositNonvacuity.before,t,v,hi,href,hk,hrun,
+  exact ⟨DepositNonvacuity.before,t,v,hi,href,hrun,
     credit_depositBB_not_running hi hrun,
     credit_depositBB_preserves_runningPaused href hi hrun,
     credit_depositBB_preserves_distinctTranches href hi hrun⟩

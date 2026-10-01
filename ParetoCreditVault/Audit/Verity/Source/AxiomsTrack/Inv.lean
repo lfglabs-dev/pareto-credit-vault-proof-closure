@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantRunningKeyring
 import ParetoCreditVault.Audit.Verity.Source.InvariantRunningControls
 import ParetoCreditVault.Audit.Verity.Source.InvariantRunningEntries
 import ParetoCreditVault.Audit.Verity.Source.InvariantOrdinaryPrice
@@ -1634,3 +1635,23 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_unpause_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_publicPause_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_publicEmergencyShutdown_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_not_running_keyring
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_not_running_keyring
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_preserves_runningPaused_keyring
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_preserves_runningPaused_keyring
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_preserves_distinctTranches_keyring
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_preserves_distinctTranches_keyring
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_preserves_epochNumber_keyring
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_preserves_epochNumber_keyring
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_keyring_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_keyring_nonvacuous
