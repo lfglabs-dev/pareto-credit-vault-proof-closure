@@ -725,7 +725,35 @@
         "ParetoCreditVault.Audit.Verity.Source.Invariant.credit_accounting_mint_prices_nonvacuous",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_accounting_mint_prices_nonvacuous",
         "ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.loss_clause_frame_support_nonvacuous",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultedClosedClaimCE.strategy_claim_clause_nonvacuous"
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultedClosedClaimCE.strategy_claim_clause_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.mintAtPrice_preserves_checkpoints",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.depositPriceFrame_trans",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.depositPriceFrame_withJ",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.depositPriceFrame_checkpoints",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.depositPriceFrame_empty",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.underlyingsFrom_depositPriceFrame",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.updateSplit_depositPriceFrame",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.strategyDeposit_depositPriceFrame",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.cdoWired_canonical",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.depositPriceFrame_of_jrnl",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.depositCore_preserves_checkpoints",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.refines_canonical",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.credit_deposit_preserves_checkpoints",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_preserves_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_preserves_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_full_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_full_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epochDepositTail_preserves_checkpoints",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.underlyingsTo_depositPriceFrame",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_deposit_preserves_checkpoints",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_preserves_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_full_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_preserves_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_full_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.deposit_price_frame_support_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.mintAtPrice_pair_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.deposit_core_price_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_deposit_tail_price_nonvacuous"
       ],
       "open_obligations": [
         "B1 full ordinary-deposit AA/BB price-checkpoint composition; every nonprice Inv' clause proved for all four entries, including reserve/running/distinct tranches. Running and distinct-tranche transport on all remaining public entries is open.",
@@ -765,6 +793,22 @@
           "Additional defaulted/closed APR0 phase repair, with establishment/preservation, to exclude DefaultedClosedClaimCE.",
           "Full strategy/CDO normal-claim composition and global adoption into InvD."
         ]
+      },
+      "ordinary_deposit_price_closure": {
+        "status": "PROVED current InvD on credit entries and legacy zero-keyring epoch entries",
+        "module": "ParetoCreditVault.Audit.Verity.Source.InvariantDepositPrice",
+        "mechanism": "Generated accounting establishes both checkpoints and empty-mint price bounds; actual successful generated mint preserves selected checkpoint; distinct-tranche frame preserves other checkpoint; transfer, split and strategy-deposit frames transport both to final state.",
+        "witnesses": [
+          "credit_depositAA_full_nonvacuous",
+          "credit_depositBB_full_nonvacuous",
+          "epoch_depositAA_full_nonvacuous",
+          "epoch_depositBB_full_nonvacuous",
+          "mintAtPrice_pair_nonvacuous",
+          "deposit_core_price_nonvacuous",
+          "epoch_deposit_tail_price_nonvacuous",
+          "deposit_price_frame_support_nonvacuous"
+        ],
+        "remaining": "Arbitrary-oracle epoch ledger/reserve/nonprice compositions remain the exact six sites listed in A-M3a-1; no zero-keyring restriction added to credit entries."
       }
     }
   ],

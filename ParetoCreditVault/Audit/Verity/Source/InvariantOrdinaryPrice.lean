@@ -2,7 +2,8 @@ import ParetoCreditVault.Audit.Verity.Source.InvariantOrdinaryReserve
 /-! Checked checkpoint arithmetic for the generated accounting and mint helpers.
 This module proves both actual accounting entry bodies preserve both raw
 checkpoints. The selected-tranche mint helper has an explicit price-observation
-premise; composing it through empty-tranche deposit branches remains open. -/
+premise. InvariantDepositPrice composes this support through both ordinary
+deposit families, including empty-tranche branches. -/
 namespace ParetoCreditVault.Audit.Verity.Source.Invariant
 open _root_.Verity
 open ParetoCreditVault.Audit.Verity.Source

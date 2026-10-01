@@ -237,5 +237,16 @@ cannot close that theorem.
 
 The salvaged `a652955` price file supplies `EmptyMintPriceBound`, generated
 accounting establishment and `mint_observation_bound`, with the controller's
-empty/nonempty tactic fixes. This removes the helper observation gap; public
-accounting/transfer/mint/tail composition remains missing.
+empty/nonempty tactic fixes. `InvariantDepositPrice` now composes the generated accounting, transfer, actual
+checked mint and tail into full current InvD for ordinary credit AA/BB deposits
+and legacy zero-keyring epoch AA/BB deposits. All four have nonzero-amount kernel
+witnesses covering every hypothesis. Selected and unselected checkpoints,
+internal generated core/tail fragments and surrounding frame helpers have checked
+support witnesses. The six strengthened arbitrary-oracle ledger/reserve/nonprice
+sites listed in A-M3a-1 remain open. Credit entries require no keyring-zero premise.
+
+| Current ordinary deposit entry | Coverage | Domain |
+| --- | --- | --- |
+| Credit depositAA / depositBB | PROVED full InvD | RefinesPareto, pre-InvD, actual generated success |
+| Epoch depositAA / depositBB | PROVED full InvD | RefinesPareto, pre-InvD, keyring = 0, actual generated success |
+| Arbitrary-oracle epoch depositAA / depositBB | PARTIAL | Eight gate/frame laws; six ledger/reserve/nonprice compositions pending |

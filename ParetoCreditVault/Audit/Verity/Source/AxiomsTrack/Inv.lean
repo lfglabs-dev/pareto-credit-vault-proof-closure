@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantDepositPrice
 import ParetoCreditVault.Audit.Verity.Source.InvariantDefaultedClosedClaimCE
 import ParetoCreditVault.Audit.Verity.Source.InvariantDuringEpoch
 import ParetoCreditVault.Audit.Verity.Source.InvariantLiveCounterexamples
@@ -1846,3 +1847,32 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.loss_clause_frame_support_nonvacuous
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultedClosedClaimCE.strategy_claim_clause_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.mintAtPrice_preserves_checkpoints
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositPriceFrame_trans
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositPriceFrame_withJ
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositPriceFrame_checkpoints
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositPriceFrame_empty
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.underlyingsFrom_depositPriceFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.updateSplit_depositPriceFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyDeposit_depositPriceFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoWired_canonical
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositPriceFrame_of_jrnl
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositCore_preserves_checkpoints
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.refines_canonical
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_deposit_preserves_checkpoints
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_preserves_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_preserves_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_full_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_full_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochDepositTail_preserves_checkpoints
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.underlyingsTo_depositPriceFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_deposit_preserves_checkpoints
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_preserves_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_full_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_preserves_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_full_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deposit_price_frame_support_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.mintAtPrice_pair_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deposit_core_price_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_deposit_tail_price_nonvacuous
