@@ -1505,3 +1505,19 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.depositAA_breaks_RunningInvD
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.excluded_InvD
+
+-- M4-7 four ordinary-deposit gate and distinctness checks.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_deposit_unpaused
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_not_running
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_not_running
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_preserves_runningPaused
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_preserves_runningPaused
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.distinct_tranches_of_addrKeep
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_preserves_distinctTranches
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_preserves_distinctTranches
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_preserves_distinctTranches
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_preserves_distinctTranches
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_strengthened_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_strengthened_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_strengthened_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_strengthened_nonvacuous

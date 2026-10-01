@@ -536,7 +536,19 @@
         "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_gate_nonvacuous",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.strengthenedMint_nonvacuous",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.strengthenedBurn_nonvacuous",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.RequestNonvacuity.normal_repaired_nonvacuous"
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.RequestNonvacuity.normal_repaired_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_not_running",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_preserves_runningPaused",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_preserves_distinctTranches",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_strengthened_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_not_running",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_preserves_runningPaused",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_preserves_distinctTranches",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_strengthened_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_preserves_distinctTranches",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_strengthened_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_preserves_distinctTranches",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_strengthened_nonvacuous"
       ],
       "open_obligations": [
         "B1 full ordinary-deposit price/APR0/receipt/reserve composition; distinct-tranche establishment and mint/burn transport proved, transport and running clause on all other entries remain open",
@@ -546,7 +558,7 @@
         "B6 startEpoch, universal first deposit, A-P1/A-P3 episode composition; PRICE-1 unchanged",
         "B7 oracle-aware counterparts or exact A-M3a-1 residuals; B8 all-hypothesis witnesses, final full build and sole M4 receipt"
       ],
-      "evidence_note": "PR #22 merged at a468da6; invariant-4 is frozen at 1b4d678. Draft PR #26 strengthens Inv' with running=>paused and distinct AA/BB addresses; the ten-clause foundation is explicitly Phase4InvD. Fresh deployment takes reviewed aa!=bb scope and derives its actual initialized fields; full mint/burn preservation transports both new fields. Historical running-deposit and intermediate alias pre-states are excluded. Epoch deposit gate/frame laws use merged generated summaries. Targeted Spark build exit 0, 1396 jobs; new tracked reports foundational only. Historical normal-request nonvacuity now includes RefinesPareto. Full deposit and remaining public-entry composition are open. The inherited Phase A receipt does not validate Phase B. No PRICE-1/A-P1 upgrade. DepositAliasCE.depositAA_breaks_RunningInvD remains a checked arbitrary-state obstruction on the intermediate domain, without reachability or source-exploit claim.",
+      "evidence_note": "PR #22 merged at a468da6; invariant-4 is frozen at 1b4d678. Draft PR #26 strengthens Inv' with running=>paused and distinct AA/BB addresses; the ten-clause foundation is explicitly Phase4InvD. Fresh deployment takes reviewed aa!=bb scope and derives its actual initialized fields; full mint/burn preservation transports both new fields. Historical running-deposit and intermediate alias pre-states are excluded. Epoch deposit gate/frame laws use merged generated summaries. Targeted Spark build exit 0, 1396 jobs; new tracked reports foundational only. Historical normal-request nonvacuity now includes RefinesPareto. Full deposit and remaining public-entry composition are open. The inherited Phase A receipt does not validate Phase B. No PRICE-1/A-P1 upgrade. DepositAliasCE.depositAA_breaks_RunningInvD remains a checked arbitrary-state obstruction on the intermediate domain, without reachability or source-exploit claim. All four base-credit/epoch AA/BB deposits now have checked running-clause and distinct-tranche preservation with all-hypothesis nonzero successful witnesses. The base-credit pause gate is extracted from the generated modifier. Targeted Inv track build exit 0,1395 jobs; full deposit accounting remains open.",
       "excluded_witnesses": [
         "ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.excluded_InvD",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.excluded_InvD",

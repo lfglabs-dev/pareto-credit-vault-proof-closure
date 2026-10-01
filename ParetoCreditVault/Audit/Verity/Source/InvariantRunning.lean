@@ -205,4 +205,200 @@ theorem strengthenedBurn_nonvacuous : ∃ s t v, InvD s ∧
   exact ⟨DepositNonvacuity.before,t,v,DepositNonvacuity.before_InvD,hrun,
     burnStrategyTokens_preserves_InvD DepositNonvacuity.before_InvD hrun⟩
 
+/-- The generated parent's whenNotPaused modifier is a successful-entry fact. -/
+theorem credit_deposit_unpaused {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
+    {amount v : Uint256} {tr : Address}
+    (h : IdleCDOCreditVault._deposit ctx amount tr s = .success v t) :
+    s.readSlot IdleCDOCreditVault._paused.slot = 0 := by
+  unfold IdleCDOCreditVault._deposit at h
+  rw [if_pos rfl] at h
+  peel p sp hp
+  obtain ⟨hpv, hs⟩ := getStorage_inv hp
+  obtain rfl := hs.symm
+  peel _r sr hr
+  have hb := (require_inv hr).1
+  rw [hpv] at hb
+  simpa using hb
+
+theorem credit_depositAA_not_running {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
+    {amount v : Uint256} (hi : InvD s)
+    (h : IdleCDOCreditVault.depositAA ctx amount s = .success v t) :
+    s.readSlot IdleCDOEpochVariant.isEpochRunning.slot = 0 := by
+  unfold IdleCDOCreditVault.depositAA at h
+  peel a s1 ha
+  obtain ⟨-, hs⟩ := getStorageAddr_inv ha
+  obtain rfl := hs.symm
+  peel m sm hm
+  exact hi.2.running_paused.not_running_of_unpaused (credit_deposit_unpaused hm)
+
+theorem credit_depositBB_not_running {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
+    {amount v : Uint256} (hi : InvD s)
+    (h : IdleCDOCreditVault.depositBB ctx amount s = .success v t) :
+    s.readSlot IdleCDOEpochVariant.isEpochRunning.slot = 0 := by
+  unfold IdleCDOCreditVault.depositBB at h
+  peel en s1 hen
+  obtain ⟨-, hs⟩ := getStorage_inv hen
+  obtain rfl := hs.symm
+  peel _c s2 hc
+  have hstate : s2 = s := by
+    unfold IdleCDOCreditVault._checkNotAuthorized at hc
+    split at hc
+    · exact False.elim (revertCustomError_not_success hc)
+    · exact (pure_success.mp hc).2.symm
+  subst s2
+  peel a s3 ha
+  obtain ⟨-, hs3⟩ := getStorageAddr_inv ha
+  obtain rfl := hs3.symm
+  peel m sm hm
+  exact hi.2.running_paused.not_running_of_unpaused (credit_deposit_unpaused hm)
+
+theorem credit_depositAA_preserves_runningPaused {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
+    {amount v : Uint256}
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s)) (hi : InvD s)
+    (h : IdleCDOCreditVault.depositAA ctx amount s = .success v t) : RunningPaused t := by
+  apply RunningPaused.of_not_running
+  have hf := depositAA_frame href hi.1.deployment.cdo h
+    (.slot IdleCDOEpochVariant.isEpochRunning.slot) (by simp [OwnAlias]) (by trivial)
+    (by simp [DepositW,AccW,IdleCDOEpochVariant.isEpochRunning,
+      trancheAPRSplitRatioSlot,priceAASlot,priceBBSlot,lastNAVAASlot,lastNAVBBSlot,
+      unclaimedFeesSlot,skipDefaultCheckSlot]; decide +kernel)
+  exact hf.trans (credit_depositAA_not_running hi h)
+
+theorem credit_depositBB_preserves_runningPaused {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
+    {amount v : Uint256}
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s)) (hi : InvD s)
+    (h : IdleCDOCreditVault.depositBB ctx amount s = .success v t) : RunningPaused t := by
+  apply RunningPaused.of_not_running
+  have hf := depositBB_frame href hi.1.deployment.cdo h
+    (.slot IdleCDOEpochVariant.isEpochRunning.slot) (by simp [OwnAlias]) (by trivial)
+    (by simp [DepositW,AccW,IdleCDOEpochVariant.isEpochRunning,
+      trancheAPRSplitRatioSlot,priceAASlot,priceBBSlot,lastNAVAASlot,lastNAVBBSlot,
+      unclaimedFeesSlot,skipDefaultCheckSlot]; decide +kernel)
+  exact hf.trans (credit_depositBB_not_running hi h)
+
+theorem distinct_tranches_of_addrKeep {s t : ContractState} (hi : InvD s)
+    (hf : AddrKeep s t) : aaOf t ≠ bbOf t := by
+  have haa : aaOf t = aaOf s := congrArg wordToAddress (hf.keys (.addr IdleCDOEpochVariant.AATranche.slot) trivial)
+  have hbb : bbOf t = bbOf s := congrArg wordToAddress (hf.keys (.addr IdleCDOEpochVariant.BBTranche.slot) trivial)
+  simpa only [haa,hbb] using hi.2.tranches_distinct
+
+theorem epoch_depositAA_preserves_distinctTranches {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
+    {amount v : Uint256}
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hkey : s.readAddrSlot keyringSlot = 0) (hi : InvD s)
+    (h : IdleCDOEpochVariant.depositAA ctx amount s = .success v t) : aaOf t ≠ bbOf t :=
+  distinct_tranches_of_addrKeep hi ((epochDepositState_keep amount hi.1.deployment.cdo hi.1.deployment.cdo.ne_aa).of_jrnl
+    (epochDepositAA_success href hi.1.deployment.cdo hkey h).2.2)
+
+theorem epoch_depositBB_preserves_distinctTranches {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
+    {amount v : Uint256}
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hkey : s.readAddrSlot keyringSlot = 0) (hi : InvD s)
+    (h : IdleCDOEpochVariant.depositBB ctx amount s = .success v t) : aaOf t ≠ bbOf t :=
+  distinct_tranches_of_addrKeep hi ((epochDepositState_keep amount hi.1.deployment.cdo hi.1.deployment.cdo.ne_bb).of_jrnl
+    (epochDepositBB_success href hi.1.deployment.cdo hkey h).2.2.2)
+
+theorem credit_depositAA_preserves_distinctTranches {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
+    {amount v : Uint256}
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s)) (hi : InvD s)
+    (h : IdleCDOCreditVault.depositAA ctx amount s = .success v t) : aaOf t ≠ bbOf t :=
+  distinct_tranches_of_addrKeep hi ((depositState_keep amount hi.1.deployment.cdo hi.1.deployment.cdo.ne_aa).of_jrnl
+    (depositAA_success href hi.1.deployment.cdo h).2)
+
+theorem credit_depositBB_preserves_distinctTranches {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
+    {amount v : Uint256}
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s)) (hi : InvD s)
+    (h : IdleCDOCreditVault.depositBB ctx amount s = .success v t) : aaOf t ≠ bbOf t :=
+  distinct_tranches_of_addrKeep hi ((depositState_keep amount hi.1.deployment.cdo hi.1.deployment.cdo.ne_bb).of_jrnl
+    (depositBB_success href hi.1.deployment.cdo h).2.2)
+
+
+theorem epoch_depositAA_strengthened_nonvacuous : ∃ s t v,
+    InvD s ∧ RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
+    s.readAddrSlot keyringSlot = 0 ∧
+    IdleCDOEpochVariant.depositAA ctx 1000000 s = .success v t ∧
+    s.readSlot IdleCDOEpochVariant.isEpochRunning.slot = 0 ∧
+    RunningPaused t ∧ aaOf t ≠ bbOf t := by
+  have hi := DepositNonvacuity.before_InvD
+  have hc : DepositNonvacuity.before.thisAddress = cdo := by decide +kernel
+  have hs : strategyOf DepositNonvacuity.before = strat := by decide +kernel
+  have ht : tokenOf DepositNonvacuity.before = tok := by decide +kernel
+  have href : RefinesPareto ctx DepositNonvacuity.before.thisAddress
+      (strategyOf DepositNonvacuity.before) (tokenOf DepositNonvacuity.before) := by
+    rw [hc,hs,ht]; exact pareto_refines cdo strat tok
+  have hk : DepositNonvacuity.before.readAddrSlot keyringSlot = 0 := by decide +kernel
+  obtain ⟨v,t,h⟩ := ok_of_okB DepositNonvacuity.epochAA_succeeds
+  have hrun : IdleCDOEpochVariant.depositAA ctx 1000000 DepositNonvacuity.before = .success v t :=
+    run_success_iff.mp h
+  exact ⟨DepositNonvacuity.before,t,v,hi,href,hk,hrun,
+    epoch_depositAA_not_running href hk hi hrun,
+    epoch_depositAA_preserves_runningPaused href hk hi hrun,
+    epoch_depositAA_preserves_distinctTranches href hk hi hrun⟩
+
+theorem epoch_depositBB_strengthened_nonvacuous : ∃ s t v,
+    InvD s ∧ RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
+    s.readAddrSlot keyringSlot = 0 ∧
+    IdleCDOEpochVariant.depositBB ctx 1000000 s = .success v t ∧
+    s.readSlot IdleCDOEpochVariant.isEpochRunning.slot = 0 ∧
+    RunningPaused t ∧ aaOf t ≠ bbOf t := by
+  have hi := DepositNonvacuity.before_InvD
+  have hc : DepositNonvacuity.before.thisAddress = cdo := by decide +kernel
+  have hs : strategyOf DepositNonvacuity.before = strat := by decide +kernel
+  have ht : tokenOf DepositNonvacuity.before = tok := by decide +kernel
+  have href : RefinesPareto ctx DepositNonvacuity.before.thisAddress
+      (strategyOf DepositNonvacuity.before) (tokenOf DepositNonvacuity.before) := by
+    rw [hc,hs,ht]; exact pareto_refines cdo strat tok
+  have hk : DepositNonvacuity.before.readAddrSlot keyringSlot = 0 := by decide +kernel
+  obtain ⟨v,t,h⟩ := ok_of_okB DepositNonvacuity.epochBB_succeeds
+  have hrun : IdleCDOEpochVariant.depositBB ctx 1000000 DepositNonvacuity.before = .success v t :=
+    run_success_iff.mp h
+  exact ⟨DepositNonvacuity.before,t,v,hi,href,hk,hrun,
+    epoch_depositBB_not_running href hk hi hrun,
+    epoch_depositBB_preserves_runningPaused href hk hi hrun,
+    epoch_depositBB_preserves_distinctTranches href hk hi hrun⟩
+
+theorem credit_depositAA_strengthened_nonvacuous : ∃ s t v,
+    InvD s ∧ RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
+    s.readAddrSlot keyringSlot = 0 ∧
+    IdleCDOCreditVault.depositAA ctx 1000000 s = .success v t ∧
+    s.readSlot IdleCDOEpochVariant.isEpochRunning.slot = 0 ∧
+    RunningPaused t ∧ aaOf t ≠ bbOf t := by
+  have hi := DepositNonvacuity.before_InvD
+  have hc : DepositNonvacuity.before.thisAddress = cdo := by decide +kernel
+  have hs : strategyOf DepositNonvacuity.before = strat := by decide +kernel
+  have ht : tokenOf DepositNonvacuity.before = tok := by decide +kernel
+  have href : RefinesPareto ctx DepositNonvacuity.before.thisAddress
+      (strategyOf DepositNonvacuity.before) (tokenOf DepositNonvacuity.before) := by
+    rw [hc,hs,ht]; exact pareto_refines cdo strat tok
+  have hk : DepositNonvacuity.before.readAddrSlot keyringSlot = 0 := by decide +kernel
+  obtain ⟨v,t,h⟩ := ok_of_okB DepositNonvacuity.creditAA_succeeds
+  have hrun : IdleCDOCreditVault.depositAA ctx 1000000 DepositNonvacuity.before = .success v t :=
+    run_success_iff.mp h
+  exact ⟨DepositNonvacuity.before,t,v,hi,href,hk,hrun,
+    credit_depositAA_not_running hi hrun,
+    credit_depositAA_preserves_runningPaused href hi hrun,
+    credit_depositAA_preserves_distinctTranches href hi hrun⟩
+
+theorem credit_depositBB_strengthened_nonvacuous : ∃ s t v,
+    InvD s ∧ RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
+    s.readAddrSlot keyringSlot = 0 ∧
+    IdleCDOCreditVault.depositBB ctx 1000000 s = .success v t ∧
+    s.readSlot IdleCDOEpochVariant.isEpochRunning.slot = 0 ∧
+    RunningPaused t ∧ aaOf t ≠ bbOf t := by
+  have hi := DepositNonvacuity.before_InvD
+  have hc : DepositNonvacuity.before.thisAddress = cdo := by decide +kernel
+  have hs : strategyOf DepositNonvacuity.before = strat := by decide +kernel
+  have ht : tokenOf DepositNonvacuity.before = tok := by decide +kernel
+  have href : RefinesPareto ctx DepositNonvacuity.before.thisAddress
+      (strategyOf DepositNonvacuity.before) (tokenOf DepositNonvacuity.before) := by
+    rw [hc,hs,ht]; exact pareto_refines cdo strat tok
+  have hk : DepositNonvacuity.before.readAddrSlot keyringSlot = 0 := by decide +kernel
+  obtain ⟨v,t,h⟩ := ok_of_okB DepositNonvacuity.creditBB_succeeds
+  have hrun : IdleCDOCreditVault.depositBB ctx 1000000 DepositNonvacuity.before = .success v t :=
+    run_success_iff.mp h
+  exact ⟨DepositNonvacuity.before,t,v,hi,href,hk,hrun,
+    credit_depositBB_not_running hi hrun,
+    credit_depositBB_preserves_runningPaused href hi hrun,
+    credit_depositBB_preserves_distinctTranches href hi hrun⟩
+
 end ParetoCreditVault.Audit.Verity.Source.Invariant

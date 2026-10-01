@@ -21,8 +21,8 @@ proved/transported field of `Inv'`, not an implicit new A-DEPLOY-1 assumption.
 | Fresh deployment | PROVED | `Deployment.run_initialInvD`, `run_runningPaused`, `Witness.after_InvD` |
 | Strategy mint / burn | PROVED | `mintStrategyTokens_preserves_InvD`, `burnStrategyTokens_preserves_InvD`; `strengthenedMint_nonvacuous`, `strengthenedBurn_nonvacuous` check nonzero success with all entry hypotheses |
 | CreditDepositRunningCE / EpochDepositRunningCE | EXCLUDED | `excluded_runningPaused`, `excluded_InvD`; running = 1 and paused = 0 in the actual historical pre-states |
-| Epoch depositAA / BB | MISSING full InvD; PROVED running clause | `epoch_depositAA_not_running`, `epoch_depositBB_not_running`, corresponding `*_preserves_runningPaused`; merged success/frame summaries and pre-InvD, faithful context, zero keyring, actual success. Distinct-tranche establishment and mint/burn frame transport are proved; price/APR0/receipt/reserve composition and transport on all remaining entries remain open |
-| Base credit depositAA / BB | MISSING | Full preservation, including the successful unpaused gate and accounting composition |
+| Epoch depositAA / BB | MISSING full InvD; PROVED running clause | `epoch_depositAA_not_running`, `epoch_depositBB_not_running`, corresponding `*_preserves_runningPaused`; merged success/frame summaries and pre-InvD, faithful context, zero keyring, actual success. Distinct-tranche establishment and all four deposit/mint/burn frame transports are proved; price/APR0/receipt/reserve composition remains open |
+| Base credit depositAA / BB | MISSING full InvD; PROVED running and distinct-tranche clauses | `credit_deposit*_not_running`, `*_preserves_runningPaused`, `*_preserves_distinctTranches`; the generated successful whenNotPaused gate supplies unpaused = 0. Full price/APR0/receipt/reserve composition remains open |
 | Strategy funding, normal/instant requests and instant claims | MISSING strengthened composition | Historical Phase 4 full laws remain checked; running-clause lifting remains open |
 | Strategy/CDO normal claims | MISSING | B2 loss-price epoch relation and phase APR0/full composition |
 | CDO requestWithdraw | MISSING | B3 both dispatches, requester stamp and full composition under A-CDO-SELF-1 |
@@ -39,6 +39,8 @@ and zero keyring, then the shared supply increase defeats BB's checkpoint.
 tranche-distinctness field. No deployment reachability or Solidity exploit is
 asserted. Full ordinary-deposit preservation on the strengthened domain remains
 unproved; its exact remaining price/APR0/receipt/reserve obligations are above.
+The four `*_strengthened_nonvacuous` deposit witnesses check all public-entry
+hypotheses, nonzero successful amounts, pre-running = 0, and both new post-clauses.
 `RequestNonvacuity.normal_repaired_nonvacuous` now checks `RefinesPareto`
 in addition to every other historical normal-request entry hypothesis.
 
