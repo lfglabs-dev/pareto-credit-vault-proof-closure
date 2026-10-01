@@ -291,8 +291,16 @@
       "title": "CDO does not call its own requestWithdraw",
       "statement": "For the external CDO requestWithdraw transition, ContractState.sender is distinct from ContractState.thisAddress (Invariant.CdoDoesNotRequestItself). msgSender in the executable generated model reads ContractState.sender; ExecutableCallContext is the linked-call responder. This is a narrow source call-graph premise, not an added Solidity require and not a restriction on strategy request users in general.",
       "classification": "source call-graph premise; generated single-entry body does not derive caller reachability",
-      "producer": "IdleCDOEpochVariant.sol L765/L788 pass msg.sender as strategy receipt user; its this. calls are sendFundsToBorrower L295 and getFundsFromBorrower L408/L566, never requestWithdraw. IdleCreditVault.sol L939-L941 gates strategy share transfers to the CDO. Controller review in audit/briefs/guarantee-price-1.md after strategy_requestInstantWithdraw_can_break_InvD.",
+      "producer": "IdleCDOEpochVariant.sol L765/L788 pass msg.sender as strategy receipt user; its this. calls are sendFundsToBorrower L295 and getFundsFromBorrower L408/L566, never requestWithdraw. IdleCreditVault.sol L939-L941 gates strategy share transfers to the CDO. Controller review is recorded in audit/briefs/guarantee-inv.md and audit/missions/M4-5-steering.md.",
       "status": "explicit premise for M4 part 4; call-graph/reachable-episode discharge outside the generated single-entry transition remains open"
+    },
+    {
+      "id": "A-INV-COLLECTED-1",
+      "title": "Collected instant reserve backing at finalization",
+      "statement": "Invariant.CollectedInstantReserveBacking s: when strategy pendingInstantWithdraws is nonzero, pending <= the current instant epoch bucket and existing reserve + (bucket - pending) <= strategy underlying balance. Natural-number accounting over generated storage observations. Applies only as an explicit finalizeDefault / finalizeDefaultRecovery precondition while the complete collected and funded-unclaimed cash ledger remains open.",
+      "classification": "named ledger premise; not a scope restriction or established reachable-state invariant",
+      "producer": "RECOVERY-1/LOSS-1 cash ledger obligation; collectInstantWithdrawFunds moves exactly the collected portion into the strategy, and instant claims are blocked while pending funding remains. Source helper _defaultPrefundedInstantReserve is base IdleCreditVault logic, in scope for AA-only vaults.",
+      "status": "OPEN: permitted M4-5 finalization premise; full inductive cash-ledger discharge remains required"
     }
   ],
   "compiler_facts": {
