@@ -1326,3 +1326,28 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.public_request_preserves_no_orphans
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.strategy_requestWithdraw_preserves_InvD_given_recipient_bound
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.strategy_requestWithdraw_preserves_InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.postDefault_preserves_reserve
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.defaulted_preserves_reserve
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.loss_preserves_reserve
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.funded_preserves_reserve
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.claimWithdrawRequest_preserves_activeReserve
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.strategy_claimWithdrawRequest_preserves_reserve
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.cdo_claimWithdrawRequest_preserves_reserve
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.stampRange_of_pairs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.settledWords_pairs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.fundedWords_pairs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.clearedWords_pairs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.defaultedWords_pairs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.lossWords_pairs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.postDefaultWords_pairs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.fundedPayment_preserves_stamp
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.recoveryPayment_preserves_stamp
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.postDefault_preserves_stamp
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.defaulted_preserves_stamp
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.loss_preserves_stamp
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.funded_preserves_stamp
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.claimWithdrawRequest_preserves_activeStamp
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.strategy_claimWithdrawRequest_preserves_stamp
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.cdo_claimWithdrawRequest_preserves_stamp
