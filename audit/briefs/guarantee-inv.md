@@ -90,4 +90,4 @@ none asserts deployment reachability or a protocol exploit:
 
 The final receipt records a complete Spark `ParetoCreditVault` build and all
 printed axioms. Only `propext`, `Classical.choice` and `Quot.sound` are allowed.
-PR #22 remains a draft and unmerged while these obligations are open.
+PR #22 is a partial increment; INV-1 remains OPEN.
