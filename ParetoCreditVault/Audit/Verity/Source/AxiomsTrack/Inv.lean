@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantClosureControlFrame
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheRequestUnderflowCE
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossCollectionBoundary
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheGlobal
@@ -2074,3 +2075,59 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheRequestUnderflowCE.wrapped_supply
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheRequestUnderflowCE.obstruction
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_initialClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.before_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.deployment_closure_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.closure_obstruction
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.closureInvD_of_words
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.closureInvD_pause_write
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_ownerGuardian_check_state
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_publicPause_effect
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_pause_preserves_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_pause_closure_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.phase4InvD_of_controlFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.closureInvD_of_controlFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_unpause_controlFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_unpause_preserves_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_pause_controlFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_emergencyShutdown_controlFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_emergencyShutdown_preserves_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_restoreOperations_controlFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_owner_check_state
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_restoreOperations_runningPaused
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_restoreOperations_preserves_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ControlWitness.pause_success
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ControlWitness.paused_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ControlWitness.unpause_closure_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ControlWitness.emergency_closure_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ControlWitness.controlFrame_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ControlWitness.words_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ControlWitness.restore_closure_nonvacuous

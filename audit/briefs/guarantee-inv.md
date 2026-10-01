@@ -408,3 +408,25 @@ kernel-excluded by TrancheConsistency; this is an arbitrary malformed state,
 not evidence of a reachable Solidity exploit. The witness is not a preservation
 law and adds no assumption. Spark Inv axiom track: 1440 jobs, success, only
 permitted axioms. Full AA/BB ClosureInvD request preservation remains open.
+
+## Part 8: complete control closure and deployment
+
+`Deployment.run_initialClosureInvD` establishes the exact four-clause candidate
+after generated fresh deployment with the existing initial-InvD wiring
+hypotheses. `TrancheAliasApproveCE.deployment_closure_nonvacuous` includes all
+those hypotheses and an actual success. `closure_obstruction` shows that
+unrestricted tranche approve is still false for the full candidate. Its
+generated-deployment pre-state is model-reachable; Solidity CREATE separation
+and a CDO-originating public approve path remain unestablished.
+
+`epoch_pause_preserves_ClosureInvD`, `epoch_unpause_preserves_ClosureInvD`,
+`epoch_emergencyShutdown_preserves_ClosureInvD`, and
+`epoch_restoreOperations_preserves_ClosureInvD` quantify over every full
+ClosureInvD pre-state and every successful generated public execution. They
+add no scope or semantic assumptions. Successful kernel witnesses include
+the entire pre-invariant; frame support witnesses include all their premises.
+The common control frame permits only paused, skipDefaultCheck and AA/BB
+withdraw permission root writes. It protects all price/accounting/phase
+observations and parked token worlds; running/paused preservation follows
+from each actual generated path. Inv track: 1443 jobs, permitted axioms only.
+INV-1 remains OPEN; start/funding/finalization and items 2/4/5/6 remain pending.

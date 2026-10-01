@@ -10,7 +10,7 @@ Inventory of explicit generated public bodies (including inherited bodies and ov
 | CDO EpochVariant.depositAA | PROVED | Merged full current InvD law for zero keyring; arbitrary-oracle and proposed-clause lifts pending. |
 | CDO EpochVariant.depositBB | PROVED | Merged full current InvD law for zero keyring; arbitrary-oracle and proposed-clause lifts pending. |
 | CDO EpochVariant.depositDuringEpoch | REFUTED | depositDuringEpoch_price_counterexample_InvD (CE-4); no claim of full price preservation. |
-| CDO EpochVariant.emergencyShutdown | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
+| CDO EpochVariant.emergencyShutdown | PROVED | Full ClosureInvD preservation with successful all-hypothesis kernel witness; only four control words may change. |
 | CDO EpochVariant.finalizeDefault | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | CDO EpochVariant.getApr | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | CDO EpochVariant.getContractValue | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
@@ -20,11 +20,11 @@ Inventory of explicit generated public bodies (including inherited bodies and ov
 | CDO EpochVariant.isWalletAllowed | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | CDO EpochVariant.maxWithdrawable | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | CDO EpochVariant.owner | MISSING | Read-only generated body; full InvD frame theorem/witness not registered. |
-| CDO EpochVariant.pause | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
+| CDO EpochVariant.pause | PROVED | Full ClosureInvD preservation with successful all-hypothesis kernel witness; only four control words may change. |
 | CDO EpochVariant.paused | MISSING | Read-only generated body; full InvD frame theorem/witness not registered. |
 | CDO EpochVariant.renounceOwnership | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | CDO EpochVariant.requestWithdraw | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
-| CDO EpochVariant.restoreOperations | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
+| CDO EpochVariant.restoreOperations | PROVED | Full ClosureInvD preservation with successful all-hypothesis kernel witness; only four control words may change. |
 | CDO EpochVariant.sendFundsToBorrower | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | CDO EpochVariant.setBBDepositEnabled | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | CDO EpochVariant.setEpochParams | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
@@ -43,7 +43,7 @@ Inventory of explicit generated public bodies (including inherited bodies and ov
 | CDO EpochVariant.tranchePrice | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | CDO EpochVariant.transferOwnership | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | CDO EpochVariant.transferToken | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
-| CDO EpochVariant.unpause | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
+| CDO EpochVariant.unpause | PROVED | Full ClosureInvD preservation with successful all-hypothesis kernel witness; only four control words may change. |
 | CDO EpochVariant.updateAccounting | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | CDO EpochVariant.virtualPrice | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | CDO EpochVariant.writeOffDeposit | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
@@ -92,7 +92,7 @@ Inventory of explicit generated public bodies (including inherited bodies and ov
 | Strategy.transferToken | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | Strategy.«initialize» | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | Tranche (AA and BB).allowance | MISSING | Read-only generated body; full InvD frame theorem/witness not registered. |
-| Tranche (AA and BB).approve | REFUTED | TrancheAliasApproveCE.obstruction refutes unrestricted TrancheInvD closure in the alias-permitting generated deployment domain; Solidity reachability not established. |
+| Tranche (AA and BB).approve | REFUTED | TrancheAliasApproveCE.closure_obstruction refutes unrestricted full ClosureInvD closure in the alias-permitting generated deployment domain; Solidity reachability not established. |
 | Tranche (AA and BB).balanceOf | MISSING | Read-only generated body; full InvD frame theorem/witness not registered. |
 | Tranche (AA and BB).burn | MISSING | Active TokenConsistency PROVED with kernel witnesses; complete CDO-world InvD closure pending. |
 | Tranche (AA and BB).decimals | MISSING | Read-only generated body; full InvD frame theorem/witness not registered. |
