@@ -1309,3 +1309,20 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.after_cash
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.after_not_InvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.cdo_finalizeDefault_breaks_collected_domain
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.word_add_le
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.settlement_basis_le
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.apr0_request_basis_le
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.strategy_move_basis
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.normal_basis_le
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.withdraw_basis_le
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.apr0_request_map101
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.normal_request_map101
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.strategy_move_balance
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.withdraw_request_balance
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.strategy_requestWithdraw_preserves_apr0_domain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.burn_mint_recipient_bound
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.public_request_recipient_bound
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.public_request_preserves_no_orphans
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.strategy_requestWithdraw_preserves_InvD_given_recipient_bound
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.strategy_requestWithdraw_preserves_InvD
