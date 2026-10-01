@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantRunningControls
 import ParetoCreditVault.Audit.Verity.Source.InvariantRunningEntries
 import ParetoCreditVault.Audit.Verity.Source.InvariantOrdinaryPrice
 import ParetoCreditVault.Audit.Verity.Source.InvariantOrdinaryReserve
@@ -1619,3 +1620,17 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_collectWithdrawFunds_strengthened_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_collectInstantWithdrawFunds_strengthened_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_claimInstantWithdrawRequest_strengthened_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_beforeUnpause_not_running
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_pause_paused
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_emergencyShutdown_paused
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_emergencyShutdown_runningPaused
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_unpause_runningPaused
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_publicPause_runningPaused
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_publicEmergencyShutdown_runningPaused
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_beforeUnpause_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_emergencyShutdown_both_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_pause_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_unpause_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_publicPause_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_publicEmergencyShutdown_nonvacuous

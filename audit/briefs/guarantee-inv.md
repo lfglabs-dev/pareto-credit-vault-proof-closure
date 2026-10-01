@@ -23,6 +23,7 @@ proved/transported field of `Inv'`, not an implicit new A-DEPLOY-1 assumption.
 | CreditDepositRunningCE / EpochDepositRunningCE | EXCLUDED | `excluded_runningPaused`, `excluded_InvD`; running = 1 and paused = 0 in the actual historical pre-states |
 | Epoch depositAA / BB | MISSING price checkpoints; PROVED all nonprice clauses | `epoch_depositAA_not_running`, `epoch_depositBB_not_running`, corresponding `*_preserves_runningPaused`; merged success/frame summaries and pre-InvD, faithful context, zero keyring, actual success. Distinct-tranche establishment and all four deposit/mint/burn frame transports are proved; AA and BB price-checkpoint composition remains open |
 | Base credit depositAA / BB | MISSING price checkpoints; PROVED all nonprice clauses | `credit_deposit*_not_running`, `*_preserves_runningPaused`, `*_preserves_distinctTranches`; the generated successful whenNotPaused gate supplies unpaused = 0. Full AA and BB price-checkpoint composition remains open |
+| Pause / unpause / emergency shutdown | PROVED running clause; MISSING full InvD | `InvariantRunningControls`: before-unpause forces not running; pause and both shutdown branches force paused; actual unpause preserves not running. Kernel witnesses cover all hypotheses and both shutdown flags / prior-pause branches |
 | Strategy funding, normal/instant requests and instant claims | PROVED | `InvariantRunningEntries` lifts both collections, both strategy requests, strategy instant claim and CDO instant claim to full strengthened InvD; all-hypothesis kernel witnesses check nonzero collection/request amounts and actual claims |
 | Strategy/CDO normal claims | MISSING | B2 loss-price epoch relation and phase APR0/full composition |
 | CDO requestWithdraw | MISSING | B3 both dispatches, requester stamp and full composition under A-CDO-SELF-1 |
@@ -39,6 +40,13 @@ and zero keyring, then the shared supply increase defeats BB's checkpoint.
 tranche-distinctness field. No deployment reachability or Solidity exploit is
 asserted. Full ordinary-deposit preservation on the strengthened domain remains
 unproved; its exact remaining price/APR0/receipt/reserve obligations are above.
+`InvariantRunningControls` checks the actual generated before-unpause, pause,
+unpause and emergency-shutdown bodies. The public control laws prove only the
+running/paused clause; they do not assert full invariant preservation. Every
+new law has an actual-success kernel witness; shutdown covers both values of
+its allow flag and both prior-pause branches. These universal control-clause
+laws need no deployment/context hypotheses, and their support witnesses do
+not assert deployment reachability.
 `InvariantRunningEntries` composes the checked historical laws with the actual
 caller-slot and address frames. All six public laws preserve full strengthened
 `InvD`. Every law has a concrete generated-entry success witness, including
