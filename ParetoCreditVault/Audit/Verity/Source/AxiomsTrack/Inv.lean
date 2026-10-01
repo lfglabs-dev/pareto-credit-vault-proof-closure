@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantRunningEntries
 import ParetoCreditVault.Audit.Verity.Source.InvariantOrdinaryPrice
 import ParetoCreditVault.Audit.Verity.Source.InvariantOrdinaryReserve
 import ParetoCreditVault.Audit.Verity.Source.InvariantOrdinaryDeposit
@@ -1600,3 +1601,21 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ordinary_price_support_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.uaBody_price_bounds_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.price_tail_checkpoint_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.invD_of_phase4_addr_scalar
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.invD_addr_scalar_support_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestInstantWithdraw_preserves_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestWithdraw_preserves_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_claimInstantWithdrawRequest_preserves_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_claimInstantWithdrawRequest_preserves_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.phase4_pause_repair
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.invD_pause_repair
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_collectWithdrawFunds_preserves_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_collectInstantWithdrawFunds_preserves_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.pause_repair_support_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestWithdraw_strengthened_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestInstantWithdraw_strengthened_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_claimInstantWithdrawRequest_strengthened_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_collectWithdrawFunds_strengthened_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_collectInstantWithdrawFunds_strengthened_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_claimInstantWithdrawRequest_strengthened_nonvacuous
