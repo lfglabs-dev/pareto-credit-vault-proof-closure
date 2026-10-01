@@ -1,6 +1,6 @@
 # INV-1: deployment and inductive invariant
 
-Status: OPEN. [M4-7 plan](../missions/M4-7-plan.md) is binding.
+Status: OPEN. [M4-9 plan](../missions/M4-9-plan.md) is binding.
 `InvD = DeployState ∧ Inv'` now strengthens the ten-clause `Phase4Inv'` with
 `RunningPaused`: `isEpochRunning != 0 -> _paused != 0`, and distinct AA/BB
 tranche addresses. The ten-clause domain
@@ -27,7 +27,7 @@ proved/transported field of `Inv'`, not an implicit new A-DEPLOY-1 assumption.
 | depositDuringEpoch | PROVED all strengthened nonprice clauses; EXCLUDED price (CE-4) | `depositDuringEpoch_preserves_nonprice_keyring`: arbitrary allowed/revert oracles, faithful base context, strengthened pre-InvD and actual generated success. Live-keyring nonzero witness covers every premise; `depositDuringEpoch_price_counterexample_InvD` checks paused CE-4 on strengthened InvD |
 | Pause / unpause / emergency shutdown | PROVED running clause; MISSING full InvD | `InvariantRunningControls`: before-unpause forces not running; pause and both shutdown branches force paused; actual unpause preserves not running. Kernel witnesses cover all hypotheses and both shutdown flags / prior-pause branches |
 | Strategy funding, normal/instant requests and instant claims | PROVED | `InvariantRunningEntries` lifts both collections, both strategy requests, strategy instant claim and CDO instant claim to full strengthened InvD; all-hypothesis kernel witnesses check nonzero collection/request amounts and actual claims |
-| Strategy/CDO normal claims | REFUTED on current domain; MISSING repair | B2 loss-price epoch relation and phase APR0/full composition |
+| Strategy/CDO normal claims | MISSING full closure; arbitrary-state domain obstruction | DefaultedClosedClaimCE pre-state is unreachable: finalized implies defaultRecoveryEpoch = epochNumber. Loss-price/default-phase establishment and full composition remain open. |
 | CDO requestWithdraw | MISSING | B3 both dispatches, requester stamp and full composition under A-CDO-SELF-1 |
 | stopEpoch / duration | MISSING | B4 every non-default, loss, minted and borrower-default branch |
 | finalizeDefault / recovery | REFUTED on current domain; MISSING repair | B5 actual recovery inflow and self-allowance domain; A-INV-COLLECTED-1 remains explicit |
@@ -215,13 +215,16 @@ witnesses are checked. Its global adoption and full stop/duration preservation
 remain missing. The collection prefix writes the current loss-price epoch; the
 surrounding successful stop advances it before returning.
 
-`DefaultedClosedClaimCE.cdo_claimWithdrawRequest_breaks_lossPriceInvD` refutes full
-normal-claim closure even on this candidate. Every loss price is zero. The
+`DefaultedClosedClaimCE.cdo_claimWithdrawRequest_breaks_lossPriceInvD` records an arbitrary-state domain obstruction to full
+normal-claim closure on this candidate. Every loss price is zero. The
 pre-state satisfies InvD with defaulted=1, epochEndDate=0, strategy epoch/principal
 stamp=1, principal/APR0 total=200, recovery finalized=1, defaultRecoveryEpoch=0.
 The generated normal claim succeeds and clears current principal while retaining
 total=200, violating the defaulted APR0 bound. This is an arbitrary-state domain
-obstruction, without a deployment reachability claim. Required repair: an
+obstruction; the pre-state is unreachable in the reference source: finalization sets
+`defaultRecoveryEpoch = epochNumber`, and finalized recovery blocks subsequent
+strategy deposits/requests that could advance the epoch (IdleCreditVault.sol
+L247, L303, L690-L693). Here finalized = 1 but recovery epoch = 0 and epochNumber = 1. Required repair: an
 appropriate defaulted/closed APR0 phase clause, its establishment/preservation,
 and then full normal-claim composition. Adding the strict loss-price clause alone
 cannot close that theorem.
@@ -230,9 +233,9 @@ cannot close that theorem.
 | --- | --- | --- |
 | Fresh deployment of loss-price clause | PROVED | Full generated run and all-hypothesis witness |
 | Strategy mint / burn on LossPriceInvD | PROVED | Nonzero kernel witnesses |
-| Normal strategy/CDO claim loss-price clause | PROVED | Generated frames; full InvD remains REFUTED |
+| Normal strategy/CDO claim loss-price clause | PROVED | Generated frames; full InvD remains MISSING; unreachable arbitrary-state obstruction |
 | CurrentLossClaimCE and paused variant on LossPriceInvD | EXCLUDED | Current price epoch equals epochNumber |
-| Defaulted/closed normal claim on LossPriceInvD | REFUTED | DefaultedClosedClaimCE; phase repair required |
+| Defaulted/closed normal claim on LossPriceInvD | MISSING | DefaultedClosedClaimCE is an arbitrary-state domain obstruction with unreachable pre-state (finalized implies equal recovery/current epochs); phase repair required |
 | Full stop / duration and global adoption | MISSING | Complete transaction boundary, including loss branch |
 
 The salvaged `a652955` price file supplies `EmptyMintPriceBound`, generated
@@ -250,3 +253,148 @@ sites listed in A-M3a-1 remain open. Credit entries require no keyring-zero prem
 | Credit depositAA / depositBB | PROVED full InvD | RefinesPareto, pre-InvD, actual generated success |
 | Epoch depositAA / depositBB | PROVED full InvD | RefinesPareto, pre-InvD, keyring = 0, actual generated success |
 | Arbitrary-oracle epoch depositAA / depositBB | PARTIAL | Eight gate/frame laws; six ledger/reserve/nonprice compositions pending |
+
+M4-9 item 2 support: `InvariantTrancheConsistency` defines the separate candidate
+`TrancheInvD = InvD ∧ TrancheConsistency`, with complete-address-domain
+TokenConsistency for AA and BB at OZ slots 0/2. `Deployment.run_trancheConsistency`
+establishes it through the full generated deployment;
+`Witness.tranche_deployment_nonvacuous` includes fresh storage and actual complete
+deployment success. The active tranche `transfer`, `transferFrom` and `approve`
+laws preserve TokenConsistency through the inherited generated bodies. Their
+nonzero kernel witnesses include every hypothesis. Mint/burn witnesses apply the
+merged active-consistency laws; the mint witness covers the initial
+MIN_LIQUIDITY mint and user remainder. Full InvD preservation for tranche public
+entries, historical-law lifts and global clause adoption remain MISSING.
+The controller's unpushed requestWithdraw underflow probe is being rebuilt; no
+unchecked probe or native evaluation is registered as theorem evidence.
+
+M4-9 tranche-candidate strategy lifts: `mintStrategyTokens_preserves_TrancheInvD`
+and `burnStrategyTokens_preserves_TrancheInvD` transport both tranche budgets
+through merged CdoShareFrame summaries while preserving every current InvD
+clause. Nonzero all-hypothesis witnesses use the coherent ordinary-deposit
+support state; its AA balance is 1,000,000,000 under supply 10^21, BB balances
+are zero. `tranche_frame_nonvacuous` checks every transport premise.
+Targeted Spark Inv axiom-track verification passed (1428 jobs); all new reports
+contain only the permitted axioms. These candidate laws do not assert global
+adoption or the remaining public-entry lifts.
+
+M4-9 exact malformed-tranche support: `TrancheBurnUnderflowCE.before` reproduces
+the controller's unpushed pre-state (AA supply 10^27, user balance 10^27+1,
+saved AA price 1, paused 1, strategy words 217 and 206 zero).
+`unchecked_burn_obstruction` checks the actual generated tranche burn,
+authorized by its CDO minter, and post-supply 2^256-1.
+`excluded_trancheConsistency` proves this pre-state violates the proposed clause.
+`tranche_burn_amount_le_supply` derives the nonwrapping supply budget from every
+successful generated burn and active TokenConsistency, with an all-hypothesis
+nonzero witness. Reference IdleCDOTranche.sol L38-L41 only permits the minter
+to burn; vendored OZ ERC20.sol L272-L294 checks the account balance and uses
+unchecked supply subtraction. Fresh deployment and the merged mint/burn plus
+new inherited transfer/approval budget laws prevent this malformed balance
+world. There is no deployment-reachability or Solidity exploit claim.
+The surrounding CDO requestWithdraw success remains MISSING as a kernel
+composition; direct full-body reduction exceeded 110 GB on Spark and was
+stopped. Neither native evaluation nor an internal success is used as evidence
+for that missing public-entry theorem.
+
+The exhaustive explicit-generated-public-entry inventory is
+[M4-9 coverage](../missions/M4-9-coverage.md); it records full current InvD
+coverage separately from proposed-clause support. INV-1 stays OPEN.
+
+M4-9 tranche-candidate request lifts: `InvariantTrancheRequests` checks own OZ
+slots 0/2 plus parked worlds and wiring through both generated strategy
+request bodies. `strategy_requestWithdraw_preserves_TrancheInvD` and
+`strategy_requestInstantWithdraw_preserves_TrancheInvD` retain every current
+InvD field and both tranche budgets, including tranche/strategy aliasing.
+No extra address-separation premise is assumed. The normal-request witness
+includes faithful RefinesPareto context, user != CDO, pre-TrancheInvD and actual
+nonzero success; the instant-request witness includes all its hypotheses and
+a 1,000,000,000-share success. Both witnesses also establish the new frames.
+`request_transport_nonvacuous` checks every hypothesis of the frame transport.
+
+
+M4-10 building increment: candidate `TrancheInvD` lifts now also cover strategy
+`collectWithdrawFunds`, `collectInstantWithdrawFunds`, and strategy/CDO
+`claimInstantWithdrawRequest`. `trancheConsistency_of_strategyTokenFrame` handles
+tranches aliasing the underlying token using the post-state underlying budget,
+and tranches aliasing the strategy using unchanged OZ slots 0/2. No address
+separation hypothesis was added. Collection witnesses transfer one unit;
+instant claim witnesses execute a 200-unit receipt. All hypotheses and actual
+successes are included in kernel witnesses. Historical deposit lifts and global
+tranche user entry laws remain pending; items 3–7 remain open.
+
+
+M4-10 kernel domain obstruction: `TrancheAliasApproveCE.obstruction` starts from
+an actual successful generated deployment with AA = underlying token and full
+`TrancheInvD`. A generated tranche `approve(strategy, 0)` hop with caller CDO
+clears the mandatory underlying allowance, so the post-state fails `InvD`.
+`deployment_success`, `before_TrancheInvD`, `approve_success`, and
+`broken_allowance` check every component. No new assumption is introduced.
+Reachability: the pre-state is reached by the generated initialization context
+from globally fresh storage. This context supplies deployment addresses and
+permits the alias. Real source `_deployTranche` creates a new `IdleCDOTranche`
+(`reference/solidity/contracts/IdleCDOCreditVault.sol:435`); this witness does not
+establish a reachable Solidity CREATE collision or a CDO-originating external
+approval path. Thus unrestricted model-domain full tranche-approve closure is
+REFUTED, while active tranche TokenConsistency remains PROVED. The obstruction
+is in the existing deployment-allowance conjunct, not the added budget clause.
+
+M4-10 DefaultPhase increment: `DefaultPhase` records low-byte finalization,
+finalized recovery epoch equality and default status, stopped default epochs,
+and an open end date for unfinalized defaults. `Deployment.run_defaultPhase`
+establishes it universally from globally fresh generated deployment;
+`defaultPhase_deployment_nonvacuous` includes every premise and actual success.
+`DefaultedClosedClaimCE.excluded_DefaultPhase` excludes the earlier unreachable
+closed/default claim pre-state by its finalized recovery epoch mismatch.
+`DefaultPhase.transport` has a full-frame kernel support witness. The separate
+`InvariantDefaultPhaseZero` initialization frame protects both default flags;
+this does not edit the generated model or other tracks' initialization proofs.
+Transport across public entries and global adoption remain pending. Open APR0
+stamp ordering has not been added: no necessity has yet been established.
+
+
+M4-10 request closure: `ClosureInvD` is exactly current InvD plus
+LossPriceEpochs, TrancheConsistency and DefaultPhase. Both strategy request
+entries preserve it, with nonzero all-hypothesis kernel witnesses.
+`PhaseRequestFrame` protects epoch216/recoveryEpoch224/finalized225 and the
+loss-price map230 as well as the parked worlds and wiring. No scope hypothesis
+was added. Global naming/adoption, historical deposit lifts, and remaining
+public-entry transports are still pending.
+
+
+M4-10 share closure: strategy mintStrategyTokens/burnStrategyTokens now preserve
+exact `ClosureInvD`, with one-unit all-hypothesis kernel witnesses.
+`closureInvD_of_cdoShareFrame` and its full-frame witness transport all four
+clauses through share-only changes. This remains an explicit candidate while
+deposit and remaining entry lifts are completed; no global adoption is claimed.
+
+
+M4-10 instant closure: strategy/CDO claimInstantWithdrawRequest and strategy
+collectInstantWithdrawFunds preserve exact `ClosureInvD`. Kernel witnesses
+execute the 200-unit instant receipt and one-unit collection from pre-states
+satisfying every clause and premise. Normal loss collection is still a separate
+transaction-boundary issue; no full strategy normal collection claim is made.
+
+
+M4-10 global tranche budgets: both parked-world TokenConsistency clauses are
+preserved by actual generated CDO-to-tranche mint/burn/transfer/transferFrom/
+approve hops. The laws retain existing distinct-tranche wiring and add no
+tranche/strategy/token separation premise. All-hypothesis kernel witnesses
+execute the first-mint MIN_LIQUIDITY split (1000 sink, 1000 CDO), one-unit burn
+and transfer, one-unit approval, and allowance-spending transferFrom.
+`budgetFrame_nonvacuous` includes the generic transport's Hoare/budget premises,
+actual inner generated mint success, frame, root hop success and post budgets.
+These are budget-clause laws, not claims of full InvD preservation by arbitrary
+tranche hops (the approve allowance obstruction remains recorded).
+
+
+M4-10 loss collection boundary obstruction: `LossCollectionBoundaryCE.obstruction`
+starts from full exact `ClosureInvD` and executes generated strategy
+collectWithdrawFunds with amount 1 and pending basis 2. It records a nonzero
+loss price at current epoch 0, hence the post-state fails LossPriceEpochs.
+Every pre-state clause and the actual success are kernel checked. This refutes
+unrestricted standalone strategy loss-collection preservation of the new
+transaction-boundary clause; it does not refute enclosing CDO stop closure.
+The CDO stop must advance the strategy epoch before returning, as item 6
+requires. Reachability: this witness adjusts a pending word in a checked
+funding state; no complete deployment-to-pre-state execution is proved and no
+reachable Solidity exploit is claimed. No invariant clause was weakened.
