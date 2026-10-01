@@ -767,3 +767,9 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.strategy_collectInstantWithdrawFunds_preserves_InvD_nonzero
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.instant_collect_zero
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.strategy_collectInstantWithdrawFunds_preserves_InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.tokenHop_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.loss_collect_transfer_spec
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.normal_collect_transfer
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.normal_collection_frames
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.strategy_collectWithdrawFunds_preserves_InvD

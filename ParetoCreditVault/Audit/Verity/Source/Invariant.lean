@@ -8887,8 +8887,8 @@ theorem instant_collection_frames {s t : ContractState} {ctx : Contracts.Executa
 theorem InvD_of_collection_effect {s t : ContractState} (hi : InvD s)
  (hd : DeployState (s.exitHop t s.thisAddress (strategyOf s)))
  (ha : Steps.AddrKeep (s.enterHop s.thisAddress (strategyOf s)) t)
- (hs : ∀ n,n ≠ 212 → t.readSlot n = (s.enterHop s.thisAddress (strategyOf s)).readSlot n)
- (hm : ∀ k,k.isPlainNonSlot = true → t.storageWords k = (s.enterHop s.thisAddress (strategyOf s)).storageWords k)
+ (hs : ∀ n,n ≠ 211 → n ≠ 212 → t.readSlot n = (s.enterHop s.thisAddress (strategyOf s)).readSlot n)
+ (hm : ∀ k,k.isPlainNonSlot = true → (∀ e,k ≠ .mapUint 230 e) → t.storageWords k = (s.enterHop s.thisAddress (strategyOf s)).storageWords k)
  (hc : ∀ n,t.storageWords (.contractSlot s.thisAddress.toNat n) = (s.enterHop s.thisAddress (strategyOf s)).storageWords (.contractSlot s.thisAddress.toNat n))
  (hother : ∀ c n,c ≠ (strategyOf s).toNat → t.storageWords (.contractSlot c n) = (s.enterHop s.thisAddress (strategyOf s)).storageWords (.contractSlot c n))
  (hbal : (s.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val ≤
@@ -8906,13 +8906,13 @@ theorem InvD_of_collection_effect {s t : ContractState} (hi : InvD s)
  have haa : aaOf out = aaOf s := congrArg wordToAddress (hao.keys (.addr IdleCDOEpochVariant.AATranche.slot) trivial)
  have hbb : bbOf out = bbOf s := congrArg wordToAddress (hao.keys (.addr IdleCDOEpochVariant.BBTranche.slot) trivial)
  have hslots (n : Nat) : out.readSlot n = s.readSlot n := exitHop_slot_of_caller_frame s t _ _ hne hc n
- have hss (n : Nat) (_ : n ≠ 211) (hn : n ≠ 212) :
+ have hss (n : Nat) (h211 : n ≠ 211) (hn : n ≠ 212) :
    out.storageWords (.contractSlot (strategyOf s).toNat n) = s.storageWords (.contractSlot (strategyOf s).toNat n) := by
    rw [ClaimCore.exitHop_contractSlot_callee s t _ _ hne n,← ClaimCore.enterHop_slot s _ _ n]
-   exact hs n hn
- have hsm (k : StorageKey) (hk : k.isPlainNonSlot = true) (_ : ∀ e,k ≠ .mapUint 230 e) :
+   exact hs n h211 hn
+ have hsm (k : StorageKey) (hk : k.isPlainNonSlot = true) (h230 : ∀ e,k ≠ .mapUint 230 e) :
    out.storageWords (.scoped (strategyOf s).toNat k) = s.storageWords (.scoped (strategyOf s).toNat k) := by
-   rw [ClaimCore.exitHop_scoped_callee s t _ _ hne k hk,hm k hk,ClaimCore.enterHop_plainNonSlot s _ _ k hk]
+   rw [ClaimCore.exitHop_scoped_callee s t _ _ hne k hk,hm k hk h230,ClaimCore.enterHop_plainNonSlot s _ _ k hk]
  have hsupply (tr : Address) : Price1Proof.supplyOf out tr = Price1Proof.supplyOf s tr := by
    simp only [Price1Proof.supplyOf,hao.this_eq,Tokens.IdleCDOTranche._totalSupply]
    by_cases hct : s.thisAddress = tr
@@ -8939,7 +8939,7 @@ theorem strategy_collectInstantWithdrawFunds_preserves_InvD_nonzero {s t : Contr
  InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
  obtain ⟨b,hb,ha,hs,hm,hc,hother,hbal⟩ := instant_collection_frames hi hz h
  exact InvD_of_collection_effect hi (strategy_collectInstantWithdrawFunds_preserves_DeployState hi.1 h)
-   ha hs hm hc hother hbal
+   ha (fun n _ hn => hs n hn) (fun k hk _ => hm k hk) hc hother hbal
 
 theorem instant_collect_zero {s t : ContractState} {ctx : Contracts.ExecutableCallContext} {v : Unit}
  (h : IdleCreditVault.collectInstantWithdrawFunds ctx 0 s = .success v t) : t = s := by
@@ -8961,11 +8961,184 @@ theorem strategy_collectInstantWithdrawFunds_preserves_InvD {s t : ContractState
    apply InvD_of_collection_effect hi
    · simpa only [instant_collect_zero h] using strategy_collectInstantWithdrawFunds_preserves_DeployState hi.1 h
    · exact Steps.AddrKeep.refl _
-   · intro n _; rfl
-   · intro k _; rfl
+   · intro n _ _; rfl
+   · intro k _ _; rfl
    · intro n; rfl
    · intro c n _; rfl
    · simp [ContractState.enterHop,ContractState.switchSlotWorld,ContractState.withStorageWords,
        hi.1.deployment.cdo.ne_tok.symm,hi.1.deployment.cdo.strat_ne_tok.symm,StorageKey.isPlainNonSlot]
  · exact strategy_collectInstantWithdrawFunds_preserves_InvD_nonzero hi hz h
+theorem tokenHop_zero (s : ContractState) (tok src dst : Address) :
+ ClaimCore.TokenHop s s tok (ClaimCore.xferMap (ClaimCore.ubal s tok) src dst 0)
+   (fun a d => if a = src ∧ d = s.thisAddress ∧ ClaimCore.uallow s tok src s.thisAddress ≠ Tokens.ERC20.MAX_UINT256
+     then EVM.Uint256.sub (ClaimCore.uallow s tok src s.thisAddress) 0 else ClaimCore.uallow s tok a d) := by
+ have hsub : ∀ x : Uint256,EVM.Uint256.sub x 0 = x := fun x => Core.Uint256.sub_zero x
+ have hadd : ∀ x : Uint256,EVM.Uint256.add x 0 = x := fun x => Core.Uint256.add_zero x
+ refine ⟨fun _ => rfl,fun _ _ => rfl,rfl,rfl,fun _ _ _ _ => rfl,fun _ _ _ _ => rfl,
+   fun _ => rfl,fun _ _ _ => rfl,?_,?_⟩
+ · intro a
+   simp only [ClaimCore.xferMap,hsub,hadd]
+   split_ifs <;> simp_all
+ · intro a d
+   simp only [hsub]
+   split_ifs <;> simp_all
+
+theorem loss_collect_transfer_spec {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
+ {amount : Uint256} (hne : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+ (h : Steps.lossCollectTransfer ctx amount s = .success () t) :
+ amount ≤ ClaimCore.ubal s (s.readAddrSlot 204) (s.readAddrSlot 205) ∧
+ ClaimCore.TokenHop s t (s.readAddrSlot 204)
+   (ClaimCore.xferMap (ClaimCore.ubal s (s.readAddrSlot 204)) (s.readAddrSlot 205) s.thisAddress amount)
+   (fun a d => if a = s.readAddrSlot 205 ∧ d = s.thisAddress ∧ ClaimCore.uallow s (s.readAddrSlot 204) (s.readAddrSlot 205) s.thisAddress ≠ Tokens.ERC20.MAX_UINT256
+     then EVM.Uint256.sub (ClaimCore.uallow s (s.readAddrSlot 204) (s.readAddrSlot 205) s.thisAddress) amount
+     else ClaimCore.uallow s (s.readAddrSlot 204) a d) := by
+ by_cases hz : amount = 0
+ · subst amount
+   unfold Steps.lossCollectTransfer at h
+   simp only [bne_self_eq_false,Bool.false_eq_true,if_false] at h
+   obtain ⟨_,rfl⟩ := pure_success.mp h
+   refine ⟨?_,tokenHop_zero _ _ _ _⟩
+   change (0 : Uint256).val ≤ _
+   exact Nat.zero_le _
+ ·
+   unfold Steps.lossCollectTransfer at h
+   simp only [bne_iff_ne] at h
+   rw [if_pos hz] at h
+   peel tok e1 hTok
+   obtain ⟨rfl,rfl⟩ := getStorageAddr_inv hTok
+   peel cdo e2 hCdo
+   obtain ⟨rfl,rfl⟩ := getStorageAddr_inv hCdo
+   peel self e3 hSelf
+   obtain ⟨rfl,rfl⟩ := contractAddress_inv hSelf
+   have ht := ClaimCore.safeTransferFrom_spec hne h
+   exact ⟨ht.1,ht.2.2.2.2⟩
+
+theorem normal_collect_transfer {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
+ {amount : Uint256} {v : Unit}
+ (hne : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+ (h : IdleCreditVault.collectWithdrawFunds ctx amount s = .success v t) :
+ ∃ b : ContractState,b = Steps.lossCollectBasisState s amount ∧
+ amount ≤ ClaimCore.ubal b (b.readAddrSlot 204) (b.readAddrSlot 205) ∧
+ ClaimCore.TokenHop b t (b.readAddrSlot 204)
+   (ClaimCore.xferMap (ClaimCore.ubal b (b.readAddrSlot 204)) (b.readAddrSlot 205) b.thisAddress amount)
+   (fun a d => if a = b.readAddrSlot 205 ∧ d = b.thisAddress ∧ ClaimCore.uallow b (b.readAddrSlot 204) (b.readAddrSlot 205) b.thisAddress ≠ Tokens.ERC20.MAX_UINT256
+     then EVM.Uint256.sub (ClaimCore.uallow b (b.readAddrSlot 204) (b.readAddrSlot 205) b.thisAddress) amount
+     else ClaimCore.uallow b (b.readAddrSlot 204) a d) := by
+ cases v
+ rw [Steps.lossCollect_cps_segments] at h
+ peel auth s1 hAuth
+ have he := Steps.stopEpoch_onlyCdo_state _ _ _ hAuth
+ subst s1
+ peel basis s2 hBasis
+ obtain ⟨hb,hs2⟩ := getStorage_inv hBasis
+ subst s2
+ subst basis
+ obtain ⟨b,hb,htransfer⟩ := Steps.lossCollectBasisCps_success h
+ have hn : b.thisAddress.toNat ≠ (b.readAddrSlot 204).toNat := by
+   rw [hb]
+   simp only [Steps.lossCollectBasisState]
+   split <;> simpa [Steps.lossRecoveryCommitState,ContractState.readAddrSlot,ContractState.storageAddr,
+     ContractState.writeSlot,ContractState.writeMapUint] using hne
+ have ht := loss_collect_transfer_spec hn htransfer
+ exact ⟨b,hb,ht.1,ht.2⟩
+theorem normal_collection_frames {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
+ {amount : Uint256} {v : Unit} (hi : InvD s)
+ (h : IdleCreditVault.collectWithdrawFunds ctx amount (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+ ∃ b : ContractState,b = Steps.lossCollectBasisState (s.enterHop s.thisAddress (strategyOf s)) amount ∧
+ Steps.AddrKeep (s.enterHop s.thisAddress (strategyOf s)) t ∧
+ (∀ n, n ≠ 211 → t.readSlot n = (s.enterHop s.thisAddress (strategyOf s)).readSlot n) ∧
+ (∀ k, k.isPlainNonSlot = true → (∀ e,k ≠ .mapUint 230 e) → t.storageWords k = (s.enterHop s.thisAddress (strategyOf s)).storageWords k) ∧
+ (∀ n, t.storageWords (.contractSlot s.thisAddress.toNat n) = (s.enterHop s.thisAddress (strategyOf s)).storageWords (.contractSlot s.thisAddress.toNat n)) ∧
+ (∀ c n, c ≠ (strategyOf s).toNat → t.storageWords (.contractSlot c n) = (s.enterHop s.thisAddress (strategyOf s)).storageWords (.contractSlot c n)) ∧
+ (s.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val ≤
+   (t.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val := by
+ let a := s.enterHop s.thisAddress (strategyOf s)
+ have wi := strategyTokenState_enter hi.1
+ have hn : a.thisAddress.toNat ≠ (a.readAddrSlot 204).toNat := by
+   rw [wi.this_eq,wi.underlying_eq]
+   exact wi.ne_token
+ obtain ⟨b,hbase,hamount,hf⟩ := normal_collect_transfer hn h
+ have hbs (n : Nat) (h211 : n ≠ 211) : b.readSlot n = a.readSlot n := by
+   rw [hbase]
+   dsimp only [Steps.lossCollectBasisState]
+   split <;> simp [Steps.lossRecoveryCommitState,IdleCreditVault.pendingWithdraws,
+     ContractState.readSlot,ContractState.storage,ContractState.writeSlot,ContractState.writeMapUint,h211]
+ have hbm (k : StorageKey) (hk : k.isPlainNonSlot = true) (h230 : ∀ e,k ≠ .mapUint 230 e) : b.storageWords k = a.storageWords k := by
+   have hh : k ≠ .slot 211 := by intro he; subst k; cases hk
+   rw [hbase]
+   dsimp only [Steps.lossCollectBasisState]
+   split <;> simp [Steps.lossRecoveryCommitState,IdleCreditVault.pendingWithdraws,
+     IdleCreditVault.lossRecoveryPriceByEpoch,ContractState.writeSlot,ContractState.writeMapUint,hh,h230]
+ have hbc (c n : Nat) : b.storageWords (.contractSlot c n) = a.storageWords (.contractSlot c n) := by
+   rw [hbase]
+   dsimp only [Steps.lossCollectBasisState]
+   split <;> simp [Steps.lossRecoveryCommitState,ContractState.writeSlot,ContractState.writeMapUint]
+ have hbk (c : Nat) (k : StorageKey) : b.storageWords (.scoped c k) = a.storageWords (.scoped c k) := by
+   rw [hbase]
+   dsimp only [Steps.lossCollectBasisState]
+   split <;> simp [Steps.lossRecoveryCommitState,ContractState.writeSlot,ContractState.writeMapUint]
+ have hbt : b.thisAddress = strategyOf s := by
+   rw [hbase]
+   dsimp only [Steps.lossCollectBasisState]
+   split <;> simpa [Steps.lossRecoveryCommitState] using wi.this_eq
+ have hba (n : Nat) : b.readAddrSlot n = a.readAddrSlot n := by
+   rw [hbase]
+   dsimp only [Steps.lossCollectBasisState]
+   split <;> simp [Steps.lossRecoveryCommitState,ContractState.readAddrSlot,ContractState.storageAddr,
+     ContractState.writeSlot,ContractState.writeMapUint]
+ have htok : b.readAddrSlot 204 = tokenOf s := (hba 204).trans wi.underlying_eq
+ have hcdo : b.readAddrSlot 205 = s.thisAddress := (hba 205).trans wi.cdo_eq
+ have hbkeep : Steps.AddrKeep a b := by
+   refine ⟨?_,?_,?_⟩
+   · rw [hbase]; dsimp only [Steps.lossCollectBasisState]; split <;> rfl
+   · rw [hbase]; dsimp only [Steps.lossCollectBasisState]; split <;> rfl
+   · intro k hk
+     rw [hbase]
+     cases k <;> simp [Steps.IsAddrKey] at hk
+     all_goals dsimp only [Steps.lossCollectBasisState]
+     all_goals split <;> simp [Steps.lossRecoveryCommitState,ContractState.writeSlot,ContractState.writeMapUint]
+ have htkeep := hbkeep.trans (tokenHop_addrKeep hf)
+ have hu : TokenConsistency b (tokenOf s) 0 2 := by
+   constructor
+   · simpa only [hbc,hbk,wi.underlying_eq] using wi.underlying.balances_le_supply
+   · exact (b.storageWords (.contractSlot (tokenOf s).toNat 2)).isLt
+ have hab : amount.val ≤ (ClaimCore.ubal b (tokenOf s) s.thisAddress).val := by
+   simpa only [htok,hcdo,Core.Uint256.le_def] using hamount
+ have hp := xfer_receiver_increases (ClaimCore.ubal b (tokenOf s)) s.thisAddress (strategyOf s)
+   amount (b.storageWords (.contractSlot (tokenOf s).toNat 2)).val hu.balances_le_supply
+   hu.supply_lt_word hab hi.1.deployment.cdo.ne_strat
+ refine ⟨b,hbase,htkeep,?_,?_,?_,?_,?_⟩
+ · intro n hh
+   change t.storageWords (.slot n) = _
+   rw [hf.hslot]
+   exact hbs n hh
+ · intro k hk h230
+   rw [hf.hplain k hk,hbm k hk h230]
+ · intro n
+   rw [hf.hoc _ _ (by rw [hbt]; exact Steps.natne hi.1.deployment.cdo.ne_strat)
+     (by rw [htok]; exact Steps.natne hi.1.deployment.cdo.ne_tok),hbc]
+ · intro c n hc
+   by_cases he : c = (tokenOf s).toNat
+   · rw [he,← htok,hf.htc,hbc]
+   · rw [hf.hoc _ _ (by simpa only [hbt] using hc) (by simpa only [htok] using he),hbc]
+ · have he := hf.hbal (strategyOf s)
+   rw [htok,hcdo,hbt] at he
+   change _ ≤ (ClaimCore.ubal t (tokenOf s) (strategyOf s)).val
+   rw [he,hp]
+   have hold : ClaimCore.ubal b (tokenOf s) (strategyOf s) = s.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s))) := by
+     unfold ClaimCore.ubal
+     rw [hbk]
+     simp [a,ContractState.enterHop,ContractState.switchSlotWorld,ContractState.withStorageWords,
+       hi.1.deployment.cdo.ne_tok.symm,hi.1.deployment.cdo.strat_ne_tok.symm,StorageKey.isPlainNonSlot]
+   rw [hold]
+   omega
+
+theorem strategy_collectWithdrawFunds_preserves_InvD {s t : ContractState}
+ {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {v : Unit}
+ (hi : InvD s)
+ (h : IdleCreditVault.collectWithdrawFunds ctx amount (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+ InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+ obtain ⟨b,hb,ha,hs,hm,hc,hother,hbal⟩ := normal_collection_frames hi h
+ exact InvD_of_collection_effect hi (strategy_collectWithdrawFunds_preserves_DeployState hi.1 h)
+   ha (fun n hn _ => hs n hn) hm hc hother hbal
 end ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure

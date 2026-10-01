@@ -717,7 +717,7 @@ Remaining closure obligations for the repaired predicate (not completed):
 | strategy claimWithdrawRequest | unconditional statement REFUTED by ClaimPhaseCE.breaks_InvD | ClaimNonvacuity.normal_strategy_nonvacuous; ClaimPhaseCE pays 200 |
 | strategy claimInstantWithdrawRequest | OPEN | ClaimNonvacuity.instant_strategy_nonvacuous |
 | strategy collectInstantWithdrawFunds | PROVED by CollectionClosure.strategy_collectInstantWithdrawFunds_preserves_InvD, including amount zero | FundingNonvacuity.instant_nonvacuous (amount 1) |
-| strategy collectWithdrawFunds | OPEN | FundingNonvacuity.normal_nonvacuous (amount 1) |
+| strategy collectWithdrawFunds | PROVED by CollectionClosure.strategy_collectWithdrawFunds_preserves_InvD, including amount zero | FundingNonvacuity.normal_nonvacuous (amount 1) |
 | strategy prepareStopEpochWithApr0 | unconditional statement REFUTED by AprPrepareCE | AprPrepareCE |
 | strategy sendInterestAndDeposits | unconditional statement REFUTED by SendReserveCE | SendReserveCE |
 | strategy reserveDefaultRecovery | unconditional statement REFUTED by ReserveDefaultCE | ReserveDefaultCE |
@@ -850,4 +850,16 @@ recipient balance wrap. Backing grows by the transferred amount; reserve is
 unchanged. All receipt kinds, the complete instant epoch sum, APR0 accounting,
 tranche supplies and CDO checkpoint fields are framed. No new public premise
 is added. `FundingNonvacuity.instant_nonvacuous` is the existing nonzero
-full-InvD entry witness. Ordinary collection closure remains OPEN.
+full-InvD entry witness.
+
+
+`CollectionClosure.strategy_collectWithdrawFunds_preserves_InvD` now also
+preserves full repaired InvD for every successful ordinary collection,
+including amount zero. It uses the merged loss-collection factorization:
+its accounting prefix changes only pending withdrawals and the per-epoch
+loss recovery price (slot 230), followed by the actual token inflow. The
+complete receipt and APR0/instant epoch accounting fields are unchanged;
+backing cannot decrease. No new public premise is added.
+`FundingNonvacuity.normal_nonvacuous` supplies the nonzero full-InvD success
+witness. These two collection results do not discharge the remaining CDO
+entries, claim/finalization entries, phase domains or episode guarantees.
