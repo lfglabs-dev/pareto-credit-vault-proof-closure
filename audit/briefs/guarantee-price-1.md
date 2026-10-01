@@ -703,7 +703,7 @@ Remaining closure obligations for the repaired predicate (not completed):
 | entry family | full repaired InvD result | nonzero InvD success evidence |
 |---|---|---|
 | parent and epoch depositAA/depositBB | OPEN | DepositNonvacuity (all four) |
-| CDO requestWithdraw | OPEN; A-CDO-SELF-1 is registered, new receipt component only | CdoRequestNonvacuity |
+| CDO requestWithdraw | unconditional statement under A-CDO-SELF-1 REFUTED by FutureCdoRequestCE.breaks_InvD; receipt component preserved | CdoRequestNonvacuity |
 | CDO depositDuringEpoch | OPEN for other InvD clauses; existing CE-4 refutes A-P1 | cdo_depositDuringEpoch_nonvacuous (amount 1,000,000) |
 | CDO claimWithdrawRequest | unconditional statement REFUTED by ClaimPhaseCE.cdo_breaks_InvD | ClaimNonvacuity.normal_cdo_nonvacuous; ClaimPhaseCE pays 200 |
 | CDO claimInstantWithdrawRequest | PROVED by InstantClaimClosure.cdo_claimInstantWithdrawRequest_preserves_InvD | ClaimNonvacuity.instant_cdo_nonvacuous |
@@ -893,3 +893,20 @@ and `strategy_nonvacuous` (recovery 1,000,000). Client question: should a reacha
 funding/backing invariant prove this prefunded coverage, or should finalization
 closure name an explicit checked funding-phase domain? InvD is unchanged and
 no new assumption is silently registered.
+
+
+`FutureCdoRequestCE.breaks_InvD` extends the future-stamp obstruction to the
+actual public CDO `requestWithdraw` entry. It proves full pre-InvD and the
+registered A-CDO-SELF-1 no-self-call premise, actual successful request of
+1,000,000,000,000,000,000 AA tranche units, post-DeployState and failure of
+OpenAPR0Accounting. The pre-state retains future-stamped principal 200 at
+stamp 1 while the current epoch is 0; the requester has sufficient AA shares.
+After the call the aggregate is 1,000,281, but the complete current-epoch Nat
+principal sum remains zero. The source APR0 helper accumulates the net request
+amount, and the nonzero previous principal leaves its future stamp unchanged.
+The no-self-call premise therefore cannot establish the requested public
+closure law by itself. The epoch-stamp range/reachability client question
+applies to both strategy and CDO requests. No Solidity reachable trace or
+exploit is established, InvD is unchanged, and no new premise is silently
+registered. `CdoRequestNonvacuity.nonvacuous` remains the separate successful
+nonzero full-InvD request witness.

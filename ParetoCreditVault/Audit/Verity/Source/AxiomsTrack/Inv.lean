@@ -816,3 +816,21 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE.strategy_breaks_InvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE.cdo_breaks_InvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE.bookkeeping_gap
+
+-- Public CDO future-stamp obstruction, respecting A-CDO-SELF-1.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.strategy_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.underlying_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.strategy_slots
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.before_deploy
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.before_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.call_premise
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.cdo_succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.actual_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.after_deploy
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.aggregate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.user_open_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.before_wired
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.principal_other_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.open_principal_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.after_not_apr0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.breaks_InvD

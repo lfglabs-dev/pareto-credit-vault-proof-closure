@@ -9868,3 +9868,131 @@ theorem bookkeeping_gap :
  after.storageWords (.contractSlot strat.toNat 222) = 199 ∧
  cdoAfter.storageWords (.contractSlot strat.toNat 222) = 199 := by decide +kernel
 end ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE
+
+/- The no-self-call premise does not exclude future-stamped APR0 principal. -/
+open _root_.Verity
+open ParetoCreditVault.Audit.Verity.Source
+open ParetoCreditVault.Audit.Common.Exec
+open Cdo Strategy Steps Steps.Witness
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE
+set_option Elab.async false
+set_option maxRecDepth 32768
+set_option maxHeartbeats 8000000
+ def before := Links.writeKey FutureAprRequestCE.before (.scoped aa.toNat (.map 0 user)) 1000000000000000000
+
+ theorem strategy_words (k : StorageKey) : before.storageWords (.scoped strat.toNat k) = FutureAprRequestCE.before.storageWords (.scoped strat.toNat k) := by
+  have hs : strat.toNat = 3 := by decide +kernel
+  have ha : aa.toNat = 1 := by decide +kernel
+  simp [before,Links.writeKey,hs,ha]
+ theorem underlying_words (k : StorageKey) : before.storageWords (.scoped tok.toNat k) = FutureAprRequestCE.before.storageWords (.scoped tok.toNat k) := by
+  have ht : tok.toNat = 4 := by decide +kernel
+  have ha : aa.toNat = 1 := by decide +kernel
+  simp [before,Links.writeKey,ht,ha]
+ theorem strategy_slots (n : Nat) : before.storageWords (.contractSlot strat.toNat n) = FutureAprRequestCE.before.storageWords (.contractSlot strat.toNat n) := by simp [before,Links.writeKey]
+ theorem before_deploy : DeployState before := by
+  have old := FutureAprRequestCE.before_deploy
+  refine ⟨?_,?_,?_,?_,?_⟩
+  · constructor
+    · constructor <;> decide +kernel
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+    · decide +kernel
+  · have hn : tokenOf before = tok := by decide +kernel
+    have ho : tokenOf FutureAprRequestCE.before = tok := by decide +kernel
+    rw [hn]
+    constructor
+    · have hh : before.storageWords (.contractSlot tok.toNat 2) = FutureAprRequestCE.before.storageWords (.contractSlot tok.toNat 2) := by decide +kernel
+      simpa only [Tokens.ERC20._balances,Tokens.ERC20._totalSupply,underlying_words,ho,hh] using old.underlying.balances_le_supply
+    · exact (before.storageWords (.contractSlot tok.toNat 2)).isLt
+  · have hn : strategyOf before = strat := by decide +kernel
+    have ho : strategyOf FutureAprRequestCE.before = strat := by decide +kernel
+    rw [hn]
+    constructor
+    · simpa only [ERC20Upgradeable._balances,ERC20Upgradeable._totalSupply,strategy_words,strategy_slots,ho] using old.strategy.balances_le_supply
+    · exact (before.storageWords (.contractSlot strat.toNat 103)).isLt
+  · unfold RecoveryInitialized; decide +kernel
+  · constructor <;> decide +kernel
+ theorem before_InvD : InvD before := by
+  have hn : strategyOf before = strat := by decide +kernel
+  have ho : strategyOf FutureAprRequestCE.before = strat := by decide +kernel
+  have hc : before.thisAddress = FutureAprRequestCE.before.thisAddress := rfl
+  have hi := FutureAprRequestCE.before_inv
+  refine ⟨before_deploy,⟨⟨?_,?_,?_,?_,?_,?_,?_⟩,?_⟩⟩
+  · right; unfold Checkpoint; decide +kernel
+  · left; decide +kernel
+  · unfold FeeBound; decide +kernel
+  · simpa only [OpenAPR0Accounting,openAPR0Principal,hn,ho,strategy_words,strategy_slots] using hi.apr0
+  · simpa only [NoOrphanReceipts,receiptShareBasis,hn,ho,strategy_words] using hi.no_orphans
+  · intro e
+    simpa only [instantEpochBucket,instantReceipt,hn,ho,strategy_words] using hi.instant_epochs e
+  · unfold ReserveBound; decide +kernel
+  · simpa only [CdoNoReceipts,receiptShareBasis,hn,ho,hc,strategy_words] using hi.cdo_no_receipts
+
+
+
+
+
+ def result := (IdleCDOEpochVariant.requestWithdraw ctx 1000000000000000000 aa).run before
+ theorem call_premise : CdoDoesNotRequestItself before := by unfold CdoDoesNotRequestItself; decide +kernel
+ theorem cdo_succeeds : okB result = true := by decide +kernel
+ def after := match result with | .success _ s => s | .revert _ s => s
+ theorem actual_success : ∃ v, IdleCDOEpochVariant.requestWithdraw ctx 1000000000000000000 aa before = .success v after := by
+  obtain ⟨v,t,h⟩ := ok_of_okB cdo_succeeds
+  have ha : after = t := by simp [after,h]
+  rw [ha]
+  exact ⟨v,run_success_iff.mp h⟩
+ theorem after_deploy : DeployState after := by
+  obtain ⟨v,h⟩ := actual_success
+  exact cdo_requestWithdraw_preserves_DeployState before_deploy h
+ theorem aggregate : after.storageWords (.contractSlot strat.toNat 218) = 1000281 := by decide +kernel
+ theorem user_open_zero : openAPR0Principal after user = 0 := by decide +kernel
+ theorem before_wired : Steps.CdoWired strat tok aa bb before := by constructor <;> decide +kernel
+ theorem principal_other_zero (u : Address) (hu : u ≠ user) :
+  after.storageWords (.scoped strat.toNat (.mapChain 219 [u.toNat] 0)) = 0 := by
+  obtain ⟨v,h⟩ := actual_success
+  have hc : before.thisAddress = cdo := by decide +kernel
+  have hsender : before.sender = user := by decide +kernel
+  have hs : strat.toNat = 3 := by decide +kernel
+  have ht : tok.toNat = 4 := by decide +kernel
+  have haa : aa.toNat = 1 := by decide +kernel
+  have hcc : cdo.toNat = 7 := by decide +kernel
+  have hun : u.toNat ≠ user.toNat := fun e => hu (Core.Address.toNat_injective _ _ e)
+  have hf := Steps.cdo_requestWithdraw_frame (s := before) (strat := strat) (tok := tok) (aa := aa) (bb := bb)
+   (by simpa only [hc] using Steps.pareto_refines cdo strat tok) before_wired (by decide +kernel) h
+   (.scoped strat.toNat (.mapChain 219 [u.toNat] 0))
+   (by simp [Steps.OwnAlias,hc,hs,hcc]) (by rfl)
+   (by simp [Steps.RequestW,Steps.AccW,Steps.SkimW,Steps.BurnW,Steps.StratReqW,hc,hsender,hs,ht,haa,hun])
+  rw [hf,strategy_words,FutureAprRequestCE.before_principal]
+  simp [hu]
+ theorem open_principal_zero (u : Address) : openAPR0Principal after u = 0 := by
+  by_cases hu : u = user
+  · subst u; exact user_open_zero
+  · have hn : strategyOf after = strat := by decide +kernel
+    unfold openAPR0Principal
+    rw [hn,principal_other_zero u hu]
+    split <;> rfl
+ theorem after_not_apr0 : ¬OpenAPR0Accounting after := by
+  intro h
+  have hn : strategyOf after = strat := by decide +kernel
+  simp only [OpenAPR0Accounting,hn,IdleCreditVault.apr0TotalPrincipal] at h
+  simp_rw [open_principal_zero] at h
+  rw [aggregate] at h
+  simp only [Finset.sum_const_zero] at h
+  exact (by decide +kernel : (1000281 : Uint256).val ≠ 0) h
+ theorem breaks_InvD : ∃ s t v, InvD s ∧ CdoDoesNotRequestItself s ∧
+  IdleCDOEpochVariant.requestWithdraw ctx 1000000000000000000 aa s = .success v t ∧
+  DeployState t ∧ ¬InvD t := by
+  obtain ⟨v,h⟩ := actual_success
+  exact ⟨before,after,v,before_InvD,call_premise,h,after_deploy,fun hi => after_not_apr0 hi.2.apr0⟩
+
+
+
+
+
+
+
+
+
+
+end ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE
