@@ -1369,3 +1369,9 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.after_open_principal_zero
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.after_not_InvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.cdo_claimWithdrawRequest_breaks_InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositClosure.depositDuringEpoch_preserves_ledger
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedStopNonvacuity.before_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.before_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedStopNonvacuity.stop_repaired_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.duration_repaired_nonvacuous
