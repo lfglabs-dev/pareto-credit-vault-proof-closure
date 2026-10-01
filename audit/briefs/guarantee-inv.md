@@ -205,3 +205,37 @@ from the strategy itself and breaks reserve coverage. Both execute the generated
 entry bodies and remain live counterexamples until loss-price epoch and allowance
 clauses exclude them. Pausing does not repair these obstructions. They are arbitrary
 state domain findings; deployment reachability is not asserted.
+
+M4-8 clause (vi) candidate: `LossPriceEpochs` requires every nonzero strategy
+lossRecoveryPriceByEpoch word (slot 230) to have epoch strictly below epochNumber
+(slot 216), with no default disjunct. `LossPriceInvD = InvD ∧ LossPriceEpochs`
+remains an explicitly separate candidate: full fresh establishment, mint/burn
+preservation, normal-claim frame preservation, and exclusion of both current-loss
+witnesses are checked. Its global adoption and full stop/duration preservation
+remain missing. The collection prefix writes the current loss-price epoch; the
+surrounding successful stop advances it before returning.
+
+`DefaultedClosedClaimCE.cdo_claimWithdrawRequest_breaks_lossPriceInvD` refutes full
+normal-claim closure even on this candidate. Every loss price is zero. The
+pre-state satisfies InvD with defaulted=1, epochEndDate=0, strategy epoch/principal
+stamp=1, principal/APR0 total=200, recovery finalized=1, defaultRecoveryEpoch=0.
+The generated normal claim succeeds and clears current principal while retaining
+total=200, violating the defaulted APR0 bound. This is an arbitrary-state domain
+obstruction, without a deployment reachability claim. Required repair: an
+appropriate defaulted/closed APR0 phase clause, its establishment/preservation,
+and then full normal-claim composition. Adding the strict loss-price clause alone
+cannot close that theorem.
+
+| Candidate clause / entry | Coverage | Remaining goal |
+| --- | --- | --- |
+| Fresh deployment of loss-price clause | PROVED | Full generated run and all-hypothesis witness |
+| Strategy mint / burn on LossPriceInvD | PROVED | Nonzero kernel witnesses |
+| Normal strategy/CDO claim loss-price clause | PROVED | Generated frames; full InvD remains REFUTED |
+| CurrentLossClaimCE and paused variant on LossPriceInvD | EXCLUDED | Current price epoch equals epochNumber |
+| Defaulted/closed normal claim on LossPriceInvD | REFUTED | DefaultedClosedClaimCE; phase repair required |
+| Full stop / duration and global adoption | MISSING | Complete transaction boundary, including loss branch |
+
+The salvaged `a652955` price file supplies `EmptyMintPriceBound`, generated
+accounting establishment and `mint_observation_bound`, with the controller's
+empty/nonempty tactic fixes. This removes the helper observation gap; public
+accounting/transfer/mint/tail composition remains missing.
