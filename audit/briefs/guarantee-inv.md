@@ -253,3 +253,17 @@ sites listed in A-M3a-1 remain open. Credit entries require no keyring-zero prem
 | Credit depositAA / depositBB | PROVED full InvD | RefinesPareto, pre-InvD, actual generated success |
 | Epoch depositAA / depositBB | PROVED full InvD | RefinesPareto, pre-InvD, keyring = 0, actual generated success |
 | Arbitrary-oracle epoch depositAA / depositBB | PARTIAL | Eight gate/frame laws; six ledger/reserve/nonprice compositions pending |
+
+M4-9 item 2 support: `InvariantTrancheConsistency` defines the separate candidate
+`TrancheInvD = InvD ∧ TrancheConsistency`, with complete-address-domain
+TokenConsistency for AA and BB at OZ slots 0/2. `Deployment.run_trancheConsistency`
+establishes it through the full generated deployment;
+`Witness.tranche_deployment_nonvacuous` includes fresh storage and actual complete
+deployment success. The active tranche `transfer`, `transferFrom` and `approve`
+laws preserve TokenConsistency through the inherited generated bodies. Their
+nonzero kernel witnesses include every hypothesis. Mint/burn witnesses apply the
+merged active-consistency laws; the mint witness covers the initial
+MIN_LIQUIDITY mint and user remainder. Full InvD preservation for tranche public
+entries, historical-law lifts and global clause adoption remain MISSING.
+The controller's unpushed requestWithdraw underflow probe is being rebuilt; no
+unchecked probe or native evaluation is registered as theorem evidence.
