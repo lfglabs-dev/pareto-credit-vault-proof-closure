@@ -838,8 +838,9 @@ should be excluded by reachability, but that induction is not proved here.
 Client question: should the checked domain include a proved epoch-stamp
 range invariant, or should normal-request closure explicitly assume that
 nonzero APR0 principal has no future stamp? The existing InvD is unchanged,
-and no new assumption is silently registered. Full CDO request closure under
-A-CDO-SELF-1 remains OPEN; this witness is for the strategy entry.
+and no new assumption is silently registered. The corresponding public CDO request law under A-CDO-SELF-1 is separately
+refuted below by FutureCdoRequestCE. Closure on a checked reachable epoch-stamp
+domain remains OPEN for both requests.
 
 
 `CollectionClosure.strategy_collectInstantWithdrawFunds_preserves_InvD`
