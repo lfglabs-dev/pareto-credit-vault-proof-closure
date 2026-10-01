@@ -349,10 +349,24 @@ it. A closed flag alone does not establish backing; a failed transfer rolls
 back the claim and burn. Separate the invariant-statement failure of the
 current open-APR0 aggregate identity from any economic loss claim.
 
-**Evidence.** The Solidity replay `UpgradePath.t.sol` passed seven tests,
+**Funded current-stamp APR0 counter-scenario.** Zero pending totals are not
+sufficient for claimability. A legacy state can retain APR0 principal with
+principalEpoch = epochNumber after its pending and APR0 aggregates are zero.
+With defaulted = true, migration and default finalization can succeed even
+while the old receipt's full cash and shares remain held. Its default claim
+then subtracts the retained principal from pendingWithdraws = 0 (L778),
+reverting with Panic(0x11) before reaching the funded-claim path. The receipt
+is not deleted, but ordinary payout is blocked despite cash backing.
+Reachability from any particular historical implementation is unproved;
+the audited normal stop's epoch advance and PR #22's phase/closed-pool
+clauses matter to excluding this state. The layout assumption alone does
+not exclude it.
+
+**Evidence.** The Solidity replay `UpgradePath.t.sol` passed eight tests,
 including blocked running requests/partial funding/loss allocation,
 blocked default recovery, successful full-funding migration, backed legacy
-normal/instant/APR0 claims and unbacked-claim rollback. MU generated-model
+normal/instant/APR0 claims, unbacked-claim rollback and defaulted current-stamp
+APR0 claim rejection despite cash. MU generated-model
 proofs are under construction in `Source/Upgrade.lean` and
 `Source/UpgradeFinalize.lean`; final kernel/build status is recorded in the
 upgrade-path brief and receipt when complete.
@@ -360,6 +374,7 @@ upgrade-path brief and receipt when complete.
 **Recommendation.** Before the swap, stop under the old implementation and
 fully fund both pending request totals. Require both totals zero, validate
 cash/share backing of every surviving normal, instant and APR0 receipt,
-and verify a successful migrating call before resuming. Do not use the
+verify APR0 stamps and absence of a nondefaulted closed current-principal
+bucket, and verify a successful migrating call before resuming. Do not use the
 closed-vault reset as a remedy for an unfunded default. See
 [upgrade-path brief](briefs/upgrade-path.md).

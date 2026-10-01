@@ -17,6 +17,12 @@ contract UpgradeStrategyHarness is IdleCreditVault {
     instantWithdrawsRequests[user] = instant;
     _mint(user, normal + instant);
   }
+
+  function markApr0FundedWithoutEpochAdvance() external {
+    pendingWithdraws = 0;
+    apr0TotalPrincipal = 0;
+    _mint(idleCDO, 1);
+  }
 }
 
 contract UpgradeCdoStub {
@@ -146,5 +152,27 @@ contract UpgradePathTest is ParetoVaultFixture {
     vault.finalizeDefaultRecovery(0, alice);
     assertFalse(vault.defaultRecoveryInitialized(), "blocked finalization does not migrate");
     assertFalse(vault.defaultRecoveryFinalized(), "blocked finalization does not finalize");
+  }
+
+  /// Zero pending counters alone do not classify retained APR0 principal as
+  /// old funded data. The missing old stop/epoch semantics are an assumption.
+  function test_defaultedZeroPendingCurrentApr0ReceiptCannotClaimDespiteCash() public {
+    vault.seedLegacy(alice, 200, 0, 200);
+    vault.markApr0FundedWithoutEpochAdvance();
+    cash.mint(address(vault), 200);
+    caller.configure(0, true);
+    vm.prank(address(caller));
+    vault.finalizeDefaultRecovery(0, alice);
+    assertTrue(vault.defaultRecoveryInitialized(), "zero pending permits migration");
+    assertTrue(vault.defaultRecoveryFinalized(), "default finalization succeeds");
+    assertEq(vault.pendingWithdraws(), 0, "funded aggregate remains zero");
+    assertEq(cash.balanceOf(address(vault)), 200, "funded receipt cash remains held");
+    vm.expectRevert(abi.encodeWithSignature("Panic(uint256)", 0x11));
+    vm.prank(address(caller));
+    vault.claimWithdrawRequest(alice);
+    (uint256 principal,,,) = vault.apr0Users(alice);
+    assertEq(principal, 200, "reverting default claim retains principal");
+    assertEq(vault.balanceOf(alice), 200, "shares remain backed yet cannot be claimed");
+    assertEq(cash.balanceOf(alice), 0, "user receives no cash");
   }
 }

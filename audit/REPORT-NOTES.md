@@ -45,11 +45,16 @@ update this file in the same PR.
   A defaulted pending state also blocks migration/default finalization. Full
   funding is the available escape route; borrower solvency is not proved.
   Aggregate reset preserves APR0 user principal and shares but cannot supply
-  missing cash. See [upgrade-path brief](briefs/upgrade-path.md).
+  missing cash. Zero pending counters also do not classify a retained
+  current-stamp APR0 receipt as old funded data: a default finalization can
+  succeed then block that receipt's claim with aggregate underflow despite
+  cash backing (conditional storage witness; old-history reachability open).
+  See [upgrade-path brief](briefs/upgrade-path.md).
 - **Precondition to client.** Stop under the old implementation and fully
   fund normal and instant requests before upgrading; require both pending
   totals zero and validate all retained receipt cash/share backing. Verify a
-  successful migrating call and its initialized flag before resuming.
+  successful migrating call and its initialized flag before resuming; also
+  check APR0 epoch classification and the closed-pool current-principal sum.
   A closed-vault flag alone does not certify funding.
 - **Status.** MU proofs and final build receipt are in progress. PR #22's
   stamp-range, phase-split APR0, closed-pool and collected-instant-reserve
