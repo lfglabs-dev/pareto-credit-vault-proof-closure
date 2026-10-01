@@ -1277,3 +1277,35 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizationNonvacuity.cdo_repaired_nonvacuous
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizationNonvacuity.strategy_repaired_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.before_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.actual_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.before_fields
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.after_fields
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.stamp_kept
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.open_principal_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.after_not_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.credit_depositAA_breaks_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.credit_depositBB_breaks_InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedTranchesNonvacuity.strategy_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedTranchesNonvacuity.underlying_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedTranchesNonvacuity.before_receipts_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedTranchesNonvacuity.before_deployState
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedTranchesNonvacuity.before_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedTranchesNonvacuity.nonzero_tranches
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedTranchesNonvacuity.succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedTranchesNonvacuity.stop_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.strategy_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.before_receipts_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.underlying_consistent
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.before_deployState
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.before_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.before_collectedBacking
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.actual_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.after_cash
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.after_not_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.cdo_finalizeDefault_breaks_collected_domain
