@@ -642,7 +642,9 @@ transfers are CDO-only at L939-L941. This is not an added Solidity guard.
 The request frame summaries preserve the new receipt clause for a distinct
 recipient (`strategy_requestWithdraw_preserves_ActiveCdoNoReceipts` and
 `strategy_requestInstantWithdraw_preserves_ActiveCdoNoReceipts`). This is
-component closure; full InvD preservation is still open. Nonzero witnesses
+component closure. Full instant-request InvD preservation is now proved by
+`InstantRequestClosure.strategy_requestInstantWithdraw_preserves_InvD` under
+`user ≠ CDO`; normal strategy and CDO request closure remain open. Nonzero witnesses
 are named `RequestNonvacuity.instant_nonvacuous`,
 `RequestNonvacuity.normal_nonvacuous` and `CdoRequestNonvacuity.nonvacuous`.
 
