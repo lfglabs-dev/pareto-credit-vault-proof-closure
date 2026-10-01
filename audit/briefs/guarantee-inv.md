@@ -277,3 +277,25 @@ are zero. `tranche_frame_nonvacuous` checks every transport premise.
 Targeted Spark Inv axiom-track verification passed (1428 jobs); all new reports
 contain only the permitted axioms. These candidate laws do not assert global
 adoption or the remaining public-entry lifts.
+
+M4-9 exact malformed-tranche support: `TrancheBurnUnderflowCE.before` reproduces
+the controller's unpushed pre-state (AA supply 10^27, user balance 10^27+1,
+saved AA price 1, paused 1, strategy words 217 and 206 zero).
+`unchecked_burn_obstruction` checks the actual generated tranche burn,
+authorized by its CDO minter, and post-supply 2^256-1.
+`excluded_trancheConsistency` proves this pre-state violates the proposed clause.
+`tranche_burn_amount_le_supply` derives the nonwrapping supply budget from every
+successful generated burn and active TokenConsistency, with an all-hypothesis
+nonzero witness. Reference IdleCDOTranche.sol L38-L41 only permits the minter
+to burn; vendored OZ ERC20.sol L272-L294 checks the account balance and uses
+unchecked supply subtraction. Fresh deployment and the merged mint/burn plus
+new inherited transfer/approval budget laws prevent this malformed balance
+world. There is no deployment-reachability or Solidity exploit claim.
+The surrounding CDO requestWithdraw success remains MISSING as a kernel
+composition; direct full-body reduction exceeded 110 GB on Spark and was
+stopped. Neither native evaluation nor an internal success is used as evidence
+for that missing public-entry theorem.
+
+The exhaustive explicit-generated-public-entry inventory is
+[M4-9 coverage](../missions/M4-9-coverage.md); it records full current InvD
+coverage separately from proposed-clause support. INV-1 stays OPEN.

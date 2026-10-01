@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheBurnUnderflowCE
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheConsistency
 import ParetoCreditVault.Audit.Verity.Source.InvariantDepositPrice
 import ParetoCreditVault.Audit.Verity.Source.InvariantDefaultedClosedClaimCE
@@ -1909,3 +1910,11 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.strategyMint_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.strategyBurn_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.tranche_frame_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheBurnUnderflowCE.burn_succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheBurnUnderflowCE.burn_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheBurnUnderflowCE.fields
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheBurnUnderflowCE.excluded_trancheConsistency
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheBurnUnderflowCE.unchecked_burn_obstruction
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_burn_amount_le_supply
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_burn_budget_nonvacuous
