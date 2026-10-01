@@ -324,6 +324,15 @@
       "classification": "named ledger premise; not a scope restriction or established reachable-state invariant",
       "producer": "RECOVERY-1/LOSS-1 cash ledger obligation; collectInstantWithdrawFunds moves exactly the collected portion into the strategy, and instant claims are blocked while pending funding remains. Source helper _defaultPrefundedInstantReserve is base IdleCreditVault logic, in scope for AA-only vaults.",
       "status": "OPEN: permitted M4-5 finalization premise; established by fresh deployment, but full inductive cash-ledger discharge remains required. FinalizeSelfRecoveryCE shows InvD plus this premise alone does not prove full finalization: actual recovery inflow and deployed allowance-domain obligations remain open. No deployment reachability is asserted for that witness"
+    },
+    {
+      "id": "A-DEPLOY-FRESH-ADDR",
+      "title": "Fresh tranche CREATE addresses",
+      "statement": "AA and BB are distinct from the underlying token, strategy, and CDO. DeploymentWiring records the token/strategy inequalities; CdoWired already records CDO inequalities. The generated initialization context supplies addresses and does not derive CREATE freshness.",
+      "classification": "deployment wiring / source scope fact",
+      "producer": "IdleCDOCreditVault._deployTranche uses new IdleCDOTranche at reference/solidity/contracts/IdleCDOCreditVault.sol:435",
+      "status": "named scope assumption; established by run_fresh_distinct and kernel deployment witness",
+      "model": "Invariant.DeploymentWiring.tranche_fresh; Deployment.run_deploymentWiring hfaddr"
     }
   ],
   "compiler_facts": {

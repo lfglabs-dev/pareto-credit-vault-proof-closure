@@ -92,7 +92,7 @@ Inventory of explicit generated public bodies (including inherited bodies and ov
 | Strategy.transferToken | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | Strategy.«initialize» | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | Tranche (AA and BB).allowance | MISSING | Read-only generated body; full InvD frame theorem/witness not registered. |
-| Tranche (AA and BB).approve | OBSTRUCTED | TrancheAliasApproveCE.closure_obstruction identifies an alias in the generated deployment domain. Solidity CREATE freshness excludes that alias (IdleCDO.sol L435); tranche distinctness repair pending. |
+| Tranche (AA and BB).approve | PROVED | Full ClosureInvD under DeploymentWiring CREATE freshness; tranche_approve_preserves_ClosureInvD executes the generated body with the external caller. Nonzero all-hypothesis kernel witness; approve also preserves full TrancheInvD and generated CDO hop. Alias probe EXCLUDED by A-DEPLOY-FRESH-ADDR. |
 | Tranche (AA and BB).balanceOf | MISSING | Read-only generated body; full InvD frame theorem/witness not registered. |
 | Tranche (AA and BB).burn | MISSING | Active TokenConsistency PROVED with kernel witnesses; complete CDO-world InvD closure pending. |
 | Tranche (AA and BB).decimals | MISSING | Read-only generated body; full InvD frame theorem/witness not registered. |
@@ -100,5 +100,5 @@ Inventory of explicit generated public bodies (including inherited bodies and ov
 | Tranche (AA and BB).increaseAllowance | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | Tranche (AA and BB).mint | MISSING | Active TokenConsistency PROVED with kernel witnesses; complete CDO-world InvD closure pending. |
 | Tranche (AA and BB).totalSupply | MISSING | Read-only generated body; full InvD frame theorem/witness not registered. |
-| Tranche (AA and BB).transfer | MISSING | Active TokenConsistency PROVED with kernel witnesses; complete CDO-world InvD closure pending. |
-| Tranche (AA and BB).transferFrom | MISSING | Active TokenConsistency PROVED with kernel witnesses; complete CDO-world InvD closure pending. |
+| Tranche (AA and BB).transfer | PROVED | Full ClosureInvD under DeploymentWiring CREATE freshness; tranche_transfer_preserves_ClosureInvD executes the generated body with the external caller. Nonzero all-hypothesis kernel witness; approve also preserves full TrancheInvD and generated CDO hop. Alias probe EXCLUDED by A-DEPLOY-FRESH-ADDR. |
+| Tranche (AA and BB).transferFrom | PROVED | Full ClosureInvD under DeploymentWiring CREATE freshness; tranche_transferFrom_preserves_ClosureInvD executes the generated body with the external caller. Nonzero all-hypothesis kernel witness; approve also preserves full TrancheInvD and generated CDO hop. Alias probe EXCLUDED by A-DEPLOY-FRESH-ADDR. |

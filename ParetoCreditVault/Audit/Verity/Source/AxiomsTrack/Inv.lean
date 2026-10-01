@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheUser
 import ParetoCreditVault.Audit.Verity.Source.InvariantClosureControlFrame
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheRequestUnderflowCE
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossCollectionBoundary
@@ -1964,7 +1965,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.cdoInstantClaim_nonvacuous
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.deployment_success
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.before_TrancheInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.before_excluded
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.approve_success
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.broken_allowance
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.obstruction
@@ -2078,11 +2079,11 @@ end ParetoCreditVault.Audit.Verity.Source
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_initialClosureInvD
 
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.before_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_ClosureInvD
 
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.deployment_closure_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.deployment_closure_nonvacuous
 
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.closure_obstruction
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.alias_excluded
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.closureInvD_of_words
 
@@ -2131,3 +2132,49 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ControlWitness.words_nonvacuous
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ControlWitness.restore_closure_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deployState_of_trancheUserFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.phase4InvD_of_trancheUserFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.invD_of_trancheUserFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.closureInvD_of_trancheUserFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_approve_userLocalFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_transfer_userLocalFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_transferFrom_userLocalFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_user_exit_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_user_exit_consistency
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_user_preserves_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_approve_preserves_TrancheInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_approve_hop_preserves_TrancheInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_approve_preserves_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_transfer_preserves_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_transferFrom_preserves_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheUserWitness.approve_success
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheUserWitness.approved_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheUserWitness.approve_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheUserWitness.approve_trancheInvD_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheUserWitness.approve_hop_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheUserWitness.transfer_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheUserWitness.transferFrom_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheUserWitness.frame_nonvacuous

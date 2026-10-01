@@ -46,6 +46,9 @@ structure DeploymentWiring (s : ContractState) : Prop where
   aa_minter : parkedAddr s (aaOf s) Tokens.IdleCDOTranche.minter.slot = s.thisAddress
   bb_minter : parkedAddr s (bbOf s) Tokens.IdleCDOTranche.minter.slot = s.thisAddress
   programmable_zero : s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0
+  /-- A-DEPLOY-FRESH-ADDR: generated constructor addresses model fresh CREATE worlds. -/
+  tranche_fresh : aaOf s ≠ tokenOf s ∧ aaOf s ≠ strategyOf s ∧
+    bbOf s ≠ tokenOf s ∧ bbOf s ≠ strategyOf s
 
 /-- A-P1 for a specified tranche: nonempty real token supply and checkpoint
 coherence, with natural-number multiplication (no word wraparound). -/
@@ -124,6 +127,7 @@ theorem deployment_of_keep {s t : ContractState} (h : DeploymentWiring s)
   · simpa only [aaOf, ha, hp _ h.cdo.ne_aa, hk.this_eq] using h.aa_minter
   · simpa only [bbOf, ha, hp _ h.cdo.ne_bb, hk.this_eq] using h.bb_minter
   · rw [hpb]; exact h.programmable_zero
+  · simpa only [aaOf, bbOf, tokenOf, strategyOf, ha] using h.tranche_fresh
 
 /-- Address frame of the merged deposit core, assembled from its subframes. -/
 theorem depositCore_keep {strat tok aa bb tr : Address} {s : ContractState} (amount : Uint256)
@@ -527,7 +531,7 @@ theorem before_wired : CdoWired strat tok aa bb before :=
    by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 theorem before_deployment : DeploymentWiring before :=
-  ⟨before_wired, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+  ⟨before_wired, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 theorem before_checkpoint : Checkpoint before aa priceAASlot lastNAVAASlot := by
   unfold Checkpoint
@@ -941,7 +945,7 @@ theorem before_wired : CdoWired strat tok aa bb before :=
    by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 theorem before_deployment : DeploymentWiring before :=
-  ⟨before_wired, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+  ⟨before_wired, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 theorem before_prices : PriceConjuncts before := by
   constructor
@@ -1106,7 +1110,7 @@ theorem before_receipts_zero : ReceiptWordsZero before := by
 
 theorem before_inv : Inv before := by
   constructor
-  · exact ⟨before_wired, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+  · exact ⟨before_wired, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
   · apply Or.inr; unfold Checkpoint; decide +kernel
   · apply Or.inl; decide +kernel
   · unfold FeeBound; decide +kernel
@@ -1294,7 +1298,7 @@ theorem before_wired : CdoWired strat tok aa bb before :=
 
 theorem before_inv : Inv before := by
   constructor
-  · exact ⟨before_wired, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+  · exact ⟨before_wired, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
   · apply Or.inr; unfold Checkpoint; decide +kernel
   · apply Or.inl; decide +kernel
   · unfold FeeBound; decide +kernel
@@ -1647,7 +1651,7 @@ theorem before_wired : CdoWired strat tok aa bb before :=
    by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 theorem before_deployment : DeploymentWiring before :=
-  ⟨before_wired, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+  ⟨before_wired, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 theorem before_checkpoint : Checkpoint before aa priceAASlot lastNAVAASlot := by
   unfold Checkpoint
@@ -1861,6 +1865,7 @@ theorem parked_words (a : Nat) (k : StorageKey) :
 theorem before_deployment : DeploymentWiring before := by
   constructor
   · constructor <;> decide +kernel
+  · decide +kernel
   · decide +kernel
   · decide +kernel
   · decide +kernel
@@ -2217,6 +2222,7 @@ theorem reset_observations :
 theorem before_deployment : DeploymentWiring before := by
   constructor
   · constructor <;> decide +kernel
+  · decide +kernel
   · decide +kernel
   · decide +kernel
   · decide +kernel
@@ -3342,6 +3348,7 @@ theorem before_deployState : DeployState before := by
   constructor
   · constructor
     · constructor <;> decide +kernel
+    · decide +kernel
     · decide +kernel
     · decide +kernel
     · decide +kernel
@@ -5798,6 +5805,7 @@ theorem deployState_of_sameWords {s t : ContractState} (hi : DeployState s)
     · unfold parkedAddr; rw [hw, hbb, ht]; exact hi.deployment.bb_minter
     · change t.storageWords (.slot _) = 0
       rw [hw]; exact hi.deployment.programmable_zero
+    · simpa only [haa,hbb,htok,hst] using hi.deployment.tranche_fresh
   · rw [htok]; constructor
     · rw [hw]; exact hi.underlying.balances_le_supply
     · rw [hw]; exact hi.underlying.supply_lt_word
@@ -6337,6 +6345,7 @@ theorem before_deployState : DeployState before := by
     · decide +kernel
     · decide +kernel
     · decide +kernel
+    · decide +kernel
   · have hn : tokenOf before = tok := by decide +kernel
     rw [hn]
     constructor
@@ -6465,6 +6474,7 @@ theorem before_deployState : DeployState before := by
   refine ⟨?_, underlying_consistent, strategy_consistent, ?_, ?_⟩
   · constructor
     · constructor <;> decide +kernel
+    · decide +kernel
     · decide +kernel
     · decide +kernel
     · decide +kernel
@@ -6788,6 +6798,7 @@ theorem before_deployState : DeployState before := by
     · decide +kernel
     · decide +kernel
     · decide +kernel
+    · decide +kernel
   · have hn : tokenOf before = tok := by decide +kernel
     rw [hn]
     constructor
@@ -6954,6 +6965,7 @@ theorem before_deployState : DeployState before := by
     · decide +kernel
     · decide +kernel
     · decide +kernel
+    · decide +kernel
   · unfold RecoveryInitialized; decide +kernel
   · constructor <;> decide +kernel
 
@@ -7052,6 +7064,7 @@ theorem before_deployState : DeployState before := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · constructor
     · constructor <;> decide +kernel
+    · decide +kernel
     · decide +kernel
     · decide +kernel
     · decide +kernel
@@ -7162,6 +7175,7 @@ theorem before_deploy : DeployState before := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · constructor
     · constructor <;> decide +kernel
+    · decide +kernel
     · decide +kernel
     · decide +kernel
     · decide +kernel
@@ -7468,6 +7482,7 @@ theorem before_deployState : DeployState before := by
     · decide +kernel
     · decide +kernel
     · decide +kernel
+    · decide +kernel
   · have hn : tokenOf before = tok := by decide +kernel
     rw [hn]; exact underlying_consistent
   · have hn : strategyOf before = strat := by decide +kernel
@@ -7721,6 +7736,7 @@ theorem before_deployState : DeployState before := by
     · decide +kernel
     · decide +kernel
     · decide +kernel
+    · decide +kernel
   · unfold RecoveryInitialized; decide +kernel
   · constructor <;> decide +kernel
 
@@ -7946,6 +7962,7 @@ theorem before_deploy : DeployState before := by
    · decide +kernel
    · decide +kernel
    · decide +kernel
+   · decide +kernel
  · have ht : tokenOf before = tok := by decide +kernel
    rw [ht]
    constructor
@@ -8087,6 +8104,7 @@ theorem before_deploy : DeployState before := by
  refine ⟨?_, ?_, ?_, ?_, ?_⟩
  · constructor
    · constructor <;> decide +kernel
+   · decide +kernel
    · decide +kernel
    · decide +kernel
    · decide +kernel
@@ -8577,6 +8595,7 @@ theorem before_deploy : DeployState before := by
  refine ⟨?_,?_,?_,?_,?_⟩
  · constructor
    · constructor <;> decide +kernel
+   · decide +kernel
    · decide +kernel
    · decide +kernel
    · decide +kernel
@@ -9807,6 +9826,7 @@ theorem before_deploy : DeployState before := by
    · decide +kernel
    · decide +kernel
    · decide +kernel
+   · decide +kernel
  · have hn : tokenOf before = tok := by decide +kernel
    rw [hn]
    constructor
@@ -9918,6 +9938,7 @@ set_option maxHeartbeats 8000000
   refine ⟨?_,?_,?_,?_,?_⟩
   · constructor
     · constructor <;> decide +kernel
+    · decide +kernel
     · decide +kernel
     · decide +kernel
     · decide +kernel
@@ -11345,6 +11366,7 @@ theorem before_deployState : DeployState before := by
     · decide +kernel
     · decide +kernel
     · decide +kernel
+    · decide +kernel
   · have hn : tokenOf before = tokAddr := by decide +kernel
     rw [hn]
     constructor
@@ -11457,6 +11479,7 @@ theorem before_deployState : DeployState before := by
   refine ⟨?_,?_,?_,?_,?_⟩
   · constructor
     · constructor <;> decide +kernel
+    · decide +kernel
     · decide +kernel
     · decide +kernel
     · decide +kernel
@@ -12420,6 +12443,7 @@ theorem before_deployState : DeployState before := by
  refine ⟨?_,?_,?_,?_,?_⟩
  · constructor
    · constructor <;> decide +kernel
+   · decide +kernel
    · decide +kernel
    · decide +kernel
    · decide +kernel

@@ -8,7 +8,7 @@ set_option maxRecDepth 20000
 set_option maxHeartbeats 8000000
 
 /-- Fresh generated deployment establishes all four candidate clauses with
-exactly the existing initial-InvD wiring hypotheses, permitting AA/token aliases. -/
+A-DEPLOY-FRESH-ADDR in addition to the existing wiring hypotheses. -/
 theorem run_initialClosureInvD
     (cdo strategy token aa bb owner manager borrower fund : Address)
     (decimals apr limit split : Uint256) (name : String)
@@ -19,12 +19,13 @@ theorem run_initialClosureInvD
     (haaowner : aa ≠ owner) (hbbowner : bb ≠ owner)
     (hc0 : cdo ≠ zeroAddress) (hs0 : strategy ≠ zeroAddress) (hto : token ≠ owner)
     (htranches : aa ≠ bb)
+    (hfaddr : aa ≠ token ∧ aa ≠ strategy ∧ bb ≠ token ∧ bb ≠ strategy)
     (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
       cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
     Invariant.ClosureInvD (t.enterHop owner cdo) := by
   have hi := run_initialInvD cdo strategy token aa bb owner manager borrower fund
     decimals apr limit split name hfresh howner hocdo hcstr hctok hcaa hcbb hstok
-    haaowner hbbowner hc0 hs0 hto htranches h
+    haaowner hbbowner hc0 hs0 hto htranches hfaddr h
   have ht := run_trancheConsistency cdo strategy token aa bb owner manager borrower fund
     decimals apr limit split name hfresh h
   have hp := run_defaultPhase cdo strategy token aa bb owner manager borrower fund
@@ -34,43 +35,41 @@ theorem run_initialClosureInvD
   exact ⟨⟨⟨hi,ht⟩,hp⟩,hl⟩
 end ParetoCreditVault.Audit.Verity.Source.Deployment
 
-namespace ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE
+namespace ParetoCreditVault.Audit.Verity.Source.Deployment.Witness
 open _root_.Verity
-open ParetoCreditVault.Audit.Common.Exec
 open ParetoCreditVault.Audit.Verity.Source
-open Deployment Initialization.Witness
+open Initialization.Witness
 set_option maxRecDepth 20000
 set_option maxHeartbeats 8000000
 
-/-- The alias pre-state satisfies the full, unweakened closure candidate. -/
-theorem before_ClosureInvD : ClosureInvD before := by
-  have hp := run_defaultPhase cdo strategy underlying underlying bb owner manager borrower fund
-    6 0 0 100000 "Borrower" (s := fresh) (fun _ => rfl) deployment_success
-  have hl := run_lossPriceEpochs cdo strategy underlying underlying bb owner manager borrower fund
-    6 0 0 100000 "Borrower" (s := fresh) (fun _ => rfl) deployment_success
-  exact ⟨⟨before_TrancheInvD,hp⟩,hl⟩
+theorem after_ClosureInvD : Invariant.ClosureInvD after := by
+  have hs := succeeds_true
+  unfold succeeds at hs
+  exact resultState_property program fresh (fun t => Invariant.ClosureInvD (t.enterHop owner cdo))
+    (fun _ _ h => run_initialClosureInvD cdo strategy underlying aa bb owner manager borrower fund
+      6 0 0 100000 "Borrower" (fun _ => rfl)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) h) hs
 
-/-- All premises of the universal establishment theorem have a successful
-generated deployment witness; no pairwise-separation hypothesis is hidden. -/
+/-- Kernel witness includes every fresh-deployment hypothesis and generated success. -/
 theorem deployment_closure_nonvacuous : ∃ s t,
     Fresh s ∧ owner ≠ strategy ∧ owner ≠ cdo ∧ cdo ≠ strategy ∧
-    cdo ≠ underlying ∧ cdo ≠ underlying ∧ cdo ≠ bb ∧ strategy ≠ underlying ∧
-    underlying ≠ owner ∧ bb ≠ owner ∧ cdo ≠ zeroAddress ∧ strategy ≠ zeroAddress ∧
-    underlying ≠ owner ∧ underlying ≠ bb ∧
-    program s = .success () t ∧ ClosureInvD (t.enterHop owner cdo) := by
-  refine ⟨fresh,deployed,fun _ => rfl,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,
-    deployment_success,before_ClosureInvD⟩ <;> decide +kernel
-
-/-- Adding loss epochs and default phase does not remove the admitted alias
-obstruction. Generated-deployment reachability is established; Solidity CREATE
-and caller reachability remain separate. -/
-theorem closure_obstruction : ∃ s t, ClosureInvD s ∧ aaOf s = tokenOf s ∧
-    Contract.hopCall (aaOf s) (Tokens.IdleCDOTranche.approve (strategyOf s) 0) s = .success true t ∧
-    ¬ ClosureInvD t := by
-  have haa : aaOf before = underlying := by decide +kernel
-  have ht : tokenOf before = underlying := by decide +kernel
-  have hs : strategyOf before = strategy := by decide +kernel
-  exact ⟨before,after,before_ClosureInvD,haa.trans ht.symm,
-    by simpa only [haa,hs,entry] using approve_success,
-    fun h => broken_allowance h.1.1.1⟩
-end ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE
+    cdo ≠ underlying ∧ cdo ≠ aa ∧ cdo ≠ bb ∧ strategy ≠ underlying ∧
+    aa ≠ owner ∧ bb ≠ owner ∧ cdo ≠ zeroAddress ∧ strategy ≠ zeroAddress ∧
+    underlying ≠ owner ∧ aa ≠ bb ∧
+    (aa ≠ underlying ∧ aa ≠ strategy ∧ bb ≠ underlying ∧ bb ≠ strategy) ∧
+    program s = .success () t ∧ Invariant.ClosureInvD (t.enterHop owner cdo) := by
+  have hok : Steps.Witness.okB (program.run fresh) = true := by decide +kernel
+  obtain ⟨v,t,h⟩ := Steps.Witness.ok_of_okB hok
+  have hr := ParetoCreditVault.Audit.Common.Exec.run_success_iff.mp h
+  cases v
+  have hi := run_initialClosureInvD cdo strategy underlying aa bb owner manager borrower fund
+    6 0 0 100000 "Borrower" (fun _ => rfl)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) hr
+  refine ⟨fresh,t,fun _ => rfl,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,hr,hi⟩ <;> decide +kernel
+end ParetoCreditVault.Audit.Verity.Source.Deployment.Witness

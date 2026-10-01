@@ -200,7 +200,7 @@ theorem epoch_restoreOperations_preserves_ClosureInvD {s t : ContractState} {v :
 
 namespace ControlWitness
 open Deployment Initialization.Witness
-abbrev before := TrancheAliasApproveCE.before
+abbrev before := Deployment.Witness.after
 
 def paused := resultState IdleCDOEpochVariant.pause before
 
@@ -213,7 +213,7 @@ theorem pause_success : IdleCDOEpochVariant.pause before = .success () paused :=
   simpa only [he] using hr
 
 theorem paused_ClosureInvD : ClosureInvD paused :=
-  epoch_pause_preserves_ClosureInvD TrancheAliasApproveCE.before_ClosureInvD pause_success
+  epoch_pause_preserves_ClosureInvD Deployment.Witness.after_ClosureInvD pause_success
 
 theorem unpause_closure_nonvacuous : ∃ s t v, ClosureInvD s ∧
     IdleCDOEpochVariant.unpause s = .success v t ∧ ClosureInvD t := by
@@ -227,14 +227,14 @@ theorem emergency_closure_nonvacuous : ∃ s t v, ClosureInvD s ∧
   have hok : Steps.Witness.okB (IdleCDOEpochVariant.emergencyShutdown.run before) = true := by decide +kernel
   obtain ⟨v,t,h⟩ := Steps.Witness.ok_of_okB hok
   have hr := run_success_iff.mp h
-  exact ⟨before,t,v,TrancheAliasApproveCE.before_ClosureInvD,hr,
-    epoch_emergencyShutdown_preserves_ClosureInvD TrancheAliasApproveCE.before_ClosureInvD hr⟩
+  exact ⟨before,t,v,Deployment.Witness.after_ClosureInvD,hr,
+    epoch_emergencyShutdown_preserves_ClosureInvD Deployment.Witness.after_ClosureInvD hr⟩
 
 /-- A successful control path witnesses every frame-transport premise. -/
 theorem controlFrame_nonvacuous : ∃ s t v, ClosureInvD s ∧
     IdleCDOEpochVariant.pause s = .success v t ∧ ControlFrame s t ∧ RunningPaused t ∧
     Phase4InvD t ∧ ClosureInvD t :=
-  ⟨before,paused,(),TrancheAliasApproveCE.before_ClosureInvD,pause_success,
+  ⟨before,paused,(),Deployment.Witness.after_ClosureInvD,pause_success,
     (epoch_pause_controlFrame before () paused trivial pause_success).1,
     epoch_publicPause_runningPaused pause_success,paused_ClosureInvD.1.1.1.phase4,paused_ClosureInvD⟩
 
@@ -243,7 +243,7 @@ theorem words_nonvacuous : ∃ s t, ClosureInvD s ∧ AddrKeep s t ∧
     t.storageWords = s.storageWords ∧ ClosureInvD t := by
   have ⟨ha,hw⟩ := epoch_publicPause_effect pause_success
   exact ⟨before.writeSlot IdleCDOEpochVariant._paused.slot 1,paused,
-    closureInvD_pause_write TrancheAliasApproveCE.before_ClosureInvD,ha,hw,paused_ClosureInvD⟩
+    closureInvD_pause_write Deployment.Witness.after_ClosureInvD,ha,hw,paused_ClosureInvD⟩
 theorem restore_closure_nonvacuous : ∃ s t v, ClosureInvD s ∧
     RunningPaused s ∧ IdleCDOEpochVariant.restoreOperations s = .success v t ∧
     ControlFrame s t ∧ RunningPaused t ∧ ClosureInvD t := by

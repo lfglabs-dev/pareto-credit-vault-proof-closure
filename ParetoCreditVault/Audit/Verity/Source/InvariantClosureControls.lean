@@ -67,10 +67,10 @@ theorem epoch_pause_preserves_ClosureInvD {s t : ContractState} {v : Unit}
 /-- Successful generated public pause, with the entire strengthened pre-state. -/
 theorem epoch_pause_closure_nonvacuous : ∃ s t v, ClosureInvD s ∧
     IdleCDOEpochVariant.pause s = .success v t ∧ ClosureInvD t := by
-  let s := TrancheAliasApproveCE.before
+  let s := Deployment.Witness.after
   have hok : Witness.okB (IdleCDOEpochVariant.pause.run s) = true := by decide +kernel
   obtain ⟨v,t,h⟩ := Witness.ok_of_okB hok
   have hr := run_success_iff.mp h
-  exact ⟨s,t,v,TrancheAliasApproveCE.before_ClosureInvD,hr,
-    epoch_pause_preserves_ClosureInvD TrancheAliasApproveCE.before_ClosureInvD hr⟩
+  exact ⟨s,t,v,Deployment.Witness.after_ClosureInvD,hr,
+    epoch_pause_preserves_ClosureInvD Deployment.Witness.after_ClosureInvD hr⟩
 end ParetoCreditVault.Audit.Verity.Source.Invariant

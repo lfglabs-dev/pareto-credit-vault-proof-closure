@@ -323,20 +323,15 @@ successes are included in kernel witnesses. Historical deposit lifts and global
 tranche user entry laws remain pending; items 3–7 remain open.
 
 
-M4-9 kernel domain obstruction: `TrancheAliasApproveCE.obstruction` starts from
-an actual successful generated deployment with AA = underlying token and full
-`TrancheInvD`. A generated tranche `approve(strategy, 0)` hop with caller CDO
-clears the mandatory underlying allowance, so the post-state fails `InvD`.
-`deployment_success`, `before_TrancheInvD`, `approve_success`, and
-`broken_allowance` check every component. No new assumption is introduced.
-Reachability: the pre-state is reached by the generated initialization context
-from globally fresh storage. This context supplies deployment addresses and
-permits the alias. Real source `_deployTranche` creates a new `IdleCDOTranche`
-(`reference/solidity/contracts/IdleCDOCreditVault.sol:435`); this witness does not
-establish a reachable Solidity CREATE collision or a CDO-originating external
-approval path. Thus unrestricted model-domain full tranche-approve closure is
-REFUTED, while active tranche TokenConsistency remains PROVED. The obstruction
-is in the existing deployment-allowance conjunct, not the added budget clause.
+M4-9 historical kernel domain obstruction (superseded by M4-12 freshness):
+`TrancheAliasApproveCE.deployment_success` still executes a generated deployment
+with AA = underlying; `approve_success` and `broken_allowance` still check the
+actual generated approval and broken mandatory allowance. M4-12 strengthens
+`DeploymentWiring` with the source CREATE freshness fact A-DEPLOY-FRESH-ADDR.
+`before_excluded`, `obstruction`, and `alias_excluded` now show the probe is
+outside the admitted invariant domain. Solidity `_deployTranche` creates a new
+`IdleCDOTranche` (`reference/solidity/contracts/IdleCDOCreditVault.sol:435`),
+so this is an exclusion, with no reachable Solidity exploit asserted.
 
 M4-9 DefaultPhase increment: `DefaultPhase` records low-byte finalization,
 finalized recovery epoch equality and default status, stopped default epochs,
@@ -412,12 +407,14 @@ permitted axioms. Full AA/BB ClosureInvD request preservation remains open.
 ## Part 8: complete control closure and deployment
 
 `Deployment.run_initialClosureInvD` establishes the exact four-clause candidate
-after generated fresh deployment with the existing initial-InvD wiring
-hypotheses. `TrancheAliasApproveCE.deployment_closure_nonvacuous` includes all
-those hypotheses and an actual success. `closure_obstruction` shows that
-unrestricted tranche approve is still false for the full candidate. Its
-generated-deployment pre-state is model-reachable; Solidity CREATE separation
-and a CDO-originating public approve path remain unestablished.
+after generated fresh deployment with the initial-InvD wiring hypotheses.
+M4-12 adds source CREATE freshness as A-DEPLOY-FRESH-ADDR. The replacement
+`Deployment.Witness.deployment_closure_nonvacuous` includes every hypothesis
+and an actual successful distinct-address deployment. The old alias
+`before_ClosureInvD` / `closure_obstruction` statements are superseded by
+`TrancheAliasApproveCE.before_excluded` and `alias_excluded`. Control support
+witnesses now use the distinct-address deployment, preserving their successful
+execution and full pre-invariant requirements.
 
 `epoch_pause_preserves_ClosureInvD`, `epoch_unpause_preserves_ClosureInvD`,
 `epoch_emergencyShutdown_preserves_ClosureInvD`, and
@@ -430,3 +427,35 @@ withdraw permission root writes. It protects all price/accounting/phase
 observations and parked token worlds; running/paused preservation follows
 from each actual generated path. Inv track: 1443 jobs, permitted axioms only.
 INV-1 remains OPEN; start/funding/finalization and items 2/4/5/6 remain pending.
+
+
+## M4-12 items 0–2: CREATE freshness and direct tranche callers
+
+Main is merged. `DeploymentWiring.tranche_fresh` records AA/BB distinctness
+from the underlying token and strategy; CDO separation already follows from
+CdoWired. A-DEPLOY-FRESH-ADDR names the source CREATE scope fact: the generated
+initialization context supplies constructor addresses, so it cannot derive
+freshness. `run_deploymentWiring` / `run_initialClosureInvD` establish the
+strengthened domain under explicit freshness hypotheses; `run_fresh_distinct`
+derives them from its existing pairwise premise. Every concrete and universal
+wiring witness has been repaired without weakening any accounting clause.
+
+`tranche_approve_preserves_TrancheInvD` and its generated-hop version preserve
+the entire candidate, including deployed MAX/MAX/zero allowances. The old
+AA/token alias is excluded, rather than a reachable public-entry refutation.
+`tranche_approve_preserves_ClosureInvD`, `tranche_transfer_preserves_ClosureInvD`,
+and `tranche_transferFrom_preserves_ClosureInvD` quantify over every full
+ClosureInvD pre-state and every successful generated body. `trancheEntryState`
+loads the tranche world while assigning the actual public caller as sender;
+no CDO-sender restriction is imposed. Nonzero user approval/transfer witnesses
+have user != CDO; transferFrom uses a distinct external spender and an actual
+preceding generated approval. The common frame permits tranche balance and
+allowance writes and proves that every CDO/strategy/underlying accounting,
+price, phase and supply observation is retained. All support-premise witnesses
+and all 23 new theorems are registered in the Inv axiom track.
+
+Warm Spark full-library increment: 1526 jobs, exit 0, no error/sorry lines;
+all Inv axiom reports use only propext/Classical.choice/Quot.sound. Verity pin
+and Predicates.lean are unchanged. INV-1 remains OPEN; ordered items 3–6 and
+all remaining MISSING/OBSTRUCTED public entries still require closure. Final
+single receipt will be recorded on the time-boxed final head.

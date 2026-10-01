@@ -81,6 +81,7 @@ theorem before_deployState : DeployState before := by
    · decide +kernel
    · decide +kernel
    · decide +kernel
+   · decide +kernel
  · rw [before_addresses.2.1]
    have ho : tokenOf ClaimPhaseCE.before = tok := by decide +kernel
    have ht : before.storageWords (.contractSlot tok.toNat 2) = ClaimPhaseCE.before.storageWords (.contractSlot tok.toNat 2) := by decide +kernel

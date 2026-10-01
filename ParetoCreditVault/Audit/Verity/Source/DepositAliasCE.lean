@@ -57,7 +57,7 @@ theorem strategy_consistent : TokenConsistency before strat 101 103 := by
 
 theorem deployed : DeployState before := by
   refine ⟨?_,?_,?_,?_,?_⟩
-  · exact ⟨wired,by decide +kernel,by decide +kernel,by decide +kernel,by decide +kernel⟩
+  · exact ⟨wired,by decide +kernel,by decide +kernel,by decide +kernel,by decide +kernel,by decide +kernel⟩
   · change TokenConsistency before tok 0 2
     exact underlying_consistent
   · change TokenConsistency before strat 101 103
