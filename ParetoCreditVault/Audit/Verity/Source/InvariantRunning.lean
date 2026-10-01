@@ -86,8 +86,8 @@ open ParetoCreditVault.Audit.Common.Exec Steps.Witness
 
 
 
-theorem InvD.ofPhase4 {s : ContractState} (hi : Phase4InvD s) (hr : RunningPaused s) : InvD s :=
-  ⟨hi.1, { toPhase4Inv' := hi.2, running_paused := hr }⟩
+theorem InvD.ofPhase4 {s : ContractState} (hi : Phase4InvD s) (hr : RunningPaused s) (ht : aaOf s ≠ bbOf s) : InvD s :=
+  ⟨hi.1, { toPhase4Inv' := hi.2, running_paused := hr, tranches_distinct := ht }⟩
 
 theorem CreditDepositRunningCE.excluded_InvD : ¬ InvD CreditDepositRunningCE.before :=
   fun h => CreditDepositRunningCE.excluded_runningPaused h.2.running_paused
@@ -97,8 +97,9 @@ theorem EpochDepositRunningCE.excluded_InvD : ¬ InvD EpochDepositRunningCE.befo
 
 theorem DepositNonvacuity.before_InvD : InvD DepositNonvacuity.before := by
   apply InvD.ofPhase4 DepositNonvacuity.before_Phase4InvD
-  apply RunningPaused.of_not_running
-  simp only [DepositNonvacuity.before,ContractState.readSlot_writeSlot_same]
+  · apply RunningPaused.of_not_running
+    simp only [DepositNonvacuity.before,ContractState.readSlot_writeSlot_same]
+  · decide +kernel
 
 theorem epoch_depositAA_gate_nonvacuous : ∃ t v,
     InvD DepositNonvacuity.before ∧ RunningPaused DepositNonvacuity.before ∧
@@ -127,7 +128,10 @@ theorem epoch_depositAA_gate_nonvacuous : ∃ t v,
 theorem invD_of_cdoShareFrame_strong {s t : ContractState} (hi : InvD s)
     (hd : DeployState t) (hf : CdoShareFrame s t) : InvD t := by
   apply InvD.ofPhase4 (phase4InvD_of_cdoShareFrame_repaired hi.phase4 hd hf)
-  exact hi.2.running_paused.transport (hf.scalar _) (hf.scalar _)
+  · exact hi.2.running_paused.transport (hf.scalar _) (hf.scalar _)
+  · have haa : aaOf t = aaOf s := congrArg wordToAddress (hf.addr.keys (.addr IdleCDOEpochVariant.AATranche.slot) trivial)
+    have hbb : bbOf t = bbOf s := congrArg wordToAddress (hf.addr.keys (.addr IdleCDOEpochVariant.BBTranche.slot) trivial)
+    simpa only [haa,hbb] using hi.2.tranches_distinct
 
 theorem mintStrategyTokens_preserves_InvD {s t : ContractState} {amount : Uint256} {v : Unit}
     (hi : InvD s)

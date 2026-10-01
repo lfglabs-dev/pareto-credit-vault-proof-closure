@@ -535,20 +535,22 @@
         "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_preserves_runningPaused",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_gate_nonvacuous",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.strengthenedMint_nonvacuous",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.strengthenedBurn_nonvacuous"
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.strengthenedBurn_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.RequestNonvacuity.normal_repaired_nonvacuous"
       ],
       "open_obligations": [
-        "B1 full ordinary-deposit closure is false on the running-paused domain when AA=BB: establish and preserve tranche-distinctness wiring from fresh deployment, then finish price/APR0/receipt/reserve composition; running clause on every other entry remains open",
+        "B1 full ordinary-deposit price/APR0/receipt/reserve composition; distinct-tranche establishment and mint/burn transport proved, transport and running clause on all other entries remain open",
         "B2 non-default loss-price epoch relation and full strategy/CDO normal claims",
         "B3 full CDO requestWithdraw under A-CDO-SELF-1; B4 all stop/duration branches",
         "B5 self-allowance domain and full finalization under A-INV-COLLECTED-1; collected backing induction remains open",
         "B6 startEpoch, universal first deposit, A-P1/A-P3 episode composition; PRICE-1 unchanged",
         "B7 oracle-aware counterparts or exact A-M3a-1 residuals; B8 all-hypothesis witnesses, final full build and sole M4 receipt"
       ],
-      "evidence_note": "PR #22 is a ready-for-review partial increment at 1b4d678; its branch is frozen. Draft PR #26 adds running=>paused to Inv' and renames the ten-clause foundation Phase4InvD. Fresh deployment and full mint/burn laws on strengthened InvD are checked; both historical running-deposit pre-states are excluded. Epoch deposit gate/frame laws use merged generated summaries. Targeted Spark build exit 0, 1394 jobs; new tracked reports foundational only. Full deposit and remaining public-entry composition are open. The inherited Phase A receipt is historical and is not the final Phase B validation. No PRICE-1/A-P1 status upgrade. DepositAliasCE is kernel-checked on full strengthened pre-InvD plus faithful context and zero keyring: shared AA/BB supply changes, while BB checkpoint fails. This is an arbitrary-state domain obstruction without reachability or source-exploit claim. Full deposit preservation must not be claimed before justified distinct-tranche wiring closure.",
+      "evidence_note": "PR #22 merged at a468da6; invariant-4 is frozen at 1b4d678. Draft PR #26 strengthens Inv' with running=>paused and distinct AA/BB addresses; the ten-clause foundation is explicitly Phase4InvD. Fresh deployment takes reviewed aa!=bb scope and derives its actual initialized fields; full mint/burn preservation transports both new fields. Historical running-deposit and intermediate alias pre-states are excluded. Epoch deposit gate/frame laws use merged generated summaries. Targeted Spark build exit 0, 1396 jobs; new tracked reports foundational only. Historical normal-request nonvacuity now includes RefinesPareto. Full deposit and remaining public-entry composition are open. The inherited Phase A receipt does not validate Phase B. No PRICE-1/A-P1 upgrade. DepositAliasCE.depositAA_breaks_RunningInvD remains a checked arbitrary-state obstruction on the intermediate domain, without reachability or source-exploit claim.",
       "excluded_witnesses": [
         "ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.excluded_InvD",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.excluded_InvD"
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.excluded_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.excluded_InvD"
       ],
       "historical_counterexamples": [
         "ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.credit_depositAA_breaks_Phase4InvD",
@@ -556,11 +558,10 @@
         "ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.epoch_depositAA_breaks_Phase4InvD",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.epoch_depositBB_breaks_Phase4InvD",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.cdo_claimWithdrawRequest_breaks_Phase4InvD",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.cdo_finalizeDefault_breaks_collected_domain"
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.cdo_finalizeDefault_breaks_collected_domain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.depositAA_breaks_RunningInvD"
       ],
-      "counterexamples": [
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.depositAA_breaks_InvD"
-      ]
+      "counterexamples": []
     }
   ],
   "verity_pin_status": "Verity PR #2441 MERGED 2026-09-23T23:01:37Z (squash by Th0rgal) as main commit 3e08b8dc; the merged PR head is 220fefea (tree fa2fefa1, identical to 3e08b8dc), reported CLEAN by the controller's review of that exact head (relayed 2026-09-24). The GitHub OpenCodeReview bot review on 220fefea is scout triage only (no findings; 'not a full review', Lean packet budget exceeded)."

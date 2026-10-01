@@ -10092,6 +10092,10 @@ def RunningPaused (s : _root_.Verity.ContractState) : Prop :=
 named Phase4InvD; its running-deposit witnesses are outside this domain. -/
 structure Inv' (s : _root_.Verity.ContractState) extends Phase4Inv' s : Prop where
   running_paused : RunningPaused s
+  tranches_distinct : aaOf s ≠ bbOf s
+
+/-- Intermediate domain before distinct-tranche wiring was recorded. -/
+def RunningInvD (s : _root_.Verity.ContractState) : Prop := Phase4InvD s ∧ RunningPaused s
 
 def InvD (s : _root_.Verity.ContractState) : Prop := DeployState s ∧ Inv' s
 
@@ -11035,11 +11039,16 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
 theorem RequestNonvacuity.normal_repaired_nonvacuous : ∃ s t v, Phase4InvD s ∧
+    RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
     RequestNonvacuity.user ≠ s.thisAddress ∧
     IdleCreditVault.requestWithdraw ctx 1000000 RequestNonvacuity.user 1000000
       (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
   obtain ⟨v,t,h⟩ := ok_of_okB RequestNonvacuity.normal_succeeds
-  exact ⟨CE4Deployed.before,t,v,CE4Deployed.before_Phase4InvD,by decide +kernel,run_success_iff.mp h⟩
+  have href : RefinesPareto ctx CE4Deployed.before.thisAddress
+      (strategyOf CE4Deployed.before) (tokenOf CE4Deployed.before) := by
+    change RefinesPareto ctx cdo strat tok
+    exact pareto_refines cdo strat tok
+  exact ⟨CE4Deployed.before,t,v,CE4Deployed.before_Phase4InvD,href,by decide +kernel,run_success_iff.mp h⟩
 
 theorem CdoRequestNonvacuity.before_Phase4InvD : Phase4InvD CdoRequestNonvacuity.before := by
   apply phase4InvD_of_candidate CdoRequestNonvacuity.before_CandidateInvD

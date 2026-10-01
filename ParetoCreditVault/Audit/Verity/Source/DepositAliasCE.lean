@@ -91,8 +91,8 @@ theorem stamp_zero (u : Address) :
     ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
     Verity.defaultState, hs, ht, hc, ha, hbb]
 
-theorem before_InvD : InvD before := by
-  apply InvD.ofPhase4
+theorem before_RunningInvD : RunningInvD before := by
+  constructor
   · refine ⟨deployed,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
     · right; unfold Checkpoint; decide +kernel
     · right; unfold Checkpoint; decide +kernel
@@ -124,14 +124,19 @@ theorem after_not_checkpoint : ¬ EmptyOrCheckpoint after (bbOf after)
   unfold EmptyOrCheckpoint Checkpoint
   decide +kernel
 
-theorem depositAA_breaks_InvD : ∃ s t v, InvD s ∧
+theorem depositAA_breaks_RunningInvD : ∃ s t v, RunningInvD s ∧
     RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
     s.readAddrSlot keyringSlot = 0 ∧
-    IdleCDOEpochVariant.depositAA ctx 1000000 s = .success v t ∧ ¬ InvD t := by
+    IdleCDOEpochVariant.depositAA ctx 1000000 s = .success v t ∧ ¬ RunningInvD t := by
   obtain ⟨v,h⟩ := actual_success
   have href : RefinesPareto ctx before.thisAddress (strategyOf before) (tokenOf before) := by
     change RefinesPareto ctx cdo strat tok
     exact pareto_refines cdo strat tok
-  exact ⟨before,after,v,before_InvD,href,by decide +kernel,h,
-    fun hi => after_not_checkpoint hi.2.bb⟩
+  exact ⟨before,after,v,before_RunningInvD,href,by decide +kernel,h,
+    fun hi => after_not_checkpoint hi.1.2.bb⟩
+theorem excluded_InvD : ¬ InvD before := by
+  intro hi
+  have hab : aaOf before = bbOf before := by decide +kernel
+  exact hi.2.tranches_distinct hab
+
 end ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE

@@ -1169,6 +1169,7 @@ theorem run_initialInvD
     (hcaa : cdo ≠ aa) (hcbb : cdo ≠ bb) (hstok : strategy ≠ token)
     (haaowner : aa ≠ owner) (hbbowner : bb ≠ owner)
     (hc0 : cdo ≠ zeroAddress) (hs0 : strategy ≠ zeroAddress) (hto : token ≠ owner)
+    (htranches : aa ≠ bb)
     (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
       cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
     Invariant.InvD (t.enterHop owner cdo) := by
@@ -1177,7 +1178,13 @@ theorem run_initialInvD
     hc0 hs0 hto h
   have hr := run_runningPaused cdo strategy token aa bb owner manager borrower fund
     decimals apr limit split name hfresh h
-  exact ⟨hi.1, { toPhase4Inv' := hi.2, running_paused := hr }⟩
+  have haa := run_aa_field cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner hocdo h
+  have hbb := run_bb_field cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner hocdo h
+  have ht : Invariant.aaOf (t.enterHop owner cdo) ≠ Invariant.bbOf (t.enterHop owner cdo) := by
+    rw [haa,hbb]; exact htranches
+  exact ⟨hi.1, { toPhase4Inv' := hi.2, running_paused := hr, tranches_distinct := ht }⟩
 
 end ParetoCreditVault.Audit.Verity.Source.Deployment
 
@@ -1194,7 +1201,7 @@ theorem after_InvD : Invariant.InvD after := by
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
       (by decide +kernel) (by decide +kernel) (by decide +kernel)
       (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel) h) hs
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) h) hs
 
 
 end ParetoCreditVault.Audit.Verity.Source.Deployment.Witness

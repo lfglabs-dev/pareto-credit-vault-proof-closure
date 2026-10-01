@@ -2,21 +2,26 @@
 
 Status: OPEN. [M4-7 plan](../missions/M4-7-plan.md) is binding.
 `InvD = DeployState ∧ Inv'` now strengthens the ten-clause `Phase4Inv'` with
-`RunningPaused`: `isEpochRunning != 0 -> _paused != 0`. The ten-clause domain
+`RunningPaused`: `isEpochRunning != 0 -> _paused != 0`, and distinct AA/BB
+tranche addresses. The ten-clause domain
 and its historical laws are explicitly named `Phase4InvD`.
 
-The new field is established from fresh generated deployment. Slot 286 is
+Both new fields are established from fresh generated deployment. Slot 286 is
 added to the existing initialization scalar frame; `Deployment.run_runningPaused`
 and `run_initialInvD` use that checked frame without an extra phase premise.
 `Deployment.Witness.after_InvD` applies the universal theorem to the existing
 kernel-checked complete deployment and every distinctness hypothesis.
+`run_initialInvD` now explicitly takes `aa != bb`, a reviewed fresh-address
+scope fact, and derives post-initialization distinctness using `run_aa_field`
+and `run_bb_field`. `DeployState` itself is unchanged; distinctness is a
+proved/transported field of `Inv'`, not an implicit new A-DEPLOY-1 assumption.
 
 | Entry / obligation | Status on strengthened InvD | Evidence / exact remaining goal |
 | --- | --- | --- |
 | Fresh deployment | PROVED | `Deployment.run_initialInvD`, `run_runningPaused`, `Witness.after_InvD` |
 | Strategy mint / burn | PROVED | `mintStrategyTokens_preserves_InvD`, `burnStrategyTokens_preserves_InvD`; `strengthenedMint_nonvacuous`, `strengthenedBurn_nonvacuous` check nonzero success with all entry hypotheses |
 | CreditDepositRunningCE / EpochDepositRunningCE | EXCLUDED | `excluded_runningPaused`, `excluded_InvD`; running = 1 and paused = 0 in the actual historical pre-states |
-| Epoch depositAA / BB | MISSING full InvD; PROVED running clause | `epoch_depositAA_not_running`, `epoch_depositBB_not_running`, corresponding `*_preserves_runningPaused`; merged success/frame summaries and pre-InvD, faithful context, zero keyring, actual success. The alias witness refutes full preservation on the current domain; tranche-distinctness establishment/induction and price/APR0/receipt/reserve composition remain open |
+| Epoch depositAA / BB | MISSING full InvD; PROVED running clause | `epoch_depositAA_not_running`, `epoch_depositBB_not_running`, corresponding `*_preserves_runningPaused`; merged success/frame summaries and pre-InvD, faithful context, zero keyring, actual success. Distinct-tranche establishment and mint/burn frame transport are proved; price/APR0/receipt/reserve composition and transport on all remaining entries remain open |
 | Base credit depositAA / BB | MISSING | Full preservation, including the successful unpaused gate and accounting composition |
 | Strategy funding, normal/instant requests and instant claims | MISSING strengthened composition | Historical Phase 4 full laws remain checked; running-clause lifting remains open |
 | Strategy/CDO normal claims | MISSING | B2 loss-price epoch relation and phase APR0/full composition |
@@ -26,19 +31,20 @@ kernel-checked complete deployment and every distinctness hypothesis.
 | startEpoch / first deposit / episodes | MISSING | B6 universal closure and A-P1/A-P3 composition; PRICE-1 unchanged |
 | Oracle-aware counterparts | MISSING | B7; A-M3a-1 residual list includes the new zero-keyring gate/frame laws |
 
-`DepositAliasCE.depositAA_breaks_InvD` is a new kernel-checked obstruction
-on the strengthened domain. AA and BB both point to address 1, while the
-CDO/strategy/underlying addresses remain distinct. Both pre-checkpoints hold,
-full underlying and strategy token consistency hold, and the epoch is not
-running. The generated epoch depositAA succeeds for 1,000,000 with the faithful
-context and keyring = 0, but the shared supply increase defeats BB's checkpoint.
-No deployment reachability or Solidity exploit is asserted. Full ordinary-deposit
-preservation is false on this domain. The exact next domain goal is to establish
-and preserve distinct AA/BB tranche wiring from the reviewed fresh-deployment
-address facts, then complete the remaining price/APR0/receipt/reserve composition.
+`DepositAliasCE.depositAA_breaks_RunningInvD` preserves the kernel-checked
+obstruction on the intermediate running-paused domain. AA and BB both point
+to address 1; the generated epoch depositAA succeeds with the faithful context
+and zero keyring, then the shared supply increase defeats BB's checkpoint.
+`DepositAliasCE.excluded_InvD` proves that this pre-state fails the new
+tranche-distinctness field. No deployment reachability or Solidity exploit is
+asserted. Full ordinary-deposit preservation on the strengthened domain remains
+unproved; its exact remaining price/APR0/receipt/reserve obligations are above.
+`RequestNonvacuity.normal_repaired_nonvacuous` now checks `RefinesPareto`
+in addition to every other historical normal-request entry hypothesis.
 
-The first B1 increment passed targeted Spark build of `InvariantRunning`,
-`Deployment` and `AxiomsTrack.Inv` (1394 jobs, exit 0). New axiom reports use only
+The distinct-tranche increment passed targeted Spark build of `AxiomsTrack.Inv`
+and `Upgrade` (1396 jobs, exit 0), including `InvariantRunning`, the alias
+witness and `Deployment`. New axiom reports use only
 `propext`, `Classical.choice`, and `Quot.sound`. This is a targeted incremental
 check; the inherited Phase A receipt does not validate the new Phase B code.
 A full build and sole M4 receipt are required on the final Phase B head.

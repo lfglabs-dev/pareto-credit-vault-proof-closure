@@ -1498,8 +1498,10 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.deployed
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.receipts_zero
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.stamp_zero
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.before_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.before_RunningInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.succeeds
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.actual_success
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.after_not_checkpoint
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.depositAA_breaks_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.depositAA_breaks_RunningInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.excluded_InvD
