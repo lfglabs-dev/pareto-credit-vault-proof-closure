@@ -4,10 +4,11 @@ pragma solidity 0.8.10;
 import "./fixtures/ParetoVaultFixture.sol";
 
 /// Constructs the conditional A-UPG-LAYOUT storage projection, not a replay
-/// of an unavailable historical implementation or a physical layout proof.
+/// of the upstream legacy implementation or a physical layout proof.
 contract UpgradeStrategyHarness is IdleCreditVault {
   function seedLegacy(address user, uint256 normal, uint256 instant, uint256 principal) external {
     defaultRecoveryInitialized = false;
+    canTransfer = true;
     pendingWithdraws = normal;
     pendingInstantWithdraws = instant;
     apr0TotalPrincipal = principal;
@@ -54,6 +55,7 @@ contract UpgradePathTest is ParetoVaultFixture {
 
   function test_zeroPendingMigratesDuringRunningEpoch() public {
     vault.seedLegacy(alice, 0, 0, 0);
+    assertTrue(vault.canTransfer(), "legacy transfers start enabled");
     vm.prank(address(caller));
     vault.requestWithdraw(0, alice, 0);
     assertTrue(vault.defaultRecoveryInitialized(), "migration initializes recovery");
