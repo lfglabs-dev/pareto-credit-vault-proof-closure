@@ -37,40 +37,14 @@ update this file in the same PR.
   reverts); epoch 14 running, `epochEndDate` = 2026-10-01 08:18 UTC;
   `pendingWithdraws` = 31,107,063.8 USDC; `pendingInstantWithdraws` = 0;
   `apr0TotalPrincipal` = 0; not defaulted, not programmable, AYS off.
-- **Upgrade layout boundary.** The previous implementation is not vendored;
-  A-UPG-LAYOUT conditionally preserves legacy storage and zeroes assumed
-  new recovery/epoch-ownership fields. It is not a bytecode/layout proof.
-  `Upgrade.LegacyUpgradeState` does not assume receipt cash backing or Inv'.
-- **Operational risk.** With nonzero pending normal receipts, positive-loss
-  allocation and partial normal funding reject uninitialized legacy state.
-  A defaulted pending state also blocks migration/default finalization. Full
-  funding is the available escape route; borrower solvency is not proved.
-  Aggregate reset preserves APR0 user principal and shares but cannot supply
-  missing cash. Zero pending counters also do not classify a retained
-  current-stamp APR0 receipt as old funded data: a default finalization can
-  succeed then block that receipt's claim with aggregate underflow despite
-  cash backing (conditional storage witness; old-history reachability open).
-  See [upgrade-path brief](briefs/upgrade-path.md).
-- **Precondition to client.** Stop under the old implementation and fully
-  fund normal and instant requests before upgrading; require both pending
-  totals zero and validate all retained receipt cash/share backing. Verify a
-  successful migrating call and its initialized flag before resuming; also
-  check APR0 epoch classification and the closed-pool current-principal sum.
-  A closed-vault flag alone does not certify funding.
-- **Machine-checked upgrade result.** MU proves full DeployState establishment
-  after successful generated migration and after each successful generated
-  requestWithdraw, requestInstantWithdraw and finalizeDefaultRecovery from
-  Upgrade.LegacyUpgradeState. Both closed APR0 and funded default APR0
-  counter-scenarios satisfy A-TOK-1 over the full address domain. The former
-  disproves current Inv' after reset; the latter finalizes but cannot claim
-  despite cash backing. All 47 new theorems have an axiom track; the single
-  MU [full-build receipt](receipts/mission-MU-c1df8f9-build.json) records
-  1472 jobs, exit 0 and no errors/sorry warnings. Eight Solidity replays pass.
-- **Remaining trust/checkpoint.** Historical source/layout and live-bytecode
-  identity are unverified. The funded default witness has conditional old
-  history. PR #22's stamp-range, phase-split APR0, closed-pool and
-  collected-instant-reserve backing clauses require the explicit checks in
-  the brief; no blanket upgrade Inv' establishment is claimed. CQ-1.
+- **Upgrade layout boundary.** Upstream Idle-Labs/idle-tranches history shows append-only storage in the legacy range `33420548..03b99a01`. FalconX strategy `0x17e9ab2992dfecbe779a06a92a6cdb9fe6aeeef3` answers `apr0RateByEpoch`, `apr0TotalPrincipal` and `maxApr`, but reverts on `defaultRecoveryReserve`, `withdrawsRequestsByEpoch`, `postDefaultRequests`, `lossRecoveryPriceByEpoch` and `defaultRecoveryInitialized`. The live implementation therefore lies between those upstream revisions. APR0 rate slot 220 exists since `14752f63`; it is retained. The zeroed fields (222–225, 1225001, 226–231) first appear at `03b99a01` or later. **A-UPG-LAYOUT** remains only for live-bytecode identity (CQ-3), rather than missing upstream layout history.
+  Upgrade.LegacyUpgradeState does not assume receipt backing or Inv'.
+- **Operational risk.** Legacy-default trap: once defaulted with pendingWithdraws != 0, migration reverts forever: no path clears pendingWithdraws without a running epoch, so finalizeDefaultRecovery can never succeed. In the reviewed FalconX snapshot (epoch running, 31.1M pending), borrower default after upgrade and before full funding permanently blocks default recovery.
+  Partial funding and positive-loss allocation reject uninitialized pending legacy receipts. Aggregate reset preserves APR0 principal/shares but supplies no cash.
+- **Storage-only artifact (e′).** Scenario (e′) is a storage-only artifact, unreachable from known upstream legacy code. The harness `markApr0FundedWithoutEpochAdvance` creates a current-stamp APR0 receipt after zeroing pending/APR0 aggregates. In legacy code, pendingWithdraws decreases only through collectWithdrawFunds in a successful stopEpoch, whose deposit advances epochNumber; the default catch path clears apr0TotalPrincipal but leaves pendingWithdraws >= principal. The generated witness still proves finalization followed by claim underflow despite backing, but does not establish a reachable protocol finding.
+- **Precondition to client.** Execute the funded legacy `stopEpoch` and `upgradeTo` in a single multisig batch, asserting `pendingWithdraws()==0 && pendingInstantWithdraws()==0` at the swap. Validate cash/share backing of retained receipts and verify a successful authorized migrating call with defaultRecoveryInitialized = true and canTransfer = false before resuming. A closed flag alone does not certify funding. Do not use the closed reset to resolve an unfunded default.
+- **Machine-checked upgrade result.** MU proves successful_migration_deployState and the three first_*_deployState entry theorems from the generated legacy boundary, plus a nonzero migrating-request witness. The closed reset's current Inv' failure is an invariant artifact; e′ is a storage-only artifact. All 48 track theorems have #print axioms. The single MU [full-build receipt](receipts/mission-MU-c1df8f9-build.json) and [axiom transcript](receipts/mission-MU-c1df8f9-axioms.txt) record validation; eight Solidity replays cover the scenario fixtures.
+- **Remaining trust/checkpoint.** Live-bytecode identity only for A-UPG-LAYOUT (CQ-3); full post-upgrade Inv' establishment and historical interest reconstruction remain open. Adapt closed_reset_not_inv' when PR #22 renames Inv' and adds its closed-pool clause. See [upgrade-path brief](briefs/upgrade-path.md).
 
 ## RN-2 — Keyring credential gate
 

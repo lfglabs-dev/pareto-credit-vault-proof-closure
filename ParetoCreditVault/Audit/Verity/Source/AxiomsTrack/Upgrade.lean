@@ -47,3 +47,5 @@ import ParetoCreditVault.Audit.Verity.Source.UpgradeFinalize
 #print axioms ParetoCreditVault.Audit.Verity.Source.Upgrade.Scenarios.defaulted_funded_current_apr0_backing_remains
 #print axioms ParetoCreditVault.Audit.Verity.Source.Upgrade.Scenarios.closed_reset_not_inv'
 #print axioms ParetoCreditVault.Audit.Verity.Source.Upgrade.Scenarios.closed_reset_keeps_principal
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Upgrade.Scenarios.funded_first_nonzero_request_succeeds

@@ -1,8 +1,8 @@
 import ParetoCreditVault.Audit.Verity.Source.Invariant
 
 /-! MU: implementation-swap states and the generated lazy migration.
-The historic implementation is not vendored. A-UPG-LAYOUT is therefore a
-conditional layout assumption, not a theorem about deployed bytecode.
+Upstream history establishes the append-only legacy layout in range
+33420548..03b99a01. A-UPG-LAYOUT retains only live-bytecode identity (CQ-3).
 Legacy APR0 user principal is deliberately retained (LegacyReset).
 -/
 namespace ParetoCreditVault.Audit.Verity.Source.Upgrade
@@ -24,7 +24,7 @@ def NewWordsZero (s : ContractState) : Prop :=
   (∀ u : Address, ∀ e : Uint256,
     s.storageWords (.scoped (strategyOf s).toNat (.mapChain 226 [u.toNat, e.val] 0)) = 0 ∧
     s.storageWords (.scoped (strategyOf s).toNat (.mapChain 228 [u.toNat, e.val] 0)) = 0) ∧
-  (∀ e : Uint256, ∀ n ∈ ([220, 229, 230] : List Nat),
+  (∀ e : Uint256, ∀ n ∈ ([229, 230] : List Nat),
     s.storageWords (.scoped (strategyOf s).toNat (.mapUint n e)) = 0)
 
 /-- A proxy immediately after a compatible swap. Legacy aggregates and
@@ -305,7 +305,7 @@ theorem closed_legacy : LegacyUpgradeState closed := by
       Verity.defaultState, hnStrat, hnTok, hnCdo, hnAa, hnBb]
   · intro e n hn
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
-    rcases hn with rfl | rfl | rfl <;>
+    rcases hn with rfl | rfl <;>
       simp [closed, LegacyReset.before, CE4Deployed.before, CE4.before, epochDD, epochBase, cdoBase,
         Links.writeKey, Links.writeScopedAddr, ContractState.writeContractSlot,
         ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
@@ -342,6 +342,11 @@ theorem defaulted_funded_migrates :
 
 theorem funded_first_request_succeeds :
     okB ((IdleCreditVault.requestWithdraw ctx 0 user 0).run
+      (funded.enterHop cdo strat)) = true := by decide +kernel
+
+/-- A positive request executes the generated migration and request body. -/
+theorem funded_first_nonzero_request_succeeds :
+    okB ((IdleCreditVault.requestWithdraw ctx 1 user 1).run
       (funded.enterHop cdo strat)) = true := by decide +kernel
 
 theorem closed_first_request_succeeds :

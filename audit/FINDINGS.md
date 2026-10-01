@@ -329,8 +329,7 @@ the outstanding episode, invariant, source-fidelity or independent-review gates.
 
 **Source.** IdleCreditVault `_ensureDefaultRecoveryInitialized` L924–935,
 `collectWithdrawFunds` L416–431 and `previewLossAdjustedWithdrawFunds`
-L440–460. The old implementation is not vendored; the implementation-swap
-projection is conditional on A-UPG-LAYOUT, not a deployed-layout proof.
+L440–460. Upstream Idle-Labs/idle-tranches history shows append-only storage in the legacy range `33420548..03b99a01`. FalconX strategy `0x17e9ab2992dfecbe779a06a92a6cdb9fe6aeeef3` answers `apr0RateByEpoch`, `apr0TotalPrincipal` and `maxApr`, but reverts on `defaultRecoveryReserve`, `withdrawsRequestsByEpoch`, `postDefaultRequests`, `lossRecoveryPriceByEpoch` and `defaultRecoveryInitialized`. The live implementation therefore lies between those upstream revisions. APR0 rate slot 220 exists since `14752f63`; it is retained. The zeroed fields (222–225, 1225001, 226–231) first appear at `03b99a01` or later. **A-UPG-LAYOUT** remains only for live-bytecode identity (CQ-3), rather than missing upstream layout history.
 
 **Impact.** A running upgraded legacy vault with nonzero pending normal
 receipts cannot migrate through either request entry point. Partial normal
@@ -349,18 +348,20 @@ it. A closed flag alone does not establish backing; a failed transfer rolls
 back the claim and burn. Separate the invariant-statement failure of the
 current open-APR0 aggregate identity from any economic loss claim.
 
-**Funded current-stamp APR0 counter-scenario.** Zero pending totals are not
-sufficient for claimability. A legacy state can retain APR0 principal with
-principalEpoch = epochNumber after its pending and APR0 aggregates are zero.
-With defaulted = true, migration and default finalization can succeed even
-while the old receipt's full cash and shares remain held. Its default claim
-then subtracts the retained principal from pendingWithdraws = 0 (L778),
-reverting with Panic(0x11) before reaching the funded-claim path. The receipt
-is not deleted, but ordinary payout is blocked despite cash backing.
-Reachability from any particular historical implementation is unproved;
-the audited normal stop's epoch advance and PR #22's phase/closed-pool
-clauses matter to excluding this state. The layout assumption alone does
-not exclude it.
+**Legacy-default trap.** once defaulted with pendingWithdraws != 0, migration reverts
+forever: no path clears pendingWithdraws without a running epoch, so
+finalizeDefaultRecovery can never succeed. In the reviewed FalconX snapshot (epoch
+running, 31.1M pending), borrower default after upgrade and before full funding
+permanently blocks default recovery.
+
+**Funded current-stamp APR0 (e′), storage-only artifact.** Scenario (e′) is a
+storage-only artifact, unreachable from known upstream legacy code. The harness
+`markApr0FundedWithoutEpochAdvance` creates a current-stamp APR0 receipt after zeroing
+pending/APR0 aggregates. In legacy code, pendingWithdraws decreases only through
+collectWithdrawFunds in a successful stopEpoch, whose deposit advances epochNumber; the
+default catch path clears apr0TotalPrincipal but leaves pendingWithdraws >= principal.
+The generated witness still proves finalization followed by claim underflow despite
+backing, but does not establish a reachable protocol finding.
 
 **Evidence.** The Solidity replay `UpgradePath.t.sol` passed eight tests,
 including blocked running requests/partial funding/loss allocation,
@@ -374,10 +375,5 @@ finalization from that boundary. Current Inv' failure after the closed reset
 is proved separately; the upgrade-path brief and single MU build receipt
 record the proof inventory and validation.
 
-**Recommendation.** Before the swap, stop under the old implementation and
-fully fund both pending request totals. Require both totals zero, validate
-cash/share backing of every surviving normal, instant and APR0 receipt,
-verify APR0 stamps and absence of a nondefaulted closed current-principal
-bucket, and verify a successful migrating call before resuming. Do not use the
-closed-vault reset as a remedy for an unfunded default. See
+**Recommendation.** Execute the funded legacy `stopEpoch` and `upgradeTo` in a single multisig batch, asserting `pendingWithdraws()==0 && pendingInstantWithdraws()==0` at the swap. Validate cash/share backing of retained receipts and verify a successful authorized migrating call with defaultRecoveryInitialized = true and canTransfer = false before resuming. A closed flag alone does not certify funding. Do not use the closed reset to resolve an unfunded default. See
 [upgrade-path brief](briefs/upgrade-path.md).
