@@ -1,3 +1,12 @@
+import ParetoCreditVault.Audit.Verity.Source.KeyringBridge
+import ParetoCreditVault.Audit.Verity.Source.KeyringBridgeBase
+import ParetoCreditVault.Audit.Verity.Source.KeyringBridgeFrame
+import ParetoCreditVault.Audit.Verity.Source.KeyringBridgeInterest
+import ParetoCreditVault.Audit.Verity.Source.KeyringBridgeInvariant
+import ParetoCreditVault.Audit.Verity.Source.KeyringBridgeNonvacuity
+import ParetoCreditVault.Audit.Verity.Source.KeyringBridgeProjections
+import ParetoCreditVault.Audit.Verity.Source.KeyringBridgeReserve
+import ParetoCreditVault.Audit.Verity.Source.KeyringBridgeWitnesses
 import ParetoCreditVault.Audit.Verity.Source.KeyringClosure
 import ParetoCreditVault.Audit.Verity.Source.KeyringRefinement
 import ParetoCreditVault.Audit.Verity.Source.KeyringGate
@@ -1213,3 +1222,98 @@ run_cmd do
       | some n => Lean.Name.num acc n
       | none => Lean.Name.str acc part) Lean.Name.anonymous
     Lean.Elab.Command.elabCommand (← `(#print axioms $(Lean.mkIdent name)))
+
+-- KR2 bridge and oracle-aware downstream corollaries.
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDeposit_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDepositAA_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDepositBB_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDepositAA_transfer
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDepositBB_transfer
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_transfer
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_transfer
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositAA_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositAA_preserves_fee
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositAA_preserves_receipts
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositAA_preserves_recoveryInitialized
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositBB_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositBB_preserves_fee
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositBB_preserves_receipts
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositBB_preserves_recoveryInitialized
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDepositAA_keyring_slots
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDepositBB_keyring_slots
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_keyring_slots
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_keyring_slots
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridgeInterest.writeoff_step
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridgeInterest.interestStep_sound
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridgeInterest.interestTrace_sound
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridgeInterest.start_trace_correctEpochInterest
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridgeInterest.start_trace_cash_settlement
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridgeInterest.start_trace_minted_settlement
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDepositAA_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDepositBB_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDepositAA_preserves_fee
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDepositBB_preserves_fee
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_preserves_fee
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_preserves_fee
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDepositAA_preserves_receipts
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDepositBB_preserves_receipts
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_preserves_receipts
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDepositAA_preserves_recoveryInitialized
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDepositBB_preserves_recoveryInitialized
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_preserves_recoveryInitialized
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_preserves_recoveryInitialized
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_preserves_cdoNoReceipts
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_preserves_foreign_stampRange
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.baseAA_bridge_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.baseBB_bridge_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.epochAA_bridge_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.epochBB_bridge_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.duringAA_bridge_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.duringBB_bridge_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.requestAA_bridge_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_expectedEpochInterest
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_sw
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_priceAA
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_priceBB
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_unclaimedFees
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_pendingWithdrawFees
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_adjustment
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_lastNAVAA_U
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_lastNAVBB_U
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_lastNAVAA
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_lastNAVBB
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_tranche_ne
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_trancheSupply
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_shareBalance_U
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_stratPendingWithdraws
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_expectedEpochInterest
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_lastNAVAA
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_lastNAVBB
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_priceAA
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_priceBB
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_unclaimedFees
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_trancheSupply
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdo_requestWithdraw_stratWord
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.shared_transferUnderlyingsFrom
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.shared_transferUnderlyings
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.shared_mintShares
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.shared_strategyMintStrategyTokens
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdoDeployFrm_wallet
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cashFrm_wallet
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cdoFixedDeployFrm_depositDuringEpoch
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.cashFixedFrm_depositDuringEpoch
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_preserves_DeployState
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_preserves_ledger
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_preserves_reserve
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_preserves_nonprice
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.baseAA_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.baseBB_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.epochAA_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.epochBB_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.duringAA_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.duringBB_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.requestAA_success
