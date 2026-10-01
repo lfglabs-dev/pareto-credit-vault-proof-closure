@@ -92,6 +92,15 @@
       "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)"
     },
     {
+      "id": "A-KEYRING-STATIC",
+      "title": "Opaque keyring call obeys EVM STATICCALL semantics",
+      "statement": "IKeyring.checkCredential(policyId, user), declared external view, executes with EVM STATICCALL's static flag, including its subcalls. The registered view-only responder may return either Boolean or revert and cannot change persistent contract state, balances, or logs. The executable model may record the attempted call and returndata; a propagated failure restores the caller snapshot. No credential validity, whitelist, policy, availability, or eventual-withdrawal assumption is imposed. The arbitrary allowed : Nat -> Address -> Bool and independent failure predicate are supplied in the executable context.",
+      "classification": "narrow external-call modelling boundary (not a Lean axiom)",
+      "producer": "EIP-214 https://eips.ethereum.org/EIPS/eip-214 ; Solidity IKeyring external view interface; pinned Verity withViewLinks/hopCallView",
+      "model": "ParetoCreditVault.Audit.Verity.Source.Keyring",
+      "status": "responder and static frame checked; generated entry integration in progress; A-M3a-1 is not yet retired"
+    },
+    {
       "id": "A-M3a-1",
       "title": "No keyring configured (M3a step summaries of the deployed entry points)",
       "statement": "The deployed IdleCDOEpochVariant entry points depositAA / depositBB (through the epoch _deposit override), depositDuringEpoch and requestWithdraw gate the caller on isWalletAllowed. With keyring = address(0) that check returns true; with a keyring configured it calls the third-party keyring credential interface (_keyringCheckCredential), which is not modelled. The Steps theorems epochDeposit*_success, depositDuringEpoch_success and cdo_requestWithdraw_success therefore take the hypothesis `s.readAddrSlot keyringSlot = zeroAddress`. The keyring case (keyring != address(0), responder answering true without state change) is not proved and remains open; whether the audited vaults run with a keyring is not established in this repository.",

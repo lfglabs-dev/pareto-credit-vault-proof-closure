@@ -48,10 +48,12 @@ update this file in the same PR.
   (verified, immutable; admin whitelist OR delegate to KeyringCore
   `0xb0B5…e666`, a UUPS proxy with credential expiry and blacklist);
   `keyringPolicyId()` = 18.
-- **Machine-checked today.** Step summaries assume `keyring = 0` (A-M3a-1,
-  scope restriction). Mission KR replaces this with an arbitrary read-only
-  oracle (no state change by STATICCALL semantics), so safety holds for any
-  keyring answer.
+- **Machine-checked today (KR in progress).** The arbitrary read-only
+  responder, Boolean answer, static frame and revert snapshot are checked
+  in `Source/Keyring.lean` (A-KEYRING-STATIC; EIP-214). Legacy step summaries
+  still assume `keyring = 0` (A-M3a-1); generated entry integration and
+  generalized summaries are not yet complete. No live-keyring entry safety
+  claim is made until those proofs compile.
 - **Trust / liveness.** An expired or blacklisted credential, or a KeyringCore
   upgrade, can block `requestWithdraw` for an existing lender. The storage
   flag `keyringAllowWithdraw` (L56) is declared but never read in the audited

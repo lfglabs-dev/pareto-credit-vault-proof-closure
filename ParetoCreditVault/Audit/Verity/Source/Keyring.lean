@@ -129,7 +129,7 @@ theorem static_answer (base : ExecutableCallContext) (allowed : Allowed) (fails 
     simpa [ha, ExternalResult.fromWords, ExternalResult.fromWord, hone] using hv
 
 /-- A keyring failure restores the caller's full snapshot. -/
-theorem static_revert (base : ExecutableCallContext) (allowed : Allowed) (fails : Reverts)
+theorem static_revert [inst : ExternalResult Bool] (base : ExecutableCallContext) (allowed : Allowed) (fails : Reverts)
     (target : Address) (policy : Uint256) (user : Address) (sid : Nat)
     (s : ContractState) (hf : fails policy.val user = true) :
     (externalStaticCallContractWordsTo (α := Bool) "IKeyring.checkCredential" target
@@ -137,5 +137,31 @@ theorem static_revert (base : ExecutableCallContext) (allowed : Allowed) (fails 
       .revert "external call failed" s := by
   simp only [externalStaticCallContractWordsTo, Contract.run, commonExternalCall_apply,
     oracle_failure base allowed fails target policy user sid s hf]
+
+/-- Decoder-independent form for the instance literal emitted by the DSL.
+Success discharges availability; the theorem never assumes the oracle is
+available or that it answers true. -/
+theorem typed_answer [inst : ExternalResult Bool]
+    (hi : ∀ b : Bool, inst.fromWords [if b then (1 : Uint256) else 0] = b)
+    (base : ExecutableCallContext) (allowed : Allowed) (fails : Reverts)
+    (target : Address) (policy : Uint256) (user : Address) (sid : Nat)
+    {s t : ContractState} {v : Bool}
+    (h : externalStaticCallContractWordsTo "IKeyring.checkCredential" target
+      [policy, user.toNat] (context base allowed fails).adversary 1 sid s = .success v t) :
+    v = allowed policy.val user := by
+  have hf : fails policy.val user = false := by
+    cases he : fails policy.val user
+    · rfl
+    · have hr := static_revert (inst := inst) base allowed fails target policy user sid s he
+      have hs := run_success_iff.mpr h
+      rw [hr] at hs
+      cases hs
+  have hv := staticCall_value _ _ _ _ _ _ _ _ _ _
+    (oracle_result base allowed fails target policy user sid s hf) h
+  cases ha : allowed policy.val user
+  · have hd : inst.fromWords [0] = false := by simpa using hi false
+    simpa [ha, hd] using hv
+  · have hd : inst.fromWords [1] = true := by simpa using hi true
+    simpa [ha, hd] using hv
 
 end ParetoCreditVault.Audit.Verity.Source.Keyring
