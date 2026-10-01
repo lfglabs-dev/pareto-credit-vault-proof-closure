@@ -11,6 +11,7 @@ Prefunded and programmable-borrower vaults are excluded (`isProgrammableBorrower
 | CE-4 | Medium in BB-enabled deployments; Low for the demonstrated AA-only rounding case | Bound newly minted shares by the backed saved-price checkpoint; reject NAV-only credit |
 | CE-APR-1 | Medium | Freeze scaled/unscaled APR, the settlement cap, and CDO wiring while running |
 | CE-INTEREST-2 | Medium | Check both closing-epoch APR inputs; deploy together with CE-APR-1 |
+| CE-UPGRADE-1 | Conditional operational risk | Fully fund legacy normal and instant requests before swapping implementations; validate receipt backing and verify migration |
 
 Severity considers impact and prerequisites, not just whether a property is
 false. The manager is privileged but the stated guarantees are meant to
@@ -323,3 +324,56 @@ axioms of declarations cited here. The M2 build receipt under `audit/receipts/`
 records the full library build and the track output. Solidity regression
 success does not establish a Lean proof for any candidate, and does not close
 the outstanding episode, invariant, source-fidelity or independent-review gates.
+
+## CE-UPGRADE-1 — Unfunded legacy receipts block the loss/default migration route
+
+**Source.** IdleCreditVault `_ensureDefaultRecoveryInitialized` L924–935,
+`collectWithdrawFunds` L416–431 and `previewLossAdjustedWithdrawFunds`
+L440–460. Upstream Idle-Labs/idle-tranches history shows append-only storage in the legacy range `33420548..03b99a01`. FalconX strategy `0x17e9ab2992dfecbe779a06a92a6cdb9fe6aeeef3` answers `apr0RateByEpoch`, `apr0TotalPrincipal` and `maxApr`, but reverts on `defaultRecoveryReserve`, `withdrawsRequestsByEpoch`, `postDefaultRequests`, `lossRecoveryPriceByEpoch` and `defaultRecoveryInitialized`. The live implementation therefore lies between those upstream revisions. APR0 rate slot 220 exists since `14752f63`; it is retained. The zeroed fields (222–225, 1225001, 226–231) first appear at `03b99a01` or later. **A-UPG-LAYOUT** remains only for live-bytecode identity (CQ-3), rather than missing upstream layout history.
+
+**Impact.** A running upgraded legacy vault with nonzero pending normal
+receipts cannot migrate through either request entry point. Partial normal
+funding and positive-loss allocation to those receipts also revert. A
+closed but defaulted pending state cannot migrate or finalize default
+recovery. Exact full funding is permitted, but is not an available escape
+if the borrower cannot pay and no external source fully funds the receipts.
+The added code cannot reconstruct missing per-epoch receipt ownership for
+a haircut. This is a conditional liveness risk for a mid-epoch upgrade;
+there is no demonstrated receipt deletion or outsider drain.
+
+**Closed APR0 reset.** A nondefaulted closed vault can clear its aggregate
+normal/APR0 counters while retaining the user's APR0 principal and strategy
+shares. The audited funded-claim path pays that principal when cash backs
+it. A closed flag alone does not establish backing; a failed transfer rolls
+back the claim and burn. Separate the invariant-statement failure of the
+current open-APR0 aggregate identity from any economic loss claim.
+
+**Legacy-default trap.** once defaulted with pendingWithdraws != 0, migration reverts
+forever: no path clears pendingWithdraws without a running epoch, so
+finalizeDefaultRecovery can never succeed. In the reviewed FalconX snapshot (epoch
+running, 31.1M pending), borrower default after upgrade and before full funding
+permanently blocks default recovery.
+
+**Funded current-stamp APR0 (e′), storage-only artifact.** Scenario (e′) is a
+storage-only artifact, unreachable from known upstream legacy code. The harness
+`markApr0FundedWithoutEpochAdvance` creates a current-stamp APR0 receipt after zeroing
+pending/APR0 aggregates. In legacy code, pendingWithdraws decreases only through
+collectWithdrawFunds in a successful stopEpoch, whose deposit advances epochNumber; the
+default catch path clears apr0TotalPrincipal but leaves pendingWithdraws >= principal.
+The generated witness still proves finalization followed by claim underflow despite
+backing, but does not establish a reachable protocol finding.
+
+**Evidence.** The Solidity replay `UpgradePath.t.sol` passed eight tests,
+including blocked running requests/partial funding/loss allocation,
+blocked default recovery, successful full-funding migration, backed legacy
+normal/instant/APR0 claims, unbacked-claim rollback and defaulted current-stamp
+APR0 claim rejection despite cash. MU kernel-checks the generated-model
+witnesses in `Source/Upgrade.lean`, including full legacy-boundary/A-TOK-1
+membership of both APR0 counter-scenarios. `Source/UpgradeFinalize.lean`
+proves full DeployState establishment after every successful generated
+finalization from that boundary. Current Inv' failure after the closed reset
+is proved separately; the upgrade-path brief and single MU build receipt
+record the proof inventory and validation.
+
+**Recommendation.** Execute the funded legacy `stopEpoch` and `upgradeTo` in a single multisig batch, asserting `pendingWithdraws()==0 && pendingInstantWithdraws()==0` at the swap. Validate cash/share backing of retained receipts and verify a successful authorized migrating call with defaultRecoveryInitialized = true and canTransfer = false before resuming. A closed flag alone does not certify funding. Do not use the closed reset to resolve an unfunded default. See
+[upgrade-path brief](briefs/upgrade-path.md).

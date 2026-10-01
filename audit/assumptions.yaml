@@ -13,6 +13,16 @@
   },
   "assumptions": [
     {
+      "id": "A-UPG-LAYOUT",
+      "title": "Legacy live-bytecode identity (CQ-3)",
+      "statement": "Upstream Idle-Labs/idle-tranches history shows append-only storage in the legacy range 33420548..03b99a01. FalconX strategy 0x17e9ab2992dfecbe779a06a92a6cdb9fe6aeeef3 answers apr0RateByEpoch, apr0TotalPrincipal and maxApr, but reverts on defaultRecoveryReserve, withdrawsRequestsByEpoch, postDefaultRequests, lossRecoveryPriceByEpoch and defaultRecoveryInitialized. The live implementation therefore lies between those upstream revisions. APR0 rate slot 220 exists since 14752f63; it is retained. The zeroed fields (222–225, 1225001, 226–231) first appear at 03b99a01 or later. A-UPG-LAYOUT remains only for live-bytecode identity (CQ-3), rather than missing upstream layout history.",
+      "classification": "live-bytecode identity assumption only (CQ-3)",
+      "producer": "MU-2; upstream append-only history and FalconX on-chain fingerprint",
+      "status": "upstream layout established; live-bytecode identity conditional (CQ-3)",
+      "model": "Upgrade.LegacyUpgradeState / Upgrade.NewWordsZero",
+      "evidence_MU": "Generated successful_migration_deployState and the three first_*_deployState entry theorems establish DeployState. Scenarios.closed_legacy and defaultedFundedApr0_legacy discharge the full boundary. closed_reset_not_inv' is a current-invariant artifact; e′ is storage-only and unreachable from known legacy code. A nonzero migrating request is kernel-checked."
+    },
+    {
       "id": "A1",
       "title": "Well-formed initialized checkpoint",
       "statement": "The analysed episode starts from a checkpoint where the strategy recovery accounting is initialized (defaultRecoveryInitialized = true), adaptive yield split is off (isAYSActive = false), the vault is the base epoch variant (not prefunded, not programmable), no epoch is running, the saved tranche price is at most NAV per share, and every aggregate (pendingWithdraws, pendingInstantWithdraws, apr0TotalPrincipal, instantWithdrawClaimsByEpoch) equals the sum of its per-user mapping entries.",
@@ -92,11 +102,22 @@
       "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)"
     },
     {
+      "id": "A-KEYRING-STATIC",
+      "title": "Opaque keyring call obeys EVM STATICCALL semantics",
+      "statement": "IKeyring.checkCredential(policyId, user), declared external view, executes with EVM STATICCALL's static flag, including its subcalls. The registered view-only responder may return either Boolean or revert and cannot change persistent contract state, balances, or logs. The executable model may record the attempted call and returndata; a propagated failure restores the caller snapshot. No credential validity, whitelist, policy, availability, or eventual-withdrawal assumption is imposed. The arbitrary allowed : Nat -> Address -> Bool and independent failure predicate are supplied in the executable context.",
+      "classification": "narrow external-call modelling boundary (not a Lean axiom)",
+      "producer": "EIP-214 https://eips.ethereum.org/EIPS/eip-214 ; Solidity IKeyring external view interface; pinned Verity withViewLinks/hopCallView",
+      "model": "ParetoCreditVault.Audit.Verity.Source.Keyring",
+      "status": "ACTIVE; arbitrary-oracle generated entry summaries, storage frames, downstream deployment-wiring results and six nonzero-keyring witnesses checked; replaces A-M3a-1"
+    },
+    {
       "id": "A-M3a-1",
-      "title": "No keyring configured (M3a step summaries of the deployed entry points)",
-      "statement": "The deployed IdleCDOEpochVariant entry points depositAA / depositBB (through the epoch _deposit override), depositDuringEpoch and requestWithdraw gate the caller on isWalletAllowed. With keyring = address(0) that check returns true; with a keyring configured it calls the third-party keyring credential interface (_keyringCheckCredential), which is not modelled. The Steps theorems epochDeposit*_success, depositDuringEpoch_success and cdo_requestWithdraw_success therefore take the hypothesis `s.readAddrSlot keyringSlot = zeroAddress`. The keyring case (keyring != address(0), responder answering true without state change) is not proved and remains open; whether the audited vaults run with a keyring is not established in this repository.",
-      "classification": "scope restriction (keyring-gated vaults excluded until the keyring case is proved; to be confirmed with the client)",
-      "producer": "closure M3a-2 (PR #9); source L984-987 isWalletAllowed, Source/Cdo/IdleCDOEpochVariant.lean _keyringCheckCredential"
+      "title": "PARTIALLY RETIRED: no keyring configured",
+      "statement": "Formerly the deployed depositAA/depositBB, depositDuringEpoch and requestWithdraw summaries required keyring = address(0) because the credential boundary was unmodelled. The generated inherited IdleCDOEpochVariantKeyring model now registers the view-only IKeyring boundary. Keyring.epochDeposit*_success, depositDuringEpoch_success and cdo_requestWithdraw_success quantify over arbitrary allowed and failure functions, prove the original accounting/state conclusions, and derive keyring = 0 or allowed(policyId, msg.sender) = true from success. The zero-keyring variants remain optional compatibility corollaries. The original generated base and Steps declarations remain available to existing proofs, including protected Source/Invariant.lean; their specialization is no longer the live-keyring modelling boundary.",
+      "classification": "retired scope restriction; optional legacy specialization",
+      "producer": "KR; Source/Cdo/IdleCDOEpochVariantKeyring.lean, Source/Keyring*.lean; source L984-987",
+      "status": "PARTIALLY RETIRED: RESIDUAL (controller review of PR #24): retired only for the entry summaries (Keyring.epochDeposit*_success, depositDuringEpoch_success, cdo_requestWithdraw_success) and DeploymentWiring preservation (KeyringClosure). About 35 downstream results are still stated on the legacy IdleCDOEpochVariant model with keyring = 0 and have no oracle-aware counterpart: Invariant *_preserves_fee, *_preserves_receipts, *_preserves_recoveryInitialized, the *_can_break_Inv witnesses, ~25 Steps/Projections lemmas, Interest1Stop (and PR #22's InvD theorems for depositDuringEpoch). No bridge theorem relates the keyring-aware contract to the legacy one at keyring = 0. Open obligation: bridge lemma or rebase of those results on the Keyring summaries.",
+      "replaced_by": "A-KEYRING-STATIC"
     },
     {
       "id": "A-M3b2-1",
@@ -252,8 +273,8 @@
         "deployment_allowances": "discharged by Deployment.run_deploymentAllowances: underlying CDO-to-strategy MAX_UINT256 at map2 slot1, share-token CDO-to-strategy MAX_UINT256 at map2 slot102, reverse underlying strategy-to-CDO zero; proofs execute actual generated approvals and preserve rows through the epoch hook",
         "scope_hypotheses": "Fresh means every plain and parked storage word is zero. run_fresh_distinct assumes List.Pairwise (\u00b7 \u2260 \u00b7) [cdo,strategy,token,aa,bb,owner,zeroAddress] and successful Deployment.run in Links.initializationCtx. Driver=owner and all final contract identities are derived from generated calls. Decimals are the immutable deployment-environment input; AA/BB are fresh supplied CREATE-boundary addresses. No initial/post-state allowance or invariant hypothesis is assumed."
       },
-      "legacy_proxy_scope": "The recovery flag component excludes upgraded legacy proxies whose added flag defaults to false. This is the selected scope for this proof; client confirmation remains pending. The mission does not initialize or migrate those proxies.",
-      "scope_note": "The RecoveryInitialized component (defaultRecoveryInitialized != 0) excludes upgraded legacy proxies whose flag is still false (LegacyReset: the lazy migration zeroes apr0TotalPrincipal on a closed vault with pending principal). Sound for fresh deployments (initialize sets the flag at L147; never cleared, proved). Whether audited vaults are fresh deployments or upgraded legacy proxies is pending client confirmation."
+      "legacy_proxy_scope": "The recovery flag excludes plain swapped legacy states. MU proves full DeployState establishment after every successful generated lazy migration or successful first strategy request/finalization from Upgrade.LegacyUpgradeState under A-UPG-LAYOUT. This proves deployment scope, not full Inv prime or historical reachability; all live vaults except Bastion are upgraded (client answer 3).",
+      "scope_note": "The RecoveryInitialized component excludes legacy proxies immediately after a plain implementation swap. Client answer 3 says all live vaults except Bastion are upgraded, so this is the main live scope. Fresh deployment establishment (PR #21) cannot be used as an upgrade theorem. MU proves successful_migration_deployState and the three first_*_deployState entry theorems from LegacyUpgradeState; LegacyReset clears a closed nondefaulted vault's normal/APR0 aggregates while preserving user principal. Operationally execute funded legacy stopEpoch and upgradeTo in a single multisig batch asserting pendingWithdraws()==0 && pendingInstantWithdraws()==0; validate retained receipt cash/share backing and verify a successful migrating call. The e′ current-stamp witness is a storage-only artifact unreachable from known legacy code. See audit/briefs/upgrade-path.md for proof status and the distinction between DeployState and Inv'."
     },
     {
       "id": "A-TOK-1",
@@ -262,7 +283,8 @@
       "classification": "named token-state consistency assumption (component of A-DEPLOY-1); preservation proved with DeployState; deployment establishment discharged by Deployment.run_tokenConsistency (MI, PR #21)",
       "producer": "closure M4 part 3 (PR #17, Source/Invariant.lean) and M7-2 (PR #13, Source/Recovery1Full.lean); deduplicated at #17 merge",
       "status": "explicit predicate, witness exclusions and entry-point preservation (within DeployState) proved; establishment from initialize discharged by Deployment.run_tokenConsistency",
-      "initialization_establishment_MI": "discharged by Deployment.run_tokenConsistency for both token worlds after every successful full generated deployment in Links.initializationCtx from Fresh global storage; full address domain Fin (2^160), kernel-checked"
+      "initialization_establishment_MI": "discharged by Deployment.run_tokenConsistency for both token worlds after every successful full generated deployment in Links.initializationCtx from Fresh global storage; full address domain Fin (2^160), kernel-checked",
+      "upgrade_evidence_MU": "Scenarios.closed_legacy and defaultedFundedApr0_legacy satisfy underlying and strategy TokenConsistency over Fin (2^160). The closed reset still fails current Inv prime; the storage-only e′ funded default witness rejects the APR0 claim despite cash/share backing but is unreachable from known legacy code. Token consistency alone is neither receipt solvency nor epoch classification."
     },
     {
       "id": "A-M4-Ledger",
