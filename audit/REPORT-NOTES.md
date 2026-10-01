@@ -48,7 +48,7 @@ update this file in the same PR.
   (verified, immutable; admin whitelist OR delegate to KeyringCore
   `0xb0B5…e666`, a UUPS proxy with credential expiry and blacklist);
   `keyringPolicyId()` = 18.
-- **Machine-checked today (KR).** A-M3a-1 is retired in favour of
+- **Machine-checked today (KR).** A-M3a-1 is retired *for the entry summaries and deployment wiring only* (about 35 downstream results — fee/receipt/recovery-flag preservation, Projections lemmas, Interest1Stop, InvD deposit theorems — remain stated on the legacy keyring = 0 model; a bridge lemma is open) in favour of
   A-KEYRING-STATIC (EIP-214). The generated inherited
   `IdleCDOEpochVariantKeyring` model registers the credential STATICCALL,
   answered by an arbitrary Boolean oracle plus arbitrary revert decisions.
@@ -81,7 +81,7 @@ See `VERITY-GAPS.md` for the full list.
 
 A-M5-1 (no overflow on the stated domain), A-M3b2-* (borrower pull ready),
 A-CDO-SELF-1 (the CDO never calls its own `requestWithdraw`; justified from
-source), A-KEYRING-STATIC (arbitrary read-only keyring oracle; A-M3a-1 retired by KR). See
+source), A-KEYRING-STATIC (arbitrary read-only keyring oracle; A-M3a-1 retired by KR for entry summaries; downstream residual open). See
 `assumptions.yaml` for statements.
 
 ## Client questions

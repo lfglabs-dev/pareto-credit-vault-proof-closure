@@ -1,6 +1,6 @@
 # KR: arbitrary read-only keyring oracle
 
-A-M3a-1 is retired in favour of A-KEYRING-STATIC. The new generated entry
+A-M3a-1 is retired in favour of A-KEYRING-STATIC for the entry summaries and DeploymentWiring only. Residual: about 35 downstream results (Invariant *_preserves_fee / *_preserves_receipts / *_preserves_recoveryInitialized, *_can_break_Inv witnesses, ~25 Steps/Projections lemmas, Interest1Stop, PR #22 InvD deposit theorems) still assume keyring = 0 on the legacy model; no bridge theorem yet. The new generated entry
 family supports live keyrings without assuming valid credentials or a
 particular keyring implementation. The old generated model and its
 zero-keyring statements remain available for compatibility.
