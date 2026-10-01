@@ -1,7 +1,50 @@
 # INV-1: deployment and inductive invariant
 
-Status: OPEN. [M4-5 steering](../missions/M4-5-steering.md) is binding.
-`InvD` now combines `DeployState` with the repaired ten-clause `Inv'`.
+Status: OPEN. [M4-7 plan](../missions/M4-7-plan.md) is binding.
+`InvD = DeployState ∧ Inv'` now strengthens the ten-clause `Phase4Inv'` with
+`RunningPaused`: `isEpochRunning != 0 -> _paused != 0`. The ten-clause domain
+and its historical laws are explicitly named `Phase4InvD`.
+
+The new field is established from fresh generated deployment. Slot 286 is
+added to the existing initialization scalar frame; `Deployment.run_runningPaused`
+and `run_initialInvD` use that checked frame without an extra phase premise.
+`Deployment.Witness.after_InvD` applies the universal theorem to the existing
+kernel-checked complete deployment and every distinctness hypothesis.
+
+| Entry / obligation | Status on strengthened InvD | Evidence / exact remaining goal |
+| --- | --- | --- |
+| Fresh deployment | PROVED | `Deployment.run_initialInvD`, `run_runningPaused`, `Witness.after_InvD` |
+| Strategy mint / burn | PROVED | `mintStrategyTokens_preserves_InvD`, `burnStrategyTokens_preserves_InvD`; `strengthenedMint_nonvacuous`, `strengthenedBurn_nonvacuous` check nonzero success with all entry hypotheses |
+| CreditDepositRunningCE / EpochDepositRunningCE | EXCLUDED | `excluded_runningPaused`, `excluded_InvD`; running = 1 and paused = 0 in the actual historical pre-states |
+| Epoch depositAA / BB | MISSING full InvD; PROVED running clause | `epoch_depositAA_not_running`, `epoch_depositBB_not_running`, corresponding `*_preserves_runningPaused`; merged success/frame summaries and pre-InvD, faithful context, zero keyring, actual success. The alias witness refutes full preservation on the current domain; tranche-distinctness establishment/induction and price/APR0/receipt/reserve composition remain open |
+| Base credit depositAA / BB | MISSING | Full preservation, including the successful unpaused gate and accounting composition |
+| Strategy funding, normal/instant requests and instant claims | MISSING strengthened composition | Historical Phase 4 full laws remain checked; running-clause lifting remains open |
+| Strategy/CDO normal claims | MISSING | B2 loss-price epoch relation and phase APR0/full composition |
+| CDO requestWithdraw | MISSING | B3 both dispatches, requester stamp and full composition under A-CDO-SELF-1 |
+| stopEpoch / duration | MISSING | B4 every non-default, loss, minted and borrower-default branch |
+| finalizeDefault / recovery | MISSING | B5 actual recovery inflow and self-allowance domain; A-INV-COLLECTED-1 remains explicit |
+| startEpoch / first deposit / episodes | MISSING | B6 universal closure and A-P1/A-P3 composition; PRICE-1 unchanged |
+| Oracle-aware counterparts | MISSING | B7; A-M3a-1 residual list includes the new zero-keyring gate/frame laws |
+
+`DepositAliasCE.depositAA_breaks_InvD` is a new kernel-checked obstruction
+on the strengthened domain. AA and BB both point to address 1, while the
+CDO/strategy/underlying addresses remain distinct. Both pre-checkpoints hold,
+full underlying and strategy token consistency hold, and the epoch is not
+running. The generated epoch depositAA succeeds for 1,000,000 with the faithful
+context and keyring = 0, but the shared supply increase defeats BB's checkpoint.
+No deployment reachability or Solidity exploit is asserted. Full ordinary-deposit
+preservation is false on this domain. The exact next domain goal is to establish
+and preserve distinct AA/BB tranche wiring from the reviewed fresh-deployment
+address facts, then complete the remaining price/APR0/receipt/reserve composition.
+
+The first B1 increment passed targeted Spark build of `InvariantRunning`,
+`Deployment` and `AxiomsTrack.Inv` (1394 jobs, exit 0). New axiom reports use only
+`propext`, `Classical.choice`, and `Quot.sound`. This is a targeted incremental
+check; the inherited Phase A receipt does not validate the new Phase B code.
+A full build and sole M4 receipt are required on the final Phase B head.
+
+Historical Phase 4 coverage (PR #22): OPEN. The laws below are on `Phase4InvD`; they are a proof foundation, not full preservation on the strengthened domain.
+`Phase4InvD` now combines `DeployState` with the repaired ten-clause `Phase4Inv'`.
 The historical equality-only predicate is named `CandidateInvD`.
 PRICE-1/A-P1 remains open and CE-4 is retained.
 
@@ -9,7 +52,7 @@ The repaired domain includes `APR0StampRange` (every stamp is bounded by the
 strategy epoch and zero principal has zero stamp), `PhaseAPR0Accounting`
 (equality before default, an upper bound after default), and `ClosedPoolAPR0`
 (zero aggregate and open principal when closed without default). Full sums
-range over `Fin (2^160)`. `Deployment.run_initialInvD`, `run_initialInv'` and
+range over `Fin (2^160)`. `Deployment.run_initialPhase4InvD`, `run_initialPhase4Inv'` and
 `run_fresh_distinct` establish these clauses from fresh generated deployment.
 Deployment also establishes `CollectedInstantReserveBacking`; its induction
 is separate and remains A-INV-COLLECTED-1, linked to RECOVERY-1/LOSS-1.
@@ -18,20 +61,20 @@ logic, in scope for AA-only vaults.
 
 | Coverage | Status | Evidence and limits |
 | --- | --- | --- |
-| Fresh deployment | PROVED | `Deployment.run_initialInvD`, `run_fresh_distinct`; fresh storage and reviewed address distinctness |
-| Strategy mint/burn | PROVED | `mintStrategyTokens_preserves_InvD`, `burnStrategyTokens_preserves_InvD` |
-| Strategy normal/instant fund collection | PROVED | `CollectionClosure.strategy_collectWithdrawFunds_preserves_InvD`, `strategy_collectInstantWithdrawFunds_preserves_InvD`; all successful amounts |
-| Strategy instant request | PROVED | `InstantRequestClosure.strategy_requestInstantWithdraw_preserves_InvD`; receipt user distinct from CDO |
-| Strategy normal request | PROVED | `NormalRequestClosure.strategy_requestWithdraw_preserves_InvD`; faithful linked context and receipt user distinct from CDO; recipient addition bound derived from actual success |
-| Strategy and CDO instant claims | PROVED | `InstantClaimClosure.strategy_claimInstantWithdrawRequest_preserves_InvD`, `cdo_claimInstantWithdrawRequest_preserves_InvD`; all successful branches |
+| Fresh deployment | PROVED | `Deployment.run_initialPhase4InvD`, `run_fresh_distinct`; fresh storage and reviewed address distinctness |
+| Strategy mint/burn | PROVED | `mintStrategyTokens_preserves_Phase4InvD`, `burnStrategyTokens_preserves_Phase4InvD` |
+| Strategy normal/instant fund collection | PROVED | `CollectionClosure.strategy_collectWithdrawFunds_preserves_Phase4InvD`, `strategy_collectInstantWithdrawFunds_preserves_Phase4InvD`; all successful amounts |
+| Strategy instant request | PROVED | `InstantRequestClosure.strategy_requestInstantWithdraw_preserves_Phase4InvD`; receipt user distinct from CDO |
+| Strategy normal request | PROVED | `NormalRequestClosure.strategy_requestWithdraw_preserves_Phase4InvD`; faithful linked context and receipt user distinct from CDO; recipient addition bound derived from actual success |
+| Strategy and CDO instant claims | PROVED | `InstantClaimClosure.strategy_claimInstantWithdrawRequest_preserves_Phase4InvD`, `cdo_claimInstantWithdrawRequest_preserves_Phase4InvD`; all successful branches |
 | Strategy and CDO normal claims | PROVED components / MISSING full closure | `NormalClaimClosure.*_preserves_reserve` and `*_preserves_stamp`, `*_preserves_instant_epochs` and `*_preserves_closedPool` cover every payout branch; APR0 phase accounting and full composition remain open |
-| depositDuringEpoch | PROVED all nonprice clauses / EXCLUDED price checkpoint | `DepositClosure.depositDuringEpoch_preserves_nonprice` combines the ledger and reserve laws; deployment, fee, phase APR0, no orphan receipts, instant epoch totals, reserve, CDO receipt exclusion, stamp range and closed pool; faithful context, zero keyring, pre-InvD and actual success; CE-4 retains the price exception |
+| depositDuringEpoch | PROVED all nonprice clauses / EXCLUDED price checkpoint | `DepositClosure.depositDuringEpoch_preserves_nonprice` combines the ledger and reserve laws; deployment, fee, phase APR0, no orphan receipts, instant epoch totals, reserve, CDO receipt exclusion, stamp range and closed pool; faithful context, zero keyring, pre-Phase4InvD and actual success; CE-4 retains the price exception |
 | First deposit and episode composition | MISSING | Universal first-deposit establishment and A-P1/A-P3 episode discharge |
-| CDO requestWithdraw (normal and instant dispatch) | PROVED components; MISSING full InvD | `CdoRequestClosure.cdo_requestWithdraw_preserves_cdoNoReceipts` under A-CDO-SELF-1 and `cdo_requestWithdraw_preserves_foreign_stampRange` for every user distinct from the requester. Faithful linked context, zero keyring, pre-InvD and actual success. `cdo_requestWithdraw_receipt_nonvacuous` checks a nonzero success under all context hypotheses. Requester stamp update and full repaired invariant composition remain open |
+| CDO requestWithdraw (normal and instant dispatch) | PROVED components; MISSING full Phase4InvD | `CdoRequestClosure.cdo_requestWithdraw_preserves_cdoNoReceipts` under A-CDO-SELF-1 and `cdo_requestWithdraw_preserves_foreign_stampRange` for every user distinct from the requester. Faithful linked context, zero keyring, pre-Phase4InvD and actual success. `cdo_requestWithdraw_receipt_nonvacuous` checks a nonzero success under all context hypotheses. Requester stamp update and full repaired invariant composition remain open |
 | CDO base credit depositAA/BB | MISSING | Running-state epoch transition exposes an insufficient domain; `CreditDepositRunningCE` |
-| Epoch depositAA/BB | MISSING / checked domain obstruction | `EpochDepositRunningCE.epoch_depositAA_breaks_InvD` and `epoch_depositBB_breaks_InvD` execute both generated epoch overrides from repaired InvD while running with APR0 total 200, epoch/stamp 0. Both succeed and advance epoch to 1 without clearing total or stamps. Full preservation is false on the current arbitrary-state domain; public-entry phase/gate relations and their induction remain open |
+| Epoch depositAA/BB | MISSING / checked domain obstruction | `EpochDepositRunningCE.epoch_depositAA_breaks_Phase4InvD` and `epoch_depositBB_breaks_Phase4InvD` execute both generated epoch overrides from repaired Phase4InvD while running with APR0 total 200, epoch/stamp 0. Both succeed and advance epoch to 1 without clearing total or stamps. Full preservation is false on the current arbitrary-state domain; public-entry phase/gate relations and their induction remain open |
 | stopEpoch / stopEpochWithDuration | MISSING | All normal, loss, minted and default branch preservation and wrapper composition |
-| finalizeDefault / finalizeDefaultRecovery | MISSING | Full collected/funded cash ledger and actual recovery inflow obligations; named backing alone is insufficient on arbitrary InvD |
+| finalizeDefault / finalizeDefaultRecovery | MISSING | Full collected/funded cash ledger and actual recovery inflow obligations; named backing alone is insufficient on arbitrary Phase4InvD |
 
 The deposit reserve law composes the existing generated CDO Hoare proof with a
 monotone cash relation. Successful transfers derive recipient non-wrapping
@@ -43,7 +86,7 @@ cash, borrower, fee-receiver or receipt-user separation premise is added.
 with the faithful context and zero keyring.
 
 Every full preservation law above has a kernel-checked nonzero success from
-repaired `InvD`: the `*_repaired_nonvacuous` theorems in
+repaired `Phase4InvD`: the `*_repaired_nonvacuous` theorems in
 `StrategyShareNonvacuity`, `FundingNonvacuity`, `RequestNonvacuity` and
 `ClaimNonvacuity`. Repaired success witnesses also cover CDO requests, all four
 ordinary deposits, depositDuringEpoch and both finalization entries.
@@ -56,10 +99,10 @@ preservation law.
 
 | Historical witness | Classification and checked treatment |
 | --- | --- |
-| ClaimPhaseCE (a) | EXCLUDED by `excluded_closedPool` / `excluded_InvD` |
-| StopPhaseCE (b) | Expected reachable borrower-default accounting; `before_InvD`, `after_phaseAPR0` and `phase_nonvacuous` establish the repaired inequality; not an exclusion or finding |
-| FutureAprRequestCE (c), FutureCdoRequestCE (e) | EXCLUDED by `excluded_stampRange` / `excluded_InvD` |
-| FinalizeReserveCE (d) | EXCLUDED from InvD plus A-INV-COLLECTED-1 by `excluded_finalization_domain`; not excluded by InvD alone |
+| ClaimPhaseCE (a) | EXCLUDED by `excluded_closedPool` / `excluded_Phase4InvD` |
+| StopPhaseCE (b) | Expected reachable borrower-default accounting; `before_Phase4InvD`, `after_phaseAPR0` and `phase_nonvacuous` establish the repaired inequality; not an exclusion or finding |
+| FutureAprRequestCE (c), FutureCdoRequestCE (e) | EXCLUDED by `excluded_stampRange` / `excluded_Phase4InvD` |
+| FinalizeReserveCE (d) | EXCLUDED from Phase4InvD plus A-INV-COLLECTED-1 by `excluded_finalization_domain`; not excluded by Phase4InvD alone |
 | AprPrepareCE, EpochAdvanceCE, SendReserveCE, ReserveDefaultCE | Internal-call-boundary accounting facts, not public-entry invariant refutations |
 
 Earlier `ReserveCE`, `TokenOverflowCE` and `RequestResetCE` pre-states also fail
@@ -67,22 +110,22 @@ Earlier `ReserveCE`, `TokenOverflowCE` and `RequestResetCE` pre-states also fail
 preservation on the current deployment domain.
 
 Four additional witnesses delimit the current arbitrary-state domain. They
-are generated-model successes with full repaired pre-InvD and failed post-InvD;
+are generated-model successes with full repaired pre-Phase4InvD and failed post-Phase4InvD;
 none asserts deployment reachability or a protocol exploit:
 
-- `CreditDepositRunningCE.credit_depositAA_breaks_InvD` and
-  `credit_depositBB_breaks_InvD`: base credit entry advances epoch 0 to 1 while
+- `CreditDepositRunningCE.credit_depositAA_breaks_Phase4InvD` and
+  `credit_depositBB_breaks_Phase4InvD`: base credit entry advances epoch 0 to 1 while
   APR0 total 200 and user stamp 0 remain, leaving current open principal zero.
-- `EpochDepositRunningCE.epoch_depositAA_breaks_InvD` and
-  `epoch_depositBB_breaks_InvD`: both epoch overrides also succeed on the running
+- `EpochDepositRunningCE.epoch_depositAA_breaks_Phase4InvD` and
+  `epoch_depositBB_breaks_Phase4InvD`: both epoch overrides also succeed on the running
   APR0 state and produce the same total-200 / epoch-1 / current-principal-zero
   failure. The epoch wallet and donation prelude does not exclude this witness.
   The public-entry phase and ordinary-deposit gating domain is unproved.
-- `CurrentLossClaimCE.cdo_claimWithdrawRequest_breaks_InvD`: running epoch 1,
+- `CurrentLossClaimCE.cdo_claimWithdrawRequest_breaks_Phase4InvD`: running epoch 1,
   defaulted 0 and current-epoch lossRecoveryPrice 1e18 allow a successful loss
   claim that clears current user principal but leaves total 200. The required
   relation between recovery-price epochs and APR0 phases is unproved.
-- `FinalizeSelfRecoveryCE.cdo_finalizeDefault_breaks_collected_domain`: pre-InvD plus
+- `FinalizeSelfRecoveryCE.cdo_finalizeDefault_breaks_collected_domain`: pre-Phase4InvD plus
   collected backing permits strategy self-recovery with self-allowance 1;
   actual cash remains 1 while recorded reserve increases to 2. The deployed
   allowance/cash-inflow domain obligation is unproved. No new exclusion is

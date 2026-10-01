@@ -496,17 +496,17 @@
       "predicate": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvD",
       "brief": "audit/briefs/guarantee-inv.md",
       "theorems": [
-        "ParetoCreditVault.Audit.Verity.Source.Deployment.run_initialInvD",
+        "ParetoCreditVault.Audit.Verity.Source.Deployment.run_initialPhase4InvD",
         "ParetoCreditVault.Audit.Verity.Source.Deployment.run_fresh_distinct",
         "ParetoCreditVault.Audit.Verity.Source.Deployment.run_collectedInstantReserveBacking",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.mintStrategyTokens_preserves_InvD",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.burnStrategyTokens_preserves_InvD",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.strategy_collectWithdrawFunds_preserves_InvD",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.strategy_collectInstantWithdrawFunds_preserves_InvD",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.strategy_requestInstantWithdraw_preserves_InvD",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.strategy_requestWithdraw_preserves_InvD",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.strategy_claimInstantWithdrawRequest_preserves_InvD",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.cdo_claimInstantWithdrawRequest_preserves_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.mintStrategyTokens_preserves_Phase4InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.burnStrategyTokens_preserves_Phase4InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.strategy_collectWithdrawFunds_preserves_Phase4InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.strategy_collectInstantWithdrawFunds_preserves_Phase4InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.strategy_requestInstantWithdraw_preserves_Phase4InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.strategy_requestWithdraw_preserves_Phase4InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.strategy_claimInstantWithdrawRequest_preserves_Phase4InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.cdo_claimInstantWithdrawRequest_preserves_Phase4InvD",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.strategy_claimWithdrawRequest_preserves_reserve",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.cdo_claimWithdrawRequest_preserves_reserve",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.strategy_claimWithdrawRequest_preserves_stamp",
@@ -523,24 +523,44 @@
         "ParetoCreditVault.Audit.Verity.Source.Invariant.DepositClosure.depositDuringEpoch_preserves_nonprice",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.DepositClosure.depositDuringEpoch_nonprice_nonvacuous",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.FundedTranchesNonvacuity.stop_nonvacuous",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.duration_repaired_nonvacuous"
-      ],
-      "counterexamples": [
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.credit_depositAA_breaks_InvD",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.credit_depositBB_breaks_InvD",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.epoch_depositAA_breaks_InvD",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.epoch_depositBB_breaks_InvD",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.cdo_claimWithdrawRequest_breaks_InvD",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.cdo_finalizeDefault_breaks_collected_domain"
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.duration_repaired_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Deployment.run_runningPaused",
+        "ParetoCreditVault.Audit.Verity.Source.Deployment.run_initialInvD",
+        "ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.mintStrategyTokens_preserves_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.burnStrategyTokens_preserves_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_not_running",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_not_running",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_preserves_runningPaused",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_preserves_runningPaused",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_gate_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.strengthenedMint_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.strengthenedBurn_nonvacuous"
       ],
       "open_obligations": [
-        "Full repaired InvD preservation for CDO requestWithdraw, strategy/CDO normal claims, all stopEpoch and stopEpochWithDuration branches and finalization",
-        "APR0 domain relation for current loss-recovery prices and running base credit / epoch deposit epoch advances; the new arbitrary-state witnesses do not assert deployment reachability",
-        "Collected instant and funded-unclaimed cash ledger plus actual recovery inflow/allowance domain; A-INV-COLLECTED-1 alone is insufficient on arbitrary InvD",
-        "Full CDO credit depositAA/BB and epoch depositAA/BB closure; both generated epoch overrides also have checked running-APR0 domain obstructions",
-        "Universal first-deposit establishment and episode composition discharging A-P1/A-P3; PRICE-1 and CE-4 remain unchanged"
+        "B1 full ordinary-deposit closure is false on the running-paused domain when AA=BB: establish and preserve tranche-distinctness wiring from fresh deployment, then finish price/APR0/receipt/reserve composition; running clause on every other entry remains open",
+        "B2 non-default loss-price epoch relation and full strategy/CDO normal claims",
+        "B3 full CDO requestWithdraw under A-CDO-SELF-1; B4 all stop/duration branches",
+        "B5 self-allowance domain and full finalization under A-INV-COLLECTED-1; collected backing induction remains open",
+        "B6 startEpoch, universal first deposit, A-P1/A-P3 episode composition; PRICE-1 unchanged",
+        "B7 oracle-aware counterparts or exact A-M3a-1 residuals; B8 all-hypothesis witnesses, final full build and sole M4 receipt"
       ],
-      "evidence_note": "M4-5 clauses (i)-(iii) and named collected backing are established by fresh generated deployment. Full repaired InvD laws and explicitly partial component laws are listed separately in audit/briefs/guarantee-inv.md. Historical ClaimPhaseCE and future-stamp witnesses are excluded by closed-pool/stamp-range clauses; StopPhaseCE is expected borrower default under the repaired inequality, not excluded. FinalizeReserveCE is excluded from InvD plus A-INV-COLLECTED-1, not from InvD alone. AprPrepareCE, EpochAdvanceCE, SendReserveCE and ReserveDefaultCE are internal-boundary facts. New domain witnesses are generated-model successes without deployment reachability or protocol-finding claims. Nonzero repaired success witnesses include a stop with AA and BB supplies 50. Final Spark receipt supplies full build and foundational-only axiom output; PR #22 is a partial increment; INV-1 remains OPEN."
+      "evidence_note": "PR #22 is a ready-for-review partial increment at 1b4d678; its branch is frozen. Draft PR #26 adds running=>paused to Inv' and renames the ten-clause foundation Phase4InvD. Fresh deployment and full mint/burn laws on strengthened InvD are checked; both historical running-deposit pre-states are excluded. Epoch deposit gate/frame laws use merged generated summaries. Targeted Spark build exit 0, 1394 jobs; new tracked reports foundational only. Full deposit and remaining public-entry composition are open. The inherited Phase A receipt is historical and is not the final Phase B validation. No PRICE-1/A-P1 status upgrade. DepositAliasCE is kernel-checked on full strengthened pre-InvD plus faithful context and zero keyring: shared AA/BB supply changes, while BB checkpoint fails. This is an arbitrary-state domain obstruction without reachability or source-exploit claim. Full deposit preservation must not be claimed before justified distinct-tranche wiring closure.",
+      "excluded_witnesses": [
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.excluded_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.excluded_InvD"
+      ],
+      "historical_counterexamples": [
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.credit_depositAA_breaks_Phase4InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.credit_depositBB_breaks_Phase4InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.epoch_depositAA_breaks_Phase4InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.epoch_depositBB_breaks_Phase4InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.cdo_claimWithdrawRequest_breaks_Phase4InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.cdo_finalizeDefault_breaks_collected_domain"
+      ],
+      "counterexamples": [
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.depositAA_breaks_InvD"
+      ]
     }
   ],
   "verity_pin_status": "Verity PR #2441 MERGED 2026-09-23T23:01:37Z (squash by Th0rgal) as main commit 3e08b8dc; the merged PR head is 220fefea (tree fa2fefa1, identical to 3e08b8dc), reported CLEAN by the controller's review of that exact head (relayed 2026-09-24). The GitHub OpenCodeReview bot review on 220fefea is scout triage only (no findings; 'not a full review', Lean packet budget exceeded)."

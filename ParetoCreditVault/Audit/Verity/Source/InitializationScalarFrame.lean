@@ -58,7 +58,7 @@ macro "scalar_step" : tactic => `(tactic| first
 
 /-- Scalar slots untouched by every generated deployment body and responder.
 Tranche supply, strategy supply, recovery reserve, CDO fee and borrower mode. -/
-def Protected (n : Nat) : Prop := n ∈ ([2, 103, 212, 222, 227, 240] : List Nat)
+def Protected (n : Nat) : Prop := n ∈ ([2, 103, 212, 222, 227, 240, 286] : List Nat)
 
 def ScalarsZero (s : ContractState) : Prop :=
   (∀ n, Protected n → s.storageWords (.slot n) = 0) ∧
