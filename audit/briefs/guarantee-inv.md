@@ -337,3 +337,16 @@ establish a reachable Solidity CREATE collision or a CDO-originating external
 approval path. Thus unrestricted model-domain full tranche-approve closure is
 REFUTED, while active tranche TokenConsistency remains PROVED. The obstruction
 is in the existing deployment-allowance conjunct, not the added budget clause.
+
+M4-10 DefaultPhase increment: `DefaultPhase` records low-byte finalization,
+finalized recovery epoch equality and default status, stopped default epochs,
+and an open end date for unfinalized defaults. `Deployment.run_defaultPhase`
+establishes it universally from globally fresh generated deployment;
+`defaultPhase_deployment_nonvacuous` includes every premise and actual success.
+`DefaultedClosedClaimCE.excluded_DefaultPhase` excludes the earlier unreachable
+closed/default claim pre-state by its finalized recovery epoch mismatch.
+`DefaultPhase.transport` has a full-frame kernel support witness. The separate
+`InvariantDefaultPhaseZero` initialization frame protects both default flags;
+this does not edit the generated model or other tracks' initialization proofs.
+Transport across public entries and global adoption remain pending. Open APR0
+stamp ordering has not been added: no necessity has yet been established.

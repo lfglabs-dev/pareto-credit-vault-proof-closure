@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhase
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheAliasObstruction
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheRequests
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheBurnUnderflowCE
@@ -1960,3 +1961,37 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.approve_success
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.broken_allowance
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.obstruction
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_writeSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_writeAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_writeMap2
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_context
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_addr
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_approve
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_strategy_approve
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_constructor
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_switch
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_enter
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_viewWord
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_adapter
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_deploy
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_twoAddrAdapter
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_allowance
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_strategy_allowance
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_wordField
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_links
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_transition
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_external
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_initializeStrategy
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_whitelist
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_setAprs
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseZero.scalar_initializeCdo
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultedClosedClaimCE.excluded_DefaultPhase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultPhase.transport
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_defaultFlags
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_defaultPhase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultPhaseWitness.ordinary_DefaultPhase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultPhaseWitness.transport_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.defaultPhase_deployment_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.defaultFlags_nonvacuous
