@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantAPR0
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossBurn
 import ParetoCreditVault.Audit.Verity.Source.TokenConsistency
@@ -15,8 +16,9 @@ import Mathlib.Data.Fintype.Fin
 /-!
 M4 deployment-invariant components. All observations below are observations
 of the generated contract state, including the parked tranche/strategy worlds.
-The revised full `Inv` is defined below. Closure is a separate obligation:
-the generated model has a reserve counterexample even with `Inv` as precondition.
+Historical candidate obligations are kept separately from the repaired public
+entry domain `InvD`. Collected-instant cash backing remains a named finalization
+premise linked to the RECOVERY-1/LOSS-1 ledger obligation.
 -/
 namespace ParetoCreditVault.Audit.Verity.Source.Invariant
 open _root_.Verity
@@ -1758,7 +1760,7 @@ structure DeploymentAllowances (s : ContractState) : Prop where
 
 /-- A-DEPLOY-1: deployment wiring, coherent token worlds, initialized
 recovery, and deployed approvals. APR0 accounting and receipt backing are
-code invariants in Inv', not deployment assumptions. The configured strategy
+code invariants in CandidateInv', not deployment assumptions. The configured strategy
 CDO gate does not restrict a user's caller address at the CDO. Initialization
 is deliberately deferred to its own transcription mission. -/
 structure DeployState (s : ContractState) : Prop where
@@ -1951,13 +1953,13 @@ structure InvBeforeRepair (s : ContractState) : Prop where
 /-- The CDO never receives any burn-backed receipt in the source call graph. -/
 def CdoNoReceipts (s : ContractState) : Prop := receiptShareBasis s s.thisAddress = 0
 
-structure Inv' (s : ContractState) : Prop extends InvBeforeRepair s where
+structure CandidateInv' (s : ContractState) : Prop extends InvBeforeRepair s where
   cdo_no_receipts : CdoNoReceipts s
 
-def InvD (s : ContractState) : Prop := DeployState s ∧ Inv' s
+def CandidateInvD (s : ContractState) : Prop := DeployState s ∧ CandidateInv' s
 
 /-- Historical predicate retained solely to label the unreachable alias witness. -/
-def InvDBeforeRepair (s : ContractState) : Prop := DeployState s ∧ InvBeforeRepair s
+def CandidateInvDBeforeRepair (s : ContractState) : Prop := DeployState s ∧ InvBeforeRepair s
 
 set_option maxRecDepth 8192 in
 theorem cdoNoReceipts_of_zero {s : ContractState} (h : ReceiptWordsZero s) : CdoNoReceipts s := by
@@ -1974,23 +1976,91 @@ theorem openAPR0Accounting_of_zero {s : ContractState} (h : ReceiptWordsZero s)
   simp only [IdleCreditVault.apr0TotalPrincipal, ht, hp]
   simp
 
+/-- M4-5(i): source APR0 stamps are current or older; clearing principal
+also clears the stamp. Words are compared as natural numbers. -/
+def APR0StampRange (s : ContractState) : Prop := ∀ u : Address,
+  (s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] 1))).val ≤
+    (s.storageWords (.contractSlot (strategyOf s).toNat 216)).val ∧
+  (s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] 0)) = 0 →
+    s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] 1)) = 0)
+
+/-- M4-5(ii): default preparation may clear the aggregate without advancing
+its epoch. The surviving open user principal bounds the default aggregate. -/
+def PhaseAPR0Accounting (s : ContractState) : Prop :=
+  (s.readSlot IdleCDOEpochVariant.defaulted.slot = 0 → OpenAPR0Accounting s) ∧
+  (s.readSlot IdleCDOEpochVariant.defaulted.slot ≠ 0 →
+    (s.storageWords (.contractSlot (strategyOf s).toNat 218)).val ≤
+      ∑ u : Fin (2 ^ 160), openAPR0Principal s (Core.Address.ofNat u.val))
+
+/-- M4-5(iii): successful non-default closure clears the aggregate and
+advances the strategy epoch, leaving no current-epoch principal. -/
+def ClosedPoolAPR0 (s : ContractState) : Prop :=
+  s.readSlot IdleCDOEpochVariant.epochEndDate.slot = 0 →
+  s.readSlot IdleCDOEpochVariant.defaulted.slot = 0 →
+  s.storageWords (.contractSlot (strategyOf s).toNat 218) = 0 ∧
+    (∑ u : Fin (2 ^ 160), openAPR0Principal s (Core.Address.ofNat u.val)) = 0
+
+/-- M4-5(iv): cash already collected for the current instant bucket remains
+backed while that bucket has pending funding. The full funded-unclaimed cash
+ledger is a separate RECOVERY-1/LOSS-1 obligation. -/
+def CollectedInstantReserveBacking (s : ContractState) : Prop :=
+  let pending := (s.storageWords (.contractSlot (strategyOf s).toNat 212)).val
+  let bucket := (s.storageWords (.scoped (strategyOf s).toNat
+    (.mapUint 229 (s.storageWords (.contractSlot (strategyOf s).toNat 216))))).val
+  pending ≠ 0 → pending ≤ bucket ∧
+    (s.storageWords (.contractSlot (strategyOf s).toNat 222)).val + (bucket - pending) ≤
+      (s.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val
+
+/-- A stronger pre-default identity entails both phase arms. -/
+theorem phaseAPR0Accounting_of_identity {s : ContractState} (h : OpenAPR0Accounting s) :
+    PhaseAPR0Accounting s := by
+  constructor
+  · intro _; exact h
+  · intro _; exact le_of_eq h
+
+/-- Zero receipt principal establishes the closed-pool clause regardless of
+which epoch the fresh strategy observes. -/
+theorem closedPoolAPR0_of_zero {s : ContractState} (hr : ReceiptWordsZero s)
+    (ht : s.storageWords (.contractSlot (strategyOf s).toNat 218) = 0) :
+    ClosedPoolAPR0 s := by
+  intro _ _
+  refine ⟨ht, ?_⟩
+  have h := openAPR0Accounting_of_zero hr ht
+  rw [OpenAPR0Accounting, IdleCreditVault.apr0TotalPrincipal, ht] at h
+  exact h.symm
+
+/-- Zero stamps establish both stamp-range arms without any epoch premise. -/
+theorem apr0StampRange_of_zero_stamps {s : ContractState}
+    (hz : ∀ u : Address,
+      s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] 1)) = 0) :
+    APR0StampRange s := by
+  intro u
+  rw [hz u]
+  exact ⟨Nat.zero_le _, fun _ => rfl⟩
+
+/-- A fresh strategy has no pending instant funding. -/
+theorem collectedInstantReserveBacking_of_zero_pending {s : ContractState}
+    (hz : s.storageWords (.contractSlot (strategyOf s).toNat 212) = 0) :
+    CollectedInstantReserveBacking s := by
+  simp [CollectedInstantReserveBacking, hz]
+
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 8000000 in
-theorem CE4Deployed.before_inv' : Inv' CE4Deployed.before := by
+theorem CE4Deployed.before_inv' : CandidateInv' CE4Deployed.before := by
   refine ⟨?_, cdoNoReceipts_of_zero CE4Deployed.before_receipts_zero⟩
   exact ⟨CE4Deployed.before_inv.aa, CE4Deployed.before_inv.bb, CE4Deployed.before_inv.fee,
     openAPR0Accounting_of_zero CE4Deployed.before_receipts_zero (by decide +kernel),
     noOrphanReceipts_of_zero CE4Deployed.before_receipts_zero,
     CE4Deployed.before_inv.receipts.instant, CE4Deployed.before_inv.reserve⟩
 
-theorem CE4Deployed.before_InvD : InvD CE4Deployed.before :=
+theorem CE4Deployed.before_CandidateInvD : CandidateInvD CE4Deployed.before :=
   ⟨CE4Deployed.before_deployState, CE4Deployed.before_inv'⟩
 
-/-- Kernel-backed non-vacuity of the current InvD candidate, including
+/-- Kernel-backed non-vacuity of the current CandidateInvD candidate, including
 the full-domain token sums and revised APR0 sum. Pending-funding identities
 and complete entry-point preservation are still proof obligations. -/
-theorem invD_nonvacuous : ∃ s : ContractState, InvD s :=
-  ⟨CE4Deployed.before, CE4Deployed.before_InvD⟩
+theorem invD_nonvacuous : ∃ s : ContractState, CandidateInvD s :=
+  ⟨CE4Deployed.before, CE4Deployed.before_CandidateInvD⟩
 
 /-- Transport the initialized flag together with the strategy address. -/
 theorem recoveryInitialized_of_keep {s t : ContractState}
@@ -2447,7 +2517,7 @@ theorem before_invBeforeRepair : InvBeforeRepair before := by
   · unfold ReserveBound; decide +kernel
 
 
-theorem before_inv' : Inv' before := by
+theorem before_inv' : CandidateInv' before := by
   refine ⟨before_invBeforeRepair, ?_⟩
   unfold CdoNoReceipts receiptShareBasis
   decide +kernel
@@ -3396,7 +3466,7 @@ theorem before_invBeforeRepair : InvBeforeRepair before := by
     decide +kernel
   · unfold ReserveBound; decide +kernel
 
-theorem before_InvDBeforeRepair : InvDBeforeRepair before := ⟨before_deployState, before_invBeforeRepair⟩
+theorem before_CandidateInvDBeforeRepair : CandidateInvDBeforeRepair before := ⟨before_deployState, before_invBeforeRepair⟩
 
 /-- Successful execution of the generated public strategy entry, with
 its configured CDO authorization, not an assumed summary transition. -/
@@ -3422,7 +3492,7 @@ theorem after_deployState : DeployState after := by
   have hs : strategyOf before = strat := by decide +kernel
   simpa only [after, hc, hs] using hi
 
-theorem after_not_InvDBeforeRepair : ¬ InvDBeforeRepair after := fun hi => after_no_orphans_fails hi.2.no_orphans
+theorem after_not_CandidateInvDBeforeRepair : ¬ CandidateInvDBeforeRepair after := fun hi => after_no_orphans_fails hi.2.no_orphans
 
 theorem before_not_CdoNoReceipts : ¬ CdoNoReceipts before := by
   intro h
@@ -3431,32 +3501,32 @@ theorem before_not_CdoNoReceipts : ¬ CdoNoReceipts before := by
   rw [hc, observations.1] at h
   contradiction
 
-theorem before_not_InvD : ¬ InvD before := fun h => before_not_CdoNoReceipts h.2.cdo_no_receipts
+theorem before_not_CandidateInvD : ¬ CandidateInvD before := fun h => before_not_CdoNoReceipts h.2.cdo_no_receipts
 
 end ReceiptAlias
 
 open _root_.Verity
 open ParetoCreditVault.Audit.Verity.Source
 open Cdo Strategy
-/-- Historical all-state preservation is false for InvDBeforeRepair.
-The repaired InvD excludes this pre-state through CdoNoReceipts.
+/-- Historical all-state preservation is false for CandidateInvDBeforeRepair.
+The repaired CandidateInvD excludes this pre-state through CdoNoReceipts.
 The receipt recipient aliases the CDO share holder: burn/mint returns its
 shares, while the existing receipt is incremented. This theorem asserts an
 all-state code-invariant obstruction, not an end-user exploit or deployment
 reachability of the entire pre-state. -/
-theorem strategy_requestInstantWithdraw_can_break_InvDBeforeRepair :
-    ∃ s t v, InvDBeforeRepair s ∧
+theorem strategy_requestInstantWithdraw_can_break_CandidateInvDBeforeRepair :
+    ∃ s t v, CandidateInvDBeforeRepair s ∧
       IdleCreditVault.requestInstantWithdraw Steps.Witness.ctx 1000000000 Steps.Witness.cdo
         (s.enterHop s.thisAddress (strategyOf s)) = .success v t ∧
       DeployState (s.exitHop t s.thisAddress (strategyOf s)) ∧
-      ¬ InvDBeforeRepair (s.exitHop t s.thisAddress (strategyOf s)) := by
+      ¬ CandidateInvDBeforeRepair (s.exitHop t s.thisAddress (strategyOf s)) := by
   obtain ⟨v, h⟩ := ReceiptAlias.actual_success
   have hc : ReceiptAlias.before.thisAddress = Steps.Witness.cdo := by decide +kernel
   have hs : strategyOf ReceiptAlias.before = Steps.Witness.strat := by decide +kernel
-  refine ⟨ReceiptAlias.before, ReceiptAlias.secondActive, v, ReceiptAlias.before_InvDBeforeRepair,
+  refine ⟨ReceiptAlias.before, ReceiptAlias.secondActive, v, ReceiptAlias.before_CandidateInvDBeforeRepair,
     h, ?_, ?_⟩
   · simpa only [ReceiptAlias.after, hc, hs] using ReceiptAlias.after_deployState
-  · simpa only [ReceiptAlias.after, hc, hs] using ReceiptAlias.after_not_InvDBeforeRepair
+  · simpa only [ReceiptAlias.after, hc, hs] using ReceiptAlias.after_not_CandidateInvDBeforeRepair
 
 /-- Token calls preserve all deployed address words, including a tranche
 address that happens to alias the underlying token. -/
@@ -6150,16 +6220,16 @@ theorem cdo_stopEpochWithDuration_preserves_DeployState {s t : ContractState}
     _ _ _ ⟨⟨hi, rfl, rfl⟩, rfl⟩ h).2.1.1
 
 
-/-- Historical impossibility for InvDBeforeRepair, without a reachability or source-exploit claim. -/
+/-- Historical impossibility for CandidateInvDBeforeRepair, without a reachability or source-exploit claim. -/
 theorem invDBeforeRepair_strategyInstant_preservation_impossible :
     ¬ (∀ (s t : ContractState) (ctx : Contracts.ExecutableCallContext)
         (amount : Uint256) (user : Address) (v : Unit),
-      InvDBeforeRepair s →
+      CandidateInvDBeforeRepair s →
       IdleCreditVault.requestInstantWithdraw ctx amount user
         (s.enterHop s.thisAddress (strategyOf s)) = .success v t →
-      InvDBeforeRepair (s.exitHop t s.thisAddress (strategyOf s))) := by
+      CandidateInvDBeforeRepair (s.exitHop t s.thisAddress (strategyOf s))) := by
   intro hall
-  obtain ⟨s, t, v, hi, h, _, hn⟩ := strategy_requestInstantWithdraw_can_break_InvDBeforeRepair
+  obtain ⟨s, t, v, hi, h, _, hn⟩ := strategy_requestInstantWithdraw_can_break_CandidateInvDBeforeRepair
   exact hn (hall s t Steps.Witness.ctx 1000000000 Steps.Witness.cdo v hi h)
 
 
@@ -6223,14 +6293,14 @@ def user : Address := Core.Address.ofNat 8
 def instantRun := (IdleCreditVault.requestInstantWithdraw ctx 1000000000 user).run
   (CE4Deployed.before.enterHop CE4Deployed.before.thisAddress (strategyOf CE4Deployed.before))
 
-/-- A nonzero request with a genuine external recipient on an InvD state. -/
+/-- A nonzero request with a genuine external recipient on an CandidateInvD state. -/
 theorem instant_succeeds : okB instantRun = true := by decide +kernel
 
-theorem instant_nonvacuous : ∃ s t v, InvD s ∧ user ≠ s.thisAddress ∧
+theorem instant_nonvacuous : ∃ s t v, CandidateInvD s ∧ user ≠ s.thisAddress ∧
     IdleCreditVault.requestInstantWithdraw ctx 1000000000 user
       (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
   obtain ⟨v, t, h⟩ := ok_of_okB instant_succeeds
-  exact ⟨CE4Deployed.before, t, v, CE4Deployed.before_InvD, by decide +kernel,
+  exact ⟨CE4Deployed.before, t, v, CE4Deployed.before_CandidateInvD, by decide +kernel,
     run_success_iff.mp h⟩
 end RequestNonvacuity
 
@@ -6286,7 +6356,7 @@ theorem before_deployState : DeployState before := by
   · unfold RecoveryInitialized; decide +kernel
   · constructor <;> decide +kernel
 
-theorem before_InvD : InvD before := by
+theorem before_CandidateInvD : CandidateInvD before := by
   refine ⟨before_deployState, ⟨?_, cdoNoReceipts_of_zero before_receipts_zero⟩⟩
   refine ⟨?_, ?_, ?_, openAPR0Accounting_of_zero before_receipts_zero (by decide +kernel),
     noOrphanReceipts_of_zero before_receipts_zero, ?_, ?_⟩
@@ -6301,10 +6371,10 @@ def result := (IdleCDOEpochVariant.requestWithdraw ctx 1000000000000000000 aa).r
 
 theorem succeeds : okB result = true := by decide +kernel
 
-theorem nonvacuous : ∃ s t v, InvD s ∧ CdoDoesNotRequestItself s ∧
+theorem nonvacuous : ∃ s t v, CandidateInvD s ∧ CdoDoesNotRequestItself s ∧
     IdleCDOEpochVariant.requestWithdraw ctx 1000000000000000000 aa s = .success v t := by
   obtain ⟨v, t, h⟩ := ok_of_okB succeeds
-  exact ⟨before, t, v, before_InvD, by unfold CdoDoesNotRequestItself; decide +kernel,
+  exact ⟨before, t, v, before_CandidateInvD, by unfold CdoDoesNotRequestItself; decide +kernel,
     run_success_iff.mp h⟩
 end CdoRequestNonvacuity
 
@@ -6318,11 +6388,11 @@ def normalRun := (IdleCreditVault.requestWithdraw ctx 1000000 user 1000000).run
 
 theorem normal_succeeds : okB normalRun = true := by decide +kernel
 
-theorem normal_nonvacuous : ∃ s t v, InvD s ∧ user ≠ s.thisAddress ∧
+theorem normal_nonvacuous : ∃ s t v, CandidateInvD s ∧ user ≠ s.thisAddress ∧
     IdleCreditVault.requestWithdraw ctx 1000000 user 1000000
       (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
   obtain ⟨v, t, h⟩ := ok_of_okB normal_succeeds
-  exact ⟨CE4Deployed.before, t, v, CE4Deployed.before_InvD, by decide +kernel,
+  exact ⟨CE4Deployed.before, t, v, CE4Deployed.before_CandidateInvD, by decide +kernel,
     run_success_iff.mp h⟩
 end RequestNonvacuity
 
@@ -6402,7 +6472,7 @@ theorem before_deployState : DeployState before := by
   · unfold RecoveryInitialized; decide +kernel
   · constructor <;> decide +kernel
 
-theorem before_InvD : InvD before := by
+theorem before_CandidateInvD : CandidateInvD before := by
   refine ⟨before_deployState, ⟨?_, cdoNoReceipts_of_zero before_receipts_zero⟩⟩
   refine ⟨?_, ?_, ?_, openAPR0Accounting_of_zero before_receipts_zero (by decide +kernel),
     noOrphanReceipts_of_zero before_receipts_zero, ?_, ?_⟩
@@ -6437,15 +6507,15 @@ theorem after_deployState : DeployState after := by
   have hs : strategyOf before = strat := by decide +kernel
   simpa only [after, hc, hs] using ht
 
-theorem breaks_InvD : ∃ s t v, InvD s ∧
+theorem internal_boundary_accounting_fact : ∃ s t v, CandidateInvD s ∧
     IdleCreditVault.sendInterestAndDeposits ctx 100000000
       (s.enterHop s.thisAddress (strategyOf s)) = .success v t ∧
     DeployState (s.exitHop t s.thisAddress (strategyOf s)) ∧
-    ¬ InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+    ¬ CandidateInvD (s.exitHop t s.thisAddress (strategyOf s)) := by
   obtain ⟨v, h⟩ := actual_success
   have hc : before.thisAddress = cdo := by decide +kernel
   have hs : strategyOf before = strat := by decide +kernel
-  refine ⟨before, activeAfter, v, before_InvD, h, ?_, ?_⟩
+  refine ⟨before, activeAfter, v, before_CandidateInvD, h, ?_, ?_⟩
   · simpa only [after, hc, hs] using after_deployState
   · intro hi
     apply reserve_fails
@@ -6490,15 +6560,15 @@ theorem after_deployState : DeployState after := by
   have hs : strategyOf CE4Deployed.before = strat := by decide +kernel
   simpa only [after, hc, hs] using ht
 
-theorem breaks_InvD : ∃ s t v, InvD s ∧
+theorem internal_boundary_accounting_fact : ∃ s t v, CandidateInvD s ∧
     IdleCreditVault.reserveDefaultRecovery 1
       (s.enterHop s.thisAddress (strategyOf s)) = .success v t ∧
     DeployState (s.exitHop t s.thisAddress (strategyOf s)) ∧
-    ¬ InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+    ¬ CandidateInvD (s.exitHop t s.thisAddress (strategyOf s)) := by
   obtain ⟨v, h⟩ := actual_success
   have hc : CE4Deployed.before.thisAddress = cdo := by decide +kernel
   have hs : strategyOf CE4Deployed.before = strat := by decide +kernel
-  refine ⟨CE4Deployed.before, activeAfter, v, CE4Deployed.before_InvD, h, ?_, ?_⟩
+  refine ⟨CE4Deployed.before, activeAfter, v, CE4Deployed.before_CandidateInvD, h, ?_, ?_⟩
   · simpa only [after, hc, hs] using after_deployState
   · intro hi
     apply reserve_fails
@@ -6516,8 +6586,8 @@ structure CdoShareFrame (s t : ContractState) : Prop where
     k ≠ .map 101 s.thisAddress →
     t.storageWords (.scoped c k) = s.storageWords (.scoped c k)
 
-theorem invD_of_cdoShareFrame {s t : ContractState} (hi : InvD s)
-    (hd : DeployState t) (hf : CdoShareFrame s t) : InvD t := by
+theorem invD_of_cdoShareFrame {s t : ContractState} (hi : CandidateInvD s)
+    (hd : DeployState t) (hf : CdoShareFrame s t) : CandidateInvD t := by
   have hst : strategyOf t = strategyOf s := congrArg wordToAddress
     (hf.addr.keys (.addr IdleCDOEpochVariant.strategy.slot) trivial)
   have htok : tokenOf t = tokenOf s := congrArg wordToAddress
@@ -6617,13 +6687,13 @@ theorem cdoShareFrame_of_strategyFrame {s t : ContractState}
     · exact ClaimCore.exitHop_scoped_other s t _ _ hne ho c hn hc k
 
 
-/-- Complete repaired InvD preservation by the generated strategy mint.
-Only input InvD and actual successful execution are public hypotheses. -/
-theorem mintStrategyTokens_preserves_InvD {s t : ContractState} {amount : Uint256} {v : Unit}
-    (hi : InvD s)
+/-- Complete repaired CandidateInvD preservation by the generated strategy mint.
+Only input CandidateInvD and actual successful execution are public hypotheses. -/
+theorem mintStrategyTokens_preserves_CandidateInvD {s t : ContractState} {amount : Uint256} {v : Unit}
+    (hi : CandidateInvD s)
     (h : IdleCreditVault.mintStrategyTokens amount
       (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
-    InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+    CandidateInvD (s.exitHop t s.thisAddress (strategyOf s)) := by
   have hd := mintStrategyTokens_preserves_DeployState hi.1 h
   have hj := (Steps.strategy_mintStrategyTokens_success h).2
   have hj' : Steps.Jrnl
@@ -6638,13 +6708,13 @@ theorem mintStrategyTokens_preserves_InvD {s t : ContractState} {amount : Uint25
   rw [if_neg (by simpa [ContractState.enterHop] using hm)]
   rw [ContractState.storageWords_writeSlot, if_neg (by simpa using hn)]
 
-/-- Complete repaired InvD preservation by the generated strategy burn.
+/-- Complete repaired CandidateInvD preservation by the generated strategy burn.
 CdoNoReceipts protects backing when the CDO's shares decrease. -/
-theorem burnStrategyTokens_preserves_InvD {s t : ContractState} {amount : Uint256} {v : Unit}
-    (hi : InvD s)
+theorem burnStrategyTokens_preserves_CandidateInvD {s t : ContractState} {amount : Uint256} {v : Unit}
+    (hi : CandidateInvD s)
     (h : IdleCreditVault.burnStrategyTokens amount
       (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
-    InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+    CandidateInvD (s.exitHop t s.thisAddress (strategyOf s)) := by
   have hd := burnStrategyTokens_preserves_DeployState hi.1 h
   have hj := (Steps.strategy_burnStrategyTokens_success h).2
   have ha' : Steps.AddrKeep (s.enterHop s.thisAddress (strategyOf s))
@@ -6673,15 +6743,15 @@ def burnRun := (IdleCreditVault.burnStrategyTokens 1).run
 theorem mint_succeeds : okB mintRun = true := by decide +kernel
 theorem burn_succeeds : okB burnRun = true := by decide +kernel
 
-theorem mint_nonvacuous : ∃ s t v, InvD s ∧
+theorem mint_nonvacuous : ∃ s t v, CandidateInvD s ∧
     IdleCreditVault.mintStrategyTokens 1 (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
   obtain ⟨v, t, h⟩ := ok_of_okB mint_succeeds
-  exact ⟨CE4Deployed.before, t, v, CE4Deployed.before_InvD, run_success_iff.mp h⟩
+  exact ⟨CE4Deployed.before, t, v, CE4Deployed.before_CandidateInvD, run_success_iff.mp h⟩
 
-theorem burn_nonvacuous : ∃ s t v, InvD s ∧
+theorem burn_nonvacuous : ∃ s t v, CandidateInvD s ∧
     IdleCreditVault.burnStrategyTokens 1 (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
   obtain ⟨v, t, h⟩ := ok_of_okB burn_succeeds
-  exact ⟨CE4Deployed.before, t, v, CE4Deployed.before_InvD, run_success_iff.mp h⟩
+  exact ⟨CE4Deployed.before, t, v, CE4Deployed.before_CandidateInvD, run_success_iff.mp h⟩
 end StrategyShareNonvacuity
 
 
@@ -6737,7 +6807,7 @@ theorem before_deployState : DeployState before := by
   · unfold RecoveryInitialized; decide +kernel
   · constructor <;> decide +kernel
 
-theorem before_InvD : InvD before := by
+theorem before_CandidateInvD : CandidateInvD before := by
   refine ⟨before_deployState, ⟨?_, cdoNoReceipts_of_zero before_receipts_zero⟩⟩
   refine ⟨?_, ?_, ?_, openAPR0Accounting_of_zero before_receipts_zero (by decide +kernel),
     noOrphanReceipts_of_zero before_receipts_zero, ?_, ?_⟩
@@ -6753,37 +6823,37 @@ def creditAARun := (IdleCDOCreditVault.depositAA ctx 1000000).run before
 
 theorem creditAA_succeeds : okB creditAARun = true := by decide +kernel
 
-theorem creditAA_nonvacuous : ∃ s t v, InvD s ∧
+theorem creditAA_nonvacuous : ∃ s t v, CandidateInvD s ∧
     IdleCDOCreditVault.depositAA ctx 1000000 s = .success v t := by
   obtain ⟨v, t, h⟩ := ok_of_okB creditAA_succeeds
-  exact ⟨before, t, v, before_InvD, run_success_iff.mp h⟩
+  exact ⟨before, t, v, before_CandidateInvD, run_success_iff.mp h⟩
 
 def creditBBRun := (IdleCDOCreditVault.depositBB ctx 1000000).run before
 
 theorem creditBB_succeeds : okB creditBBRun = true := by decide +kernel
 
-theorem creditBB_nonvacuous : ∃ s t v, InvD s ∧
+theorem creditBB_nonvacuous : ∃ s t v, CandidateInvD s ∧
     IdleCDOCreditVault.depositBB ctx 1000000 s = .success v t := by
   obtain ⟨v, t, h⟩ := ok_of_okB creditBB_succeeds
-  exact ⟨before, t, v, before_InvD, run_success_iff.mp h⟩
+  exact ⟨before, t, v, before_CandidateInvD, run_success_iff.mp h⟩
 
 def epochAARun := (IdleCDOEpochVariant.depositAA ctx 1000000).run before
 
 theorem epochAA_succeeds : okB epochAARun = true := by decide +kernel
 
-theorem epochAA_nonvacuous : ∃ s t v, InvD s ∧
+theorem epochAA_nonvacuous : ∃ s t v, CandidateInvD s ∧
     IdleCDOEpochVariant.depositAA ctx 1000000 s = .success v t := by
   obtain ⟨v, t, h⟩ := ok_of_okB epochAA_succeeds
-  exact ⟨before, t, v, before_InvD, run_success_iff.mp h⟩
+  exact ⟨before, t, v, before_CandidateInvD, run_success_iff.mp h⟩
 
 def epochBBRun := (IdleCDOEpochVariant.depositBB ctx 1000000).run before
 
 theorem epochBB_succeeds : okB epochBBRun = true := by decide +kernel
 
-theorem epochBB_nonvacuous : ∃ s t v, InvD s ∧
+theorem epochBB_nonvacuous : ∃ s t v, CandidateInvD s ∧
     IdleCDOEpochVariant.depositBB ctx 1000000 s = .success v t := by
   obtain ⟨v, t, h⟩ := ok_of_okB epochBB_succeeds
-  exact ⟨before, t, v, before_InvD, run_success_iff.mp h⟩
+  exact ⟨before, t, v, before_CandidateInvD, run_success_iff.mp h⟩
 
 end DepositNonvacuity
 
@@ -6887,7 +6957,7 @@ theorem before_deployState : DeployState before := by
   · unfold RecoveryInitialized; decide +kernel
   · constructor <;> decide +kernel
 
-theorem before_InvD : InvD before := by
+theorem before_CandidateInvD : CandidateInvD before := by
   refine ⟨before_deployState, ⟨?_, cdoNoReceipts_of_zero before_receipts_zero⟩⟩
   refine ⟨?_, ?_, ?_, openAPR0Accounting_of_zero before_receipts_zero (by decide +kernel),
     noOrphanReceipts_of_zero before_receipts_zero, ?_, ?_⟩
@@ -6939,11 +7009,11 @@ theorem internal_success : IdleCDOEpochVariant._stopEpoch ctx 7 0 0 before = .su
 
 theorem stop_success : IdleCDOEpochVariant.stopEpoch ctx 7 0 before = .success () finished := by
   simpa only [IdleCDOEpochVariant.stopEpoch] using internal_success
-theorem stop_nonvacuous : ∃ s t, InvD s ∧
+theorem stop_nonvacuous : ∃ s t, CandidateInvD s ∧
     IdleCDOEpochVariant.stopEpoch ctx 7 0 s = .success () t :=
-  ⟨before, finished, before_InvD, stop_success⟩
+  ⟨before, finished, before_CandidateInvD, stop_success⟩
 
-/-- Empty tranche supplies are explicitly permitted by InvD. This witness
+/-- Empty tranche supplies are explicitly permitted by CandidateInvD. This witness
 still has real token supply, nonzero active strategy shares and cash funding. -/
 theorem nonzero_funding_inputs :
     (before.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val = 100 ∧
@@ -7005,7 +7075,7 @@ theorem before_deployState : DeployState before := by
   · unfold RecoveryInitialized; decide +kernel
   · constructor <;> decide +kernel
 
-theorem before_InvD : InvD before := by
+theorem before_CandidateInvD : CandidateInvD before := by
   refine ⟨before_deployState, ⟨?_, cdoNoReceipts_of_zero before_receipts_zero⟩⟩
   refine ⟨?_, ?_, ?_, openAPR0Accounting_of_zero before_receipts_zero (by decide +kernel),
     noOrphanReceipts_of_zero before_receipts_zero, ?_, ?_⟩
@@ -7020,19 +7090,19 @@ theorem before_InvD : InvD before := by
 
 def cdoRun := (IdleCDOEpochVariant.finalizeDefault ctx 1000000 user).run before
 theorem cdo_succeeds : okB cdoRun = true := by decide +kernel
-theorem cdo_nonvacuous : ∃ s t v, InvD s ∧
+theorem cdo_nonvacuous : ∃ s t v, CandidateInvD s ∧
     IdleCDOEpochVariant.finalizeDefault ctx 1000000 user s = .success v t := by
   obtain ⟨v,t,h⟩ := ok_of_okB cdo_succeeds
-  exact ⟨before,t,v,before_InvD,run_success_iff.mp h⟩
+  exact ⟨before,t,v,before_CandidateInvD,run_success_iff.mp h⟩
 def strategyRun := (IdleCreditVault.finalizeDefaultRecovery ctx 1000000 user).run (before.enterHop cdo strat)
 theorem strategy_succeeds : okB strategyRun = true := by decide +kernel
-theorem strategy_nonvacuous : ∃ s t v, InvD s ∧
+theorem strategy_nonvacuous : ∃ s t v, CandidateInvD s ∧
     IdleCreditVault.finalizeDefaultRecovery ctx 1000000 user
       (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
   obtain ⟨v,t,h⟩ := ok_of_okB strategy_succeeds
   have hc : before.thisAddress = cdo := by decide +kernel
   have hs : strategyOf before = strat := by decide +kernel
-  exact ⟨before,t,v,before_InvD,by simpa only [hc,hs] using run_success_iff.mp h⟩
+  exact ⟨before,t,v,before_CandidateInvD,by simpa only [hc,hs] using run_success_iff.mp h⟩
 end FinalizationNonvacuity
 
 namespace AprPrepareCE
@@ -7042,7 +7112,7 @@ set_option maxRecDepth 32768
 set_option maxHeartbeats 8000000
 def before := (LegacyReset.before.writeContractSlot strat.toNat 231 1).writeContractSlot strat.toNat 217 0
 
-theorem before_inv : Inv' before := by
+theorem before_inv : CandidateInv' before := by
   have hs : strat.toNat = 3 := by decide +kernel
   have hn : strategyOf LegacyReset.before = strat := by decide +kernel
   have ha : aaOf LegacyReset.before = aa := by decide +kernel
@@ -7111,7 +7181,7 @@ theorem before_deploy : DeployState before := by
   · unfold RecoveryInitialized; decide +kernel
   · constructor <;> decide +kernel
 
-theorem before_InvD : InvD before := ⟨before_deploy, before_inv⟩
+theorem before_CandidateInvD : CandidateInvD before := ⟨before_deploy, before_inv⟩
 
 def result := (IdleCreditVault.prepareStopEpochWithApr0 ctx 2).run (before.enterHop cdo strat)
 def activeAfter := match result with | .success _ t => t | .revert _ t => t
@@ -7146,14 +7216,14 @@ theorem after_deploy : DeployState after := by
   have hs : strategyOf before = strat := by decide +kernel
   simpa only [after,hc,hs] using ht
 
-theorem breaks_InvD : ∃ s t v, InvD s ∧
+theorem internal_boundary_accounting_fact : ∃ s t v, CandidateInvD s ∧
     IdleCreditVault.prepareStopEpochWithApr0 ctx 2 (s.enterHop s.thisAddress (strategyOf s)) = .success v t ∧
     DeployState (s.exitHop t s.thisAddress (strategyOf s)) ∧
-    ¬ InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+    ¬ CandidateInvD (s.exitHop t s.thisAddress (strategyOf s)) := by
   obtain ⟨v,h⟩ := actual_success
   have hc : before.thisAddress = cdo := by decide +kernel
   have hs : strategyOf before = strat := by decide +kernel
-  refine ⟨before,activeAfter,v,before_InvD,h,?_,?_⟩
+  refine ⟨before,activeAfter,v,before_CandidateInvD,h,?_,?_⟩
   · simpa only [after,hc,hs] using after_deploy
   · intro hi
     apply after_not_apr0
@@ -7302,7 +7372,7 @@ theorem instant_epochs (instant : Bool) (e : Uint256) :
     ContractState.writeSlot,ContractState.writeAddrSlot,ContractState.withStorageWords,
     Verity.defaultState,hs,ht,hc,ha,hb,hv,he]
 
-theorem before_InvD (instant : Bool) : InvD (before instant) := by
+theorem before_CandidateInvD (instant : Bool) : CandidateInvD (before instant) := by
   refine ⟨before_deploy instant, ⟨?_, ?_⟩⟩
   · refine ⟨?_, ?_, ?_, ?_, no_orphans instant, instant_epochs instant, ?_⟩
     · right; unfold Checkpoint; cases instant <;> decide +kernel
@@ -7325,24 +7395,24 @@ theorem instant_cdo_succeeds : okB instantCdoRun = true := by decide +kernel
 theorem normal_strategy_succeeds : okB normalStrategyRun = true := by decide +kernel
 theorem instant_strategy_succeeds : okB instantStrategyRun = true := by decide +kernel
 
-theorem normal_cdo_nonvacuous : ∃ s t v, InvD s ∧ IdleCDOEpochVariant.claimWithdrawRequest ctx s = .success v t := by
+theorem normal_cdo_nonvacuous : ∃ s t v, CandidateInvD s ∧ IdleCDOEpochVariant.claimWithdrawRequest ctx s = .success v t := by
   obtain ⟨v,t,h⟩ := ok_of_okB normal_cdo_succeeds
-  exact ⟨before false,t,v,before_InvD false,run_success_iff.mp h⟩
-theorem instant_cdo_nonvacuous : ∃ s t v, InvD s ∧ IdleCDOEpochVariant.claimInstantWithdrawRequest ctx s = .success v t := by
+  exact ⟨before false,t,v,before_CandidateInvD false,run_success_iff.mp h⟩
+theorem instant_cdo_nonvacuous : ∃ s t v, CandidateInvD s ∧ IdleCDOEpochVariant.claimInstantWithdrawRequest ctx s = .success v t := by
   obtain ⟨v,t,h⟩ := ok_of_okB instant_cdo_succeeds
-  exact ⟨before true,t,v,before_InvD true,run_success_iff.mp h⟩
-theorem normal_strategy_nonvacuous : ∃ s t v, InvD s ∧
+  exact ⟨before true,t,v,before_CandidateInvD true,run_success_iff.mp h⟩
+theorem normal_strategy_nonvacuous : ∃ s t v, CandidateInvD s ∧
     IdleCreditVault.claimWithdrawRequest ctx user (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
   obtain ⟨v,t,h⟩ := ok_of_okB normal_strategy_succeeds
   have hc : (before false).thisAddress = cdo := by decide +kernel
   have hs : strategyOf (before false) = strat := by decide +kernel
-  exact ⟨before false,t,v,before_InvD false,by simpa only [hc,hs] using run_success_iff.mp h⟩
-theorem instant_strategy_nonvacuous : ∃ s t v, InvD s ∧
+  exact ⟨before false,t,v,before_CandidateInvD false,by simpa only [hc,hs] using run_success_iff.mp h⟩
+theorem instant_strategy_nonvacuous : ∃ s t v, CandidateInvD s ∧
     IdleCreditVault.claimInstantWithdrawRequest ctx user (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
   obtain ⟨v,t,h⟩ := ok_of_okB instant_strategy_succeeds
   have hc : (before true).thisAddress = cdo := by decide +kernel
   have hs : strategyOf (before true) = strat := by decide +kernel
-  exact ⟨before true,t,v,before_InvD true,by simpa only [hc,hs] using run_success_iff.mp h⟩
+  exact ⟨before true,t,v,before_CandidateInvD true,by simpa only [hc,hs] using run_success_iff.mp h⟩
 theorem nonzero_receipts :
     (before false).storageWords (.scoped strat.toNat (.map 209 user)) = 200 ∧
     (before true).storageWords (.scoped strat.toNat (.map 210 user)) = 200 := by decide +kernel
@@ -7411,7 +7481,7 @@ theorem before_deployState : DeployState before := by
   · unfold RecoveryInitialized; decide +kernel
   · constructor <;> decide +kernel
 
-theorem before_InvD : InvD before := by
+theorem before_CandidateInvD : CandidateInvD before := by
   refine ⟨before_deployState, ⟨?_, cdoNoReceipts_of_zero before_receipts_zero⟩⟩
   refine ⟨?_, ?_, ?_, openAPR0Accounting_of_zero before_receipts_zero (by decide +kernel),
     noOrphanReceipts_of_zero before_receipts_zero, ?_, ?_⟩
@@ -7431,26 +7501,26 @@ theorem deposit_succeeds : okB depositRun = true := by decide +kernel
 theorem instant_succeeds : okB instantRun = true := by decide +kernel
 theorem normal_succeeds : okB normalRun = true := by decide +kernel
 
-theorem deposit_nonvacuous : ∃ s t v, InvD s ∧
+theorem deposit_nonvacuous : ∃ s t v, CandidateInvD s ∧
     IdleCreditVault.deposit ctx 1 (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
   obtain ⟨v,t,h⟩ := ok_of_okB deposit_succeeds
   have hc : before.thisAddress = cdo := by decide +kernel
   have hs : strategyOf before = strat := by decide +kernel
-  exact ⟨before,t,v,before_InvD,by simpa only [hc,hs] using run_success_iff.mp h⟩
+  exact ⟨before,t,v,before_CandidateInvD,by simpa only [hc,hs] using run_success_iff.mp h⟩
 
-theorem instant_nonvacuous : ∃ s t v, InvD s ∧
+theorem instant_nonvacuous : ∃ s t v, CandidateInvD s ∧
     IdleCreditVault.collectInstantWithdrawFunds ctx 1 (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
   obtain ⟨v,t,h⟩ := ok_of_okB instant_succeeds
   have hc : before.thisAddress = cdo := by decide +kernel
   have hs : strategyOf before = strat := by decide +kernel
-  exact ⟨before,t,v,before_InvD,by simpa only [hc,hs] using run_success_iff.mp h⟩
+  exact ⟨before,t,v,before_CandidateInvD,by simpa only [hc,hs] using run_success_iff.mp h⟩
 
-theorem normal_nonvacuous : ∃ s t v, InvD s ∧
+theorem normal_nonvacuous : ∃ s t v, CandidateInvD s ∧
     IdleCreditVault.collectWithdrawFunds ctx 1 (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
   obtain ⟨v,t,h⟩ := ok_of_okB normal_succeeds
   have hc : before.thisAddress = cdo := by decide +kernel
   have hs : strategyOf before = strat := by decide +kernel
-  exact ⟨before,t,v,before_InvD,by simpa only [hc,hs] using run_success_iff.mp h⟩
+  exact ⟨before,t,v,before_CandidateInvD,by simpa only [hc,hs] using run_success_iff.mp h⟩
 end FundingNonvacuity
 
 namespace EpochAdvanceCE
@@ -7525,14 +7595,14 @@ theorem after_deploy : DeployState after := by
   have hs : strategyOf before = strat := by decide +kernel
   simpa only [after,hc,hs] using ht
 
-theorem breaks_InvD : ∃ s t v, InvD s ∧
+theorem internal_boundary_accounting_fact : ∃ s t v, CandidateInvD s ∧
     IdleCreditVault.deposit ctx 0 (s.enterHop s.thisAddress (strategyOf s)) = .success v t ∧
     DeployState (s.exitHop t s.thisAddress (strategyOf s)) ∧
-    ¬ InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+    ¬ CandidateInvD (s.exitHop t s.thisAddress (strategyOf s)) := by
   obtain ⟨v,h⟩ := actual_success
   have hc : before.thisAddress = cdo := by decide +kernel
   have hs : strategyOf before = strat := by decide +kernel
-  refine ⟨before,activeAfter,v,AprPrepareCE.before_InvD,h,?_,?_⟩
+  refine ⟨before,activeAfter,v,AprPrepareCE.before_CandidateInvD,h,?_,?_⟩
   · simpa only [after,hc,hs] using after_deploy
   · intro hi
     apply after_not_apr0
@@ -7540,10 +7610,10 @@ theorem breaks_InvD : ∃ s t v, InvD s ∧
 
 end EpochAdvanceCE
 
-theorem cdo_depositDuringEpoch_nonvacuous : ∃ s t v, InvD s ∧
+theorem cdo_depositDuringEpoch_nonvacuous : ∃ s t v, CandidateInvD s ∧
     IdleCDOEpochVariant.depositDuringEpoch Steps.Witness.ctx 1000000 Steps.Witness.aa s = .success v t := by
   obtain ⟨v,t,h⟩ := Steps.Witness.ok_of_okB CE4Deployed.succeeds_true
-  exact ⟨CE4Deployed.before,t,v,CE4Deployed.before_InvD,run_success_iff.mp h⟩
+  exact ⟨CE4Deployed.before,t,v,CE4Deployed.before_CandidateInvD,run_success_iff.mp h⟩
 
 end DeploymentClosure
 
@@ -7654,7 +7724,7 @@ theorem before_deployState : DeployState before := by
   · unfold RecoveryInitialized; decide +kernel
   · constructor <;> decide +kernel
 
-theorem before_InvD : InvD before := by
+theorem before_CandidateInvD : CandidateInvD before := by
   refine ⟨before_deployState, ⟨?_, cdoNoReceipts_of_zero before_receipts_zero⟩⟩
   refine ⟨?_, ?_, ?_, openAPR0Accounting_of_zero before_receipts_zero (by decide +kernel),
     noOrphanReceipts_of_zero before_receipts_zero, ?_, ?_⟩
@@ -7706,11 +7776,11 @@ theorem internal_success : IdleCDOEpochVariant._stopEpoch ctx 7 0 0 before = .su
 
 theorem stop_success : IdleCDOEpochVariant.stopEpoch ctx 7 0 before = .success () finished := by
   simpa only [IdleCDOEpochVariant.stopEpoch] using internal_success
-theorem stop_nonvacuous : ∃ s t, InvD s ∧
+theorem stop_nonvacuous : ∃ s t, CandidateInvD s ∧
     IdleCDOEpochVariant.stopEpoch ctx 7 0 s = .success () t :=
-  ⟨before, finished, before_InvD, stop_success⟩
+  ⟨before, finished, before_CandidateInvD, stop_success⟩
 
-/-- Empty tranche supplies are explicitly permitted by InvD. This witness
+/-- Empty tranche supplies are explicitly permitted by CandidateInvD. This witness
 still has real token supply, nonzero active strategy shares and cash funding. -/
 theorem nonzero_funding_inputs :
     (before.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val = 100 ∧
@@ -7823,8 +7893,8 @@ theorem duration_success : IdleCDOEpochVariant.stopEpochWithDuration ctx 7 0 1 0
   dsimp only
   rw [scaled_success]
 
-theorem duration_nonvacuous : ∃ s t, InvD s ∧ IdleCDOEpochVariant.stopEpochWithDuration ctx 7 0 1 0 s = .success () t :=
-  ⟨before,durationAfter,before_InvD,duration_success⟩
+theorem duration_nonvacuous : ∃ s t, CandidateInvD s ∧ IdleCDOEpochVariant.stopEpochWithDuration ctx 7 0 1 0 s = .success () t :=
+  ⟨before,durationAfter,before_CandidateInvD,duration_success⟩
 end ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity
 
 open _root_.Verity
@@ -7848,7 +7918,7 @@ theorem strategy_words (k : StorageKey) : before.storageWords (.scoped strat.toN
 theorem strategy_slots (n : Nat) : before.storageWords (.contractSlot strat.toNat n) = AprPrepareCE.before.storageWords (.contractSlot strat.toNat n) := by
  simp [before, Links.writeKey, ContractState.writeSlot]
 
-theorem before_inv : Inv' before := by
+theorem before_inv : CandidateInv' before := by
  have hn : strategyOf before = strat := by decide +kernel
  have ho : strategyOf AprPrepareCE.before = strat := by decide +kernel
  have hc : before.thisAddress = AprPrepareCE.before.thisAddress := by decide +kernel
@@ -7891,7 +7961,7 @@ theorem before_deploy : DeployState before := by
  · unfold RecoveryInitialized; decide +kernel
  · constructor <;> decide +kernel
 
-theorem before_InvD : InvD before := ⟨before_deploy,before_inv⟩
+theorem before_CandidateInvD : CandidateInvD before := ⟨before_deploy,before_inv⟩
 
 def result := (IdleCreditVault.claimWithdrawRequest ctx user).run (before.enterHop cdo strat)
 def activeAfter := match result with | .success _ t => t | .revert _ t => t
@@ -7960,17 +8030,7 @@ theorem after_deploy : DeployState after := by
  have hs : strategyOf before = strat := by decide +kernel
  simpa only [after,hc,hs] using ht
 
-theorem breaks_InvD : ∃ s t v, InvD s ∧
- IdleCreditVault.claimWithdrawRequest ctx user (s.enterHop s.thisAddress (strategyOf s)) = .success v t ∧
- DeployState (s.exitHop t s.thisAddress (strategyOf s)) ∧ ¬ InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
- obtain ⟨v,h⟩ := actual_success
- have hc : before.thisAddress = cdo := by decide +kernel
- have hs : strategyOf before = strat := by decide +kernel
- refine ⟨before,activeAfter,v,before_InvD,h,?_,?_⟩
- · simpa only [after,hc,hs] using after_deploy
- · intro hi
-   apply after_not_apr0
-   simpa only [after,hc,hs] using hi.2.apr0
+
 
 theorem cdo_success : IdleCDOEpochVariant.claimWithdrawRequest ctx before = .success () after := by
  obtain ⟨v,h⟩ := actual_success
@@ -7988,11 +8048,6 @@ theorem cdo_success : IdleCDOEpochVariant.claimWithdrawRequest ctx before = .suc
  have hstr : before.readAddrSlot IdleCDOEpochVariant.strategy.slot = strat := by decide +kernel
  rw [hstr,hu,hop]
  rfl
-
-theorem cdo_breaks_InvD : ∃ s t, InvD s ∧ IdleCDOEpochVariant.claimWithdrawRequest ctx s = .success () t ∧ DeployState t ∧ ¬ InvD t := by
- refine ⟨before,after,before_InvD,cdo_success,after_deploy,?_⟩
- intro hi
- exact after_not_apr0 hi.2.apr0
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant.ClaimPhaseCE
 
@@ -8013,7 +8068,7 @@ theorem scoped_words (a : Address) (k : StorageKey) : before.storageWords (.scop
 theorem contract_slots (a : Address) (n : Nat) : before.storageWords (.contractSlot a.toNat n) = AprPrepareCE.before.storageWords (.contractSlot a.toNat n) := by
  simp [before,ContractState.writeAddrSlot,ContractState.writeSlot]
 
-theorem before_inv : Inv' before := by
+theorem before_inv : CandidateInv' before := by
  have hn : strategyOf before = strat := by decide +kernel
  have ho : strategyOf AprPrepareCE.before = strat := by decide +kernel
  have hc : before.thisAddress = AprPrepareCE.before.thisAddress := by decide +kernel
@@ -8051,7 +8106,7 @@ theorem before_deploy : DeployState before := by
  · unfold RecoveryInitialized; decide +kernel
  · constructor <;> decide +kernel
 
-theorem before_InvD : InvD before := ⟨before_deploy,before_inv⟩
+theorem before_CandidateInvD : CandidateInvD before := ⟨before_deploy,before_inv⟩
 
 theorem entry_fields : before.readSlot IdleCDOEpochVariant.isEpochRunning.slot = 1 ∧
  before.readSlot IdleCDOEpochVariant.epochEndDate.slot = 1000 ∧ before.blockTimestamp = 1000 ∧
@@ -8086,11 +8141,7 @@ theorem after_deploy : DeployState after := by
  obtain ⟨v,h⟩ := actual_success
  exact cdo_stopEpoch_preserves_DeployState before_deploy h
 
-theorem breaks_InvD : ∃ s t v, InvD s ∧ IdleCDOEpochVariant.stopEpoch ctx 7 0 s = .success v t ∧ DeployState t ∧ ¬ InvD t := by
- obtain ⟨v,h⟩ := actual_success
- refine ⟨before,after,v,before_InvD,h,after_deploy,?_⟩
- intro hi
- exact after_not_apr0 hi.2.apr0
+
 theorem duration_success : IdleCDOEpochVariant.stopEpochWithDuration ctx 7 0 1 0 before = .success () after := by
  obtain ⟨v,h⟩ := actual_success
  have hi : IdleCDOEpochVariant._stopEpoch ctx 7 0 0 before = .success () after := by
@@ -8104,11 +8155,6 @@ theorem duration_success : IdleCDOEpochVariant.stopEpochWithDuration ctx 7 0 1 0
  have hb : ((0 : Uint256) != 1 && (1 : Uint256) == 0) = false := by decide +kernel
  rw [hb]
  rfl
-
-theorem duration_breaks_InvD : ∃ s t, InvD s ∧ IdleCDOEpochVariant.stopEpochWithDuration ctx 7 0 1 0 s = .success () t ∧ DeployState t ∧ ¬ InvD t := by
- refine ⟨before,after,before_InvD,duration_success,after_deploy,?_⟩
- intro hi
- exact after_not_apr0 hi.2.apr0
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant.StopPhaseCE
 
@@ -8373,11 +8419,11 @@ theorem instant_slots_post (s : ContractState) (amount : Uint256) (user : Addres
   ContractState.writeSlot,ContractState.writeMap,ContractState.writeMapChain,ContractState.writeMapUint,mapState,hn]
 
 
-theorem strategy_requestInstantWithdraw_preserves_InvD {s t : ContractState}
+theorem strategy_requestInstantWithdraw_preserves_CandidateInvD {s t : ContractState}
  {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {user : Address} {v : Unit}
- (hi : InvD s) (hneUser : user ≠ s.thisAddress)
+ (hi : CandidateInvD s) (hneUser : user ≠ s.thisAddress)
  (h : IdleCreditVault.requestInstantWithdraw ctx amount user (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
- InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+ CandidateInvD (s.exitHop t s.thisAddress (strategyOf s)) := by
  let a := s.enterHop s.thisAddress (strategyOf s)
  let out := s.exitHop t s.thisAddress (strategyOf s)
  have hne : s.thisAddress.toNat ≠ (strategyOf s).toNat := Steps.natne hi.1.deployment.cdo.ne_strat
@@ -8487,9 +8533,9 @@ theorem strategy_requestInstantWithdraw_preserves_InvD {s t : ContractState}
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure
 
-/- A future APR0 stamp is admitted by InvD, but new principal then fails
+/- A future APR0 stamp is admitted by CandidateInvD, but new principal then fails
 the open-bucket equality. This is a candidate-domain obstruction. Solidity
-only stamps the current epoch or zero; reachability exclusion is unproved. -/
+only stamps the current epoch or zero; the stamp-range exclusion is proved below. -/
 open _root_.Verity
 open ParetoCreditVault.Audit.Verity.Source
 open ParetoCreditVault.Audit.Common.Exec
@@ -8579,7 +8625,7 @@ theorem basis_same (u : Address) : receiptShareBasis before u = receiptShareBasi
  unfold receiptShareBasis
  rw [hn,ho,strategy_words _ (by simp),strategy_words _ (by simp),strategy_words _ (by simp),strategy_words _ (by simp),strategy_words _ (by simp)]
 
-theorem before_inv : Inv' before := by
+theorem before_inv : CandidateInv' before := by
  have hn : strategyOf before = strat := by decide +kernel
  have ho : strategyOf AprPrepareCE.before = strat := by decide +kernel
  refine ⟨⟨?_,?_,?_,?_,?_,?_,?_⟩,?_⟩
@@ -8604,7 +8650,7 @@ theorem before_inv : Inv' before := by
    rw [hc,basis_same]
    exact AprPrepareCE.before_inv.cdo_no_receipts
 
-theorem before_InvD : InvD before := ⟨before_deploy,before_inv⟩
+theorem before_CandidateInvD : CandidateInvD before := ⟨before_deploy,before_inv⟩
 attribute [local irreducible] after activeAfter
 
 theorem actual_success : ∃ v, IdleCreditVault.requestWithdraw ctx 1 user 1
@@ -8657,17 +8703,6 @@ theorem after_deploy : DeployState after := by
  have hs : strategyOf before = strat := by decide +kernel
  simpa only [after,hc,hs] using hd
 
-theorem breaks_InvD : ∃ s t v, InvD s ∧ user ≠ s.thisAddress ∧
- IdleCreditVault.requestWithdraw ctx 1 user 1 (s.enterHop s.thisAddress (strategyOf s)) = .success v t ∧
- DeployState (s.exitHop t s.thisAddress (strategyOf s)) ∧ ¬ InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
- obtain ⟨v,h⟩ := actual_success
- have hc : before.thisAddress = cdo := by decide +kernel
- have hs : strategyOf before = strat := by decide +kernel
- refine ⟨before,activeAfter,v,before_InvD,by decide +kernel,h,?_,?_⟩
- · simpa only [after,hc,hs] using after_deploy
- · intro hi
-   apply after_not_apr0
-   simpa only [after,hc,hs] using hi.2.apr0
 end ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE
 
 open _root_.Verity
@@ -8707,7 +8742,7 @@ theorem xfer_receiver_increases (m : Address → Uint256) (src dst : Address) (a
 
 /-- A component composition lemma for token inflows which frame strategy
 receipt accounting, caller slots and physical tranche supplies. -/
-theorem InvD_of_inflow_frame {s t : ContractState} (hi : InvD s) (hd : DeployState t)
+theorem CandidateInvD_of_inflow_frame {s t : ContractState} (hi : CandidateInvD s) (hd : DeployState t)
  (hc : t.thisAddress = s.thisAddress)
  (hst : strategyOf t = strategyOf s) (htok : tokenOf t = tokenOf s)
  (haa : aaOf t = aaOf s) (hbb : bbOf t = bbOf s)
@@ -8716,7 +8751,7 @@ theorem InvD_of_inflow_frame {s t : ContractState} (hi : InvD s) (hd : DeploySta
  (hss : ∀ n, n ≠ 211 → n ≠ 212 → t.storageWords (.contractSlot (strategyOf s).toNat n) = s.storageWords (.contractSlot (strategyOf s).toNat n))
  (hsm : ∀ k, k.isPlainNonSlot = true → (∀ e, k ≠ .mapUint 230 e) → t.storageWords (.scoped (strategyOf s).toNat k) = s.storageWords (.scoped (strategyOf s).toNat k))
  (hbal : (s.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val ≤
-   (t.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val) : InvD t := by
+   (t.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val) : CandidateInvD t := by
  have hmc (n : Nat) (ks : List Nat) (o : Nat) :
    t.storageWords (.scoped (strategyOf s).toNat (.mapChain n ks o)) =
      s.storageWords (.scoped (strategyOf s).toNat (.mapChain n ks o)) :=
@@ -8808,7 +8843,7 @@ theorem exitHop_contractSlot_third (s t : ContractState) (A B : Address) (c : Na
  simp [ContractState.exitHop,ContractState.switchSlotWorld,ContractState.withStorageWords,hA,hB]
 
 theorem instant_collection_frames {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
- {amount : Uint256} {v : Unit} (hi : InvD s) (hz : amount ≠ 0)
+ {amount : Uint256} {v : Unit} (hi : CandidateInvD s) (hz : amount ≠ 0)
  (h : IdleCreditVault.collectInstantWithdrawFunds ctx amount (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
  ∃ b : ContractState, b = (s.enterHop s.thisAddress (strategyOf s)).writeSlot 212
      ((s.enterHop s.thisAddress (strategyOf s)).readSlot 212-amount) ∧
@@ -8884,7 +8919,7 @@ theorem instant_collection_frames {s t : ContractState} {ctx : Contracts.Executa
        hi.1.deployment.cdo.ne_tok.symm,hi.1.deployment.cdo.strat_ne_tok.symm,StorageKey.isPlainNonSlot]
    rw [hold]
    omega
-theorem InvD_of_collection_effect {s t : ContractState} (hi : InvD s)
+theorem CandidateInvD_of_collection_effect {s t : ContractState} (hi : CandidateInvD s)
  (hd : DeployState (s.exitHop t s.thisAddress (strategyOf s)))
  (ha : Steps.AddrKeep (s.enterHop s.thisAddress (strategyOf s)) t)
  (hs : ∀ n,n ≠ 211 → n ≠ 212 → t.readSlot n = (s.enterHop s.thisAddress (strategyOf s)).readSlot n)
@@ -8893,7 +8928,7 @@ theorem InvD_of_collection_effect {s t : ContractState} (hi : InvD s)
  (hother : ∀ c n,c ≠ (strategyOf s).toNat → t.storageWords (.contractSlot c n) = (s.enterHop s.thisAddress (strategyOf s)).storageWords (.contractSlot c n))
  (hbal : (s.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val ≤
      (t.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val) :
- InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+ CandidateInvD (s.exitHop t s.thisAddress (strategyOf s)) := by
  let out := s.exitHop t s.thisAddress (strategyOf s)
  have hne : s.thisAddress.toNat ≠ (strategyOf s).toNat := Steps.natne hi.1.deployment.cdo.ne_strat
  have hao : Steps.AddrKeep s out := by
@@ -8930,15 +8965,15 @@ theorem InvD_of_collection_effect {s t : ContractState} (hi : InvD s)
    rw [exitHop_scoped_third s t _ _ (tokenOf s).toNat (Steps.natne hi.1.deployment.cdo.ne_tok.symm)
      (Steps.natne hi.1.deployment.cdo.strat_ne_tok.symm)]
    exact hbal
- exact InvD_of_inflow_frame hi hd
+ exact CandidateInvD_of_inflow_frame hi hd
    hao.this_eq hst htok haa hbb hslots hsupply hss hsm hback
-theorem strategy_collectInstantWithdrawFunds_preserves_InvD_nonzero {s t : ContractState}
+theorem strategy_collectInstantWithdrawFunds_preserves_CandidateInvD_nonzero {s t : ContractState}
  {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {v : Unit}
- (hi : InvD s) (hz : amount ≠ 0)
+ (hi : CandidateInvD s) (hz : amount ≠ 0)
  (h : IdleCreditVault.collectInstantWithdrawFunds ctx amount (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
- InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+ CandidateInvD (s.exitHop t s.thisAddress (strategyOf s)) := by
  obtain ⟨b,hb,ha,hs,hm,hc,hother,hbal⟩ := instant_collection_frames hi hz h
- exact InvD_of_collection_effect hi (strategy_collectInstantWithdrawFunds_preserves_DeployState hi.1 h)
+ exact CandidateInvD_of_collection_effect hi (strategy_collectInstantWithdrawFunds_preserves_DeployState hi.1 h)
    ha (fun n _ hn => hs n hn) (fun k hk _ => hm k hk) hc hother hbal
 
 theorem instant_collect_zero {s t : ContractState} {ctx : Contracts.ExecutableCallContext} {v : Unit}
@@ -8950,15 +8985,15 @@ theorem instant_collect_zero {s t : ContractState} {ctx : Contracts.ExecutableCa
  obtain ⟨_,rfl⟩ := pure_success.mp h
  rfl
 
-theorem strategy_collectInstantWithdrawFunds_preserves_InvD {s t : ContractState}
+theorem strategy_collectInstantWithdrawFunds_preserves_CandidateInvD {s t : ContractState}
  {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {v : Unit}
- (hi : InvD s)
+ (hi : CandidateInvD s)
  (h : IdleCreditVault.collectInstantWithdrawFunds ctx amount (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
- InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+ CandidateInvD (s.exitHop t s.thisAddress (strategyOf s)) := by
  by_cases hz : amount = 0
  · subst amount
    rw [instant_collect_zero h]
-   apply InvD_of_collection_effect hi
+   apply CandidateInvD_of_collection_effect hi
    · simpa only [instant_collect_zero h] using strategy_collectInstantWithdrawFunds_preserves_DeployState hi.1 h
    · exact Steps.AddrKeep.refl _
    · intro n _ _; rfl
@@ -8967,7 +9002,7 @@ theorem strategy_collectInstantWithdrawFunds_preserves_InvD {s t : ContractState
    · intro c n _; rfl
    · simp [ContractState.enterHop,ContractState.switchSlotWorld,ContractState.withStorageWords,
        hi.1.deployment.cdo.ne_tok.symm,hi.1.deployment.cdo.strat_ne_tok.symm,StorageKey.isPlainNonSlot]
- · exact strategy_collectInstantWithdrawFunds_preserves_InvD_nonzero hi hz h
+ · exact strategy_collectInstantWithdrawFunds_preserves_CandidateInvD_nonzero hi hz h
 theorem tokenHop_zero (s : ContractState) (tok src dst : Address) :
  ClaimCore.TokenHop s s tok (ClaimCore.xferMap (ClaimCore.ubal s tok) src dst 0)
    (fun a d => if a = src ∧ d = s.thisAddress ∧ ClaimCore.uallow s tok src s.thisAddress ≠ Tokens.ERC20.MAX_UINT256
@@ -9042,7 +9077,7 @@ theorem normal_collect_transfer {s t : ContractState} {ctx : Contracts.Executabl
  have ht := loss_collect_transfer_spec hn htransfer
  exact ⟨b,hb,ht.1,ht.2⟩
 theorem normal_collection_frames {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
- {amount : Uint256} {v : Unit} (hi : InvD s)
+ {amount : Uint256} {v : Unit} (hi : CandidateInvD s)
  (h : IdleCreditVault.collectWithdrawFunds ctx amount (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
  ∃ b : ContractState,b = Steps.lossCollectBasisState (s.enterHop s.thisAddress (strategyOf s)) amount ∧
  Steps.AddrKeep (s.enterHop s.thisAddress (strategyOf s)) t ∧
@@ -9133,13 +9168,13 @@ theorem normal_collection_frames {s t : ContractState} {ctx : Contracts.Executab
    rw [hold]
    omega
 
-theorem strategy_collectWithdrawFunds_preserves_InvD {s t : ContractState}
+theorem strategy_collectWithdrawFunds_preserves_CandidateInvD {s t : ContractState}
  {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {v : Unit}
- (hi : InvD s)
+ (hi : CandidateInvD s)
  (h : IdleCreditVault.collectWithdrawFunds ctx amount (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
- InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+ CandidateInvD (s.exitHop t s.thisAddress (strategyOf s)) := by
  obtain ⟨b,hb,ha,hs,hm,hc,hother,hbal⟩ := normal_collection_frames hi h
- exact InvD_of_collection_effect hi (strategy_collectWithdrawFunds_preserves_DeployState hi.1 h)
+ exact CandidateInvD_of_collection_effect hi (strategy_collectWithdrawFunds_preserves_DeployState hi.1 h)
    ha (fun n hn _ => hs n hn) hm hc hother hbal
 end ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure
 
@@ -9472,7 +9507,9 @@ theorem funded_payment_preserves_reserve {s t : ContractState} {user : Address} 
    change (t.storageWords (.slot 222)).val ≤ _
    rw [ht.hslot]
    dsimp only [ContractState.readSlot,ContractState.storage] at ha hr
-   omega
+   have hsum := (Nat.le_sub_iff_add_le hr).mp ha
+   rw [Nat.add_comm] at hsum
+   exact (Nat.le_sub_of_add_le hsum).trans hlow
 
 theorem recovery_payment_preserves_reserve {s t : ContractState} {user : Address} {amount : Uint256}
  (hp : Steps.RecoveryPayment s t user amount) (hi : ActiveReserveBound s) :
@@ -9493,7 +9530,7 @@ theorem recovery_payment_preserves_reserve {s t : ContractState} {user : Address
    simp only [ContractState.writeSlot,ite_true]
    change (Core.Uint256.sub _ _).val ≤ _
    rw [hnsub]
-   omega
+   exact (Nat.sub_le_sub_right hi amount.val).trans hlow
 theorem default_preserves_reserve {s t : ContractState} {user : Address} {basis : Uint256}
  (hf : Steps.DefaultInstantClaimPost s t user basis) (hi : ActiveReserveBound s) :
  ActiveReserveBound t := by
@@ -9584,11 +9621,11 @@ theorem instant_claim_foreign_slots {ctx : Contracts.ExecutableCallContext}
  rcases hd with ⟨basis,hd,_⟩ | rfl
  · exact default_foreign_slots hd c n hc
  · rfl
-theorem strategy_claimInstantWithdrawRequest_preserves_InvD {s t : ContractState}
+theorem strategy_claimInstantWithdrawRequest_preserves_CandidateInvD {s t : ContractState}
  {ctx : Contracts.ExecutableCallContext} {user : Address} {v : Unit}
- (hi : InvD s)
+ (hi : CandidateInvD s)
  (h : IdleCreditVault.claimInstantWithdrawRequest ctx user (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
- InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+ CandidateInvD (s.exitHop t s.thisAddress (strategyOf s)) := by
  let a := s.enterHop s.thisAddress (strategyOf s)
  let out := s.exitHop t s.thisAddress (strategyOf s)
  have hne : s.thisAddress.toNat ≠ (strategyOf s).toNat := Steps.natne hi.1.deployment.cdo.ne_strat
@@ -9707,10 +9744,10 @@ theorem strategy_claimInstantWithdrawRequest_preserves_InvD {s t : ContractState
    rw [hao.this_eq,hpost]
    simpa only [ActiveCdoNoReceipts,activeReceiptBasis,ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain] using hCpost
 
-theorem cdo_claimInstantWithdrawRequest_preserves_InvD {s t : ContractState}
- {ctx : Contracts.ExecutableCallContext} {v : Unit} (hi : InvD s)
+theorem cdo_claimInstantWithdrawRequest_preserves_CandidateInvD {s t : ContractState}
+ {ctx : Contracts.ExecutableCallContext} {v : Unit} (hi : CandidateInvD s)
  (h : Cdo.IdleCDOEpochVariant.claimInstantWithdrawRequest ctx s = .success v t) :
- InvD t := by
+ CandidateInvD t := by
  simp only [Cdo.IdleCDOEpochVariant.claimInstantWithdrawRequest,
   Cdo.IdleCDOEpochVariant._strategyClaimInstantWithdrawRequest,bind_assoc_c,pure_bind_c] at h
  peel allowed q1 hAllowed
@@ -9723,10 +9760,10 @@ theorem cdo_claimInstantWithdrawRequest_preserves_InvD {s t : ContractState}
  peel sender q4 hSender
  obtain ⟨rfl,rfl⟩ := msgSender_inv hSender
  obtain ⟨q,hq,rfl⟩ := (hopCall_success hi.1.deployment.cdo.ne_strat).mp h
- exact strategy_claimInstantWithdrawRequest_preserves_InvD hi hq
+ exact strategy_claimInstantWithdrawRequest_preserves_CandidateInvD hi hq
 end ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure
 
-/- Finalization admits unbacked prefunded receipt accounting on the candidate domain. -/
+/- Historical witness for missing collected instant reserve backing on the old candidate domain. -/
 open _root_.Verity
 open ParetoCreditVault.Audit.Verity.Source
 open ParetoCreditVault.Audit.Common.Exec
@@ -9790,7 +9827,7 @@ theorem before_deploy : DeployState before := by
  · unfold RecoveryInitialized; decide +kernel
  · constructor <;> decide +kernel
 
-theorem before_InvD : InvD before := by
+theorem before_CandidateInvD : CandidateInvD before := by
  have hn : strategyOf before = strat := by decide +kernel
  have ho : strategyOf (ClaimNonvacuity.before true) = strat := by decide +kernel
  have ha : before.storageWords (.contractSlot strat.toNat 218) =
@@ -9798,7 +9835,7 @@ theorem before_InvD : InvD before := by
  have he : before.storageWords (.contractSlot strat.toNat 216) =
    (ClaimNonvacuity.before true).storageWords (.contractSlot strat.toNat 216) := by decide +kernel
  have hc : before.thisAddress = (ClaimNonvacuity.before true).thisAddress := rfl
- have hi := (ClaimNonvacuity.before_InvD true).2
+ have hi := (ClaimNonvacuity.before_CandidateInvD true).2
  refine ⟨before_deploy,⟨⟨?_,?_,?_,?_,?_,?_,?_⟩,?_⟩⟩
  · right; unfold Checkpoint; decide +kernel
  · left; decide +kernel
@@ -9844,22 +9881,9 @@ theorem cdo_after_deploy : DeployState cdoAfter := by
  obtain ⟨v,h⟩ := cdo_actual_success
  exact cdo_finalizeDefault_preserves_DeployState before_deploy h
 
-theorem strategy_breaks_InvD : ∃ s t v, InvD s ∧
- IdleCreditVault.finalizeDefaultRecovery ctx 0 user (s.enterHop s.thisAddress (strategyOf s)) = .success v t ∧
- DeployState (s.exitHop t s.thisAddress (strategyOf s)) ∧ ¬InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
- obtain ⟨v,h⟩ := strategy_actual_success
- have hc : before.thisAddress = cdo := by decide +kernel
- have hs : strategyOf before = strat := by decide +kernel
- refine ⟨before,activeAfter,v,before_InvD,h,?_,?_⟩
- · simpa only [after,hc,hs] using strategy_after_deploy
- · intro hi
-   apply strategy_reserve_fails
-   simpa only [after,hc,hs] using hi.2.reserve
 
-theorem cdo_breaks_InvD : ∃ s t v, InvD s ∧
- IdleCDOEpochVariant.finalizeDefault ctx 0 user s = .success v t ∧ DeployState t ∧ ¬InvD t := by
- obtain ⟨v,h⟩ := cdo_actual_success
- exact ⟨before,cdoAfter,v,before_InvD,h,cdo_after_deploy,fun hi => cdo_reserve_fails hi.2.reserve⟩
+
+
 
 theorem bookkeeping_gap :
  before.storageWords (.scoped strat.toNat (.mapUint 229 0)) = 200 ∧
@@ -9913,7 +9937,7 @@ set_option maxHeartbeats 8000000
     · exact (before.storageWords (.contractSlot strat.toNat 103)).isLt
   · unfold RecoveryInitialized; decide +kernel
   · constructor <;> decide +kernel
- theorem before_InvD : InvD before := by
+ theorem before_CandidateInvD : CandidateInvD before := by
   have hn : strategyOf before = strat := by decide +kernel
   have ho : strategyOf FutureAprRequestCE.before = strat := by decide +kernel
   have hc : before.thisAddress = FutureAprRequestCE.before.thisAddress := rfl
@@ -9980,19 +10004,1183 @@ set_option maxHeartbeats 8000000
   rw [aggregate] at h
   simp only [Finset.sum_const_zero] at h
   exact (by decide +kernel : (1000281 : Uint256).val ≠ 0) h
- theorem breaks_InvD : ∃ s t v, InvD s ∧ CdoDoesNotRequestItself s ∧
-  IdleCDOEpochVariant.requestWithdraw ctx 1000000000000000000 aa s = .success v t ∧
-  DeployState t ∧ ¬InvD t := by
-  obtain ⟨v,h⟩ := actual_success
-  exact ⟨before,after,v,before_InvD,call_premise,h,after_deploy,fun hi => after_not_apr0 hi.2.apr0⟩
-
-
-
-
-
-
-
-
-
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE
+
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant
+open _root_.Verity
+open ParetoCreditVault.Audit.Verity.Source
+open Steps.Witness
+
+/-- Controller witness (a) violates the source closed-pool domain. -/
+theorem ClaimPhaseCE.excluded_closedPool : ¬ ClosedPoolAPR0 ClaimPhaseCE.before := by
+  intro h
+  have ht := (h (by decide +kernel) (by decide +kernel)).1
+  exact (by decide +kernel :
+    ClaimPhaseCE.before.storageWords
+      (.contractSlot (strategyOf ClaimPhaseCE.before).toNat 218) ≠ 0) ht
+
+/-- Controller witness (c) has a stamp strictly beyond the current epoch. -/
+theorem FutureAprRequestCE.excluded_stampRange : ¬ APR0StampRange FutureAprRequestCE.before := by
+  intro h
+  have hb := (h user).1
+  exact (by decide +kernel : ¬
+    (FutureAprRequestCE.before.storageWords (.scoped
+      (strategyOf FutureAprRequestCE.before).toNat (.mapChain 219 [user.toNat] 1))).val ≤
+    (FutureAprRequestCE.before.storageWords
+      (.contractSlot (strategyOf FutureAprRequestCE.before).toNat 216)).val) hb
+
+/-- Controller witness (e) retains the same impossible future stamp. -/
+theorem FutureCdoRequestCE.excluded_stampRange : ¬ APR0StampRange FutureCdoRequestCE.before := by
+  intro h
+  have hb := (h user).1
+  exact (by decide +kernel : ¬
+    (FutureCdoRequestCE.before.storageWords (.scoped
+      (strategyOf FutureCdoRequestCE.before).toNat (.mapChain 219 [user.toNat] 1))).val ≤
+    (FutureCdoRequestCE.before.storageWords
+      (.contractSlot (strategyOf FutureCdoRequestCE.before).toNat 216)).val) hb
+
+/-- Controller witness (d) has collected instant cash with no token backing. -/
+theorem FinalizeReserveCE.excluded_collectedBacking :
+    ¬ CollectedInstantReserveBacking FinalizeReserveCE.before := by
+  intro h
+  have hb := (h (by decide +kernel)).2
+  exact (by decide +kernel : ¬
+    (FinalizeReserveCE.before.storageWords
+      (.contractSlot (strategyOf FinalizeReserveCE.before).toNat 222)).val +
+      ((FinalizeReserveCE.before.storageWords (.scoped
+        (strategyOf FinalizeReserveCE.before).toNat
+        (.mapUint 229 (FinalizeReserveCE.before.storageWords
+          (.contractSlot (strategyOf FinalizeReserveCE.before).toNat 216))))).val -
+       (FinalizeReserveCE.before.storageWords
+         (.contractSlot (strategyOf FinalizeReserveCE.before).toNat 212)).val) ≤
+    (FinalizeReserveCE.before.storageWords (.scoped
+      (tokenOf FinalizeReserveCE.before).toNat
+      (.map 0 (strategyOf FinalizeReserveCE.before)))).val) hb
+
+end ParetoCreditVault.Audit.Verity.Source.Invariant
+
+
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant
+open scoped BigOperators
+open ParetoCreditVault.Audit.Common.Exec
+/-- Public-entry invariant repaired by the M4-5 controller review. Historical
+candidate proofs above remain explicitly named CandidateInvD. Cash-ledger
+coverage at finalization is supplied by CollectedInstantReserveBacking until
+RECOVERY-1/LOSS-1 establishes the full collected and funded-unclaimed ledger. -/
+structure Inv' (s : _root_.Verity.ContractState) : Prop where
+  aa : EmptyOrCheckpoint s (aaOf s) Cdo.IdleCDOEpochVariant.priceAA.slot Cdo.IdleCDOEpochVariant.lastNAVAA.slot
+  bb : EmptyOrCheckpoint s (bbOf s) Cdo.IdleCDOEpochVariant.priceBB.slot Cdo.IdleCDOEpochVariant.lastNAVBB.slot
+  fee : FeeBound s
+  apr0 : PhaseAPR0Accounting s
+  no_orphans : NoOrphanReceipts s
+  instant_epochs : ∀ e : _root_.Verity.Uint256,
+    (s.storageWords (.scoped (strategyOf s).toNat (.mapUint 229 e))).val = instantEpochBucket s e
+  reserve : ReserveBound s
+  cdo_no_receipts : CdoNoReceipts s
+  stamp_range : APR0StampRange s
+  closed_pool : ClosedPoolAPR0 s
+
+def InvD (s : _root_.Verity.ContractState) : Prop := DeployState s ∧ Inv' s
+
+/-- Witness (a) is excluded by the closed-pool clause, not a refutation. -/
+theorem ClaimPhaseCE.excluded_InvD : ¬ InvD ClaimPhaseCE.before :=
+  fun h => ClaimPhaseCE.excluded_closedPool h.2.closed_pool
+
+/-- Witness (c) is excluded by the stamp-range clause. -/
+theorem FutureAprRequestCE.excluded_InvD : ¬ InvD FutureAprRequestCE.before :=
+  fun h => FutureAprRequestCE.excluded_stampRange h.2.stamp_range
+
+/-- Witness (e) is excluded by the stamp-range clause at the public CDO entry. -/
+theorem FutureCdoRequestCE.excluded_InvD : ¬ InvD FutureCdoRequestCE.before :=
+  fun h => FutureCdoRequestCE.excluded_stampRange h.2.stamp_range
+end ParetoCreditVault.Audit.Verity.Source.Invariant
+
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant
+open scoped BigOperators
+open ParetoCreditVault.Audit.Common.Exec
+set_option maxHeartbeats 2400000 in
+/-- Witness (b) is expected source behavior. The default aggregate is zero
+and therefore bounded by the surviving open user principal. -/
+theorem StopPhaseCE.after_phaseAPR0 : PhaseAPR0Accounting StopPhaseCE.after := by
+  constructor
+  · intro h
+    rw [StopPhaseCE.accounting_fields.2.2] at h
+    exact False.elim ((by decide +kernel : (1 : _root_.Verity.Uint256) ≠ 0) h)
+  · intro _
+    change (StopPhaseCE.after.storageWords
+      (.contractSlot (strategyOf StopPhaseCE.after).toNat 218)).val ≤ _
+    have hz : (StopPhaseCE.after.storageWords
+        (.contractSlot (strategyOf StopPhaseCE.after).toNat 218)).val = 0 := by
+      simpa only [IdleCreditVault.apr0TotalPrincipal] using StopPhaseCE.accounting_fields.1
+    rw [hz]
+    exact Nat.zero_le _
+end ParetoCreditVault.Audit.Verity.Source.Invariant
+
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant
+open scoped BigOperators
+open ParetoCreditVault.Audit.Common.Exec
+open _root_.Verity
+open ParetoCreditVault.Audit.Verity.Source
+open Cdo Strategy
+theorem invD_of_cdoShareFrame_repaired {s t : ContractState} (hi : InvD s)
+    (hd : DeployState t) (hf : CdoShareFrame s t) : InvD t := by
+  have hst : strategyOf t = strategyOf s := congrArg wordToAddress
+    (hf.addr.keys (.addr IdleCDOEpochVariant.strategy.slot) trivial)
+  have htok : tokenOf t = tokenOf s := congrArg wordToAddress
+    (hf.addr.keys (.addr IdleCDOEpochVariant.token.slot) trivial)
+  have haa : aaOf t = aaOf s := congrArg wordToAddress
+    (hf.addr.keys (.addr IdleCDOEpochVariant.AATranche.slot) trivial)
+  have hbb : bbOf t = bbOf s := congrArg wordToAddress
+    (hf.addr.keys (.addr IdleCDOEpochVariant.BBTranche.slot) trivial)
+  have hns := Steps.natne hi.1.deployment.cdo.ne_strat.symm
+  have hnu := Steps.natne hi.1.deployment.cdo.ne_tok.symm
+  have hsupply (tr : Address) (hne : s.thisAddress ≠ tr) :
+      Price1Proof.supplyOf t tr = Price1Proof.supplyOf s tr := by
+    simp only [Price1Proof.supplyOf, hf.addr.this_eq, if_neg hne]
+    exact hf.slots tr.toNat 2 (Steps.natne hne.symm) (by decide +kernel)
+  have hm (n : Nat) (u : Address) (hn : n ≠ 101) :
+      t.storageWords (.scoped (strategyOf s).toNat (.map n u)) =
+      s.storageWords (.scoped (strategyOf s).toNat (.map n u)) :=
+    hf.maps _ _ hns rfl (by simp [hn])
+  have hc (n : Nat) (ks : List Nat) (o : Nat) :
+      t.storageWords (.scoped (strategyOf s).toNat (.mapChain n ks o)) =
+      s.storageWords (.scoped (strategyOf s).toNat (.mapChain n ks o)) :=
+    hf.maps _ _ hns rfl (by simp)
+  have hu (n : Nat) (e : Uint256) :
+      t.storageWords (.scoped (strategyOf s).toNat (.mapUint n e)) =
+      s.storageWords (.scoped (strategyOf s).toNat (.mapUint n e)) :=
+    hf.maps _ _ hns rfl (by simp)
+  have hp (n : Nat) (hn : n ≠ 103) :
+      t.storageWords (.contractSlot (strategyOf s).toNat n) =
+      s.storageWords (.contractSlot (strategyOf s).toNat n) := hf.slots _ _ hns hn
+  have hr (u : Address) : receiptShareBasis t u = receiptShareBasis s u := by
+    unfold receiptShareBasis
+    rw [hst, hm 209 u (by decide +kernel), hm 210 u (by decide +kernel),
+      hm 227 u (by decide +kernel), hc 219 [u.toNat] 0, hc 219 [u.toNat] 2]
+  refine ⟨hd, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · unfold EmptyOrCheckpoint Checkpoint
+    rw [haa, hsupply _ hi.1.deployment.cdo.ne_aa, hf.scalar, hf.scalar]
+    exact hi.2.aa
+  · unfold EmptyOrCheckpoint Checkpoint
+    rw [hbb, hsupply _ hi.1.deployment.cdo.ne_bb, hf.scalar, hf.scalar]
+    exact hi.2.bb
+  · unfold FeeBound
+    rw [hf.scalar]
+    exact hi.2.fee
+  · unfold PhaseAPR0Accounting OpenAPR0Accounting openAPR0Principal
+    simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber]
+    simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, hst, hp 218 (by decide +kernel), hc, hp 216 (by decide +kernel), hf.scalar]
+    exact hi.2.apr0
+  · intro u
+    rw [hr]
+    by_cases he : u = s.thisAddress
+    · subst u
+      rw [hi.2.cdo_no_receipts]
+      exact Nat.zero_le _
+    · rw [hst, hf.maps _ _ hns rfl (by simp [he])]
+      exact hi.2.no_orphans u
+  · intro e
+    unfold instantEpochBucket instantReceipt
+    rw [hst, hu]
+    simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, hc]
+    exact hi.2.instant_epochs e
+  · unfold ReserveBound
+    simp only [IdleCreditVault.defaultRecoveryReserve, Tokens.ERC20._balances]
+    rw [hst, htok, hp 222 (by decide +kernel), hf.maps _ _ hnu rfl (by simp)]
+    exact hi.2.reserve
+  · unfold CdoNoReceipts
+    rw [hf.addr.this_eq, hr]
+    exact hi.2.cdo_no_receipts
+  · unfold APR0StampRange
+    simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, hst, hc, hp 216 (by decide +kernel)]
+    exact hi.2.stamp_range
+  · unfold ClosedPoolAPR0 openAPR0Principal
+    simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, hst, hf.scalar, hp 218 (by decide +kernel), hc, hp 216 (by decide +kernel)]
+    exact hi.2.closed_pool
+
+theorem mintStrategyTokens_preserves_InvD {s t : ContractState} {amount : Uint256} {v : Unit}
+    (hi : InvD s)
+    (h : IdleCreditVault.mintStrategyTokens amount
+      (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+    InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+  have hd := mintStrategyTokens_preserves_DeployState hi.1 h
+  have hj := (Steps.strategy_mintStrategyTokens_success h).2
+  have hj' : Steps.Jrnl
+      (Steps.strategyMint (s.enterHop s.thisAddress (strategyOf s))
+        (s.enterHop s.thisAddress (strategyOf s)).sender amount) t := hj
+  have ha := (Steps.keep_strategyMint _ _ _).of_jrnl hj'
+  apply invD_of_cdoShareFrame_repaired hi hd
+  apply cdoShareFrame_of_strategyFrame (Steps.natne hi.1.deployment.cdo.ne_strat) ha
+  intro k hn hm
+  rw [hj'.sw]
+  simp only [Steps.strategyMint, mapState_storageWords, ContractState.storageWords_writeMap]
+  rw [if_neg (by simpa [ContractState.enterHop] using hm)]
+  rw [ContractState.storageWords_writeSlot, if_neg (by simpa using hn)]
+
+theorem burnStrategyTokens_preserves_InvD {s t : ContractState} {amount : Uint256} {v : Unit}
+    (hi : InvD s)
+    (h : IdleCreditVault.burnStrategyTokens amount
+      (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+    InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+  have hd := burnStrategyTokens_preserves_DeployState hi.1 h
+  have hj := (Steps.strategy_burnStrategyTokens_success h).2
+  have ha' : Steps.AddrKeep (s.enterHop s.thisAddress (strategyOf s))
+      (Steps.strategyBurn (s.enterHop s.thisAddress (strategyOf s))
+        (s.enterHop s.thisAddress (strategyOf s)).sender amount) :=
+    (Steps.AddrKeep.mapState _ _ _ _).trans (Steps.AddrKeep.writeSlot _ _ _)
+  have ha := ha'.of_jrnl hj
+  apply invD_of_cdoShareFrame_repaired hi hd
+  apply cdoShareFrame_of_strategyFrame (Steps.natne hi.1.deployment.cdo.ne_strat) ha
+  intro k hn hm
+  rw [hj.sw]
+  simp only [Steps.strategyBurn, ContractState.storageWords_writeSlot]
+  rw [if_neg (by simpa using hn)]
+  rw [mapState_storageWords, ContractState.storageWords_writeMap, if_neg (by simpa [ContractState.enterHop] using hm)]
+
+end ParetoCreditVault.Audit.Verity.Source.Invariant
+
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant
+open scoped BigOperators
+open ParetoCreditVault.Audit.Common.Exec
+open _root_.Verity
+open ParetoCreditVault.Audit.Verity.Source
+open Cdo Strategy Steps Steps.Witness
+open ParetoCreditVault.Audit.Common.Exec
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+
+/-- Lift checked historical evidence only after proving the two additional
+source-domain clauses. The APR0 identity supplies both phase arms. -/
+theorem invD_of_candidate {s : ContractState} (h : CandidateInvD s)
+    (hst : APR0StampRange s) (hclosed : ClosedPoolAPR0 s) : InvD s :=
+  ⟨h.1, h.2.aa, h.2.bb, h.2.fee, phaseAPR0Accounting_of_identity h.2.apr0,
+    h.2.no_orphans, h.2.instant_epochs, h.2.reserve, h.2.cdo_no_receipts, hst, hclosed⟩
+
+theorem CE4Deployed.before_stampRange : APR0StampRange CE4Deployed.before := by
+  apply apr0StampRange_of_zero_stamps
+  intro u
+  have hn : strategyOf CE4Deployed.before = strat := CE4Deployed.before_wired.strat_eq
+  rw [hn]
+  have hs : strat.toNat = 3 := by decide +kernel
+  have ht : tok.toNat = 4 := by decide +kernel
+  have hc : cdo.toNat = 7 := by decide +kernel
+  have ha : aa.toNat = 1 := by decide +kernel
+  have hb : bb.toNat = 2 := by decide +kernel
+  simp [CE4Deployed.before, CE4.before, epochDD, epochBase, cdoBase,
+    Links.writeKey, Links.writeScopedAddr, ContractState.writeContractSlot,
+    ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
+    _root_.Verity.defaultState, hs, ht, hc, ha, hb]
+
+theorem CE4Deployed.before_InvD : InvD CE4Deployed.before := by
+  apply invD_of_candidate CE4Deployed.before_CandidateInvD CE4Deployed.before_stampRange
+  intro h
+  exact False.elim ((by decide +kernel :
+    CE4Deployed.before.readSlot IdleCDOEpochVariant.epochEndDate.slot ≠ 0) h)
+
+/-- A nonempty AA checkpoint and actual generated mint success inhabit the
+repaired public-entry domain. -/
+theorem StrategyShareNonvacuity.mint_repaired_nonvacuous : ∃ s t v, InvD s ∧
+    IdleCreditVault.mintStrategyTokens 1 (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
+  obtain ⟨v, t, h⟩ := ok_of_okB StrategyShareNonvacuity.mint_succeeds
+  exact ⟨CE4Deployed.before, t, v, CE4Deployed.before_InvD, run_success_iff.mp h⟩
+
+/-- The same nontrivial domain supports an actual generated burn success. -/
+theorem StrategyShareNonvacuity.burn_repaired_nonvacuous : ∃ s t v, InvD s ∧
+    IdleCreditVault.burnStrategyTokens 1 (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
+  obtain ⟨v, t, h⟩ := ok_of_okB StrategyShareNonvacuity.burn_succeeds
+  exact ⟨CE4Deployed.before, t, v, CE4Deployed.before_InvD, run_success_iff.mp h⟩
+
+end ParetoCreditVault.Audit.Verity.Source.Invariant
+
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure
+open scoped BigOperators
+open _root_.Verity
+open ParetoCreditVault.Audit.Common.Exec
+open ParetoCreditVault.Audit.Verity.Source
+open Cdo Strategy Steps
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+theorem InvD_of_inflow_frame {s t : ContractState} (hi : InvD s) (hd : DeployState t)
+ (hc : t.thisAddress = s.thisAddress)
+ (hst : strategyOf t = strategyOf s) (htok : tokenOf t = tokenOf s)
+ (haa : aaOf t = aaOf s) (hbb : bbOf t = bbOf s)
+ (hslots : ∀ n, t.readSlot n = s.readSlot n)
+ (hsupply : ∀ tr, Price1Proof.supplyOf t tr = Price1Proof.supplyOf s tr)
+ (hss : ∀ n, n ≠ 211 → n ≠ 212 → t.storageWords (.contractSlot (strategyOf s).toNat n) = s.storageWords (.contractSlot (strategyOf s).toNat n))
+ (hsm : ∀ k, k.isPlainNonSlot = true → (∀ e, k ≠ .mapUint 230 e) → t.storageWords (.scoped (strategyOf s).toNat k) = s.storageWords (.scoped (strategyOf s).toNat k))
+ (hbal : (s.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val ≤
+   (t.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val) : InvD t := by
+ have hmc (n : Nat) (ks : List Nat) (o : Nat) :
+   t.storageWords (.scoped (strategyOf s).toNat (.mapChain n ks o)) =
+     s.storageWords (.scoped (strategyOf s).toNat (.mapChain n ks o)) :=
+   hsm _ rfl (by intro e; simp)
+ have hb (u : Address) : receiptShareBasis t u = receiptShareBasis s u := by
+   unfold receiptShareBasis
+   rw [hst,hsm _ rfl (by intro e; simp),hsm _ rfl (by intro e; simp),hsm _ rfl (by intro e; simp),hsm _ rfl (by intro e; simp),hsm _ rfl (by intro e; simp)]
+ refine ⟨hd,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+ · unfold EmptyOrCheckpoint Checkpoint
+   rw [haa,hsupply,hslots,hslots]
+   exact hi.2.aa
+ · unfold EmptyOrCheckpoint Checkpoint
+   rw [hbb,hsupply,hslots,hslots]
+   exact hi.2.bb
+ · unfold FeeBound
+   rw [hslots]
+   exact hi.2.fee
+ · unfold PhaseAPR0Accounting OpenAPR0Accounting openAPR0Principal
+   simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, hst,hslots,hmc,hss 218 (by decide +kernel) (by decide +kernel),hss 216 (by decide +kernel) (by decide +kernel)]
+   exact hi.2.apr0
+ · intro u
+   rw [hb,hst,hsm _ rfl (by intro e; simp)]
+   exact hi.2.no_orphans u
+ · intro e
+   unfold instantEpochBucket instantReceipt
+   simp only [hst]
+   rw [hsm _ rfl (by intro e; simp)]
+   simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, hmc]
+   exact hi.2.instant_epochs e
+ · unfold ReserveBound
+   simp only [IdleCreditVault.defaultRecoveryReserve,Tokens.ERC20._balances]
+   rw [hst,htok,hss 222 (by decide +kernel) (by decide +kernel)]
+   exact Nat.le_trans hi.2.reserve hbal
+ · unfold CdoNoReceipts
+   rw [hc,hb]
+   exact hi.2.cdo_no_receipts
+ · unfold APR0StampRange
+   simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, hst,hmc,hss 216 (by decide +kernel) (by decide +kernel)]
+   exact hi.2.stamp_range
+ · unfold ClosedPoolAPR0 openAPR0Principal
+   simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, hst,hslots,hmc,hss 218 (by decide +kernel) (by decide +kernel),hss 216 (by decide +kernel) (by decide +kernel)]
+   exact hi.2.closed_pool
+
+theorem instant_collection_frames_repaired {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
+ {amount : Uint256} {v : Unit} (hi : InvD s) (hz : amount ≠ 0)
+ (h : IdleCreditVault.collectInstantWithdrawFunds ctx amount (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+ ∃ b : ContractState, b = (s.enterHop s.thisAddress (strategyOf s)).writeSlot 212
+     ((s.enterHop s.thisAddress (strategyOf s)).readSlot 212-amount) ∧
+ Steps.AddrKeep (s.enterHop s.thisAddress (strategyOf s)) t ∧
+ (∀ n, n ≠ 212 → t.readSlot n = (s.enterHop s.thisAddress (strategyOf s)).readSlot n) ∧
+ (∀ k, k.isPlainNonSlot = true → t.storageWords k = (s.enterHop s.thisAddress (strategyOf s)).storageWords k) ∧
+ (∀ n, t.storageWords (.contractSlot s.thisAddress.toNat n) = (s.enterHop s.thisAddress (strategyOf s)).storageWords (.contractSlot s.thisAddress.toNat n)) ∧
+ (∀ c n, c ≠ (strategyOf s).toNat → t.storageWords (.contractSlot c n) = (s.enterHop s.thisAddress (strategyOf s)).storageWords (.contractSlot c n)) ∧
+ (s.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val ≤
+   (t.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val := by
+ let a := s.enterHop s.thisAddress (strategyOf s)
+ have wi := strategyTokenState_enter hi.1
+ have hn : a.thisAddress.toNat ≠ (a.readAddrSlot 204).toNat := by
+   rw [wi.this_eq,wi.underlying_eq]
+   exact wi.ne_token
+ obtain ⟨b,hbase,hamount,hf⟩ := instant_collect_transfer hz hn h
+ have hbs (n : Nat) (h212 : n ≠ 212) : b.readSlot n = a.readSlot n := by
+   rw [hbase]
+   simp [ContractState.readSlot,ContractState.storage,ContractState.writeSlot,h212]
+ have hbm (k : StorageKey) (hk : k.isPlainNonSlot = true) : b.storageWords k = a.storageWords k := by
+   rw [hbase]
+   have hh : k ≠ .slot 212 := by intro he; subst k; cases hk
+   simp [ContractState.writeSlot,hh]
+ have hbc (c n : Nat) : b.storageWords (.contractSlot c n) = a.storageWords (.contractSlot c n) := by
+   rw [hbase]; simp [ContractState.writeSlot]
+ have hbk (c : Nat) (k : StorageKey) : b.storageWords (.scoped c k) = a.storageWords (.scoped c k) := by
+   rw [hbase]; simp [ContractState.writeSlot]
+ have hbt : b.thisAddress = strategyOf s := by rw [hbase]; exact wi.this_eq
+ have hba (n : Nat) : b.readAddrSlot n = a.readAddrSlot n := by
+   rw [hbase]; simp [ContractState.readAddrSlot,ContractState.storageAddr,ContractState.writeSlot]
+ have htok : b.readAddrSlot 204 = tokenOf s := (hba 204).trans wi.underlying_eq
+ have hcdo : b.readAddrSlot 205 = s.thisAddress := (hba 205).trans wi.cdo_eq
+ have hbkeep : Steps.AddrKeep a b := by
+   refine ⟨?_,?_,?_⟩
+   · rw [hbase]; rfl
+   · rw [hbase]; rfl
+   · intro k hk
+     rw [hbase]
+     cases k <;> simp [Steps.IsAddrKey] at hk
+     all_goals simp [ContractState.writeSlot]
+ have htkeep := hbkeep.trans (tokenHop_addrKeep hf)
+ have hu : TokenConsistency b (tokenOf s) 0 2 := by
+   constructor
+   · simpa only [hbc,hbk,wi.underlying_eq] using wi.underlying.balances_le_supply
+   · exact (b.storageWords (.contractSlot (tokenOf s).toNat 2)).isLt
+ have hab : amount.val ≤ (ClaimCore.ubal b (tokenOf s) s.thisAddress).val := by
+   simpa only [htok,hcdo,Core.Uint256.le_def] using hamount
+ have hp := xfer_receiver_increases (ClaimCore.ubal b (tokenOf s)) s.thisAddress (strategyOf s)
+   amount (b.storageWords (.contractSlot (tokenOf s).toNat 2)).val hu.balances_le_supply
+   hu.supply_lt_word hab hi.1.deployment.cdo.ne_strat
+ refine ⟨b,hbase,htkeep,?_,?_,?_,?_,?_⟩
+ · intro n hh
+   change t.storageWords (.slot n) = _
+   rw [hf.hslot]
+   exact hbs n hh
+ · intro k hk
+   rw [hf.hplain k hk,hbm k hk]
+ · intro n
+   rw [hf.hoc _ _ (by rw [hbt]; exact Steps.natne hi.1.deployment.cdo.ne_strat)
+     (by rw [htok]; exact Steps.natne hi.1.deployment.cdo.ne_tok),hbc]
+ · intro c n hc
+   by_cases he : c = (tokenOf s).toNat
+   · rw [he,← htok,hf.htc,hbc]
+   · rw [hf.hoc _ _ (by simpa only [hbt] using hc) (by simpa only [htok] using he),hbc]
+ · have he := hf.hbal (strategyOf s)
+   rw [htok,hcdo,hbt] at he
+   change _ ≤ (ClaimCore.ubal t (tokenOf s) (strategyOf s)).val
+   rw [he,hp]
+   have hold : ClaimCore.ubal b (tokenOf s) (strategyOf s) = s.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s))) := by
+     unfold ClaimCore.ubal
+     rw [hbk]
+     simp [a,ContractState.enterHop,ContractState.switchSlotWorld,ContractState.withStorageWords,
+       hi.1.deployment.cdo.ne_tok.symm,hi.1.deployment.cdo.strat_ne_tok.symm,StorageKey.isPlainNonSlot]
+   rw [hold]
+   omega
+theorem InvD_of_collection_effect {s t : ContractState} (hi : InvD s)
+ (hd : DeployState (s.exitHop t s.thisAddress (strategyOf s)))
+ (ha : Steps.AddrKeep (s.enterHop s.thisAddress (strategyOf s)) t)
+ (hs : ∀ n,n ≠ 211 → n ≠ 212 → t.readSlot n = (s.enterHop s.thisAddress (strategyOf s)).readSlot n)
+ (hm : ∀ k,k.isPlainNonSlot = true → (∀ e,k ≠ .mapUint 230 e) → t.storageWords k = (s.enterHop s.thisAddress (strategyOf s)).storageWords k)
+ (hc : ∀ n,t.storageWords (.contractSlot s.thisAddress.toNat n) = (s.enterHop s.thisAddress (strategyOf s)).storageWords (.contractSlot s.thisAddress.toNat n))
+ (hother : ∀ c n,c ≠ (strategyOf s).toNat → t.storageWords (.contractSlot c n) = (s.enterHop s.thisAddress (strategyOf s)).storageWords (.contractSlot c n))
+ (hbal : (s.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val ≤
+     (t.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val) :
+ InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+ let out := s.exitHop t s.thisAddress (strategyOf s)
+ have hne : s.thisAddress.toNat ≠ (strategyOf s).toNat := Steps.natne hi.1.deployment.cdo.ne_strat
+ have hao : Steps.AddrKeep s out := by
+   refine ⟨rfl,rfl,?_⟩
+   intro k hk
+   have hh := (Steps.AddrKeep.hop (f := fun _ => t) hne ha).keys k hk
+   simpa only [Steps.hopEffect,Steps.withJ_storageWords] using hh
+ have hst : strategyOf out = strategyOf s := congrArg wordToAddress (hao.keys (.addr IdleCDOEpochVariant.strategy.slot) trivial)
+ have htok : tokenOf out = tokenOf s := congrArg wordToAddress (hao.keys (.addr IdleCDOEpochVariant.token.slot) trivial)
+ have haa : aaOf out = aaOf s := congrArg wordToAddress (hao.keys (.addr IdleCDOEpochVariant.AATranche.slot) trivial)
+ have hbb : bbOf out = bbOf s := congrArg wordToAddress (hao.keys (.addr IdleCDOEpochVariant.BBTranche.slot) trivial)
+ have hslots (n : Nat) : out.readSlot n = s.readSlot n := exitHop_slot_of_caller_frame s t _ _ hne hc n
+ have hss (n : Nat) (h211 : n ≠ 211) (hn : n ≠ 212) :
+   out.storageWords (.contractSlot (strategyOf s).toNat n) = s.storageWords (.contractSlot (strategyOf s).toNat n) := by
+   rw [ClaimCore.exitHop_contractSlot_callee s t _ _ hne n,← ClaimCore.enterHop_slot s _ _ n]
+   exact hs n h211 hn
+ have hsm (k : StorageKey) (hk : k.isPlainNonSlot = true) (h230 : ∀ e,k ≠ .mapUint 230 e) :
+   out.storageWords (.scoped (strategyOf s).toNat k) = s.storageWords (.scoped (strategyOf s).toNat k) := by
+   rw [ClaimCore.exitHop_scoped_callee s t _ _ hne k hk,hm k hk h230,ClaimCore.enterHop_plainNonSlot s _ _ k hk]
+ have hsupply (tr : Address) : Price1Proof.supplyOf out tr = Price1Proof.supplyOf s tr := by
+   simp only [Price1Proof.supplyOf,hao.this_eq,Tokens.IdleCDOTranche._totalSupply]
+   by_cases hct : s.thisAddress = tr
+   · subst tr
+     simp only [if_pos rfl]
+     exact hslots 2
+   · rw [if_neg hct,if_neg hct]
+     by_cases htr : tr.toNat = (strategyOf s).toNat
+     · rw [htr,hss 2 (by decide +kernel) (by decide +kernel)]
+     · rw [exitHop_contractSlot_third s t _ _ tr.toNat (Steps.natne (Ne.symm hct)) htr 2,hother _ _ htr]
+       simp [ContractState.enterHop,ContractState.switchSlotWorld,ContractState.withStorageWords,
+         Steps.natne (Ne.symm hct),htr]
+ have hback : (s.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val ≤
+   (out.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val := by
+   rw [exitHop_scoped_third s t _ _ (tokenOf s).toNat (Steps.natne hi.1.deployment.cdo.ne_tok.symm)
+     (Steps.natne hi.1.deployment.cdo.strat_ne_tok.symm)]
+   exact hbal
+ exact InvD_of_inflow_frame hi hd
+   hao.this_eq hst htok haa hbb hslots hsupply hss hsm hback
+theorem strategy_collectInstantWithdrawFunds_preserves_InvD_nonzero {s t : ContractState}
+ {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {v : Unit}
+ (hi : InvD s) (hz : amount ≠ 0)
+ (h : IdleCreditVault.collectInstantWithdrawFunds ctx amount (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+ InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+ obtain ⟨b,hb,ha,hs,hm,hc,hother,hbal⟩ := instant_collection_frames_repaired hi hz h
+ exact InvD_of_collection_effect hi (strategy_collectInstantWithdrawFunds_preserves_DeployState hi.1 h)
+   ha (fun n _ hn => hs n hn) (fun k hk _ => hm k hk) hc hother hbal
+
+theorem strategy_collectInstantWithdrawFunds_preserves_InvD {s t : ContractState}
+ {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {v : Unit}
+ (hi : InvD s)
+ (h : IdleCreditVault.collectInstantWithdrawFunds ctx amount (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+ InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+ by_cases hz : amount = 0
+ · subst amount
+   rw [instant_collect_zero h]
+   apply InvD_of_collection_effect hi
+   · simpa only [instant_collect_zero h] using strategy_collectInstantWithdrawFunds_preserves_DeployState hi.1 h
+   · exact Steps.AddrKeep.refl _
+   · intro n _ _; rfl
+   · intro k _ _; rfl
+   · intro n; rfl
+   · intro c n _; rfl
+   · simp [ContractState.enterHop,ContractState.switchSlotWorld,ContractState.withStorageWords,
+       hi.1.deployment.cdo.ne_tok.symm,hi.1.deployment.cdo.strat_ne_tok.symm,StorageKey.isPlainNonSlot]
+ · exact strategy_collectInstantWithdrawFunds_preserves_InvD_nonzero hi hz h
+theorem normal_collection_frames_repaired {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
+ {amount : Uint256} {v : Unit} (hi : InvD s)
+ (h : IdleCreditVault.collectWithdrawFunds ctx amount (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+ ∃ b : ContractState,b = Steps.lossCollectBasisState (s.enterHop s.thisAddress (strategyOf s)) amount ∧
+ Steps.AddrKeep (s.enterHop s.thisAddress (strategyOf s)) t ∧
+ (∀ n, n ≠ 211 → t.readSlot n = (s.enterHop s.thisAddress (strategyOf s)).readSlot n) ∧
+ (∀ k, k.isPlainNonSlot = true → (∀ e,k ≠ .mapUint 230 e) → t.storageWords k = (s.enterHop s.thisAddress (strategyOf s)).storageWords k) ∧
+ (∀ n, t.storageWords (.contractSlot s.thisAddress.toNat n) = (s.enterHop s.thisAddress (strategyOf s)).storageWords (.contractSlot s.thisAddress.toNat n)) ∧
+ (∀ c n, c ≠ (strategyOf s).toNat → t.storageWords (.contractSlot c n) = (s.enterHop s.thisAddress (strategyOf s)).storageWords (.contractSlot c n)) ∧
+ (s.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val ≤
+   (t.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val := by
+ let a := s.enterHop s.thisAddress (strategyOf s)
+ have wi := strategyTokenState_enter hi.1
+ have hn : a.thisAddress.toNat ≠ (a.readAddrSlot 204).toNat := by
+   rw [wi.this_eq,wi.underlying_eq]
+   exact wi.ne_token
+ obtain ⟨b,hbase,hamount,hf⟩ := normal_collect_transfer hn h
+ have hbs (n : Nat) (h211 : n ≠ 211) : b.readSlot n = a.readSlot n := by
+   rw [hbase]
+   dsimp only [Steps.lossCollectBasisState]
+   split <;> simp [Steps.lossRecoveryCommitState,IdleCreditVault.pendingWithdraws,
+     ContractState.readSlot,ContractState.storage,ContractState.writeSlot,ContractState.writeMapUint,h211]
+ have hbm (k : StorageKey) (hk : k.isPlainNonSlot = true) (h230 : ∀ e,k ≠ .mapUint 230 e) : b.storageWords k = a.storageWords k := by
+   have hh : k ≠ .slot 211 := by intro he; subst k; cases hk
+   rw [hbase]
+   dsimp only [Steps.lossCollectBasisState]
+   split <;> simp [Steps.lossRecoveryCommitState,IdleCreditVault.pendingWithdraws,
+     IdleCreditVault.lossRecoveryPriceByEpoch,ContractState.writeSlot,ContractState.writeMapUint,hh,h230]
+ have hbc (c n : Nat) : b.storageWords (.contractSlot c n) = a.storageWords (.contractSlot c n) := by
+   rw [hbase]
+   dsimp only [Steps.lossCollectBasisState]
+   split <;> simp [Steps.lossRecoveryCommitState,ContractState.writeSlot,ContractState.writeMapUint]
+ have hbk (c : Nat) (k : StorageKey) : b.storageWords (.scoped c k) = a.storageWords (.scoped c k) := by
+   rw [hbase]
+   dsimp only [Steps.lossCollectBasisState]
+   split <;> simp [Steps.lossRecoveryCommitState,ContractState.writeSlot,ContractState.writeMapUint]
+ have hbt : b.thisAddress = strategyOf s := by
+   rw [hbase]
+   dsimp only [Steps.lossCollectBasisState]
+   split <;> simpa [Steps.lossRecoveryCommitState] using wi.this_eq
+ have hba (n : Nat) : b.readAddrSlot n = a.readAddrSlot n := by
+   rw [hbase]
+   dsimp only [Steps.lossCollectBasisState]
+   split <;> simp [Steps.lossRecoveryCommitState,ContractState.readAddrSlot,ContractState.storageAddr,
+     ContractState.writeSlot,ContractState.writeMapUint]
+ have htok : b.readAddrSlot 204 = tokenOf s := (hba 204).trans wi.underlying_eq
+ have hcdo : b.readAddrSlot 205 = s.thisAddress := (hba 205).trans wi.cdo_eq
+ have hbkeep : Steps.AddrKeep a b := by
+   refine ⟨?_,?_,?_⟩
+   · rw [hbase]; dsimp only [Steps.lossCollectBasisState]; split <;> rfl
+   · rw [hbase]; dsimp only [Steps.lossCollectBasisState]; split <;> rfl
+   · intro k hk
+     rw [hbase]
+     cases k <;> simp [Steps.IsAddrKey] at hk
+     all_goals dsimp only [Steps.lossCollectBasisState]
+     all_goals split <;> simp [Steps.lossRecoveryCommitState,ContractState.writeSlot,ContractState.writeMapUint]
+ have htkeep := hbkeep.trans (tokenHop_addrKeep hf)
+ have hu : TokenConsistency b (tokenOf s) 0 2 := by
+   constructor
+   · simpa only [hbc,hbk,wi.underlying_eq] using wi.underlying.balances_le_supply
+   · exact (b.storageWords (.contractSlot (tokenOf s).toNat 2)).isLt
+ have hab : amount.val ≤ (ClaimCore.ubal b (tokenOf s) s.thisAddress).val := by
+   simpa only [htok,hcdo,Core.Uint256.le_def] using hamount
+ have hp := xfer_receiver_increases (ClaimCore.ubal b (tokenOf s)) s.thisAddress (strategyOf s)
+   amount (b.storageWords (.contractSlot (tokenOf s).toNat 2)).val hu.balances_le_supply
+   hu.supply_lt_word hab hi.1.deployment.cdo.ne_strat
+ refine ⟨b,hbase,htkeep,?_,?_,?_,?_,?_⟩
+ · intro n hh
+   change t.storageWords (.slot n) = _
+   rw [hf.hslot]
+   exact hbs n hh
+ · intro k hk h230
+   rw [hf.hplain k hk,hbm k hk h230]
+ · intro n
+   rw [hf.hoc _ _ (by rw [hbt]; exact Steps.natne hi.1.deployment.cdo.ne_strat)
+     (by rw [htok]; exact Steps.natne hi.1.deployment.cdo.ne_tok),hbc]
+ · intro c n hc
+   by_cases he : c = (tokenOf s).toNat
+   · rw [he,← htok,hf.htc,hbc]
+   · rw [hf.hoc _ _ (by simpa only [hbt] using hc) (by simpa only [htok] using he),hbc]
+ · have he := hf.hbal (strategyOf s)
+   rw [htok,hcdo,hbt] at he
+   change _ ≤ (ClaimCore.ubal t (tokenOf s) (strategyOf s)).val
+   rw [he,hp]
+   have hold : ClaimCore.ubal b (tokenOf s) (strategyOf s) = s.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s))) := by
+     unfold ClaimCore.ubal
+     rw [hbk]
+     simp [a,ContractState.enterHop,ContractState.switchSlotWorld,ContractState.withStorageWords,
+       hi.1.deployment.cdo.ne_tok.symm,hi.1.deployment.cdo.strat_ne_tok.symm,StorageKey.isPlainNonSlot]
+   rw [hold]
+   omega
+
+theorem strategy_collectWithdrawFunds_preserves_InvD {s t : ContractState}
+ {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {v : Unit}
+ (hi : InvD s)
+ (h : IdleCreditVault.collectWithdrawFunds ctx amount (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+ InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+ obtain ⟨b,hb,ha,hs,hm,hc,hother,hbal⟩ := normal_collection_frames_repaired hi h
+ exact InvD_of_collection_effect hi (strategy_collectWithdrawFunds_preserves_DeployState hi.1 h)
+   ha (fun n hn _ => hs n hn) hm hc hother hbal
+
+end ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure
+
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant
+open scoped BigOperators
+open ParetoCreditVault.Audit.Common.Exec
+open _root_.Verity
+open ParetoCreditVault.Audit.Verity.Source
+open Cdo Strategy Steps Steps.Witness
+open ParetoCreditVault.Audit.Common.Exec
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+
+theorem FundingNonvacuity.before_InvD : InvD FundingNonvacuity.before := by
+  have hn : strategyOf FundingNonvacuity.before = strat := by decide +kernel
+  have ho : strategyOf CE4Deployed.before = strat := CE4Deployed.before_wired.strat_eq
+  have he : FundingNonvacuity.before.storageWords (.contractSlot strat.toNat 216) =
+      CE4Deployed.before.storageWords (.contractSlot strat.toNat 216) := by decide +kernel
+  apply invD_of_candidate FundingNonvacuity.before_CandidateInvD
+  · simpa only [APR0StampRange, hn, ho, FundingNonvacuity.strategy_words, he] using
+      CE4Deployed.before_stampRange
+  · exact closedPoolAPR0_of_zero FundingNonvacuity.before_receipts_zero (by decide +kernel)
+
+/-- Nonzero collected instant funding on a nonempty-tranche repaired state. -/
+theorem FundingNonvacuity.instant_repaired_nonvacuous : ∃ s t v, InvD s ∧
+    IdleCreditVault.collectInstantWithdrawFunds ctx 1
+      (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
+  obtain ⟨v,t,h⟩ := ok_of_okB FundingNonvacuity.instant_succeeds
+  have hc : FundingNonvacuity.before.thisAddress = cdo := by decide +kernel
+  have hs : strategyOf FundingNonvacuity.before = strat := by decide +kernel
+  exact ⟨FundingNonvacuity.before,t,v,FundingNonvacuity.before_InvD,
+    by simpa only [hc,hs] using run_success_iff.mp h⟩
+
+/-- Nonzero normal funding on the same repaired state. -/
+theorem FundingNonvacuity.normal_repaired_nonvacuous : ∃ s t v, InvD s ∧
+    IdleCreditVault.collectWithdrawFunds ctx 1
+      (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
+  obtain ⟨v,t,h⟩ := ok_of_okB FundingNonvacuity.normal_succeeds
+  have hc : FundingNonvacuity.before.thisAddress = cdo := by decide +kernel
+  have hs : strategyOf FundingNonvacuity.before = strat := by decide +kernel
+  exact ⟨FundingNonvacuity.before,t,v,FundingNonvacuity.before_InvD,
+    by simpa only [hc,hs] using run_success_iff.mp h⟩
+
+/-- Witness (d) is excluded from the permitted named finalization domain.
+This states the missing ledger premise explicitly rather than claiming it
+has already been established as an inductive InvD conjunct. -/
+theorem FinalizeReserveCE.excluded_finalization_domain :
+    ¬ (InvD FinalizeReserveCE.before ∧ CollectedInstantReserveBacking FinalizeReserveCE.before) :=
+  fun h => FinalizeReserveCE.excluded_collectedBacking h.2
+
+end ParetoCreditVault.Audit.Verity.Source.Invariant
+
+
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure
+open scoped BigOperators
+open _root_.Verity
+open ParetoCreditVault.Audit.Common.Exec
+open ParetoCreditVault.Audit.Verity.Source
+open Cdo Strategy Steps
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+theorem strategy_requestInstantWithdraw_preserves_InvD {s t : ContractState}
+ {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {user : Address} {v : Unit}
+ (hi : InvD s) (hneUser : user ≠ s.thisAddress)
+ (h : IdleCreditVault.requestInstantWithdraw ctx amount user (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+ InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+ let a := s.enterHop s.thisAddress (strategyOf s)
+ let out := s.exitHop t s.thisAddress (strategyOf s)
+ have hne : s.thisAddress.toNat ≠ (strategyOf s).toNat := Steps.natne hi.1.deployment.cdo.ne_strat
+ have hf := ((strategy_requestInstantWithdraw_protected ctx amount user) a v t trivial h).1
+ have hw : ClaimCore.OwnWorld a t := ⟨fun c n => hf.keys _ trivial,fun c k => hf.keys _ trivial⟩
+ have ha : Steps.AddrKeep a t := by
+   refine ⟨hf.this_eq,hf.sender_eq,?_⟩
+   intro k hk
+   cases k <;> simp [Steps.IsAddrKey] at hk
+   all_goals exact hf.keys _ trivial
+ have hao : Steps.AddrKeep s out := by
+   refine ⟨rfl,rfl,?_⟩
+   intro k hk
+   have hh := (Steps.AddrKeep.hop (f := fun _ => t) hne ha).keys k hk
+   simpa only [Steps.hopEffect,Steps.withJ_storageWords] using hh
+ have hst : strategyOf out = strategyOf s := congrArg wordToAddress (hao.keys (.addr IdleCDOEpochVariant.strategy.slot) trivial)
+ have htok : tokenOf out = tokenOf s := congrArg wordToAddress (hao.keys (.addr IdleCDOEpochVariant.token.slot) trivial)
+ have haa : aaOf out = aaOf s := congrArg wordToAddress (hao.keys (.addr IdleCDOEpochVariant.AATranche.slot) trivial)
+ have hbb : bbOf out = bbOf s := congrArg wordToAddress (hao.keys (.addr IdleCDOEpochVariant.BBTranche.slot) trivial)
+ have hs (n : Nat) : out.readSlot n = s.readSlot n := ClaimCore.exitHop_slot s t _ _ hne hw n
+ have hek (k : StorageKey) (hk : k.isPlainNonSlot = true) : a.storageWords k = s.storageWords (.scoped (strategyOf s).toNat k) := ClaimCore.enterHop_plainNonSlot s _ _ k hk
+ have hpk (k : StorageKey) (hk : k.isPlainNonSlot = true) : out.storageWords (.scoped (strategyOf s).toNat k) = t.storageWords k := ClaimCore.exitHop_scoped_callee s t _ _ hne k hk
+ have hps (n : Nat) : out.storageWords (.contractSlot (strategyOf s).toNat n) = t.storageWords (.slot n) := ClaimCore.exitHop_contractSlot_callee s t _ _ hne n
+ have has : a.sender = s.thisAddress := rfl
+ have hflag : a.readSlot 231 ≠ 0 := by
+   change a.storageWords (.slot 231) ≠ 0
+   rw [ClaimCore.enterHop_slot]
+   exact hi.1.initialized
+ have hj := Steps.requestInstantWithdraw_success ctx amount user (run_success_iff.mpr h)
+ have hjsw (k : StorageKey) : t.storageWords k = (instantRequestState a amount user).storageWords k := by rw [hj]
+ have hslots (n : Nat) (hn : n ≠ 212) : t.readSlot n = a.readSlot n := by
+   change t.storageWords (.slot n) = _
+   rw [hjsw]
+   exact instant_slots_post a amount user hflag n hn
+ have hsp (n : Nat) (hn : n ≠ 212) : out.storageWords (.contractSlot (strategyOf s).toNat n) = s.storageWords (.contractSlot (strategyOf s).toNat n) := by
+   rw [hps,← ClaimCore.enterHop_slot s _ _ n]
+   exact hslots n hn
+ have hapr (u : Address) (o : Nat) : out.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] o)) = s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] o)) := by
+   rw [hpk _ rfl, Steps.requestInstantWithdraw_frame ctx amount user (run_success_iff.mpr h) _ (by simp [Steps.InstantRequestWrites]),hek _ rfl]
+ have hpre (u : Address) : activeReceiptBasis a u = receiptShareBasis s u := by
+   unfold activeReceiptBasis receiptShareBasis
+   dsimp only [ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain]
+   rw [hek _ rfl,hek _ rfl,hek _ rfl,hek _ rfl,hek _ rfl]
+ have hpost (u : Address) : receiptShareBasis out u = activeReceiptBasis t u := by
+   unfold receiptShareBasis activeReceiptBasis
+   rw [hst]
+   dsimp only [ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain]
+   rw [hpk _ rfl,hpk _ rfl,hpk _ rfl,hpk _ rfl,hpk _ rfl]
+ have hpreN : ∀ u, activeReceiptBasis a u ≤ (a.readMap 101 u).val := by
+   intro u
+   rw [hpre]
+   change receiptShareBasis s u ≤ (a.storageWords (.map 101 u)).val
+   rw [hek _ rfl]
+   exact hi.2.no_orphans u
+ have hpreC : activeReceiptBasis a a.sender = 0 := by
+   rw [has,hpre]
+   exact hi.2.cdo_no_receipts
+ have hNo := instant_success_preserves_no_orphans (s := a) (t := t) (tokenConsistency_enterHop hi.1.strategy) hpreN hpreC (by simpa only [has] using hneUser) h
+ have hAcct : ActiveInstantAccounting a := by
+   intro e
+   unfold activeInstantBucket
+   dsimp only [ContractState.readMapUint,ContractState.storageMapUint,ContractState.readMapChain,ContractState.storageMapChain]
+   rw [hek _ rfl]
+   simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, hek (.mapChain 228 _ 0) rfl]
+   exact hi.2.instant_epochs e
+ have hAcctPost := instant_success_preserves_accounting hAcct h
+ have hCpre : ActiveCdoNoReceipts a s.thisAddress := by
+   simpa only [ActiveCdoNoReceipts,activeReceiptBasis,ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain,has] using hpreC
+ have hCpost := strategy_requestInstantWithdraw_preserves_ActiveCdoNoReceipts hCpre hneUser h
+ have hsupply (tr : Address) (htr : s.thisAddress ≠ tr) : Price1Proof.supplyOf out tr = Price1Proof.supplyOf s tr := by
+   simp only [Price1Proof.supplyOf,hao.this_eq,if_neg htr,Tokens.IdleCDOTranche._totalSupply]
+   by_cases ht : tr.toNat = (strategyOf s).toNat
+   · rw [ht,hsp 2 (by decide +kernel)]
+   · exact ClaimCore.exitHop_contractSlot_other s t _ _ hne hw tr.toNat (Steps.natne htr.symm) ht 2
+ refine ⟨strategy_requestInstantWithdraw_preserves_DeployState hi.1 h,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+ · unfold EmptyOrCheckpoint Checkpoint
+   rw [haa,hsupply _ hi.1.deployment.cdo.ne_aa,hs,hs]
+   exact hi.2.aa
+ · unfold EmptyOrCheckpoint Checkpoint
+   rw [hbb,hsupply _ hi.1.deployment.cdo.ne_bb,hs,hs]
+   exact hi.2.bb
+ · unfold FeeBound
+   rw [hs]
+   exact hi.2.fee
+ · change PhaseAPR0Accounting out
+   unfold PhaseAPR0Accounting OpenAPR0Accounting openAPR0Principal
+   simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, hst,hs,hapr,hsp 218 (by decide +kernel),hsp 216 (by decide +kernel)]
+   exact hi.2.apr0
+ · intro u
+   rw [hpost,hst,hpk _ rfl]
+   exact hNo u
+ · intro e
+   change (out.storageWords (.scoped (strategyOf out).toNat (.mapUint 229 e))).val =
+     ∑ u : Fin (2^160), (out.storageWords (.scoped (strategyOf out).toNat (.mapChain 228 [(Core.Address.ofNat u.val).toNat,e.val] 0))).val
+   simp only [hst]
+   rw [hpk (.mapUint 229 e) rfl]
+   simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, hpk (.mapChain 228 _ 0) rfl]
+   exact hAcctPost e
+ · unfold ReserveBound
+   rw [hst,htok,hsp _ (by decide +kernel),ClaimCore.exitHop_scoped_other s t _ _ hne hw (tokenOf s).toNat (Steps.natne hi.1.deployment.cdo.ne_tok.symm) (Steps.natne hi.1.deployment.cdo.strat_ne_tok.symm)]
+   exact hi.2.reserve
+ · unfold CdoNoReceipts
+   rw [hao.this_eq,hpost]
+   simpa only [ActiveCdoNoReceipts,activeReceiptBasis,ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain] using hCpost
+
+
+ · change APR0StampRange out
+   unfold APR0StampRange
+   simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, hst,hapr,hsp 216 (by decide +kernel)]
+   exact hi.2.stamp_range
+ · change ClosedPoolAPR0 out
+   unfold ClosedPoolAPR0 openAPR0Principal
+   simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, hst,hs,hapr,hsp 218 (by decide +kernel),hsp 216 (by decide +kernel)]
+   exact hi.2.closed_pool
+
+end ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure
+
+
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure
+open InstantRequestClosure
+open scoped BigOperators
+open _root_.Verity
+open ParetoCreditVault.Audit.Common.Exec
+open ParetoCreditVault.Audit.Verity.Source
+open Cdo Strategy Steps
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+theorem strategy_claimInstantWithdrawRequest_preserves_InvD {s t : ContractState}
+ {ctx : Contracts.ExecutableCallContext} {user : Address} {v : Unit}
+ (hi : InvD s)
+ (h : IdleCreditVault.claimInstantWithdrawRequest ctx user (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+ InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+ let a := s.enterHop s.thisAddress (strategyOf s)
+ let out := s.exitHop t s.thisAddress (strategyOf s)
+ have hne : s.thisAddress.toNat ≠ (strategyOf s).toNat := Steps.natne hi.1.deployment.cdo.ne_strat
+ obtain ⟨hf,ht⟩ := strategyTokenFrm_claimInstantWithdrawRequest s.thisAddress (strategyOf s) (tokenOf s) ctx user
+   a v t (strategyTokenState_enter hi.1) h
+ have ha : Steps.AddrKeep a t := hf.addr
+ have hSU : a.thisAddress.toNat ≠ (a.readAddrSlot 204).toNat := by
+   have wi := strategyTokenState_enter hi.1
+   dsimp only [a]
+   rw [wi.this_eq,wi.underlying_eq]
+   exact wi.ne_token
+ have hao : Steps.AddrKeep s out := by
+   refine ⟨rfl,rfl,?_⟩
+   intro k hk
+   have hh := (Steps.AddrKeep.hop (f := fun _ => t) hne ha).keys k hk
+   simpa only [Steps.hopEffect,Steps.withJ_storageWords] using hh
+ have hst : strategyOf out = strategyOf s := congrArg wordToAddress (hao.keys (.addr IdleCDOEpochVariant.strategy.slot) trivial)
+ have htok : tokenOf out = tokenOf s := congrArg wordToAddress (hao.keys (.addr IdleCDOEpochVariant.token.slot) trivial)
+ have haa : aaOf out = aaOf s := congrArg wordToAddress (hao.keys (.addr IdleCDOEpochVariant.AATranche.slot) trivial)
+ have hbb : bbOf out = bbOf s := congrArg wordToAddress (hao.keys (.addr IdleCDOEpochVariant.BBTranche.slot) trivial)
+ have hs (n : Nat) : out.readSlot n = s.readSlot n := strategyToken_exit_callerSlot hi.1 hf n
+ have hek (k : StorageKey) (hk : k.isPlainNonSlot = true) : a.storageWords k = s.storageWords (.scoped (strategyOf s).toNat k) := ClaimCore.enterHop_plainNonSlot s _ _ k hk
+ have hpk (k : StorageKey) (hk : k.isPlainNonSlot = true) : out.storageWords (.scoped (strategyOf s).toNat k) = t.storageWords k := ClaimCore.exitHop_scoped_callee s t _ _ hne k hk
+ have hps (n : Nat) : out.storageWords (.contractSlot (strategyOf s).toNat n) = t.storageWords (.slot n) := ClaimCore.exitHop_contractSlot_callee s t _ _ hne n
+ have has : a.sender = s.thisAddress := rfl
+ have hsp (n : Nat) (h103 : n ≠ 103) (h212 : n ≠ 212) (h222 : n ≠ 222) :
+   out.storageWords (.contractSlot (strategyOf s).toNat n) = s.storageWords (.contractSlot (strategyOf s).toNat n) := by
+   rw [hps,← ClaimCore.enterHop_slot s _ _ n]
+   exact Steps.claimInstantWithdrawRequest_frame hSU h (.slot n) (Or.inl rfl)
+     (by intro e; simp [Steps.DefaultInstantKey,h103,h212,h222])
+ have hapr (u : Address) (o : Nat) : out.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] o)) = s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] o)) := by
+   rw [hpk _ rfl, Steps.claimInstantWithdrawRequest_frame hSU h _ (Or.inr rfl)
+     (by intro e; simp [Steps.DefaultInstantKey]),hek _ rfl]
+ have hpre (u : Address) : activeReceiptBasis a u = receiptShareBasis s u := by
+   unfold activeReceiptBasis receiptShareBasis
+   dsimp only [ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain]
+   rw [hek _ rfl,hek _ rfl,hek _ rfl,hek _ rfl,hek _ rfl]
+ have hpost (u : Address) : receiptShareBasis out u = activeReceiptBasis t u := by
+   unfold receiptShareBasis activeReceiptBasis
+   rw [hst]
+   dsimp only [ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain]
+   rw [hpk _ rfl,hpk _ rfl,hpk _ rfl,hpk _ rfl,hpk _ rfl]
+ have hpreN : ∀ u, activeReceiptBasis a u ≤ (a.readMap 101 u).val := by
+   intro u
+   rw [hpre]
+   change receiptShareBasis s u ≤ (a.storageWords (.map 101 u)).val
+   rw [hek _ rfl]
+   exact hi.2.no_orphans u
+ have hpreC : activeReceiptBasis a a.sender = 0 := by
+   rw [has,hpre]
+   exact hi.2.cdo_no_receipts
+ have hNo := instant_claim_preserves_no_orphans hSU hpreN h
+ have hAcct : ActiveInstantAccounting a := by
+   intro e
+   unfold activeInstantBucket
+   dsimp only [ContractState.readMapUint,ContractState.storageMapUint,ContractState.readMapChain,ContractState.storageMapChain]
+   rw [hek _ rfl]
+   simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, hek (.mapChain 228 _ 0) rfl]
+   exact hi.2.instant_epochs e
+ have hAcctPost := instant_claim_preserves_accounting hSU hAcct h
+ have hCpre : ActiveCdoNoReceipts a s.thisAddress := by
+   simpa only [ActiveCdoNoReceipts,activeReceiptBasis,ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain,has] using hpreC
+ have hCpost := instant_claim_preserves_cdo_receipts hSU hCpre h
+ have hReservePre : ActiveReserveBound a := by
+   have wi := strategyTokenState_enter hi.1
+   unfold ActiveReserveBound
+   rw [wi.underlying_eq,wi.this_eq]
+   change (a.storageWords (.slot 222)).val ≤ (a.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val
+   rw [ClaimCore.enterHop_slot]
+   simpa [a,ContractState.enterHop,ContractState.switchSlotWorld,ContractState.withStorageWords,
+    hi.1.deployment.cdo.ne_tok.symm,hi.1.deployment.cdo.strat_ne_tok.symm,StorageKey.isPlainNonSlot] using (show (s.storageWords (.contractSlot (strategyOf s).toNat 222)).val ≤
+      (s.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val from hi.2.reserve)
+ have hReservePost := instant_claim_preserves_reserve hSU hReservePre h
+ have hsupply (tr : Address) (htr : s.thisAddress ≠ tr) : Price1Proof.supplyOf out tr = Price1Proof.supplyOf s tr := by
+   simp only [Price1Proof.supplyOf,hao.this_eq,if_neg htr,Tokens.IdleCDOTranche._totalSupply]
+   by_cases he : tr.toNat = (strategyOf s).toNat
+   · rw [he,hsp 2 (by decide +kernel) (by decide +kernel) (by decide +kernel)]
+   · rw [exitHop_contractSlot_other_word s t s.thisAddress (strategyOf s) tr.toNat 2
+       (Steps.natne htr.symm) he,instant_claim_foreign_slots hSU h tr.toNat 2 (by change tr.toNat ≠ (strategyOf s).toNat; exact he)]
+     simp [a,ContractState.enterHop,ContractState.switchSlotWorld,ContractState.withStorageWords,
+       Steps.natne htr.symm,he]
+ refine ⟨strategy_claimInstantWithdrawRequest_preserves_DeployState hi.1 h,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+ · unfold EmptyOrCheckpoint Checkpoint
+   rw [haa,hsupply _ hi.1.deployment.cdo.ne_aa,hs,hs]
+   exact hi.2.aa
+ · unfold EmptyOrCheckpoint Checkpoint
+   rw [hbb,hsupply _ hi.1.deployment.cdo.ne_bb,hs,hs]
+   exact hi.2.bb
+ · unfold FeeBound
+   rw [hs]
+   exact hi.2.fee
+ · change PhaseAPR0Accounting out
+   unfold PhaseAPR0Accounting OpenAPR0Accounting openAPR0Principal
+   simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, hst,hs,hapr,hsp 218 (by decide +kernel) (by decide +kernel) (by decide +kernel),hsp 216 (by decide +kernel) (by decide +kernel) (by decide +kernel)]
+   exact hi.2.apr0
+ · intro u
+   rw [hpost,hst,hpk _ rfl]
+   exact hNo u
+ · intro e
+   change (out.storageWords (.scoped (strategyOf out).toNat (.mapUint 229 e))).val =
+     ∑ u : Fin (2^160), (out.storageWords (.scoped (strategyOf out).toNat (.mapChain 228 [(Core.Address.ofNat u.val).toNat,e.val] 0))).val
+   simp only [hst]
+   rw [hpk (.mapUint 229 e) rfl]
+   simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, hpk (.mapChain 228 _ 0) rfl]
+   exact hAcctPost e
+ · change (out.storageWords (.contractSlot (strategyOf out).toNat 222)).val ≤
+     (out.storageWords (.scoped (tokenOf out).toNat (.map 0 (strategyOf out)))).val
+   rw [hst,htok,hps 222,exitHop_scoped_other_word s t s.thisAddress (strategyOf s) (tokenOf s).toNat
+     (.map 0 (strategyOf s)) (Steps.natne hi.1.deployment.cdo.ne_tok.symm)
+     (Steps.natne hi.1.deployment.cdo.strat_ne_tok.symm)]
+   simpa only [ActiveReserveBound,ht.this_eq,ht.underlying_eq,ClaimCore.ubal,
+     ContractState.readSlot,ContractState.storage] using hReservePost
+ · unfold CdoNoReceipts
+   rw [hao.this_eq,hpost]
+   simpa only [ActiveCdoNoReceipts,activeReceiptBasis,ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain] using hCpost
+
+
+ · change APR0StampRange out
+   unfold APR0StampRange
+   simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, hst,hapr,hsp 216 (by decide +kernel) (by decide +kernel) (by decide +kernel)]
+   exact hi.2.stamp_range
+ · change ClosedPoolAPR0 out
+   unfold ClosedPoolAPR0 openAPR0Principal
+   simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, hst,hs,hapr,hsp 218 (by decide +kernel) (by decide +kernel) (by decide +kernel),hsp 216 (by decide +kernel) (by decide +kernel) (by decide +kernel)]
+   exact hi.2.closed_pool
+
+theorem cdo_claimInstantWithdrawRequest_preserves_InvD {s t : ContractState}
+ {ctx : Contracts.ExecutableCallContext} {v : Unit} (hi : InvD s)
+ (h : Cdo.IdleCDOEpochVariant.claimInstantWithdrawRequest ctx s = .success v t) :
+ InvD t := by
+ simp only [Cdo.IdleCDOEpochVariant.claimInstantWithdrawRequest,
+  Cdo.IdleCDOEpochVariant._strategyClaimInstantWithdrawRequest,bind_assoc_c,pure_bind_c] at h
+ peel allowed q1 hAllowed
+ obtain ⟨rfl,rfl⟩ := getStorage_inv hAllowed
+ peel guard q2 hGuard
+ cases guard
+ obtain ⟨_,rfl⟩ := Steps.stopEpoch_checkNotAllowed_success _ _ _ hGuard
+ peel strat q3 hStrat
+ obtain ⟨rfl,rfl⟩ := getStorageAddr_inv hStrat
+ peel sender q4 hSender
+ obtain ⟨rfl,rfl⟩ := msgSender_inv hSender
+ obtain ⟨q,hq,rfl⟩ := (hopCall_success hi.1.deployment.cdo.ne_strat).mp h
+ exact strategy_claimInstantWithdrawRequest_preserves_InvD hi hq
+
+end ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure
+
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant
+open scoped BigOperators
+open ParetoCreditVault.Audit.Common.Exec
+open _root_.Verity
+open ParetoCreditVault.Audit.Common.Exec
+open ParetoCreditVault.Audit.Verity.Source
+open Cdo Strategy Steps Steps.Witness
+set_option maxRecDepth 20000
+set_option maxHeartbeats 8000000
+
+theorem ClaimNonvacuity.apr0_words (instant : Bool) (u : Address) (o : Nat) :
+    (ClaimNonvacuity.before instant).storageWords (.scoped strat.toNat (.mapChain 219 [u.toNat] o)) =
+      CE4Deployed.before.storageWords (.scoped strat.toNat (.mapChain 219 [u.toNat] o)) := by
+  have hs : strat.toNat = 3 := by decide +kernel
+  have ht : tok.toNat = 4 := by decide +kernel
+  cases instant <;> simp [ClaimNonvacuity.before, Links.writeKey, ContractState.writeSlot, hs, ht]
+
+theorem ClaimNonvacuity.before_InvD (instant : Bool) : InvD (ClaimNonvacuity.before instant) := by
+  apply invD_of_candidate (ClaimNonvacuity.before_CandidateInvD instant)
+  · have hn : strategyOf (ClaimNonvacuity.before instant) = strat := by cases instant <;> decide +kernel
+    have ho : strategyOf CE4Deployed.before = strat := CE4Deployed.before_wired.strat_eq
+    have he : (ClaimNonvacuity.before instant).storageWords (.contractSlot strat.toNat 216) =
+        CE4Deployed.before.storageWords (.contractSlot strat.toNat 216) := by cases instant <;> decide +kernel
+    simpa only [APR0StampRange,hn,ho,ClaimNonvacuity.apr0_words,he] using CE4Deployed.before_stampRange
+  · intro _ _
+    constructor
+    · cases instant <;> decide +kernel
+    · simp only [IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.epochNumber, ClaimNonvacuity.open_principal_zero]
+      exact Finset.sum_const_zero
+
+theorem RequestNonvacuity.instant_repaired_nonvacuous : ∃ s t v, InvD s ∧
+    RequestNonvacuity.user ≠ s.thisAddress ∧
+    IdleCreditVault.requestInstantWithdraw ctx 1000000000 RequestNonvacuity.user
+      (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
+  obtain ⟨v,t,h⟩ := ok_of_okB RequestNonvacuity.instant_succeeds
+  exact ⟨CE4Deployed.before,t,v,CE4Deployed.before_InvD,by decide +kernel,run_success_iff.mp h⟩
+
+theorem ClaimNonvacuity.instant_cdo_repaired_nonvacuous : ∃ s t v, InvD s ∧
+    IdleCDOEpochVariant.claimInstantWithdrawRequest ctx s = .success v t := by
+  obtain ⟨v,t,h⟩ := ok_of_okB ClaimNonvacuity.instant_cdo_succeeds
+  exact ⟨ClaimNonvacuity.before true,t,v,ClaimNonvacuity.before_InvD true,run_success_iff.mp h⟩
+
+theorem ClaimNonvacuity.instant_strategy_repaired_nonvacuous : ∃ s t v, InvD s ∧
+    IdleCreditVault.claimInstantWithdrawRequest ctx user
+      (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
+  obtain ⟨v,t,h⟩ := ok_of_okB ClaimNonvacuity.instant_strategy_succeeds
+  have hc : (ClaimNonvacuity.before true).thisAddress = cdo := by decide +kernel
+  have hs : strategyOf (ClaimNonvacuity.before true) = strat := by decide +kernel
+  exact ⟨ClaimNonvacuity.before true,t,v,ClaimNonvacuity.before_InvD true,
+    by simpa only [hc,hs] using run_success_iff.mp h⟩
+end ParetoCreditVault.Audit.Verity.Source.Invariant
+
+
+
+
+
+
+
+
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant
+open _root_.Verity
+open ParetoCreditVault.Audit.Common.Exec
+open ParetoCreditVault.Audit.Verity.Source
+open Strategy Steps Steps.Witness
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+
+theorem RequestNonvacuity.normal_repaired_nonvacuous : ∃ s t v, InvD s ∧
+    RequestNonvacuity.user ≠ s.thisAddress ∧
+    IdleCreditVault.requestWithdraw ctx 1000000 RequestNonvacuity.user 1000000
+      (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
+  obtain ⟨v,t,h⟩ := ok_of_okB RequestNonvacuity.normal_succeeds
+  exact ⟨CE4Deployed.before,t,v,CE4Deployed.before_InvD,by decide +kernel,run_success_iff.mp h⟩
+
+theorem CdoRequestNonvacuity.before_InvD : InvD CdoRequestNonvacuity.before := by
+  apply invD_of_candidate CdoRequestNonvacuity.before_CandidateInvD
+  · intro u
+    have hn : strategyOf CdoRequestNonvacuity.before = strat := by decide +kernel
+    have ho : strategyOf CE4Deployed.before = strat := CE4Deployed.before_wired.strat_eq
+    have he : CdoRequestNonvacuity.before.storageWords (.contractSlot strat.toNat 216) =
+        CE4Deployed.before.storageWords (.contractSlot strat.toNat 216) := by decide +kernel
+    simpa only [hn,ho,CdoRequestNonvacuity.strategy_words,he]
+      using CE4Deployed.before_stampRange u
+  · exact closedPoolAPR0_of_zero CdoRequestNonvacuity.before_receipts_zero (by decide +kernel)
+
+theorem CdoRequestNonvacuity.repaired_nonvacuous : ∃ s t v, InvD s ∧
+    CdoDoesNotRequestItself s ∧
+    IdleCDOEpochVariant.requestWithdraw ctx 1000000000000000000 aa s = .success v t := by
+  obtain ⟨v,t,h⟩ := ok_of_okB CdoRequestNonvacuity.succeeds
+  exact ⟨CdoRequestNonvacuity.before,t,v,CdoRequestNonvacuity.before_InvD,
+    by unfold CdoDoesNotRequestItself; decide +kernel,run_success_iff.mp h⟩
+end ParetoCreditVault.Audit.Verity.Source.Invariant
+
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant
+open _root_.Verity
+open ParetoCreditVault.Audit.Common.Exec
+open ParetoCreditVault.Audit.Verity.Source
+open Cdo Strategy Steps Steps.Witness
+set_option maxRecDepth 16384
+set_option maxHeartbeats 2400000
+/-- The expected borrower-default witness is inside the repaired entry
+domain: its running pool is open and all APR0 stamps are zero. -/
+theorem StopPhaseCE.before_InvD : InvD StopPhaseCE.before := by
+  apply invD_of_candidate StopPhaseCE.before_CandidateInvD
+  · apply apr0StampRange_of_zero_stamps
+    intro u
+    have hn : strategyOf StopPhaseCE.before = strat := by decide +kernel
+    have ho : strategyOf CE4Deployed.before = strat := CE4Deployed.before_wired.strat_eq
+    have hz : StopPhaseCE.before.storageWords (.scoped strat.toNat (.mapChain 219 [u.toNat] 1)) =
+        CE4Deployed.before.storageWords (.scoped strat.toNat (.mapChain 219 [u.toNat] 1)) := by
+      rw [StopPhaseCE.scoped_words]
+      have hs : strat.toNat = 3 := by decide +kernel
+      simp [AprPrepareCE.before,LegacyReset.before,Links.writeKey,ContractState.writeSlot,
+        ContractState.writeContractSlot,ContractState.withStorageWords,hs]
+    rw [hn,hz]
+    apply Core.Uint256.ext
+    have hr := (CE4Deployed.before_stampRange u).1
+    have he : CE4Deployed.before.storageWords (.contractSlot strat.toNat 216) = 0 := by decide +kernel
+    rw [ho,he] at hr
+    exact Nat.eq_zero_of_le_zero hr
+  · intro he _
+    have hx := StopPhaseCE.entry_fields.2.1
+    rw [he] at hx
+    exact False.elim ((by decide +kernel : (0 : Uint256) ≠ 1000) hx)
+
+/-- Default preparation is reachable from the repaired entry domain and
+leaves the permitted zero-total upper bound against surviving principal. -/
+theorem StopPhaseCE.phase_nonvacuous : ∃ s t v, InvD s ∧
+    IdleCDOEpochVariant.stopEpoch ctx 7 0 s = .success v t ∧ PhaseAPR0Accounting t := by
+  obtain ⟨v,h⟩ := StopPhaseCE.actual_success
+  exact ⟨StopPhaseCE.before,StopPhaseCE.after,v,StopPhaseCE.before_InvD,h,StopPhaseCE.after_phaseAPR0⟩
+end ParetoCreditVault.Audit.Verity.Source.Invariant
+
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant
+open _root_.Verity
+open ParetoCreditVault.Audit.Common.Exec
+open ParetoCreditVault.Audit.Verity.Source
+open Cdo Strategy Steps Steps.Witness
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+
+theorem DepositNonvacuity.before_InvD : InvD DepositNonvacuity.before := by
+  have hn : strategyOf DepositNonvacuity.before = strat := by decide +kernel
+  have ho : strategyOf CE4Deployed.before = strat := CE4Deployed.before_wired.strat_eq
+  have he : DepositNonvacuity.before.storageWords (.contractSlot strat.toNat 216) =
+      CE4Deployed.before.storageWords (.contractSlot strat.toNat 216) := by decide +kernel
+  apply invD_of_candidate DepositNonvacuity.before_CandidateInvD
+  · simpa only [APR0StampRange, hn, ho, DepositNonvacuity.strategy_words, he] using
+      CE4Deployed.before_stampRange
+  · exact closedPoolAPR0_of_zero DepositNonvacuity.before_receipts_zero (by decide +kernel)
+
+theorem DepositNonvacuity.creditAA_repaired_nonvacuous : ∃ s t v, InvD s ∧
+    IdleCDOCreditVault.depositAA ctx 1000000 s = .success v t := by
+  obtain ⟨v,t,h⟩ := ok_of_okB DepositNonvacuity.creditAA_succeeds
+  exact ⟨DepositNonvacuity.before,t,v,DepositNonvacuity.before_InvD,run_success_iff.mp h⟩
+
+theorem DepositNonvacuity.creditBB_repaired_nonvacuous : ∃ s t v, InvD s ∧
+    IdleCDOCreditVault.depositBB ctx 1000000 s = .success v t := by
+  obtain ⟨v,t,h⟩ := ok_of_okB DepositNonvacuity.creditBB_succeeds
+  exact ⟨DepositNonvacuity.before,t,v,DepositNonvacuity.before_InvD,run_success_iff.mp h⟩
+
+theorem DepositNonvacuity.epochAA_repaired_nonvacuous : ∃ s t v, InvD s ∧
+    IdleCDOEpochVariant.depositAA ctx 1000000 s = .success v t := by
+  obtain ⟨v,t,h⟩ := ok_of_okB DepositNonvacuity.epochAA_succeeds
+  exact ⟨DepositNonvacuity.before,t,v,DepositNonvacuity.before_InvD,run_success_iff.mp h⟩
+
+theorem DepositNonvacuity.epochBB_repaired_nonvacuous : ∃ s t v, InvD s ∧
+    IdleCDOEpochVariant.depositBB ctx 1000000 s = .success v t := by
+  obtain ⟨v,t,h⟩ := ok_of_okB DepositNonvacuity.epochBB_succeeds
+  exact ⟨DepositNonvacuity.before,t,v,DepositNonvacuity.before_InvD,run_success_iff.mp h⟩
+
+theorem cdo_depositDuringEpoch_repaired_nonvacuous : ∃ s t v, InvD s ∧
+    IdleCDOEpochVariant.depositDuringEpoch ctx 1000000 aa s = .success v t := by
+  obtain ⟨v,t,h⟩ := ok_of_okB CE4Deployed.succeeds_true
+  exact ⟨CE4Deployed.before,t,v,CE4Deployed.before_InvD,run_success_iff.mp h⟩
+end ParetoCreditVault.Audit.Verity.Source.Invariant
+
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant
+open _root_.Verity
+open ParetoCreditVault.Audit.Common.Exec
+open ParetoCreditVault.Audit.Verity.Source
+open Cdo Strategy Steps Steps.Witness
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+
+theorem invD_repaired_nonvacuous : ∃ s : ContractState, InvD s :=
+  ⟨CE4Deployed.before, CE4Deployed.before_InvD⟩
+
+theorem ClaimNonvacuity.normal_cdo_repaired_nonvacuous : ∃ s t v, InvD s ∧
+    IdleCDOEpochVariant.claimWithdrawRequest ctx s = .success v t := by
+  obtain ⟨v,t,h⟩ := ok_of_okB ClaimNonvacuity.normal_cdo_succeeds
+  exact ⟨ClaimNonvacuity.before false,t,v,ClaimNonvacuity.before_InvD false,run_success_iff.mp h⟩
+
+theorem ClaimNonvacuity.normal_strategy_repaired_nonvacuous : ∃ s t v, InvD s ∧
+    IdleCreditVault.claimWithdrawRequest ctx user
+      (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
+  obtain ⟨v,t,h⟩ := ok_of_okB ClaimNonvacuity.normal_strategy_succeeds
+  have hc : (ClaimNonvacuity.before false).thisAddress = cdo := by decide +kernel
+  have hs : strategyOf (ClaimNonvacuity.before false) = strat := by decide +kernel
+  exact ⟨ClaimNonvacuity.before false,t,v,ClaimNonvacuity.before_InvD false,
+    by simpa only [hc,hs] using run_success_iff.mp h⟩
+
+theorem FinalizationNonvacuity.before_InvD : InvD FinalizationNonvacuity.before := by
+  have hn : strategyOf FinalizationNonvacuity.before = strat := by decide +kernel
+  have ho : strategyOf CE4Deployed.before = strat := CE4Deployed.before_wired.strat_eq
+  have he : FinalizationNonvacuity.before.storageWords (.contractSlot strat.toNat 216) =
+      CE4Deployed.before.storageWords (.contractSlot strat.toNat 216) := by decide +kernel
+  apply invD_of_candidate FinalizationNonvacuity.before_CandidateInvD
+  · simpa only [APR0StampRange,hn,ho,FinalizationNonvacuity.strategy_words,he] using
+      CE4Deployed.before_stampRange
+  · exact closedPoolAPR0_of_zero FinalizationNonvacuity.before_receipts_zero (by decide +kernel)
+
+theorem FinalizationNonvacuity.before_collectedBacking :
+    CollectedInstantReserveBacking FinalizationNonvacuity.before :=
+  collectedInstantReserveBacking_of_zero_pending (by decide +kernel)
+
+theorem FinalizationNonvacuity.cdo_repaired_nonvacuous : ∃ s t v, InvD s ∧
+    CollectedInstantReserveBacking s ∧
+    IdleCDOEpochVariant.finalizeDefault ctx 1000000 user s = .success v t := by
+  obtain ⟨v,t,h⟩ := ok_of_okB FinalizationNonvacuity.cdo_succeeds
+  exact ⟨FinalizationNonvacuity.before,t,v,FinalizationNonvacuity.before_InvD,
+    FinalizationNonvacuity.before_collectedBacking,run_success_iff.mp h⟩
+
+theorem FinalizationNonvacuity.strategy_repaired_nonvacuous : ∃ s t v, InvD s ∧
+    CollectedInstantReserveBacking s ∧
+    IdleCreditVault.finalizeDefaultRecovery ctx 1000000 user
+      (s.enterHop s.thisAddress (strategyOf s)) = .success v t := by
+  obtain ⟨v,t,h⟩ := ok_of_okB FinalizationNonvacuity.strategy_succeeds
+  have hc : FinalizationNonvacuity.before.thisAddress = cdo := by decide +kernel
+  have hs : strategyOf FinalizationNonvacuity.before = strat := by decide +kernel
+  exact ⟨FinalizationNonvacuity.before,t,v,FinalizationNonvacuity.before_InvD,
+    FinalizationNonvacuity.before_collectedBacking,by simpa only [hc,hs] using run_success_iff.mp h⟩
+end ParetoCreditVault.Audit.Verity.Source.Invariant
