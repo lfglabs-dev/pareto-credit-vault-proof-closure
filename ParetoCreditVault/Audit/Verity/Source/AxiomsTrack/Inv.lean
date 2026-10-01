@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantClosureShares
+import ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhaseRequests
 import ParetoCreditVault.Audit.Verity.Source.InvariantDefaultPhase
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheAliasObstruction
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheRequests
@@ -1995,3 +1997,26 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultPhaseWitness.transport_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.defaultPhase_deployment_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.defaultFlags_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestInstantWithdraw_phaseFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestWithdraw_phaseFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.phaseRequestFrame_requestFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultPhaseFrame_of_requestFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestWithdraw_preserves_PhaseTrancheInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestInstantWithdraw_preserves_PhaseTrancheInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultPhaseWitness.normalRequest_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultPhaseWitness.instantRequest_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossPriceEpochs_of_phaseRequestFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestWithdraw_preserves_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestInstantWithdraw_preserves_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultPhaseWitness.ordinary_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultPhaseWitness.normalRequest_closure_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultPhaseWitness.instantRequest_closure_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultPhaseFrame_of_cdoShareFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.closureInvD_of_cdoShareFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.mintStrategyTokens_preserves_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.burnStrategyTokens_preserves_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultPhaseWitness.strategyMint_closure_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultPhaseWitness.strategyBurn_closure_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultPhaseWitness.cdoShareFrame_closure_nonvacuous

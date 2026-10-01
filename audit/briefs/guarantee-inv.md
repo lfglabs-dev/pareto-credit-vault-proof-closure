@@ -350,3 +350,19 @@ closed/default claim pre-state by its finalized recovery epoch mismatch.
 this does not edit the generated model or other tracks' initialization proofs.
 Transport across public entries and global adoption remain pending. Open APR0
 stamp ordering has not been added: no necessity has yet been established.
+
+
+M4-10 request closure: `ClosureInvD` is exactly current InvD plus
+LossPriceEpochs, TrancheConsistency and DefaultPhase. Both strategy request
+entries preserve it, with nonzero all-hypothesis kernel witnesses.
+`PhaseRequestFrame` protects epoch216/recoveryEpoch224/finalized225 and the
+loss-price map230 as well as the parked worlds and wiring. No scope hypothesis
+was added. Global naming/adoption, historical deposit lifts, and remaining
+public-entry transports are still pending.
+
+
+M4-10 share closure: strategy mintStrategyTokens/burnStrategyTokens now preserve
+exact `ClosureInvD`, with one-unit all-hypothesis kernel witnesses.
+`closureInvD_of_cdoShareFrame` and its full-frame witness transport all four
+clauses through share-only changes. This remains an explicit candidate while
+deposit and remaining entry lifts are completed; no global adoption is claimed.
