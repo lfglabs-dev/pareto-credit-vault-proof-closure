@@ -312,7 +312,7 @@ a 1,000,000,000-share success. Both witnesses also establish the new frames.
 `request_transport_nonvacuous` checks every hypothesis of the frame transport.
 
 
-M4-10 building increment: candidate `TrancheInvD` lifts now also cover strategy
+M4-9 building increment: candidate `TrancheInvD` lifts now also cover strategy
 `collectWithdrawFunds`, `collectInstantWithdrawFunds`, and strategy/CDO
 `claimInstantWithdrawRequest`. `trancheConsistency_of_strategyTokenFrame` handles
 tranches aliasing the underlying token using the post-state underlying budget,
@@ -323,7 +323,7 @@ successes are included in kernel witnesses. Historical deposit lifts and global
 tranche user entry laws remain pending; items 3–7 remain open.
 
 
-M4-10 kernel domain obstruction: `TrancheAliasApproveCE.obstruction` starts from
+M4-9 kernel domain obstruction: `TrancheAliasApproveCE.obstruction` starts from
 an actual successful generated deployment with AA = underlying token and full
 `TrancheInvD`. A generated tranche `approve(strategy, 0)` hop with caller CDO
 clears the mandatory underlying allowance, so the post-state fails `InvD`.
@@ -338,7 +338,7 @@ approval path. Thus unrestricted model-domain full tranche-approve closure is
 REFUTED, while active tranche TokenConsistency remains PROVED. The obstruction
 is in the existing deployment-allowance conjunct, not the added budget clause.
 
-M4-10 DefaultPhase increment: `DefaultPhase` records low-byte finalization,
+M4-9 DefaultPhase increment: `DefaultPhase` records low-byte finalization,
 finalized recovery epoch equality and default status, stopped default epochs,
 and an open end date for unfinalized defaults. `Deployment.run_defaultPhase`
 establishes it universally from globally fresh generated deployment;
@@ -352,7 +352,7 @@ Transport across public entries and global adoption remain pending. Open APR0
 stamp ordering has not been added: no necessity has yet been established.
 
 
-M4-10 request closure: `ClosureInvD` is exactly current InvD plus
+M4-9 request closure: `ClosureInvD` is exactly current InvD plus
 LossPriceEpochs, TrancheConsistency and DefaultPhase. Both strategy request
 entries preserve it, with nonzero all-hypothesis kernel witnesses.
 `PhaseRequestFrame` protects epoch216/recoveryEpoch224/finalized225 and the
@@ -361,21 +361,21 @@ was added. Global naming/adoption, historical deposit lifts, and remaining
 public-entry transports are still pending.
 
 
-M4-10 share closure: strategy mintStrategyTokens/burnStrategyTokens now preserve
+M4-9 share closure: strategy mintStrategyTokens/burnStrategyTokens now preserve
 exact `ClosureInvD`, with one-unit all-hypothesis kernel witnesses.
 `closureInvD_of_cdoShareFrame` and its full-frame witness transport all four
 clauses through share-only changes. This remains an explicit candidate while
 deposit and remaining entry lifts are completed; no global adoption is claimed.
 
 
-M4-10 instant closure: strategy/CDO claimInstantWithdrawRequest and strategy
+M4-9 instant closure: strategy/CDO claimInstantWithdrawRequest and strategy
 collectInstantWithdrawFunds preserve exact `ClosureInvD`. Kernel witnesses
 execute the 200-unit instant receipt and one-unit collection from pre-states
 satisfying every clause and premise. Normal loss collection is still a separate
 transaction-boundary issue; no full strategy normal collection claim is made.
 
 
-M4-10 global tranche budgets: both parked-world TokenConsistency clauses are
+M4-9 global tranche budgets: both parked-world TokenConsistency clauses are
 preserved by actual generated CDO-to-tranche mint/burn/transfer/transferFrom/
 approve hops. The laws retain existing distinct-tranche wiring and add no
 tranche/strategy/token separation premise. All-hypothesis kernel witnesses
@@ -387,7 +387,7 @@ These are budget-clause laws, not claims of full InvD preservation by arbitrary
 tranche hops (the approve allowance obstruction remains recorded).
 
 
-M4-10 loss collection boundary obstruction: `LossCollectionBoundaryCE.obstruction`
+M4-9 loss collection boundary obstruction: `LossCollectionBoundaryCE.obstruction`
 starts from full exact `ClosureInvD` and executes generated strategy
 collectWithdrawFunds with amount 1 and pending basis 2. It records a nonzero
 loss price at current epoch 0, hence the post-state fails LossPriceEpochs.

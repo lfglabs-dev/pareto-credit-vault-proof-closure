@@ -55,7 +55,7 @@ Inventory of explicit generated public bodies (including inherited bodies and ov
 | Strategy.claimInstantWithdrawRequest | PROVED | Exact ClosureInvD (current InvD + TrancheConsistency + DefaultPhase + LossPriceEpochs) preservation with nonzero all-hypothesis kernel witness; global adoption pending. |
 | Strategy.claimWithdrawRequest | MISSING | Loss/default-phase repair and full composition pending; DefaultedClosedClaimCE is an unreachable arbitrary-state domain obstruction. |
 | Strategy.collectInstantWithdrawFunds | PROVED | Exact ClosureInvD (current InvD + TrancheConsistency + DefaultPhase + LossPriceEpochs) preservation with nonzero all-hypothesis kernel witness; global adoption pending. |
-| Strategy.collectWithdrawFunds | REFUTED | Current InvD/TrancheInvD preservation proved; LossCollectionBoundaryCE.obstruction refutes ClosureInvD at the isolated collection boundary. Pre-state satisfies ClosureInvD; reachability not established. |
+| Strategy.collectWithdrawFunds | N/A (internal hop of stopEpoch) | Current InvD/TrancheInvD preservation proved; LossCollectionBoundaryCE.obstruction refutes ClosureInvD at the isolated collection boundary. Pre-state satisfies ClosureInvD; reachability not established. | Controller review: collectWithdrawFunds is _onlyIdleCDO and only called inside _stopEpoch (L410), which later deposits and bumps epochNumber in the same tx; prove LossPriceEpochs at the full stop boundary.
 | Strategy.decimals | MISSING | Read-only generated body; full InvD frame theorem/witness not registered. |
 | Strategy.decreaseAllowance | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | Strategy.defaultPendingClaimBasis | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
@@ -92,7 +92,7 @@ Inventory of explicit generated public bodies (including inherited bodies and ov
 | Strategy.transferToken | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | Strategy.«initialize» | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | Tranche (AA and BB).allowance | MISSING | Read-only generated body; full InvD frame theorem/witness not registered. |
-| Tranche (AA and BB).approve | REFUTED | TrancheAliasApproveCE.closure_obstruction refutes unrestricted full ClosureInvD closure in the alias-permitting generated deployment domain; Solidity reachability not established. |
+| Tranche (AA and BB).approve | OBSTRUCTED | TrancheAliasApproveCE.closure_obstruction identifies an alias in the generated deployment domain. Solidity CREATE freshness excludes that alias (IdleCDO.sol L435); tranche distinctness repair pending. |
 | Tranche (AA and BB).balanceOf | MISSING | Read-only generated body; full InvD frame theorem/witness not registered. |
 | Tranche (AA and BB).burn | MISSING | Active TokenConsistency PROVED with kernel witnesses; complete CDO-world InvD closure pending. |
 | Tranche (AA and BB).decimals | MISSING | Read-only generated body; full InvD frame theorem/witness not registered. |
