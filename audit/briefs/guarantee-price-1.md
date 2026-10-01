@@ -709,7 +709,7 @@ Remaining closure obligations for the repaired predicate (not completed):
 | CDO claimInstantWithdrawRequest | PROVED by InstantClaimClosure.cdo_claimInstantWithdrawRequest_preserves_InvD | ClaimNonvacuity.instant_cdo_nonvacuous |
 | CDO stopEpoch | unconditional statement REFUTED by StopPhaseCE.breaks_InvD (APR0 borrower-failure branch) | FundedStopNonvacuity, empty physical tranches |
 | CDO stopEpochWithDuration | unconditional statement REFUTED by StopPhaseCE.duration_breaks_InvD (same default branch) | `FundedDurationNonvacuity.duration_nonvacuous`: full repaired InvD pre-state, borrower pull 120, new duration 1 and scaled APR 7; physical tranche supplies empty |
-| CDO finalizeDefault | OPEN | FinalizationNonvacuity.cdo_nonvacuous |
+| CDO finalizeDefault | unconditional statement REFUTED by FinalizeReserveCE.cdo_breaks_InvD | FinalizationNonvacuity.cdo_nonvacuous |
 | strategy requestWithdraw | unconditional statement under user ≠ CDO REFUTED by FutureAprRequestCE.breaks_InvD; receipt component preserved | RequestNonvacuity.normal_nonvacuous; FutureAprRequestCE amount/principal 1 |
 | strategy requestInstantWithdraw | PROVED under user ≠ CDO by InstantRequestClosure.strategy_requestInstantWithdraw_preserves_InvD | RequestNonvacuity.instant_nonvacuous |
 | strategy deposit | unconditional statement REFUTED by EpochAdvanceCE | FundingNonvacuity.deposit_nonvacuous (amount 1) |
@@ -721,7 +721,7 @@ Remaining closure obligations for the repaired predicate (not completed):
 | strategy prepareStopEpochWithApr0 | unconditional statement REFUTED by AprPrepareCE | AprPrepareCE |
 | strategy sendInterestAndDeposits | unconditional statement REFUTED by SendReserveCE | SendReserveCE |
 | strategy reserveDefaultRecovery | unconditional statement REFUTED by ReserveDefaultCE | ReserveDefaultCE |
-| strategy finalizeDefaultRecovery | OPEN | FinalizationNonvacuity.strategy_nonvacuous |
+| strategy finalizeDefaultRecovery | unconditional statement REFUTED by FinalizeReserveCE.strategy_breaks_InvD | FinalizationNonvacuity.strategy_nonvacuous |
 
 Every DeployState-only theorem remains a component result. Full repaired InvD
 is proved for mint, burn and the distinct-recipient strategy instant request.
@@ -877,3 +877,19 @@ APR0/tranche/checkpoint fields are framed. The existing nonzero witnesses are
 `ClaimNonvacuity.instant_strategy_nonvacuous` and `instant_cdo_nonvacuous`, each
 with receipt/burn basis 200 and underlying backing 100,000,000. Full normal
 claims remain refuted on the unqualified phase domain; PRICE-1/A-P1 remain OPEN.
+
+
+`FinalizeReserveCE` kernel-checks full pre-InvD, actual successful finalization,
+post-DeployState and failure of ReserveBound for both strategy and public CDO
+entries. The pre-state has epoch claims 200, pending funding 1 and zero strategy
+underlying backing. With recovered amount zero, `_defaultPrefundedInstantReserve`
+(source strategy L716-L723) returns 199, which finalization adds to the reserve
+(L685-L693). The zero-recovery branch skips the token transfer at L706-L709.
+Both post-states therefore record reserve 199 backed by zero. No Solidity
+reachable trace or exploit is established: the candidate lacks a proved link
+between the bookkeeping prefunded portion and actual token backing. The separate
+nonzero recovery success witnesses remain `FinalizationNonvacuity.cdo_nonvacuous`
+and `strategy_nonvacuous` (recovery 1,000,000). Client question: should a reachable
+funding/backing invariant prove this prefunded coverage, or should finalization
+closure name an explicit checked funding-phase domain? InvD is unchanged and
+no new assumption is silently registered.

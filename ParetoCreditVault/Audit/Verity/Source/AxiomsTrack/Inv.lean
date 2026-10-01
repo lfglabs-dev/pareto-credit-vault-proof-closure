@@ -799,3 +799,20 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.instant_claim_foreign_slots
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.strategy_claimInstantWithdrawRequest_preserves_InvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.cdo_claimInstantWithdrawRequest_preserves_InvD
+
+-- Candidate-domain finalization reserve obstruction.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE.strategy_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE.underlying_balance_le
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE.before_deploy
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE.before_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE.strategy_succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE.cdo_succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE.strategy_reserve_fails
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE.cdo_reserve_fails
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE.strategy_actual_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE.cdo_actual_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE.strategy_after_deploy
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE.cdo_after_deploy
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE.strategy_breaks_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE.cdo_breaks_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeReserveCE.bookkeeping_gap
