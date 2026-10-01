@@ -27,17 +27,23 @@ https://eips.ethereum.org/EIPS/eip-214 . This assumes no particular keyring
 implementation, policy, whitelist, admin, credential lifetime, or answer.
 It is a modelling boundary, not a new Lean axiom.
 
-Compatibility investigation: adding a deferred binding to the legacy
-transcription threads an explicit context through `isWalletAllowed` and
-`_keyringCheckCredential`. `Source/Invariant.lean` has existing proofs using
-the old context-free signatures and is protected by PR #22. A generated
-inherited variant is being checked to retain those legacy declarations
-while registering the keyring boundary for the generalized proofs. No
-handwritten replacement entry body is used.
+Compatibility: `Cdo/IdleCDOEpochVariantKeyring.lean` is a generated inherited
+variant of the existing transcription with one added deferred IKeyring
+binding. It adds no storage or entry body. Inheritance re-elaborates the
+existing source bodies with the registered boundary and threads the caller's
+context through the keyring helper and wallet gate. The legacy generated
+base and its keyring-zero proofs remain available; `Source/Invariant.lean`
+and the Verity pin are unchanged.
 
-Remaining: generated entry integration; generalized deposit AA/BB,
+The generated model, wallet-gate proof, and all six policy-18 nonzero-keyring
+witnesses have passed on Spark. True answers admit deposit, mid-epoch deposit,
+and requestWithdraw. False answers revert all three and restore the complete
+input snapshot. The new axiom track also audits every generated theorem of
+the inherited model, including its equation lemmas.
+
+Remaining: generalized deposit AA/BB,
 depositDuringEpoch, and requestWithdraw summaries and frames; keyring-zero
-compatibility; six nonzero-keyring kernel witnesses; final retirement of
+compatibility; downstream wiring proofs; final retirement of
 A-M3a-1 in the assumption/guarantee registries and RN-2; full-head build and
 receipt; one PR.
 
