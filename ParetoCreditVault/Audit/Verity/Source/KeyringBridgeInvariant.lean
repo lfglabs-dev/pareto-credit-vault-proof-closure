@@ -239,7 +239,7 @@ theorem cdo_requestWithdraw_preserves_recoveryInitialized {ctx : Contracts.Execu
 
 theorem cdo_requestWithdraw_preserves_cdoNoReceipts {s t : ContractState}
  {ctx : Contracts.ExecutableCallContext} (allowed : Keyring.Allowed) (fails : Keyring.Reverts) {amount v : Uint256} {tr : Address}
- (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s)) (hi : InvD s)
+ (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s)) (hi : Phase4InvD s)
  (hself : CdoDoesNotRequestItself s)
  (h : IdleCDOEpochVariantKeyring.requestWithdraw (Keyring.context ctx allowed fails) amount tr s = .success v t) :
  CdoNoReceipts t := by
@@ -273,7 +273,7 @@ theorem cdo_requestWithdraw_preserves_cdoNoReceipts {s t : ContractState}
 
 theorem cdo_requestWithdraw_preserves_foreign_stampRange {s t : ContractState}
  {ctx : Contracts.ExecutableCallContext} (allowed : Keyring.Allowed) (fails : Keyring.Reverts) {amount v : Uint256} {tr u : Address}
- (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s)) (hi : InvD s) (hu : u ≠ s.sender)
+ (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s)) (hi : Phase4InvD s) (hu : u ≠ s.sender)
  (h : IdleCDOEpochVariantKeyring.requestWithdraw (Keyring.context ctx allowed fails) amount tr s = .success v t) :
  (t.storageWords (.scoped (strategyOf t).toNat (.mapChain 219 [u.toNat] 1))).val ≤
    (t.storageWords (.contractSlot (strategyOf t).toNat 216)).val ∧

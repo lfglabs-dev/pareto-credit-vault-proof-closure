@@ -128,12 +128,13 @@ and the nonzero address. The BB mid-epoch state supplies an existing BB NAV
 and supply with coherent aggregate strategy NAV; an empty BB tranche cannot
 serve as a nonzero mid-epoch success witness.
 
-`KeyringBridgeConfig.config_InvD` proves that installing this live keyring
-preserves the pre-existing InvD predicate. `KeyringBridgeInvWitnesses` adds
-`depositDuringEpoch_InvD_nonvacuous` and `requestWithdraw_InvD_nonvacuous`
-with nonzero keyrings. `depositDuringEpoch_can_break_InvD` checks CE-4 again
-on the oracle-aware generated contract, starting in InvD with keyring 13 and
-ending outside InvD. A live, admitting credential does not repair the
+`KeyringBridgeConfig.config_Phase4InvD` proves that installing this live keyring
+preserves the ten-clause Phase4InvD predicate; `config_InvD` additionally transports
+running/paused and distinct tranches. `KeyringBridgeInvWitnesses` adds
+`depositDuringEpoch_Phase4InvD_nonvacuous` and `requestWithdraw_Phase4InvD_nonvacuous`
+with nonzero keyrings. `depositDuringEpoch_can_break_Phase4InvD` checks CE-4 again
+on the oracle-aware generated contract, starting in Phase4InvD with keyring 13 and
+ending outside Phase4InvD. A live, admitting credential does not repair the
 checkpoint defect. Other historical `*_can_break_Inv` witnesses need only
 one state to refute their universal candidate claims, so their zero-keyring
 inputs remain sufficient counterexamples; they impose no scope condition on
@@ -143,3 +144,5 @@ Every new explicit theorem is included in `Source/AxiomsTrack/Keyring.lean`.
 The single KR2 full-build receipt records the final source commit and the
 complete axiom output; its receipt-only commit leaves the proved source tree
 unchanged. No additional execution hypothesis or Verity pin change is made.
+
+M4-8 integration: A-M3a-1 is **PARTIALLY RETIRED** for strengthened InvD. Remaining sites: Invariant.epoch_depositAA_preserves_ledger, epoch_depositBB_preserves_ledger, epoch_depositAA_preserves_reserve, epoch_depositBB_preserves_reserve, epoch_depositAA_preserves_nonprice, epoch_depositBB_preserves_nonprice, and their legacy strengthened/ledger/nonprice existential witnesses. Eight new arbitrary-oracle counterparts in InvariantRunningKeyring cover not_running, runningPaused, distinctTranches and epochNumber for AA/BB. The legacy universal declarations remain compatibility results; the six listed obligations have no strengthened arbitrary-oracle counterpart yet.

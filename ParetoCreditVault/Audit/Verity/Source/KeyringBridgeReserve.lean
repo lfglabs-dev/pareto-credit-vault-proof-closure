@@ -104,7 +104,7 @@ theorem depositDuringEpoch_preserves_DeployState {s t : ContractState}
 
 theorem depositDuringEpoch_preserves_ledger {s t : ContractState}
  {ctx : Contracts.ExecutableCallContext} (allowed : Keyring.Allowed) (fails : Keyring.Reverts) {amount v : Uint256} {tr : Address}
- (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s)) (hi : InvD s)
+ (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s)) (hi : Phase4InvD s)
  (h : IdleCDOEpochVariantKeyring.depositDuringEpoch (Keyring.context ctx allowed fails) amount tr s = .success v t) :
  DeployState t ∧ FeeBound t ∧ PhaseAPR0Accounting t ∧ NoOrphanReceipts t ∧
  (∀ e : Uint256, (t.storageWords (.scoped (strategyOf t).toNat (.mapUint 229 e))).val = instantEpochBucket t e) ∧
@@ -168,7 +168,7 @@ theorem depositDuringEpoch_preserves_ledger {s t : ContractState}
 theorem depositDuringEpoch_preserves_reserve {s t : ContractState}
  {ctx : Contracts.ExecutableCallContext} (allowed : Keyring.Allowed) (fails : Keyring.Reverts) {amount v : Uint256} {tr : Address}
  (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
- (hi : InvD s)
+ (hi : Phase4InvD s)
  (h : IdleCDOEpochVariantKeyring.depositDuringEpoch (Keyring.context ctx allowed fails) amount tr s = .success v t) : ReserveBound t := by
  obtain ⟨htr,_,_,_,_⟩ := KeyringBridge.depositDuringEpoch_success ctx allowed fails href hi.1.deployment.cdo h
  have hne : s.thisAddress ≠ tr := by
@@ -191,7 +191,7 @@ theorem depositDuringEpoch_preserves_reserve {s t : ContractState}
 theorem depositDuringEpoch_preserves_nonprice {s t : ContractState}
  {ctx : Contracts.ExecutableCallContext} (allowed : Keyring.Allowed) (fails : Keyring.Reverts) {amount v : Uint256} {tr : Address}
  (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
- (hi : InvD s)
+ (hi : Phase4InvD s)
  (h : IdleCDOEpochVariantKeyring.depositDuringEpoch (Keyring.context ctx allowed fails) amount tr s = .success v t) :
  DeployState t ∧ FeeBound t ∧ PhaseAPR0Accounting t ∧ NoOrphanReceipts t ∧
  (∀ e : Uint256, (t.storageWords (.scoped (strategyOf t).toNat (.mapUint 229 e))).val = instantEpochBucket t e) ∧

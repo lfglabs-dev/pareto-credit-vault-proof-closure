@@ -60,7 +60,7 @@ theorem config_deployState {s : ContractState} (h : DeployState s) : DeployState
     · simpa using h.allowances.shares_to_strategy
     · simpa using h.allowances.no_reverse_underlying
 
-theorem config_InvD {s : ContractState} (h : InvD s) : InvD (withKeyring s) := by
+theorem config_Phase4InvD {s : ContractState} (h : Phase4InvD s) : Phase4InvD (withKeyring s) := by
   refine ⟨config_deployState h.1, ?_⟩
   constructor
   · simpa [EmptyOrCheckpoint, Checkpoint, Price1Proof.supplyOf, Tokens.IdleCDOTranche._totalSupply, IdleCDOEpochVariant.priceAA,
@@ -77,5 +77,11 @@ theorem config_InvD {s : ContractState} (h : InvD s) : InvD (withKeyring s) := b
   · simpa [APR0StampRange] using h.2.stamp_range
   · simpa [ClosedPoolAPR0, openAPR0Principal, IdleCDOEpochVariant.epochEndDate,
       IdleCDOEpochVariant.defaulted, IdleCDOEpochVariantKeyring.keyringPolicyId] using h.2.closed_pool
+
+theorem config_InvD {s : ContractState} (h : InvD s) : InvD (withKeyring s) := by
+  refine ⟨config_deployState h.1, { toPhase4Inv' := (config_Phase4InvD h.phase4).2, running_paused := ?_, tranches_distinct := ?_ }⟩
+  · simpa [RunningPaused, IdleCDOEpochVariant.isEpochRunning, IdleCDOEpochVariant._paused,
+      IdleCDOEpochVariantKeyring.keyringPolicyId] using h.2.running_paused
+  · simpa using h.2.tranches_distinct
 
 end ParetoCreditVault.Audit.Verity.Source.KeyringBridge

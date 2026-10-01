@@ -1256,6 +1256,7 @@ run_cmd do
 #print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.config_aa
 #print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.config_deployment
 #print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.config_deployState
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.config_Phase4InvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.config_InvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDepositAA_keyring_slots
 #print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDepositBB_keyring_slots
@@ -1270,13 +1271,13 @@ run_cmd do
 #print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridgeInterest.start_trace_correctEpochInterest
 #print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridgeInterest.start_trace_cash_settlement
 #print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridgeInterest.start_trace_minted_settlement
-#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.depositBefore_InvD
-#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.requestBefore_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.depositBefore_Phase4InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.requestBefore_Phase4InvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.depositBefore_refines
 #print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.requestBefore_refines
-#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.depositDuringEpoch_InvD_nonvacuous
-#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.requestWithdraw_InvD_nonvacuous
-#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.depositDuringEpoch_can_break_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.depositDuringEpoch_Phase4InvD_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.requestWithdraw_Phase4InvD_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.Witness.depositDuringEpoch_can_break_Phase4InvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDepositAA_preserves_deployment
 #print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.epochDepositBB_preserves_deployment
 #print axioms ParetoCreditVault.Audit.Verity.Source.KeyringBridge.depositDuringEpoch_preserves_deployment
