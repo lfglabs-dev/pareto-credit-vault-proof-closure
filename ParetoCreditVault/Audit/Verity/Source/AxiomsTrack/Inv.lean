@@ -1445,3 +1445,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositClosure.depositDuringEpoch_preserves_reserve
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositClosure.depositDuringEpoch_preserves_nonprice
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositClosure.depositDuringEpoch_nonprice_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CdoRequestClosure.cdo_requestWithdraw_preserves_cdoNoReceipts
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CdoRequestClosure.cdo_requestWithdraw_preserves_foreign_stampRange
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CdoRequestClosure.cdo_requestWithdraw_receipt_nonvacuous
