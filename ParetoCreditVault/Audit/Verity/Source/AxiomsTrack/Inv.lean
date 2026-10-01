@@ -755,3 +755,15 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.after_not_apr0
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.after_deploy
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.breaks_InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.xfer_receiver_increases
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.InvD_of_inflow_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.instant_collect_transfer
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.exitHop_slot_of_caller_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.exitHop_scoped_third
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.exitHop_contractSlot_third
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.instant_collection_frames
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.InvD_of_collection_effect
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.strategy_collectInstantWithdrawFunds_preserves_InvD_nonzero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.instant_collect_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.strategy_collectInstantWithdrawFunds_preserves_InvD

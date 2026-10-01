@@ -716,7 +716,8 @@ Remaining closure obligations for the repaired predicate (not completed):
 | strategy mintStrategyTokens / burnStrategyTokens | PROVED | StrategyShareNonvacuity (both) |
 | strategy claimWithdrawRequest | unconditional statement REFUTED by ClaimPhaseCE.breaks_InvD | ClaimNonvacuity.normal_strategy_nonvacuous; ClaimPhaseCE pays 200 |
 | strategy claimInstantWithdrawRequest | OPEN | ClaimNonvacuity.instant_strategy_nonvacuous |
-| strategy collectInstantWithdrawFunds / collectWithdrawFunds | OPEN | FundingNonvacuity (both, amount 1) |
+| strategy collectInstantWithdrawFunds | PROVED by CollectionClosure.strategy_collectInstantWithdrawFunds_preserves_InvD, including amount zero | FundingNonvacuity.instant_nonvacuous (amount 1) |
+| strategy collectWithdrawFunds | OPEN | FundingNonvacuity.normal_nonvacuous (amount 1) |
 | strategy prepareStopEpochWithApr0 | unconditional statement REFUTED by AprPrepareCE | AprPrepareCE |
 | strategy sendInterestAndDeposits | unconditional statement REFUTED by SendReserveCE | SendReserveCE |
 | strategy reserveDefaultRecovery | unconditional statement REFUTED by ReserveDefaultCE | ReserveDefaultCE |
@@ -839,3 +840,14 @@ range invariant, or should normal-request closure explicitly assume that
 nonzero APR0 principal has no future stamp? The existing InvD is unchanged,
 and no new assumption is silently registered. Full CDO request closure under
 A-CDO-SELF-1 remains OPEN; this witness is for the strategy entry.
+
+
+`CollectionClosure.strategy_collectInstantWithdrawFunds_preserves_InvD`
+preserves full repaired InvD for every successful generated instant collection,
+including amount zero. The nonzero branch derives the actual token-transfer
+source-balance guard and uses full-address Nat token consistency to prevent
+recipient balance wrap. Backing grows by the transferred amount; reserve is
+unchanged. All receipt kinds, the complete instant epoch sum, APR0 accounting,
+tranche supplies and CDO checkpoint fields are framed. No new public premise
+is added. `FundingNonvacuity.instant_nonvacuous` is the existing nonzero
+full-InvD entry witness. Ordinary collection closure remains OPEN.
