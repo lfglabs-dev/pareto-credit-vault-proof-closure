@@ -310,3 +310,14 @@ includes faithful RefinesPareto context, user != CDO, pre-TrancheInvD and actual
 nonzero success; the instant-request witness includes all its hypotheses and
 a 1,000,000,000-share success. Both witnesses also establish the new frames.
 `request_transport_nonvacuous` checks every hypothesis of the frame transport.
+
+
+M4-10 building increment: candidate `TrancheInvD` lifts now also cover strategy
+`collectWithdrawFunds`, `collectInstantWithdrawFunds`, and strategy/CDO
+`claimInstantWithdrawRequest`. `trancheConsistency_of_strategyTokenFrame` handles
+tranches aliasing the underlying token using the post-state underlying budget,
+and tranches aliasing the strategy using unchanged OZ slots 0/2. No address
+separation hypothesis was added. Collection witnesses transfer one unit;
+instant claim witnesses execute a 200-unit receipt. All hypotheses and actual
+successes are included in kernel witnesses. Historical deposit lifts and global
+tranche user entry laws remain pending; items 3–7 remain open.

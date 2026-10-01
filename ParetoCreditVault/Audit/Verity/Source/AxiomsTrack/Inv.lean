@@ -1929,3 +1929,27 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.normalRequest_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.instantRequest_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.request_transport_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.trancheConsistency_of_strategyTokenFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_collectWithdrawFunds_preserves_TrancheInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_collectInstantWithdrawFunds_preserves_TrancheInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.funding_TrancheInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.collectWithdrawFunds_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.collectInstantWithdrawFunds_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.strategyToken_transport_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_claimInstantWithdrawRequest_preserves_TrancheInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_claimInstantWithdrawRequest_preserves_TrancheInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.claim_TrancheInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.instantClaim_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.cdoInstantClaim_nonvacuous
