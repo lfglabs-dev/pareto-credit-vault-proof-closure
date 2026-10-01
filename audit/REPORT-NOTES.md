@@ -16,7 +16,8 @@ update this file in the same PR.
   Establishment by any successful fresh generated deployment
   (`Deployment.run_fresh_distinct`, PR #21), modulo Verity gap G29
   (tranche metadata strings / CREATE address derivation, verity#2465).
-- **Not covered.** Upgraded legacy proxies. Client answer 3: all live vaults
+- **Upgrade scope.** Fresh establishment does not cover upgraded legacy
+  proxies. Client answer 3: all live vaults
   except Bastion are upgraded to the audited code, so this is the main live
   case. Legacy strategies start with `defaultRecoveryInitialized = false`; the
   lazy migration `_ensureDefaultRecoveryInitialized` (IdleCreditVault L924-935)
@@ -36,8 +37,51 @@ update this file in the same PR.
   reverts); epoch 14 running, `epochEndDate` = 2026-10-01 08:18 UTC;
   `pendingWithdraws` = 31,107,063.8 USDC; `pendingInstantWithdraws` = 0;
   `apr0TotalPrincipal` = 0; not defaulted, not programmable, AYS off.
-- **Status.** Mission MU (upgrade path) to model the legacy pre-upgrade state
-  and the migration. Client question CQ-1.
+- **Upgrade layout boundary.** Upstream Idle-Labs/idle-tranches history shows
+  append-only storage in the legacy range `33420548..03b99a01`. FalconX strategy
+  `0x17e9ab2992dfecbe779a06a92a6cdb9fe6aeeef3` answers `apr0RateByEpoch`,
+  `apr0TotalPrincipal` and `maxApr`, but reverts on `defaultRecoveryReserve`,
+  `withdrawsRequestsByEpoch`, `postDefaultRequests`, `lossRecoveryPriceByEpoch` and
+  `defaultRecoveryInitialized`. The live implementation therefore lies between those
+  upstream revisions. APR0 rate slot 220 exists since `14752f63`; it is retained. The
+  zeroed fields (222–225, 1225001, 226–231) first appear at `03b99a01` or later.
+  **A-UPG-LAYOUT** remains only for live-bytecode identity (CQ-3), rather than missing
+  upstream layout history.
+  Upgrade.LegacyUpgradeState does not assume receipt backing or Inv'.
+- **Operational risk.** Legacy-default trap: once defaulted with pendingWithdraws != 0,
+  migration reverts forever: no path clears pendingWithdraws without a running epoch, so
+  finalizeDefaultRecovery can never succeed. In the reviewed FalconX snapshot (epoch
+  running, 31.1M pending), borrower default after upgrade and before full funding
+  permanently blocks default recovery.
+  Partial funding and positive-loss allocation reject uninitialized pending legacy
+  receipts. Aggregate reset preserves APR0 principal/shares but supplies no cash.
+- **Storage-only artifact (e′).** Scenario (e′) is a storage-only artifact, unreachable
+  from known upstream legacy code. The harness `markApr0FundedWithoutEpochAdvance`
+  creates a current-stamp APR0 receipt after zeroing pending/APR0 aggregates. In legacy
+  code, pendingWithdraws decreases only through collectWithdrawFunds in a successful
+  stopEpoch, whose deposit advances epochNumber; the default catch path clears
+  apr0TotalPrincipal but leaves pendingWithdraws >= principal. The generated witness
+  still proves finalization followed by claim underflow despite backing, but does not
+  establish a reachable protocol finding.
+- **Precondition to client.** Execute the funded legacy `stopEpoch` and `upgradeTo` in a
+  single multisig batch, asserting `pendingWithdraws()==0 &&
+  pendingInstantWithdraws()==0` at the swap. Validate cash/share backing of retained
+  receipts and verify a successful authorized migrating call with
+  defaultRecoveryInitialized = true and canTransfer = false before resuming. A closed
+  flag alone does not certify funding. Do not use the closed reset to resolve an
+  unfunded default.
+- **Machine-checked upgrade result.** MU proves successful_migration_deployState and the
+  three first_*_deployState entry theorems from the generated legacy boundary, plus a
+  nonzero migrating-request witness. The closed reset's current Inv' failure is an
+  invariant artifact; e′ is a storage-only artifact. All 48 track theorems have #print
+  axioms. The single MU [full-build receipt](receipts/mission-MU-6b14335-build.json) and
+  [axiom transcript](receipts/mission-MU-6b14335-axioms.txt) record validation; eight
+  Solidity replays cover the scenario fixtures.
+- **Remaining trust/checkpoint.** Live-bytecode identity only for A-UPG-LAYOUT (CQ-3);
+  full post-upgrade Inv' establishment and historical interest reconstruction remain
+  open. Adapt closed_reset_not_inv' when PR #22 renames Inv' and adds its closed-pool
+  clause. See [upgrade-path brief](briefs/upgrade-path.md).
+
 
 ## RN-2 — Keyring credential gate
 
@@ -86,11 +130,11 @@ source), A-KEYRING-STATIC (arbitrary read-only keyring oracle; A-M3a-1 retired b
 
 ## Client questions
 
-- **CQ-1 (upgrade state).** See RN-1. For each vault to be upgraded: at the
-  moment of the upgrade transaction, are `pendingWithdraws` and
-  `pendingInstantWithdraws` zero (all requests of the last epoch funded),
-  is the epoch stopped, is any APR0 principal open, and will the upgrade be
-  done with an initializer call or rely on the lazy migration?
+- **CQ-1 (upgrade state).** See RN-1. For each vault to be upgraded, will the
+  funded legacy `stopEpoch` and `upgradeTo` execute in one multisig batch
+  asserting `pendingWithdraws()==0 && pendingInstantWithdraws()==0`?
+  Are all retained receipts cash/share backed, and will a successful
+  lazy-migration call be verified before resuming?
 - **CQ-2 (keyring).** Is the withdrawal-blocking behaviour of expired or
   revoked credentials intended? Is `keyringAllowWithdraw` meant to be used?
 - **CQ-3 (deployed bytecode).** Which source commit is implementation
