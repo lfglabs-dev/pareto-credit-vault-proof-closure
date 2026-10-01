@@ -340,8 +340,16 @@ theorem run_initialInv'_given_strategy
   have hp := run_apr0_total_zero cdo strategy token aa bb owner manager borrower fund
     decimals apr limit split name hfresh hne hcdo howner h
   rw [← hstrategy] at hp
-  exact ⟨haa, hbb, hfee, Invariant.openAPR0Accounting_of_zero hr hp,
-    Invariant.noOrphanReceipts_of_zero hr, instantAccounting_of_zero hr, hreserve⟩
+  have hi : MapsZero s := ⟨fun k hk => hfresh _, fun c k hk => hfresh _⟩
+  have hz := (run_maps cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name s v t hi h).2
+  have ha := maps_enter t owner cdo hz
+  exact ⟨haa, hbb, hfee,
+    Invariant.phaseAPR0Accounting_of_identity (Invariant.openAPR0Accounting_of_zero hr hp),
+    Invariant.noOrphanReceipts_of_zero hr, instantAccounting_of_zero hr, hreserve,
+    Invariant.cdoNoReceipts_of_zero hr,
+    Invariant.apr0StampRange_of_zero_stamps (fun u => ha.2 _ (.mapChain 219 [u.toNat] 1) rfl),
+    Invariant.closedPoolAPR0_of_zero hr hp⟩
 
 /-- Regroup the source-ordered deployment into the strategy prefix and CDO call. -/
 theorem run_eq_setup (ctx : ExecutableCallContext)
@@ -1059,12 +1067,73 @@ theorem after_inv : Invariant.Inv after :=
 
 theorem after_inv' : Invariant.Inv' after :=
   ⟨after_emptyAA, after_emptyBB, after_fee,
-    Invariant.openAPR0Accounting_of_zero after_receipts_zero after_apr0_total_zero,
+    Invariant.phaseAPR0Accounting_of_identity
+      (Invariant.openAPR0Accounting_of_zero after_receipts_zero after_apr0_total_zero),
     Invariant.noOrphanReceipts_of_zero after_receipts_zero,
-    after_receiptAccounting.instant, after_reserve⟩
+    after_receiptAccounting.instant, after_reserve,
+    Invariant.cdoNoReceipts_of_zero after_receipts_zero,
+    Invariant.apr0StampRange_of_zero_stamps
+      (fun u => after_maps_zero.2 _ (.mapChain 219 [u.toNat] 1) rfl),
+    Invariant.closedPoolAPR0_of_zero after_receipts_zero after_apr0_total_zero⟩
 
 theorem after_InvD : Invariant.InvD after := ⟨after_deployState, after_inv'⟩
 
 end Witness
+
+end ParetoCreditVault.Audit.Verity.Source.Deployment
+
+namespace ParetoCreditVault.Audit.Verity.Source.Deployment
+open _root_.Verity
+open ParetoCreditVault.Audit.Verity.Source InitializationFrame
+
+/-- Fresh generated deployment establishes M4-5(i)-(iii). Receipt map frames
+cover the stamp word as well as the principal word; no epoch-range assumption
+is supplied by the caller. -/
+theorem run_apr0_domain
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Fresh s)
+    (howner : owner ≠ strategy) (hocdo : owner ≠ cdo) (hscdo : strategy ≠ cdo)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    let after := t.enterHop owner cdo
+    Invariant.APR0StampRange after ∧ Invariant.PhaseAPR0Accounting after ∧
+      Invariant.ClosedPoolAPR0 after := by
+  have hi : MapsZero s := ⟨fun k hk => hfresh _, fun c k hk => hfresh _⟩
+  have hz := (run_maps cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name s v t hi h).2
+  have ha := maps_enter t owner cdo hz
+  have hr := receiptWordsZero_of_maps ha
+  have hdr := run_driver_owner cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner h
+  have hs := run_strategy_field cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name howner hocdo h
+  have hp := run_apr0_total_zero cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name hfresh (by rw [hdr]; exact howner) hscdo howner h
+  rw [← hs] at hp
+  refine ⟨Invariant.apr0StampRange_of_zero_stamps ?_,
+    Invariant.phaseAPR0Accounting_of_identity
+      (Invariant.openAPR0Accounting_of_zero hr hp),
+    Invariant.closedPoolAPR0_of_zero hr hp⟩
+  intro u
+  exact ha.2 _ (.mapChain 219 [u.toNat] 1) rfl
+
+/-- Fresh generated deployment has no pending instant funding, so the named
+collected-instant-backing domain starts satisfied. Its induction is the
+RECOVERY-1/LOSS-1 cash-ledger obligation. -/
+theorem run_collectedInstantReserveBacking
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Fresh s)
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    Invariant.CollectedInstantReserveBacking (t.enterHop owner cdo) := by
+  have hi : InitializationScalarFrame.ScalarsZero s :=
+    ⟨fun _ _ => hfresh _, fun _ _ _ => hfresh _⟩
+  have hz := (run_scalars cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name s v t hi h).2
+  have ha := InitializationScalarFrame.scalar_enter t owner cdo hz
+  apply Invariant.collectedInstantReserveBacking_of_zero_pending
+  exact ha.2 _ 212 (by simp [InitializationScalarFrame.Protected])
 
 end ParetoCreditVault.Audit.Verity.Source.Deployment

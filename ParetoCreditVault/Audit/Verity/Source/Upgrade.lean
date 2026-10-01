@@ -535,8 +535,8 @@ theorem defaulted_funded_current_apr0_backing_remains :
     fundedDefaultAfter.storageWords (.scoped tok.toNat (.map 0 strat)) = 200 := by
   decide +kernel
 
-/-- Current Inv' requires current-epoch APR0 aggregate equality even on a
-closed pool. The preserved principal defeats that equality after reset.
+/-- In the non-defaulted phase, Inv' requires current-epoch APR0 aggregate
+equality. The preserved principal defeats that equality after the closed reset.
 This is an invariant-statement counterexample, not principal deletion. -/
 theorem closed_reset_not_inv' : ¬ Inv' LegacyReset.after := by
   intro hi
@@ -548,7 +548,9 @@ theorem closed_reset_not_inv' : ¬ Inv' LegacyReset.after := by
       (Core.Address.ofNat RequestResetCE.requester.val) = 200 := by decide +kernel
   have hz : (LegacyReset.after.storageWords (.contractSlot (strategyOf LegacyReset.after).toNat
       IdleCreditVault.apr0TotalPrincipal.slot)).val = 0 := by decide +kernel
-  have he := hi.apr0
+  have hdefaulted0 : LegacyReset.after.readSlot IdleCDOEpochVariant.defaulted.slot = 0 := by
+    decide +kernel
+  have he := hi.apr0.1 hdefaulted0
   unfold OpenAPR0Accounting at he
   rw [← he, hp, hz] at hsingle
   omega

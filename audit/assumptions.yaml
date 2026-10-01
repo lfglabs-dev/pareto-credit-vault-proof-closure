@@ -116,7 +116,7 @@
       "statement": "Formerly the deployed depositAA/depositBB, depositDuringEpoch and requestWithdraw summaries required keyring = address(0) because the credential boundary was unmodelled. The generated inherited IdleCDOEpochVariantKeyring model now registers the view-only IKeyring boundary. Keyring.epochDeposit*_success, depositDuringEpoch_success and cdo_requestWithdraw_success quantify over arbitrary allowed and failure functions, prove the original accounting/state conclusions, and derive keyring = 0 or allowed(policyId, msg.sender) = true from success. The zero-keyring variants remain optional compatibility corollaries. The original generated base and Steps declarations remain available to existing proofs, including protected Source/Invariant.lean; their specialization is no longer the live-keyring modelling boundary.",
       "classification": "retired scope restriction; optional legacy specialization",
       "producer": "KR; Source/Cdo/IdleCDOEpochVariantKeyring.lean, Source/Keyring*.lean; source L984-987",
-      "status": "PARTIALLY RETIRED: RESIDUAL (controller review of PR #24): retired only for the entry summaries (Keyring.epochDeposit*_success, depositDuringEpoch_success, cdo_requestWithdraw_success) and DeploymentWiring preservation (KeyringClosure). About 35 downstream results are still stated on the legacy IdleCDOEpochVariant model with keyring = 0 and have no oracle-aware counterpart: Invariant *_preserves_fee, *_preserves_receipts, *_preserves_recoveryInitialized, the *_can_break_Inv witnesses, ~25 Steps/Projections lemmas, Interest1Stop (and PR #22's InvD theorems for depositDuringEpoch). No bridge theorem relates the keyring-aware contract to the legacy one at keyring = 0. Open obligation: bridge lemma or rebase of those results on the Keyring summaries.",
+      "status": "PARTIALLY RETIRED: RESIDUAL (controller review of PR #24): retired only for the entry summaries (Keyring.epochDeposit*_success, depositDuringEpoch_success, cdo_requestWithdraw_success) and DeploymentWiring preservation (KeyringClosure). About 35 downstream results are still stated on the legacy IdleCDOEpochVariant model with keyring = 0 and have no oracle-aware counterpart: Invariant *_preserves_fee, *_preserves_receipts, *_preserves_recoveryInitialized, the *_can_break_Inv witnesses, ~25 Steps/Projections lemmas, Interest1Stop (and PR #22's InvD theorems for depositDuringEpoch). CdoRequestClosure.cdo_requestWithdraw_preserves_cdoNoReceipts and cdo_requestWithdraw_preserves_foreign_stampRange (plus cdo_requestWithdraw_receipt_nonvacuous) also use the legacy zero-keyring model and have no oracle-aware counterpart. No bridge theorem relates the keyring-aware contract to the legacy one at keyring = 0. Open obligation: bridge lemma or rebase of those results on the Keyring summaries.",
       "replaced_by": "A-KEYRING-STATIC"
     },
     {
@@ -307,6 +307,22 @@
       "classification": "numeric domain",
       "producer": "M5 InterestMathBounds / DepositMath / WriteoffMath",
       "status": "explicit conditional domain; all numeric bounds used by the concrete deposit Episode proved"
+    },
+    {
+      "id": "A-CDO-SELF-1",
+      "title": "CDO does not call its own requestWithdraw",
+      "statement": "For the external CDO requestWithdraw transition, ContractState.sender is distinct from ContractState.thisAddress (Invariant.CdoDoesNotRequestItself). msgSender in the executable generated model reads ContractState.sender; ExecutableCallContext is the linked-call responder. This is a narrow source call-graph premise, not an added Solidity require and not a restriction on strategy request users in general.",
+      "classification": "source call-graph premise; generated single-entry body does not derive caller reachability",
+      "producer": "IdleCDOEpochVariant.sol L765/L788 pass msg.sender as strategy receipt user; its this. calls are sendFundsToBorrower L295 and getFundsFromBorrower L408/L566, never requestWithdraw. IdleCreditVault.sol L939-L941 gates strategy share transfers to the CDO. Controller review is recorded in audit/briefs/guarantee-inv.md and audit/missions/M4-5-steering.md.",
+      "status": "explicit premise for M4 part 4; call-graph/reachable-episode discharge outside the generated single-entry transition remains open"
+    },
+    {
+      "id": "A-INV-COLLECTED-1",
+      "title": "Collected instant reserve backing at finalization",
+      "statement": "Invariant.CollectedInstantReserveBacking s: when strategy pendingInstantWithdraws is nonzero, pending <= the current instant epoch bucket and existing reserve + (bucket - pending) <= strategy underlying balance. Natural-number accounting over generated storage observations. Applies only as an explicit finalizeDefault / finalizeDefaultRecovery precondition while the complete collected and funded-unclaimed cash ledger remains open.",
+      "classification": "named ledger premise; not a scope restriction or established reachable-state invariant",
+      "producer": "RECOVERY-1/LOSS-1 cash ledger obligation; collectInstantWithdrawFunds moves exactly the collected portion into the strategy, and instant claims are blocked while pending funding remains. Source helper _defaultPrefundedInstantReserve is base IdleCreditVault logic, in scope for AA-only vaults.",
+      "status": "OPEN: permitted M4-5 finalization premise; established by fresh deployment, but full inductive cash-ledger discharge remains required. FinalizeSelfRecoveryCE shows InvD plus this premise alone does not prove full finalization: actual recovery inflow and deployed allowance-domain obligations remain open. No deployment reachability is asserted for that witness"
     }
   ],
   "compiler_facts": {

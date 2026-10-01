@@ -92,7 +92,7 @@ update this file in the same PR.
   (verified, immutable; admin whitelist OR delegate to KeyringCore
   `0xb0B5…e666`, a UUPS proxy with credential expiry and blacklist);
   `keyringPolicyId()` = 18.
-- **Machine-checked today (KR).** A-M3a-1 is retired *for the entry summaries and deployment wiring only* (about 35 downstream results — fee/receipt/recovery-flag preservation, Projections lemmas, Interest1Stop, InvD deposit theorems — remain stated on the legacy keyring = 0 model; a bridge lemma is open) in favour of
+- **Machine-checked today (KR).** A-M3a-1 is retired *for the entry summaries and deployment wiring only* (about 35 downstream results — fee/receipt/recovery-flag preservation, Projections lemmas, Interest1Stop, InvD deposit theorems — remain stated on the legacy keyring = 0 model; a bridge lemma is open). CdoRequestClosure.cdo_requestWithdraw_preserves_cdoNoReceipts and cdo_requestWithdraw_preserves_foreign_stampRange (plus cdo_requestWithdraw_receipt_nonvacuous) also use the legacy zero-keyring model and have no oracle-aware counterpart. The replacement is
   A-KEYRING-STATIC (EIP-214). The generated inherited
   `IdleCDOEpochVariantKeyring` model registers the credential STATICCALL,
   answered by an arbitrary Boolean oracle plus arbitrary revert decisions.
