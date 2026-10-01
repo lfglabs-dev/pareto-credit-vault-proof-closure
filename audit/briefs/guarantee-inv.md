@@ -366,3 +366,10 @@ exact `ClosureInvD`, with one-unit all-hypothesis kernel witnesses.
 `closureInvD_of_cdoShareFrame` and its full-frame witness transport all four
 clauses through share-only changes. This remains an explicit candidate while
 deposit and remaining entry lifts are completed; no global adoption is claimed.
+
+
+M4-10 instant closure: strategy/CDO claimInstantWithdrawRequest and strategy
+collectInstantWithdrawFunds preserve exact `ClosureInvD`. Kernel witnesses
+execute the 200-unit instant receipt and one-unit collection from pre-states
+satisfying every clause and premise. Normal loss collection is still a separate
+transaction-boundary issue; no full strategy normal collection claim is made.
