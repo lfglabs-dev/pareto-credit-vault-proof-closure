@@ -11,8 +11,9 @@ added to the existing initialization scalar frame; `Deployment.run_runningPaused
 and `run_initialInvD` use that checked frame without an extra phase premise.
 `Deployment.Witness.after_InvD` applies the universal theorem to the existing
 kernel-checked complete deployment and every distinctness hypothesis.
-`run_initialInvD` now explicitly takes `aa != bb`, a reviewed fresh-address
-scope fact, and derives post-initialization distinctness using `run_aa_field`
+`run_fresh_distinct` derives `aa != bb` from its existing Pairwise premise and concludes
+strengthened InvD. `run_initialInvD` takes `aa != bb` where its individual wiring
+premises do not imply it, and derives post-initialization distinctness using `run_aa_field`
 and `run_bb_field`. `DeployState` itself is unchanged; distinctness is a
 proved/transported field of `Inv'`, not an implicit new A-DEPLOY-1 assumption.
 
@@ -23,12 +24,13 @@ proved/transported field of `Inv'`, not an implicit new A-DEPLOY-1 assumption.
 | CreditDepositRunningCE / EpochDepositRunningCE | EXCLUDED | `excluded_runningPaused`, `excluded_InvD`; running = 1 and paused = 0 in the actual historical pre-states |
 | Epoch depositAA / BB | MISSING price checkpoints; PROVED all nonprice clauses | `epoch_depositAA_not_running`, `epoch_depositBB_not_running`, corresponding `*_preserves_runningPaused`; merged success/frame summaries and pre-InvD, faithful context, zero keyring, actual success. Distinct-tranche establishment and all four deposit/mint/burn frame transports are proved; AA and BB price-checkpoint composition remains open |
 | Base credit depositAA / BB | MISSING price checkpoints; PROVED all nonprice clauses | `credit_deposit*_not_running`, `*_preserves_runningPaused`, `*_preserves_distinctTranches`; the generated successful whenNotPaused gate supplies unpaused = 0. Full AA and BB price-checkpoint composition remains open |
+| depositDuringEpoch | PROVED all strengthened nonprice clauses; EXCLUDED price (CE-4) | `depositDuringEpoch_preserves_nonprice_keyring`: arbitrary allowed/revert oracles, faithful base context, strengthened pre-InvD and actual generated success. Live-keyring nonzero witness covers every premise; `depositDuringEpoch_price_counterexample_InvD` checks paused CE-4 on strengthened InvD |
 | Pause / unpause / emergency shutdown | PROVED running clause; MISSING full InvD | `InvariantRunningControls`: before-unpause forces not running; pause and both shutdown branches force paused; actual unpause preserves not running. Kernel witnesses cover all hypotheses and both shutdown flags / prior-pause branches |
 | Strategy funding, normal/instant requests and instant claims | PROVED | `InvariantRunningEntries` lifts both collections, both strategy requests, strategy instant claim and CDO instant claim to full strengthened InvD; all-hypothesis kernel witnesses check nonzero collection/request amounts and actual claims |
-| Strategy/CDO normal claims | MISSING | B2 loss-price epoch relation and phase APR0/full composition |
+| Strategy/CDO normal claims | REFUTED on current domain; MISSING repair | B2 loss-price epoch relation and phase APR0/full composition |
 | CDO requestWithdraw | MISSING | B3 both dispatches, requester stamp and full composition under A-CDO-SELF-1 |
 | stopEpoch / duration | MISSING | B4 every non-default, loss, minted and borrower-default branch |
-| finalizeDefault / recovery | MISSING | B5 actual recovery inflow and self-allowance domain; A-INV-COLLECTED-1 remains explicit |
+| finalizeDefault / recovery | REFUTED on current domain; MISSING repair | B5 actual recovery inflow and self-allowance domain; A-INV-COLLECTED-1 remains explicit |
 | startEpoch / first deposit / episodes | MISSING | B6 universal closure and A-P1/A-P3 composition; PRICE-1 unchanged |
 | Oracle-aware counterparts | PROVED eight gate/frame laws; MISSING six ledger/reserve/nonprice laws | `InvariantRunningKeyring`: arbitrary allowed/revert oracles, strengthened pre-InvD, faithful base context and successful generated keyring entry; two live-keyring witnesses. Exact residuals in A-M3a-1 |
 
@@ -194,3 +196,12 @@ adds arbitrary-oracle AA/BB not-running, running/paused, distinct-tranche and st
 epoch-number laws with live-keyring, nonzero-amount witnesses covering all hypotheses.
 Six strengthened ledger/reserve/nonprice obligations remain on the legacy zero-keyring
 model, as listed in A-M3a-1. INV-1 remains OPEN.
+
+M4-8 live-domain audit: `CurrentLossClaimPausedCE.cdo_claimWithdrawRequest_breaks_InvD`
+starts in current InvD with paused = 1 and breaks phase APR0 accounting.
+`FinalizeSelfRecoveryPausedCE.cdo_finalizeDefault_breaks_collected_domain` starts in
+current InvD and satisfies collected-instant backing, but declares a recovery inflow
+from the strategy itself and breaks reserve coverage. Both execute the generated
+entry bodies and remain live counterexamples until loss-price epoch and allowance
+clauses exclude them. Pausing does not repair these obstructions. They are arbitrary
+state domain findings; deployment reachability is not asserted.

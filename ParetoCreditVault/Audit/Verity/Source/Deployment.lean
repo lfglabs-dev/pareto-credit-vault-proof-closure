@@ -877,31 +877,6 @@ theorem run_initialPhase4InvD
     run_initialPhase4Inv' cdo strategy token aa bb owner manager borrower fund
       decimals apr limit split name hfresh howner hocdo hcstr.symm h⟩
 
-/-- Public fresh-deployment theorem: pairwise-distinct nonzero deployment
-addresses discharge every wiring/scope premise of the reviewed predicates. -/
-theorem run_fresh_distinct
-    (cdo strategy token aa bb owner manager borrower fund : Address)
-    (decimals apr limit split : Uint256) (name : String)
-    {s t : ContractState} {v : Unit} (hfresh : Fresh s)
-    (hd : List.Pairwise (· ≠ ·) [cdo, strategy, token, aa, bb, owner, zeroAddress])
-    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
-      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
-    let after := t.enterHop owner cdo
-    Invariant.DeployState after ∧ Invariant.Inv after ∧ Invariant.Phase4InvD after := by
-  have hn : owner ≠ strategy ∧ owner ≠ cdo ∧ cdo ≠ strategy ∧ cdo ≠ token ∧
-      cdo ≠ aa ∧ cdo ≠ bb ∧ strategy ≠ token ∧ aa ≠ owner ∧ bb ≠ owner ∧
-      cdo ≠ zeroAddress ∧ strategy ≠ zeroAddress ∧ token ≠ owner := by
-    clear h hfresh
-    simp only [List.pairwise_cons, List.mem_cons,
-      forall_eq_or_imp] at hd
-    aesop
-  obtain ⟨hos, hoc, hcs, hct, hca, hcb, hst, hao, hbo, hc0, hs0, hto⟩ := hn
-  exact ⟨run_DeployState cdo strategy token aa bb owner manager borrower fund
-    decimals apr limit split name hfresh hos hoc hcs hct hca hcb hst hao hbo hc0 hs0 hto h,
-    run_initialInv cdo strategy token aa bb owner manager borrower fund
-      decimals apr limit split name hfresh hos hoc hcs hct hca hcb hst hao hbo h,
-    run_initialPhase4InvD cdo strategy token aa bb owner manager borrower fund
-      decimals apr limit split name hfresh hos hoc hcs hct hca hcb hst hao hbo hc0 hs0 hto h⟩
 
 namespace Witness
 open Initialization.Witness
@@ -1186,6 +1161,32 @@ theorem run_initialInvD
     rw [haa,hbb]; exact htranches
   exact ⟨hi.1, { toPhase4Inv' := hi.2, running_paused := hr, tranches_distinct := ht }⟩
 
+/-- Public fresh-deployment theorem: pairwise-distinct nonzero deployment
+addresses discharge every wiring/scope premise of the reviewed predicates. -/
+theorem run_fresh_distinct
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Fresh s)
+    (hd : List.Pairwise (· ≠ ·) [cdo, strategy, token, aa, bb, owner, zeroAddress])
+    (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    let after := t.enterHop owner cdo
+    Invariant.DeployState after ∧ Invariant.Inv after ∧ Invariant.InvD after := by
+  have hn : owner ≠ strategy ∧ owner ≠ cdo ∧ cdo ≠ strategy ∧ cdo ≠ token ∧
+      cdo ≠ aa ∧ cdo ≠ bb ∧ strategy ≠ token ∧ aa ≠ owner ∧ bb ≠ owner ∧
+      cdo ≠ zeroAddress ∧ strategy ≠ zeroAddress ∧ token ≠ owner ∧ aa ≠ bb := by
+    clear h hfresh
+    simp only [List.pairwise_cons, List.mem_cons,
+      forall_eq_or_imp] at hd
+    aesop
+  obtain ⟨hos, hoc, hcs, hct, hca, hcb, hst, hao, hbo, hc0, hs0, hto, hab⟩ := hn
+  exact ⟨run_DeployState cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name hfresh hos hoc hcs hct hca hcb hst hao hbo hc0 hs0 hto h,
+    run_initialInv cdo strategy token aa bb owner manager borrower fund
+      decimals apr limit split name hfresh hos hoc hcs hct hca hcb hst hao hbo h,
+    run_initialInvD cdo strategy token aa bb owner manager borrower fund
+      decimals apr limit split name hfresh hos hoc hcs hct hca hcb hst hao hbo hc0 hs0 hto hab h⟩
+
 end ParetoCreditVault.Audit.Verity.Source.Deployment
 
 namespace ParetoCreditVault.Audit.Verity.Source.Deployment.Witness
@@ -1196,12 +1197,8 @@ theorem after_InvD : Invariant.InvD after := by
   have hs := succeeds_true
   unfold succeeds at hs
   exact resultState_property program fresh (fun t => Invariant.InvD (t.enterHop owner cdo))
-    (fun _ _ h => run_initialInvD cdo strategy underlying aa bb owner manager borrower fund
-      6 0 0 100000 "Borrower" (fun _ => rfl)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) h) hs
+    (fun _ _ h => (run_fresh_distinct cdo strategy underlying aa bb owner manager borrower fund
+      6 0 0 100000 "Borrower" (fun _ => rfl) (by decide +kernel) h).2.2) hs
 
 
 end ParetoCreditVault.Audit.Verity.Source.Deployment.Witness

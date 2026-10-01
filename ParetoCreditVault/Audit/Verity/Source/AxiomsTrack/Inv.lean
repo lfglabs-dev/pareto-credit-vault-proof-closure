@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantDuringEpoch
+import ParetoCreditVault.Audit.Verity.Source.InvariantLiveCounterexamples
 import ParetoCreditVault.Audit.Verity.Source.InvariantRunningKeyring
 import ParetoCreditVault.Audit.Verity.Source.InvariantRunningControls
 import ParetoCreditVault.Audit.Verity.Source.InvariantRunningEntries
@@ -1655,3 +1657,87 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_keyring_nonvacuous
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_keyring_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.succeeds
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.fields
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.strat_nat
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.before_addresses
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.underlying_words
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.share_words
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.basis_eq
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.principal_other_zero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.open_principal_eq
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.before_deployState
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.before_Phase4InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.actual_success
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.strategy_success
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.after_principal_other_zero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.after_open_principal_zero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.after_not_Phase4InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.cdo_claimWithdrawRequest_breaks_Phase4InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.before_InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.cdo_claimWithdrawRequest_breaks_InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryPausedCE.before_InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryPausedCE.before_collectedBacking
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryPausedCE.succeeds
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryPausedCE.actual_success
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryPausedCE.after_cash
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryPausedCE.after_not_InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryPausedCE.cdo_finalizeDefault_breaks_collected_domain
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.uaNavState_paused
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.accounting_preserves_paused_nonzero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochPrelude_preserves_paused_nonzero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ddState_paused_nonzero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositDuringEpoch_preserves_runningPaused_keyring
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositDuringEpoch_preserves_distinctTranches_keyring
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositDuringEpoch_preserves_nonprice_keyring
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositDuringEpoch_nonprice_keyring_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositDuringEpoch_price_counterexample_InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.pausedKeyringDepositBefore_InvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.pausedKeyringDeposit_succeeds
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.pausedKeyringDDState_bad_checkpoint
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.pausedKeyringDDState_supply
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.pausedKeyringDDState_price
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.pausedKeyringDDState_nav
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.checkpointAA_of_jrnl
