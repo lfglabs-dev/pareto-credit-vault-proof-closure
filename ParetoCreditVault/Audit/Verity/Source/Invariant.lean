@@ -9142,3 +9142,586 @@ theorem strategy_collectWithdrawFunds_preserves_InvD {s t : ContractState}
  exact InvD_of_collection_effect hi (strategy_collectWithdrawFunds_preserves_DeployState hi.1 h)
    ha (fun n hn _ => hs n hn) hm hc hother hbal
 end ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure
+
+/- Full generated instant-claim closure, including default recovery and funded payment. -/
+open _root_.Verity
+open ParetoCreditVault.Audit.Verity.Source
+open ParetoCreditVault.Audit.Common.Exec
+open Cdo Strategy Steps
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure
+set_option maxRecDepth 8192
+set_option maxHeartbeats 4000000
+
+theorem default_instant_basis_bound {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
+ {user : Address} {v : Uint256}
+ (h : IdleCreditVault._claimDefaultedInstantWithdrawRequest ctx user s = .success v t) :
+ Steps.defaultInstantBasis s user ≤ s.readMap 210 user := by
+ simp only [IdleCreditVault._claimDefaultedInstantWithdrawRequest,bind_assoc_c,pure_bind_c] at h
+ peel epoch q1 hEpoch
+ obtain ⟨rfl,rfl⟩ := getStorage_inv hEpoch
+ peel basis q2 hBasis
+ obtain ⟨rfl,rfl⟩ := request_getMappingN hBasis
+ split at h
+ · simp_all [Steps.defaultInstantBasis,IdleCreditVault.defaultRecoveryEpoch,
+     IdleCreditVault.instantWithdrawsRequestsByEpoch,IdleCreditVault.ZERO,
+     ContractState.readMapChain,ContractState.storageMapChain,Core.Uint256.le_def]
+ · peel cleared q3 hClear
+   obtain rfl := request_setMappingN hClear
+   peel aggregate q4 hAggregate
+   obtain ⟨rfl,rfl⟩ := getMapping_inv hAggregate
+   peel remaining q5 hSub
+   obtain ⟨hs,_⟩ := subU_success.mp hSub
+   have hb := Steps.checkedSub_bound hs
+   simpa [Steps.defaultInstantBasis,IdleCreditVault.defaultRecoveryEpoch,
+     IdleCreditVault.instantWithdrawsRequestsByEpoch,IdleCreditVault.instantWithdrawsRequests,
+     ContractState.readMapChain,ContractState.storageMapChain,ContractState.readMap,
+     ContractState.storageMap,ContractState.writeMapChain] using hb
+theorem funded_preserves_no_orphans {s t : ContractState} {user : Address}
+ (hf : Steps.InstantFundedPost s t user)
+ (hi : ∀ u, InstantRequestClosure.activeReceiptBasis s u ≤ (s.readMap 101 u).val) :
+ ∀ u, InstantRequestClosure.activeReceiptBasis t u ≤ (t.readMap 101 u).val := by
+ intro u
+ have hl (k : StorageKey) (hk : ClaimCore.IsPlain k) := Steps.instantFundedPost_local hf k hk
+ have hb : (s.readMap 210 user).val ≤ (s.readMap 101 user).val := by
+  have hh := hi user
+  unfold InstantRequestClosure.activeReceiptBasis at hh
+  omega
+ by_cases hu : u = user
+ · subst u
+   have hn := Core.Uint256.subNoWrap hb
+   have hh := hi user
+   simp only [InstantRequestClosure.activeReceiptBasis,ContractState.readMap,
+    ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain]
+   rw [hl _ (Or.inr rfl),hl _ (Or.inr rfl),hl _ (Or.inr rfl),
+    hl _ (Or.inr rfl),hl _ (Or.inr rfl),hl _ (Or.inr rfl)]
+   simp only [Steps.instantFundedWords]
+   simp
+   simp only [InstantRequestClosure.activeReceiptBasis,ContractState.readMap,
+    ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain] at hh hn
+   dsimp only [ContractState.readMap,ContractState.storageMap,
+    ContractState.readMapChain,ContractState.storageMapChain] at *
+   change _ ≤ (Core.Uint256.sub (s.storageWords (.map 101 user))
+    (s.storageWords (.map 210 user))).val
+   rw [hn]
+   omega
+ · have hh := hi u
+   simp only [InstantRequestClosure.activeReceiptBasis,ContractState.readMap,
+    ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain]
+   rw [hl _ (Or.inr rfl),hl _ (Or.inr rfl),hl _ (Or.inr rfl),
+    hl _ (Or.inr rfl),hl _ (Or.inr rfl),hl _ (Or.inr rfl)]
+   simpa [Steps.instantFundedWords,hu,InstantRequestClosure.activeReceiptBasis,
+    ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,
+    ContractState.storageMapChain] using hh
+theorem default_preserves_no_orphans {s t : ContractState} {user : Address} {basis : Uint256}
+ (hf : Steps.DefaultInstantClaimPost s t user basis)
+ (hb : (Steps.defaultInstantBasis s user).val ≤ (s.readMap 210 user).val)
+ (hi : ∀ u, InstantRequestClosure.activeReceiptBasis s u ≤ (s.readMap 101 u).val) :
+ ∀ u, InstantRequestClosure.activeReceiptBasis t u ≤ (t.readMap 101 u).val := by
+ intro u
+ have hl (k : StorageKey) (hk : ClaimCore.IsPlain k) := Steps.defaultInstantClaimPost_local hf k hk
+ have hshare : (Steps.defaultInstantBasis s user).val ≤ (s.readMap 101 user).val := by
+  have hh := hi user
+  unfold InstantRequestClosure.activeReceiptBasis at hh
+  omega
+ have hn210 := Core.Uint256.subNoWrap hb
+ have hn101 := Core.Uint256.subNoWrap hshare
+ have hh := hi u
+ simp only [InstantRequestClosure.activeReceiptBasis,ContractState.readMap,
+  ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain]
+ rw [hl _ (Or.inr rfl),hl _ (Or.inr rfl),hl _ (Or.inr rfl),
+  hl _ (Or.inr rfl),hl _ (Or.inr rfl),hl _ (Or.inr rfl)]
+ by_cases hz : Steps.defaultInstantBasis s user = 0
+ · simpa [Steps.defaultInstantBurnWords,hz,InstantRequestClosure.activeReceiptBasis,
+    ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,
+    ContractState.storageMapChain] using hh
+ · by_cases hu : u = user
+   · subst u
+     simp [Steps.defaultInstantBurnWords,hz]
+     dsimp only [InstantRequestClosure.activeReceiptBasis,ContractState.readMap,
+      ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain] at hh hn210 hn101 hb hshare ⊢
+     change _ ≤ (Core.Uint256.sub (s.storageWords (.map 101 user))
+      (Steps.defaultInstantBasis s user)).val
+     rw [hn101]
+     have h210 : (s.storageWords (.map 210 user) - Steps.defaultInstantBasis s user).val =
+      (s.storageWords (.map 210 user)).val - (Steps.defaultInstantBasis s user).val := hn210
+     rw [h210]
+     omega
+   · simpa [Steps.defaultInstantBurnWords,hz,hu,InstantRequestClosure.activeReceiptBasis,
+      ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,
+      ContractState.storageMapChain] using hh
+theorem instant_claim_bound_success {ctx : Contracts.ExecutableCallContext}
+    {user : Address} {u : Unit} {s t : ContractState}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.claimInstantWithdrawRequest ctx user s = ContractResult.success u t) :
+    ∃ d : ContractState,
+      ((∃ basis, DefaultInstantClaimPost s d user basis ∧
+        (defaultInstantBasis s user).val ≤ (s.readMap 210 user).val) ∨ d = s) ∧
+      InstantFundedPost d t user := by
+  simp only [IdleCreditVault.claimInstantWithdrawRequest,bind_assoc_c,pure_bind_c] at h
+  claims_run
+  all_goals
+    have ho := _onlyIdleCDO_success (h := by assumption)
+    obtain ⟨hauth,rfl⟩ := ho
+    have hb := strategyBurn_success (h := by assumption)
+    have wb := strategyBurn_wiring (h := by assumption)
+    have hp0 := _transferFundedClaim_post (h := by assumption)
+    skip
+  · have hd := _claimDefaultedInstantWithdrawRequest_success hSU (h := by assumption)
+    have wd := defaultInstantClaimPost_wiring hd
+    have wm := WiringFrame.trans wb (mapState_wiring _ IdleCreditVault.instantWithdrawsRequests.slot user 0)
+    have wa := WiringFrame.trans wd wm
+    have hp := hp0 (by simpa only [wa.1,wa.2.2 204] using hSU)
+    have hbound := default_instant_basis_bound (h := by assumption)
+    refine ⟨_,Or.inl ⟨_,hd,(Core.Uint256.le_def _ _).mp hbound⟩,?_⟩
+    · obtain ⟨hn,hbal,ha,hs,hw⟩ := hb
+      have he : ∃ m : ContractState, m = _ ∧ FundedPayment m _ user _ := ⟨_,rfl,hp⟩
+      obtain ⟨m,hm,hpay⟩ := he
+      refine ⟨m,?_,?_,?_,?_⟩
+      all_goals simp [hm,ContractState.writeMap,hw,instantFundedWords,ha,hs,
+        ContractState.readMap,ContractState.storageMap,mapState,IdleCreditVault.instantWithdrawsRequests] at *
+      all_goals try assumption
+      all_goals try (intro k; split_ifs <;> simp_all <;> try rfl)
+  · have wa := WiringFrame.trans wb (mapState_wiring _ IdleCreditVault.instantWithdrawsRequests.slot user 0)
+    have hp := hp0 (by simpa only [wa.1,wa.2.2 204] using hSU)
+    refine ⟨_,Or.inr rfl,?_⟩
+    · obtain ⟨hn,hbal,ha,hs,hw⟩ := hb
+      have he : ∃ m : ContractState, m = _ ∧ FundedPayment m _ user _ := ⟨_,rfl,hp⟩
+      obtain ⟨m,hm,hpay⟩ := he
+      refine ⟨m,?_,?_,?_,?_⟩
+      all_goals simp [hm,ContractState.writeMap,hw,instantFundedWords,ha,hs,
+        ContractState.readMap,ContractState.storageMap,mapState,IdleCreditVault.instantWithdrawsRequests] at *
+      all_goals try assumption
+      all_goals try (intro k; split_ifs <;> simp_all <;> try rfl)
+
+theorem instant_claim_preserves_no_orphans {ctx : Contracts.ExecutableCallContext}
+ {user : Address} {u : Unit} {s t : ContractState}
+ (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+ (hi : ∀ u, InstantRequestClosure.activeReceiptBasis s u ≤ (s.readMap 101 u).val)
+ (h : IdleCreditVault.claimInstantWithdrawRequest ctx user s = .success u t) :
+ ∀ u, InstantRequestClosure.activeReceiptBasis t u ≤ (t.readMap 101 u).val := by
+ obtain ⟨d,hd,hf⟩ := instant_claim_bound_success hSU h
+ apply funded_preserves_no_orphans hf
+ rcases hd with ⟨basis,hd,hbound⟩ | rfl
+ · exact default_preserves_no_orphans hd hbound hi
+ · exact hi
+open scoped BigOperators
+open InstantRequestClosure
+
+theorem default_receipt_post {s t : ContractState} {user : Address} {basis : Uint256}
+ (hf : Steps.DefaultInstantClaimPost s t user basis) (u : Address) (e : Uint256) :
+ t.readMapChain 228 [u.toNat,e.val] 0 =
+ if e = s.readSlot 224 ∧ u = user then 0 else s.readMapChain 228 [u.toNat,e.val] 0 := by
+ have hl := Steps.defaultInstantClaimPost_local hf (.mapChain 228 [u.toNat,e.val] 0) (Or.inr rfl)
+ have hu : u.toNat = user.toNat ↔ u = user := ⟨Core.Address.toNat_injective _ _,fun h => congrArg Core.Address.toNat h⟩
+ have he : e.val = (s.readSlot 224).val ↔ e = s.readSlot 224 := ⟨Core.Uint256.ext,fun h => congrArg Core.Uint256.val h⟩
+ dsimp only [ContractState.readMapChain,ContractState.storageMapChain]
+ rw [hl]
+ simp only [reduceCtorEq,if_false,Steps.defaultInstantBurnWords]
+ by_cases hz : Steps.defaultInstantBasis s user = 0
+ · simp only [hz,ite_true]
+   by_cases hc : e = s.readSlot 224 ∧ u = user
+   · rw [if_pos hc]
+     obtain ⟨rfl,rfl⟩ := hc
+     simpa only [Steps.defaultInstantBasis] using hz
+   · rw [if_neg hc]
+ · simp [hz,hu,he,and_comm]
+
+theorem default_total_post {s t : ContractState} {user : Address} {basis : Uint256}
+ (hf : Steps.DefaultInstantClaimPost s t user basis) (e : Uint256) :
+ t.readMapUint 229 e = if e = s.readSlot 224 then
+ s.readMapUint 229 e - Steps.defaultInstantBasis s user else s.readMapUint 229 e := by
+ dsimp only [ContractState.readMapUint,ContractState.storageMapUint]
+ rw [Steps.defaultInstantClaimPost_local hf _ (Or.inr rfl)]
+ by_cases hz : Steps.defaultInstantBasis s user = 0
+ · simp [Steps.defaultInstantBurnWords,hz,Core.Uint256.sub_zero]
+ · simp [Steps.defaultInstantBurnWords,hz]
+   split_ifs with he
+   · subst e; rfl
+   · rfl
+
+theorem default_preserves_accounting {s t : ContractState} {user : Address} {basis : Uint256}
+ (hf : Steps.DefaultInstantClaimPost s t user basis) (hi : ActiveInstantAccounting s) :
+ ActiveInstantAccounting t := by
+ classical
+ intro e
+ by_cases he : e = s.readSlot 224
+ · subst e
+   have hu : (Steps.defaultInstantBasis s user).val ≤ activeInstantBucket s (s.readSlot 224) := by
+     have hh := Finset.single_le_sum (s := Finset.univ)
+       (f := fun u : Fin (2 ^ 160) => (s.readMapChain 228 [(Core.Address.ofNat u.val).toNat,(s.readSlot 224).val] 0).val)
+       (a := addressIndex user) (fun _ _ => Nat.zero_le _) (Finset.mem_univ _)
+     simpa only [address_of_index,activeInstantBucket,Steps.defaultInstantBasis,
+       ContractState.readMapChain,ContractState.storageMapChain] using hh
+   have hb : (Steps.defaultInstantBasis s user).val ≤ (s.readMapUint 229 (s.readSlot 224)).val := by
+     rw [hi]; exact hu
+   have hv : ∀ u : Fin (2 ^ 160),
+     (t.readMapChain 228 [(Core.Address.ofNat u.val).toNat,(s.readSlot 224).val] 0).val =
+     Function.update (fun u : Fin (2 ^ 160) => (s.readMapChain 228 [(Core.Address.ofNat u.val).toNat,(s.readSlot 224).val] 0).val)
+       (addressIndex user) 0 u := by
+     intro u
+     rw [default_receipt_post hf]
+     by_cases hn : u = addressIndex user
+     · subst u
+       simp [address_of_index,Function.update]
+     · have hnu : Core.Address.ofNat u.val ≠ user := fun h => hn ((address_eq_index u user).mp h)
+       simp [hnu,Function.update_of_ne hn]
+   rw [default_total_post hf,if_pos rfl]
+   change (Core.Uint256.sub _ _).val = _
+   rw [Core.Uint256.subNoWrap hb]
+   unfold activeInstantBucket
+   simp_rw [hv]
+   have hd := balanceSum_update_delta
+     (fun u : Fin (2 ^ 160) => (s.readMapChain 228 [(Core.Address.ofNat u.val).toNat,(s.readSlot 224).val] 0).val)
+     (addressIndex user) 0
+   simp only [address_of_index] at hd
+   have hh := hi (s.readSlot 224)
+   dsimp only [activeInstantBucket,Steps.defaultInstantBasis,ContractState.readMapChain,
+    ContractState.storageMapChain] at hh hd ⊢
+   omega
+ · rw [default_total_post hf,if_neg he]
+   unfold activeInstantBucket
+   simp_rw [default_receipt_post hf]
+   simp only [he,false_and,if_false]
+   exact hi e
+theorem funded_preserves_accounting {s t : ContractState} {user : Address}
+ (hf : Steps.InstantFundedPost s t user) (hi : ActiveInstantAccounting s) :
+ ActiveInstantAccounting t := by
+ intro e
+ have h229 := Steps.instantFundedPost_local hf (.mapUint 229 e) (Or.inr rfl)
+ have h228 (u : Address) := Steps.instantFundedPost_local hf (.mapChain 228 [u.toNat,e.val] 0) (Or.inr rfl)
+ simp only [Steps.instantFundedWords,reduceCtorEq,ite_false] at h229
+ simp only [Steps.instantFundedWords,reduceCtorEq,ite_false] at h228
+ dsimp only [ContractState.readMapUint,ContractState.storageMapUint,activeInstantBucket,
+  ContractState.readMapChain,ContractState.storageMapChain]
+ rw [h229]
+ simp_rw [h228]
+ exact hi e
+
+theorem instant_claim_preserves_accounting {ctx : Contracts.ExecutableCallContext}
+ {user : Address} {u : Unit} {s t : ContractState}
+ (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+ (hi : ActiveInstantAccounting s)
+ (h : IdleCreditVault.claimInstantWithdrawRequest ctx user s = .success u t) :
+ ActiveInstantAccounting t := by
+ obtain ⟨d,hd,hf⟩ := instant_claim_bound_success hSU h
+ apply funded_preserves_accounting hf
+ rcases hd with ⟨basis,hd,_⟩ | rfl
+ · exact default_preserves_accounting hd hi
+ · exact hi
+
+theorem instant_claim_preserves_cdo_receipts {ctx : Contracts.ExecutableCallContext}
+ {user cdo : Address} {u : Unit} {s t : ContractState}
+ (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+ (hi : ActiveCdoNoReceipts s cdo)
+ (h : IdleCreditVault.claimInstantWithdrawRequest ctx user s = .success u t) :
+ ActiveCdoNoReceipts t cdo := by
+ have hn := Steps.claimInstantWithdrawRequest_frame hSU h (.map 209 cdo) (Or.inr rfl) (by intro e; simp [Steps.DefaultInstantKey])
+ have hp := Steps.claimInstantWithdrawRequest_frame hSU h (.map 227 cdo) (Or.inr rfl) (by intro e; simp [Steps.DefaultInstantKey])
+ have ha := Steps.claimInstantWithdrawRequest_frame hSU h (.mapChain 219 [cdo.toNat] 0) (Or.inr rfl) (by intro e; simp [Steps.DefaultInstantKey])
+ have hs := Steps.claimInstantWithdrawRequest_frame hSU h (.mapChain 219 [cdo.toNat] 2) (Or.inr rfl) (by intro e; simp [Steps.DefaultInstantKey])
+ unfold ActiveCdoNoReceipts at hi ⊢
+ rw [hn,hp,ha,hs]
+ by_cases hu : cdo = user
+ · subst cdo
+   have hr := Steps.claimInstantWithdrawRequest_receipt hSU h
+   change t.storageWords (.map 210 user) = 0 at hr
+   rw [hr]
+   simp only [Core.Uint256.val_zero]
+   omega
+ · have hr := Steps.claimInstantWithdrawRequest_frame hSU h (.map 210 cdo) (Or.inr rfl) (by intro e; simp [Steps.DefaultInstantKey,hu])
+   rw [hr]
+   exact hi
+def ActiveReserveBound (s : ContractState) : Prop :=
+ (s.readSlot 222).val ≤ (ClaimCore.ubal s (s.readAddrSlot 204) s.thisAddress).val
+
+theorem xfer_sender_lower (m : Address → Uint256) (src dst : Address) (amount : Uint256)
+ (hb : amount.val ≤ (m src).val) :
+ (m src).val - amount.val ≤ (ClaimCore.xferMap m src dst amount src).val := by
+ simp only [ClaimCore.xferMap,if_pos rfl]
+ by_cases hd : src = dst
+ · subst dst
+   simp only [if_pos rfl]
+   have hn := Core.Uint256.subNoWrap hb
+   have ha : (Core.Uint256.sub (m src) amount).val + amount.val < Core.Uint256.modulus := by
+    rw [hn]
+    have hlt := (m src).isLt
+    change (m src).val < Core.Uint256.modulus at hlt
+    omega
+   change _ ≤ (Core.Uint256.add (Core.Uint256.sub (m src) amount) amount).val
+   rw [Core.Uint256.addNoWrap ha,hn]
+   omega
+ · rw [if_neg hd]
+   exact le_of_eq (Core.Uint256.subNoWrap hb).symm
+
+theorem funded_payment_preserves_reserve {s t : ContractState} {user : Address} {amount : Uint256}
+ (hp : Steps.FundedPayment s t user amount) (hi : ActiveReserveBound s) :
+ ActiveReserveBound t := by
+ have hw := Steps.fundedPayment_wiring hp
+ rcases hp.1 with ⟨hz,rfl⟩ | ⟨hn,hbal,hu,ht⟩
+ · exact hi
+ · have hg := hp.2 hn
+   have hr := (Core.Uint256.le_def _ _).mp hg.1
+   have ha := (Core.Uint256.le_def _ _).mp hg.2
+   have hnsub := Core.Uint256.subNoWrap hr
+   change amount.val ≤ (Core.Uint256.sub _ _).val at ha
+   rw [hnsub] at ha
+   have hlow := xfer_sender_lower (ClaimCore.ubal s (s.readAddrSlot 204)) s.thisAddress user amount
+    ((Core.Uint256.le_def _ _).mp hbal)
+   unfold ActiveReserveBound
+   rw [hw.1,hw.2.2 204,ht.hbal]
+   change (t.storageWords (.slot 222)).val ≤ _
+   rw [ht.hslot]
+   dsimp only [ContractState.readSlot,ContractState.storage] at ha hr
+   omega
+
+theorem recovery_payment_preserves_reserve {s t : ContractState} {user : Address} {amount : Uint256}
+ (hp : Steps.RecoveryPayment s t user amount) (hi : ActiveReserveBound s) :
+ ActiveReserveBound t := by
+ have hw := Steps.recoveryPayment_wiring hp
+ rcases hp.1 with ⟨hz,rfl⟩ | ⟨hn,ht⟩
+ · exact hi
+ · have hg := hp.2 hn
+   have hr := (Core.Uint256.le_def _ _).mp hg.1
+   change amount.val ≤ (s.readSlot 222).val at hr
+   have hb := (Core.Uint256.le_def _ _).mp hg.2.2
+   have hnsub := Core.Uint256.subNoWrap hr
+   have hlow := xfer_sender_lower (ClaimCore.ubal s (s.readAddrSlot 204)) s.thisAddress user amount hb
+   unfold ActiveReserveBound at hi ⊢
+   rw [hw.1,hw.2.2 204,ht.hbal]
+   change (t.storageWords (.slot 222)).val ≤ _
+   rw [ht.hslot]
+   simp only [ContractState.writeSlot,ite_true]
+   change (Core.Uint256.sub _ _).val ≤ _
+   rw [hnsub]
+   omega
+theorem default_preserves_reserve {s t : ContractState} {user : Address} {basis : Uint256}
+ (hf : Steps.DefaultInstantClaimPost s t user basis) (hi : ActiveReserveBound s) :
+ ActiveReserveBound t := by
+ obtain ⟨_,m,hm,ha,hs,hp⟩ := hf
+ apply recovery_payment_preserves_reserve hp
+ have hu : m.readAddrSlot 204 = s.readAddrSlot 204 := by
+  simp [ContractState.readAddrSlot,ContractState.storageAddr,hm,Steps.defaultInstantBurnWords]
+ have hr : m.readSlot 222 = s.readSlot 222 := by
+  simp [ContractState.readSlot,ContractState.storage,hm,Steps.defaultInstantBurnWords]
+ unfold ActiveReserveBound
+ rw [ha,hu,hr]
+ change (s.readSlot 222).val ≤ (m.storageWords (.scoped (s.readAddrSlot 204).toNat (.map 0 s.thisAddress))).val
+ rw [hm]
+ simpa [Steps.defaultInstantBurnWords,ActiveReserveBound] using hi
+
+theorem funded_preserves_reserve {s t : ContractState} {user : Address}
+ (hf : Steps.InstantFundedPost s t user) (hi : ActiveReserveBound s) :
+ ActiveReserveBound t := by
+ obtain ⟨m,hm,ha,hs,hp⟩ := hf
+ apply funded_payment_preserves_reserve hp
+ have hu : m.readAddrSlot 204 = s.readAddrSlot 204 := by
+  simp [ContractState.readAddrSlot,ContractState.storageAddr,hm,Steps.instantFundedWords]
+ have hr : m.readSlot 222 = s.readSlot 222 := by
+  simp [ContractState.readSlot,ContractState.storage,hm,Steps.instantFundedWords]
+ unfold ActiveReserveBound
+ rw [ha,hu,hr]
+ change (s.readSlot 222).val ≤ (m.storageWords (.scoped (s.readAddrSlot 204).toNat (.map 0 s.thisAddress))).val
+ rw [hm]
+ simpa [Steps.instantFundedWords,ActiveReserveBound] using hi
+
+theorem instant_claim_preserves_reserve {ctx : Contracts.ExecutableCallContext}
+ {user : Address} {u : Unit} {s t : ContractState}
+ (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+ (hi : ActiveReserveBound s)
+ (h : IdleCreditVault.claimInstantWithdrawRequest ctx user s = .success u t) :
+ ActiveReserveBound t := by
+ obtain ⟨d,hd,hf⟩ := instant_claim_bound_success hSU h
+ apply funded_preserves_reserve hf
+ rcases hd with ⟨basis,hd,_⟩ | rfl
+ · exact default_preserves_reserve hd hi
+ · exact hi
+theorem funded_payment_foreign_slots {s t : ContractState} {user : Address} {amount : Uint256}
+ (hp : Steps.FundedPayment s t user amount) (c n : Nat) (hc : c ≠ s.thisAddress.toNat) :
+ t.storageWords (.contractSlot c n) = s.storageWords (.contractSlot c n) := by
+ rcases hp.1 with ⟨_,rfl⟩ | ⟨_,_,_,ht⟩
+ · rfl
+ · by_cases hu : c = (s.readAddrSlot 204).toNat
+   · rw [hu]; exact ht.htc n
+   · exact ht.hoc c n hc hu
+
+theorem recovery_payment_foreign_slots {s t : ContractState} {user : Address} {amount : Uint256}
+ (hp : Steps.RecoveryPayment s t user amount) (c n : Nat) (hc : c ≠ s.thisAddress.toNat) :
+ t.storageWords (.contractSlot c n) = s.storageWords (.contractSlot c n) := by
+ rcases hp.1 with ⟨_,rfl⟩ | ⟨_,ht⟩
+ · rfl
+ · have he : t.storageWords (.contractSlot c n) = (s.writeSlot 222 (s.readSlot 222 - amount)).storageWords (.contractSlot c n) := by
+     by_cases hu : c = (s.readAddrSlot 204).toNat
+     · rw [hu]; exact ht.htc n
+     · exact ht.hoc c n hc hu
+   simpa [ContractState.writeSlot] using he
+
+theorem default_foreign_slots {s t : ContractState} {user : Address} {basis : Uint256}
+ (hf : Steps.DefaultInstantClaimPost s t user basis) (c n : Nat) (hc : c ≠ s.thisAddress.toNat) :
+ t.storageWords (.contractSlot c n) = s.storageWords (.contractSlot c n) := by
+ obtain ⟨_,m,hm,ha,hs,hp⟩ := hf
+ rw [recovery_payment_foreign_slots hp c n (by simpa [ha] using hc),hm]
+ simp [Steps.defaultInstantBurnWords]
+
+theorem funded_foreign_slots {s t : ContractState} {user : Address}
+ (hf : Steps.InstantFundedPost s t user) (c n : Nat) (hc : c ≠ s.thisAddress.toNat) :
+ t.storageWords (.contractSlot c n) = s.storageWords (.contractSlot c n) := by
+ obtain ⟨m,hm,ha,hs,hp⟩ := hf
+ rw [funded_payment_foreign_slots hp c n (by simpa [ha] using hc),hm]
+ simp [Steps.instantFundedWords]
+
+theorem instant_claim_foreign_slots {ctx : Contracts.ExecutableCallContext}
+ {user : Address} {u : Unit} {s t : ContractState}
+ (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+ (h : IdleCreditVault.claimInstantWithdrawRequest ctx user s = .success u t)
+ (c n : Nat) (hc : c ≠ s.thisAddress.toNat) :
+ t.storageWords (.contractSlot c n) = s.storageWords (.contractSlot c n) := by
+ obtain ⟨d,hd,hf⟩ := instant_claim_bound_success hSU h
+ have hdthis : d.thisAddress = s.thisAddress := by
+  rcases hd with ⟨basis,hd,_⟩ | rfl
+  · exact (Steps.defaultInstantClaimPost_wiring hd).1
+  · rfl
+ rw [funded_foreign_slots hf c n (by simpa [hdthis] using hc)]
+ rcases hd with ⟨basis,hd,_⟩ | rfl
+ · exact default_foreign_slots hd c n hc
+ · rfl
+theorem strategy_claimInstantWithdrawRequest_preserves_InvD {s t : ContractState}
+ {ctx : Contracts.ExecutableCallContext} {user : Address} {v : Unit}
+ (hi : InvD s)
+ (h : IdleCreditVault.claimInstantWithdrawRequest ctx user (s.enterHop s.thisAddress (strategyOf s)) = .success v t) :
+ InvD (s.exitHop t s.thisAddress (strategyOf s)) := by
+ let a := s.enterHop s.thisAddress (strategyOf s)
+ let out := s.exitHop t s.thisAddress (strategyOf s)
+ have hne : s.thisAddress.toNat ≠ (strategyOf s).toNat := Steps.natne hi.1.deployment.cdo.ne_strat
+ obtain ⟨hf,ht⟩ := strategyTokenFrm_claimInstantWithdrawRequest s.thisAddress (strategyOf s) (tokenOf s) ctx user
+   a v t (strategyTokenState_enter hi.1) h
+ have ha : Steps.AddrKeep a t := hf.addr
+ have hSU : a.thisAddress.toNat ≠ (a.readAddrSlot 204).toNat := by
+   have wi := strategyTokenState_enter hi.1
+   dsimp only [a]
+   rw [wi.this_eq,wi.underlying_eq]
+   exact wi.ne_token
+ have hao : Steps.AddrKeep s out := by
+   refine ⟨rfl,rfl,?_⟩
+   intro k hk
+   have hh := (Steps.AddrKeep.hop (f := fun _ => t) hne ha).keys k hk
+   simpa only [Steps.hopEffect,Steps.withJ_storageWords] using hh
+ have hst : strategyOf out = strategyOf s := congrArg wordToAddress (hao.keys (.addr IdleCDOEpochVariant.strategy.slot) trivial)
+ have htok : tokenOf out = tokenOf s := congrArg wordToAddress (hao.keys (.addr IdleCDOEpochVariant.token.slot) trivial)
+ have haa : aaOf out = aaOf s := congrArg wordToAddress (hao.keys (.addr IdleCDOEpochVariant.AATranche.slot) trivial)
+ have hbb : bbOf out = bbOf s := congrArg wordToAddress (hao.keys (.addr IdleCDOEpochVariant.BBTranche.slot) trivial)
+ have hs (n : Nat) : out.readSlot n = s.readSlot n := strategyToken_exit_callerSlot hi.1 hf n
+ have hek (k : StorageKey) (hk : k.isPlainNonSlot = true) : a.storageWords k = s.storageWords (.scoped (strategyOf s).toNat k) := ClaimCore.enterHop_plainNonSlot s _ _ k hk
+ have hpk (k : StorageKey) (hk : k.isPlainNonSlot = true) : out.storageWords (.scoped (strategyOf s).toNat k) = t.storageWords k := ClaimCore.exitHop_scoped_callee s t _ _ hne k hk
+ have hps (n : Nat) : out.storageWords (.contractSlot (strategyOf s).toNat n) = t.storageWords (.slot n) := ClaimCore.exitHop_contractSlot_callee s t _ _ hne n
+ have has : a.sender = s.thisAddress := rfl
+ have hsp (n : Nat) (h103 : n ≠ 103) (h212 : n ≠ 212) (h222 : n ≠ 222) :
+   out.storageWords (.contractSlot (strategyOf s).toNat n) = s.storageWords (.contractSlot (strategyOf s).toNat n) := by
+   rw [hps,← ClaimCore.enterHop_slot s _ _ n]
+   exact Steps.claimInstantWithdrawRequest_frame hSU h (.slot n) (Or.inl rfl)
+     (by intro e; simp [Steps.DefaultInstantKey,h103,h212,h222])
+ have hapr (u : Address) (o : Nat) : out.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] o)) = s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] o)) := by
+   rw [hpk _ rfl, Steps.claimInstantWithdrawRequest_frame hSU h _ (Or.inr rfl)
+     (by intro e; simp [Steps.DefaultInstantKey]),hek _ rfl]
+ have hpre (u : Address) : activeReceiptBasis a u = receiptShareBasis s u := by
+   unfold activeReceiptBasis receiptShareBasis
+   dsimp only [ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain]
+   rw [hek _ rfl,hek _ rfl,hek _ rfl,hek _ rfl,hek _ rfl]
+ have hpost (u : Address) : receiptShareBasis out u = activeReceiptBasis t u := by
+   unfold receiptShareBasis activeReceiptBasis
+   rw [hst]
+   dsimp only [ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain]
+   rw [hpk _ rfl,hpk _ rfl,hpk _ rfl,hpk _ rfl,hpk _ rfl]
+ have hpreN : ∀ u, activeReceiptBasis a u ≤ (a.readMap 101 u).val := by
+   intro u
+   rw [hpre]
+   change receiptShareBasis s u ≤ (a.storageWords (.map 101 u)).val
+   rw [hek _ rfl]
+   exact hi.2.no_orphans u
+ have hpreC : activeReceiptBasis a a.sender = 0 := by
+   rw [has,hpre]
+   exact hi.2.cdo_no_receipts
+ have hNo := instant_claim_preserves_no_orphans hSU hpreN h
+ have hAcct : ActiveInstantAccounting a := by
+   intro e
+   unfold activeInstantBucket
+   dsimp only [ContractState.readMapUint,ContractState.storageMapUint,ContractState.readMapChain,ContractState.storageMapChain]
+   rw [hek _ rfl]
+   simp_rw [hek (.mapChain 228 _ 0) rfl]
+   exact hi.2.instant_epochs e
+ have hAcctPost := instant_claim_preserves_accounting hSU hAcct h
+ have hCpre : ActiveCdoNoReceipts a s.thisAddress := by
+   simpa only [ActiveCdoNoReceipts,activeReceiptBasis,ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain,has] using hpreC
+ have hCpost := instant_claim_preserves_cdo_receipts hSU hCpre h
+ have hReservePre : ActiveReserveBound a := by
+   have wi := strategyTokenState_enter hi.1
+   unfold ActiveReserveBound
+   rw [wi.underlying_eq,wi.this_eq]
+   change (a.storageWords (.slot 222)).val ≤ (a.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val
+   rw [ClaimCore.enterHop_slot]
+   simpa [a,ContractState.enterHop,ContractState.switchSlotWorld,ContractState.withStorageWords,
+    hi.1.deployment.cdo.ne_tok.symm,hi.1.deployment.cdo.strat_ne_tok.symm,StorageKey.isPlainNonSlot] using (show (s.storageWords (.contractSlot (strategyOf s).toNat 222)).val ≤
+      (s.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val from hi.2.reserve)
+ have hReservePost := instant_claim_preserves_reserve hSU hReservePre h
+ have hsupply (tr : Address) (htr : s.thisAddress ≠ tr) : Price1Proof.supplyOf out tr = Price1Proof.supplyOf s tr := by
+   simp only [Price1Proof.supplyOf,hao.this_eq,if_neg htr,Tokens.IdleCDOTranche._totalSupply]
+   by_cases he : tr.toNat = (strategyOf s).toNat
+   · rw [he,hsp 2 (by decide +kernel) (by decide +kernel) (by decide +kernel)]
+   · rw [exitHop_contractSlot_other_word s t s.thisAddress (strategyOf s) tr.toNat 2
+       (Steps.natne htr.symm) he,instant_claim_foreign_slots hSU h tr.toNat 2 (by change tr.toNat ≠ (strategyOf s).toNat; exact he)]
+     simp [a,ContractState.enterHop,ContractState.switchSlotWorld,ContractState.withStorageWords,
+       Steps.natne htr.symm,he]
+ refine ⟨strategy_claimInstantWithdrawRequest_preserves_DeployState hi.1 h,⟨?_,?_⟩⟩
+ · refine ⟨?_,?_,?_,?_,?_,?_,?_⟩
+   · unfold EmptyOrCheckpoint Checkpoint
+     rw [haa,hsupply _ hi.1.deployment.cdo.ne_aa,hs,hs]
+     exact hi.2.aa
+   · unfold EmptyOrCheckpoint Checkpoint
+     rw [hbb,hsupply _ hi.1.deployment.cdo.ne_bb,hs,hs]
+     exact hi.2.bb
+   · unfold FeeBound
+     rw [hs]
+     exact hi.2.fee
+   · change (out.storageWords (.contractSlot (strategyOf out).toNat 218)).val =
+       ∑ x : Fin (2^160), (if out.storageWords (.scoped (strategyOf out).toNat (.mapChain 219 [(Core.Address.ofNat x.val).toNat] 1)) = out.storageWords (.contractSlot (strategyOf out).toNat 216)
+         then (out.storageWords (.scoped (strategyOf out).toNat (.mapChain 219 [(Core.Address.ofNat x.val).toNat] 0))).val else 0)
+     simp_rw [hst,hapr,hsp 218 (by decide +kernel) (by decide +kernel) (by decide +kernel),hsp 216 (by decide +kernel) (by decide +kernel) (by decide +kernel)]
+     exact hi.2.apr0
+   · intro u
+     rw [hpost,hst,hpk _ rfl]
+     exact hNo u
+   · intro e
+     change (out.storageWords (.scoped (strategyOf out).toNat (.mapUint 229 e))).val =
+       ∑ u : Fin (2^160), (out.storageWords (.scoped (strategyOf out).toNat (.mapChain 228 [(Core.Address.ofNat u.val).toNat,e.val] 0))).val
+     simp only [hst]
+     rw [hpk (.mapUint 229 e) rfl]
+     simp_rw [hpk (.mapChain 228 _ 0) rfl]
+     exact hAcctPost e
+   · change (out.storageWords (.contractSlot (strategyOf out).toNat 222)).val ≤
+       (out.storageWords (.scoped (tokenOf out).toNat (.map 0 (strategyOf out)))).val
+     rw [hst,htok,hps 222,exitHop_scoped_other_word s t s.thisAddress (strategyOf s) (tokenOf s).toNat
+       (.map 0 (strategyOf s)) (Steps.natne hi.1.deployment.cdo.ne_tok.symm)
+       (Steps.natne hi.1.deployment.cdo.strat_ne_tok.symm)]
+     simpa only [ActiveReserveBound,ht.this_eq,ht.underlying_eq,ClaimCore.ubal,
+       ContractState.readSlot,ContractState.storage] using hReservePost
+ · unfold CdoNoReceipts
+   rw [hao.this_eq,hpost]
+   simpa only [ActiveCdoNoReceipts,activeReceiptBasis,ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain] using hCpost
+
+theorem cdo_claimInstantWithdrawRequest_preserves_InvD {s t : ContractState}
+ {ctx : Contracts.ExecutableCallContext} {v : Unit} (hi : InvD s)
+ (h : Cdo.IdleCDOEpochVariant.claimInstantWithdrawRequest ctx s = .success v t) :
+ InvD t := by
+ simp only [Cdo.IdleCDOEpochVariant.claimInstantWithdrawRequest,
+  Cdo.IdleCDOEpochVariant._strategyClaimInstantWithdrawRequest,bind_assoc_c,pure_bind_c] at h
+ peel allowed q1 hAllowed
+ obtain ⟨rfl,rfl⟩ := getStorage_inv hAllowed
+ peel guard q2 hGuard
+ cases guard
+ obtain ⟨_,rfl⟩ := Steps.stopEpoch_checkNotAllowed_success _ _ _ hGuard
+ peel strat q3 hStrat
+ obtain ⟨rfl,rfl⟩ := getStorageAddr_inv hStrat
+ peel sender q4 hSender
+ obtain ⟨rfl,rfl⟩ := msgSender_inv hSender
+ obtain ⟨q,hq,rfl⟩ := (hopCall_success hi.1.deployment.cdo.ne_strat).mp h
+ exact strategy_claimInstantWithdrawRequest_preserves_InvD hi hq
+end ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure

@@ -773,3 +773,29 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.normal_collect_transfer
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.normal_collection_frames
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.strategy_collectWithdrawFunds_preserves_InvD
+
+-- Full instant-claim closure (strategy and CDO).
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.default_instant_basis_bound
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.funded_preserves_no_orphans
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.default_preserves_no_orphans
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.instant_claim_bound_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.instant_claim_preserves_no_orphans
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.default_receipt_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.default_total_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.default_preserves_accounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.funded_preserves_accounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.instant_claim_preserves_accounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.instant_claim_preserves_cdo_receipts
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.xfer_sender_lower
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.funded_payment_preserves_reserve
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.recovery_payment_preserves_reserve
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.default_preserves_reserve
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.funded_preserves_reserve
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.instant_claim_preserves_reserve
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.funded_payment_foreign_slots
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.recovery_payment_foreign_slots
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.default_foreign_slots
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.funded_foreign_slots
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.instant_claim_foreign_slots
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.strategy_claimInstantWithdrawRequest_preserves_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.cdo_claimInstantWithdrawRequest_preserves_InvD

@@ -706,7 +706,7 @@ Remaining closure obligations for the repaired predicate (not completed):
 | CDO requestWithdraw | OPEN; A-CDO-SELF-1 is registered, new receipt component only | CdoRequestNonvacuity |
 | CDO depositDuringEpoch | OPEN for other InvD clauses; existing CE-4 refutes A-P1 | cdo_depositDuringEpoch_nonvacuous (amount 1,000,000) |
 | CDO claimWithdrawRequest | unconditional statement REFUTED by ClaimPhaseCE.cdo_breaks_InvD | ClaimNonvacuity.normal_cdo_nonvacuous; ClaimPhaseCE pays 200 |
-| CDO claimInstantWithdrawRequest | OPEN | ClaimNonvacuity.instant_cdo_nonvacuous |
+| CDO claimInstantWithdrawRequest | PROVED by InstantClaimClosure.cdo_claimInstantWithdrawRequest_preserves_InvD | ClaimNonvacuity.instant_cdo_nonvacuous |
 | CDO stopEpoch | unconditional statement REFUTED by StopPhaseCE.breaks_InvD (APR0 borrower-failure branch) | FundedStopNonvacuity, empty physical tranches |
 | CDO stopEpochWithDuration | unconditional statement REFUTED by StopPhaseCE.duration_breaks_InvD (same default branch) | `FundedDurationNonvacuity.duration_nonvacuous`: full repaired InvD pre-state, borrower pull 120, new duration 1 and scaled APR 7; physical tranche supplies empty |
 | CDO finalizeDefault | OPEN | FinalizationNonvacuity.cdo_nonvacuous |
@@ -715,7 +715,7 @@ Remaining closure obligations for the repaired predicate (not completed):
 | strategy deposit | unconditional statement REFUTED by EpochAdvanceCE | FundingNonvacuity.deposit_nonvacuous (amount 1) |
 | strategy mintStrategyTokens / burnStrategyTokens | PROVED | StrategyShareNonvacuity (both) |
 | strategy claimWithdrawRequest | unconditional statement REFUTED by ClaimPhaseCE.breaks_InvD | ClaimNonvacuity.normal_strategy_nonvacuous; ClaimPhaseCE pays 200 |
-| strategy claimInstantWithdrawRequest | OPEN | ClaimNonvacuity.instant_strategy_nonvacuous |
+| strategy claimInstantWithdrawRequest | PROVED by InstantClaimClosure.strategy_claimInstantWithdrawRequest_preserves_InvD | ClaimNonvacuity.instant_strategy_nonvacuous |
 | strategy collectInstantWithdrawFunds | PROVED by CollectionClosure.strategy_collectInstantWithdrawFunds_preserves_InvD, including amount zero | FundingNonvacuity.instant_nonvacuous (amount 1) |
 | strategy collectWithdrawFunds | PROVED by CollectionClosure.strategy_collectWithdrawFunds_preserves_InvD, including amount zero | FundingNonvacuity.normal_nonvacuous (amount 1) |
 | strategy prepareStopEpochWithApr0 | unconditional statement REFUTED by AprPrepareCE | AprPrepareCE |
@@ -863,3 +863,17 @@ backing cannot decrease. No new public premise is added.
 `FundingNonvacuity.normal_nonvacuous` supplies the nonzero full-InvD success
 witness. These two collection results do not discharge the remaining CDO
 entries, claim/finalization entries, phase domains or episode guarantees.
+
+
+`InstantClaimClosure.strategy_claimInstantWithdrawRequest_preserves_InvD` and
+`cdo_claimInstantWithdrawRequest_preserves_InvD` preserve full repaired InvD from
+actual generated success, with no extra public premise. The checked default
+receipt subtraction yields basis ≤ aggregate; both burn phases preserve the
+unchanged NoOrphanReceipts inequality. Clearing the default epoch receipt and
+subtracting its aggregate preserve the complete Fin (2^160) Nat sum. Actual
+recovery subtraction and funded-payment reserve guards preserve backing,
+including self-transfer recipients. All CDO receipt kinds remain zero, and
+APR0/tranche/checkpoint fields are framed. The existing nonzero witnesses are
+`ClaimNonvacuity.instant_strategy_nonvacuous` and `instant_cdo_nonvacuous`, each
+with receipt/burn basis 200 and underlying backing 100,000,000. Full normal
+claims remain refuted on the unqualified phase domain; PRICE-1/A-P1 remain OPEN.
