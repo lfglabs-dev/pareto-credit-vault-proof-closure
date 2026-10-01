@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheAliasObstruction
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheRequests
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheBurnUnderflowCE
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheConsistency
@@ -1953,3 +1954,9 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.instantClaim_nonvacuous
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.cdoInstantClaim_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.deployment_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.before_TrancheInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.approve_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.broken_allowance
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.obstruction

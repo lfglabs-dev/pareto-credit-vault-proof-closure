@@ -321,3 +321,19 @@ separation hypothesis was added. Collection witnesses transfer one unit;
 instant claim witnesses execute a 200-unit receipt. All hypotheses and actual
 successes are included in kernel witnesses. Historical deposit lifts and global
 tranche user entry laws remain pending; items 3–7 remain open.
+
+
+M4-10 kernel domain obstruction: `TrancheAliasApproveCE.obstruction` starts from
+an actual successful generated deployment with AA = underlying token and full
+`TrancheInvD`. A generated tranche `approve(strategy, 0)` hop with caller CDO
+clears the mandatory underlying allowance, so the post-state fails `InvD`.
+`deployment_success`, `before_TrancheInvD`, `approve_success`, and
+`broken_allowance` check every component. No new assumption is introduced.
+Reachability: the pre-state is reached by the generated initialization context
+from globally fresh storage. This context supplies deployment addresses and
+permits the alias. Real source `_deployTranche` creates a new `IdleCDOTranche`
+(`reference/solidity/contracts/IdleCDOCreditVault.sol:435`); this witness does not
+establish a reachable Solidity CREATE collision or a CDO-originating external
+approval path. Thus unrestricted model-domain full tranche-approve closure is
+REFUTED, while active tranche TokenConsistency remains PROVED. The obstruction
+is in the existing deployment-allowance conjunct, not the added budget clause.
