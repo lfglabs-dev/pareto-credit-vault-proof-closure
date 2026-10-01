@@ -1,6 +1,6 @@
 # INV-1: deployment and inductive invariant
 
-Status: OPEN. [M4-7 plan](../missions/M4-7-plan.md) is binding.
+Status: OPEN. [M4-9 plan](../missions/M4-9-plan.md) is binding.
 `InvD = DeployState ∧ Inv'` now strengthens the ten-clause `Phase4Inv'` with
 `RunningPaused`: `isEpochRunning != 0 -> _paused != 0`, and distinct AA/BB
 tranche addresses. The ten-clause domain
@@ -27,7 +27,7 @@ proved/transported field of `Inv'`, not an implicit new A-DEPLOY-1 assumption.
 | depositDuringEpoch | PROVED all strengthened nonprice clauses; EXCLUDED price (CE-4) | `depositDuringEpoch_preserves_nonprice_keyring`: arbitrary allowed/revert oracles, faithful base context, strengthened pre-InvD and actual generated success. Live-keyring nonzero witness covers every premise; `depositDuringEpoch_price_counterexample_InvD` checks paused CE-4 on strengthened InvD |
 | Pause / unpause / emergency shutdown | PROVED running clause; MISSING full InvD | `InvariantRunningControls`: before-unpause forces not running; pause and both shutdown branches force paused; actual unpause preserves not running. Kernel witnesses cover all hypotheses and both shutdown flags / prior-pause branches |
 | Strategy funding, normal/instant requests and instant claims | PROVED | `InvariantRunningEntries` lifts both collections, both strategy requests, strategy instant claim and CDO instant claim to full strengthened InvD; all-hypothesis kernel witnesses check nonzero collection/request amounts and actual claims |
-| Strategy/CDO normal claims | REFUTED on current domain; MISSING repair | B2 loss-price epoch relation and phase APR0/full composition |
+| Strategy/CDO normal claims | MISSING full closure; arbitrary-state domain obstruction | DefaultedClosedClaimCE pre-state is unreachable: finalized implies defaultRecoveryEpoch = epochNumber. Loss-price/default-phase establishment and full composition remain open. |
 | CDO requestWithdraw | MISSING | B3 both dispatches, requester stamp and full composition under A-CDO-SELF-1 |
 | stopEpoch / duration | MISSING | B4 every non-default, loss, minted and borrower-default branch |
 | finalizeDefault / recovery | REFUTED on current domain; MISSING repair | B5 actual recovery inflow and self-allowance domain; A-INV-COLLECTED-1 remains explicit |
@@ -215,13 +215,16 @@ witnesses are checked. Its global adoption and full stop/duration preservation
 remain missing. The collection prefix writes the current loss-price epoch; the
 surrounding successful stop advances it before returning.
 
-`DefaultedClosedClaimCE.cdo_claimWithdrawRequest_breaks_lossPriceInvD` refutes full
-normal-claim closure even on this candidate. Every loss price is zero. The
+`DefaultedClosedClaimCE.cdo_claimWithdrawRequest_breaks_lossPriceInvD` records an arbitrary-state domain obstruction to full
+normal-claim closure on this candidate. Every loss price is zero. The
 pre-state satisfies InvD with defaulted=1, epochEndDate=0, strategy epoch/principal
 stamp=1, principal/APR0 total=200, recovery finalized=1, defaultRecoveryEpoch=0.
 The generated normal claim succeeds and clears current principal while retaining
 total=200, violating the defaulted APR0 bound. This is an arbitrary-state domain
-obstruction, without a deployment reachability claim. Required repair: an
+obstruction; the pre-state is unreachable in the reference source: finalization sets
+`defaultRecoveryEpoch = epochNumber`, and finalized recovery blocks subsequent
+strategy deposits/requests that could advance the epoch (IdleCreditVault.sol
+L247, L303, L690-L693). Here finalized = 1 but recovery epoch = 0 and epochNumber = 1. Required repair: an
 appropriate defaulted/closed APR0 phase clause, its establishment/preservation,
 and then full normal-claim composition. Adding the strict loss-price clause alone
 cannot close that theorem.
@@ -230,9 +233,9 @@ cannot close that theorem.
 | --- | --- | --- |
 | Fresh deployment of loss-price clause | PROVED | Full generated run and all-hypothesis witness |
 | Strategy mint / burn on LossPriceInvD | PROVED | Nonzero kernel witnesses |
-| Normal strategy/CDO claim loss-price clause | PROVED | Generated frames; full InvD remains REFUTED |
+| Normal strategy/CDO claim loss-price clause | PROVED | Generated frames; full InvD remains MISSING; unreachable arbitrary-state obstruction |
 | CurrentLossClaimCE and paused variant on LossPriceInvD | EXCLUDED | Current price epoch equals epochNumber |
-| Defaulted/closed normal claim on LossPriceInvD | REFUTED | DefaultedClosedClaimCE; phase repair required |
+| Defaulted/closed normal claim on LossPriceInvD | MISSING | DefaultedClosedClaimCE is an arbitrary-state domain obstruction with unreachable pre-state (finalized implies equal recovery/current epochs); phase repair required |
 | Full stop / duration and global adoption | MISSING | Complete transaction boundary, including loss branch |
 
 The salvaged `a652955` price file supplies `EmptyMintPriceBound`, generated

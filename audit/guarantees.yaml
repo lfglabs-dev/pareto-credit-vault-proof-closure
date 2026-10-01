@@ -787,7 +787,7 @@
       "loss_price_candidate": {
         "predicate": "ParetoCreditVault.Audit.Verity.Source.Invariant.LossPriceInvD",
         "clause": "forall e, strategy lossRecoveryPriceByEpoch[e] != 0 -> e.val < strategy epochNumber.val; no default disjunct",
-        "status": "PARTIAL: not globally adopted as InvD. Fresh establishment, mint/burn preservation and normal-claim loss-price frame preservation proved. Both CurrentLossClaimCE variants excluded by this candidate clause. Full normal claim preservation is REFUTED even on this candidate by DefaultedClosedClaimCE (all loss prices zero).",
+        "status": "PARTIAL: not globally adopted as InvD. Fresh establishment, mint/burn preservation and normal-claim loss-price frame preservation proved. Both CurrentLossClaimCE variants excluded by this candidate clause. Full normal claim preservation remains MISSING. DefaultedClosedClaimCE (all loss prices zero) is an arbitrary-state domain obstruction; its pre-state is unreachable in the reference source because finalized implies defaultRecoveryEpoch = epochNumber.",
         "missing": [
           "Transaction-boundary preservation on full stop/duration and other public entries; collection writes current-epoch price before the enclosing stop advances epochNumber.",
           "Additional defaulted/closed APR0 phase repair, with establishment/preservation, to exclude DefaultedClosedClaimCE.",
@@ -808,7 +808,7 @@
           "epoch_deposit_tail_price_nonvacuous",
           "deposit_price_frame_support_nonvacuous"
         ],
-        "remaining": "Arbitrary-oracle epoch ledger/reserve/nonprice compositions remain the exact six sites listed in A-M3a-1; no zero-keyring restriction added to credit entries."
+        "remaining": "Arbitrary-oracle epoch ledger/reserve/nonprice compositions remain the exact nine sites listed in A-M3a-1; no zero-keyring restriction added to credit entries."
       }
     }
   ],
