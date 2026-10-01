@@ -336,21 +336,23 @@ elaborates from the same source as the executable bodies): tier T4, a
 structural fact about the generated model, not a kernel theorem over its
 execution. `#guard` fails the build if any check is false.
 
-* the only functions whose bodies write the `lastApr` field are `setApr` and
-  its internal twin `internal_setApr` (`Validation.stmtListWrittenFields`,
+* the functions whose bodies write the `lastApr` field are `setApr`,
+  `initialize`, and their internal twins (`Validation.stmtListWrittenFields`,
   which also collects nested bodies and `unsafeYul` write sets);
 * the only bodies that name `setApr` (external or internal call) are
   `setAprs`, `setAprsWithBuffer` and their internal twins;
 * no body writes a computed storage word (`setStorageWord`) or contains raw
   Yul, so no write reaches slot 206 by address arithmetic.
 
-Hence every strategy entry point other than the three setters leaves
-`lastApr` unchanged, which is the content of assumption A7 ("no APR setter is
+The initializer sets `lastApr` once at fresh proxy deployment (Solidity L145);
+its initializer guard excludes successful repetition after initialization.
+Every operational entry point other than the three setters leaves `lastApr`
+unchanged, which is the content of assumption A7 ("no APR setter is
 called during a running epoch"): with A7, the APR used for calculations is
 fixed for the epoch. Calls from the CDO go through the same entry points; the
 CDO's `_setScaledApr` (`setAprsWithBuffer` as `idleCDO`) runs only in
 `_stopEpoch`, `stopEpochWithDuration` and `finalizeDefault`, outside a running
-epoch. -/
+epoch, and in the initialization hook before the first epoch. -/
 
 section WriterSurface
 open Compiler.CompilationModel
@@ -369,7 +371,7 @@ def dynamicWriteNode : Stmt → Bool
   | _ => false
 
 #guard functionsWith (fun f => (stmtListWrittenFields f.body).contains "lastApr") ==
-  ["setApr", "internal_setApr"]
+  ["setApr", "initialize", "internal_setApr", "internal_initialize"]
 #guard functionsWith (bodyMentions "setApr") ==
   ["setAprs", "setAprsWithBuffer", "internal_setAprs", "internal_setAprsWithBuffer"]
 #guard functionsWith (fun f => Stmt.anyDeepList dynamicWriteNode f.body) == []
