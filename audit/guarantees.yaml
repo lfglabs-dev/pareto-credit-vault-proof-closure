@@ -513,14 +513,16 @@
       "counterexamples": [
         "ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.credit_depositAA_breaks_InvD",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.credit_depositBB_breaks_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.epoch_depositAA_breaks_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.epoch_depositBB_breaks_InvD",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.cdo_claimWithdrawRequest_breaks_InvD",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.cdo_finalizeDefault_breaks_collected_domain"
       ],
       "open_obligations": [
         "Full repaired InvD preservation for CDO requestWithdraw, strategy/CDO normal claims, all stopEpoch and stopEpochWithDuration branches and finalization",
-        "APR0 domain relation for current loss-recovery prices and running base credit deposit epoch advances; the new arbitrary-state witnesses do not assert deployment reachability",
+        "APR0 domain relation for current loss-recovery prices and running base credit / epoch deposit epoch advances; the new arbitrary-state witnesses do not assert deployment reachability",
         "Collected instant and funded-unclaimed cash ledger plus actual recovery inflow/allowance domain; A-INV-COLLECTED-1 alone is insufficient on arbitrary InvD",
-        "Full CDO credit depositAA/BB and epoch depositAA/BB closure",
+        "Full CDO credit depositAA/BB and epoch depositAA/BB closure; both generated epoch overrides also have checked running-APR0 domain obstructions",
         "Universal first-deposit establishment and episode composition discharging A-P1/A-P3; PRICE-1 and CE-4 remain unchanged"
       ],
       "evidence_note": "M4-5 clauses (i)-(iii) and named collected backing are established by fresh generated deployment. Full repaired InvD laws and explicitly partial component laws are listed separately in audit/briefs/guarantee-inv.md. Historical ClaimPhaseCE and future-stamp witnesses are excluded by closed-pool/stamp-range clauses; StopPhaseCE is expected borrower default under the repaired inequality, not excluded. FinalizeReserveCE is excluded from InvD plus A-INV-COLLECTED-1, not from InvD alone. AprPrepareCE, EpochAdvanceCE, SendReserveCE and ReserveDefaultCE are internal-boundary facts. New domain witnesses are generated-model successes without deployment reachability or protocol-finding claims. Nonzero repaired success witnesses include a stop with AA and BB supplies 50. Final Spark receipt supplies full build and foundational-only axiom output; INV-1 remains OPEN and PR #22 unmerged."

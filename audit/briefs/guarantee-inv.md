@@ -29,7 +29,7 @@ logic, in scope for AA-only vaults.
 | First deposit and episode composition | MISSING | Universal first-deposit establishment and A-P1/A-P3 episode discharge |
 | CDO requestWithdraw (normal and instant dispatch) | PROVED components; MISSING full InvD | `CdoRequestClosure.cdo_requestWithdraw_preserves_cdoNoReceipts` under A-CDO-SELF-1 and `cdo_requestWithdraw_preserves_foreign_stampRange` for every user distinct from the requester. Faithful linked context, zero keyring, pre-InvD and actual success. `cdo_requestWithdraw_receipt_nonvacuous` checks a nonzero success under all context hypotheses. Requester stamp update and full repaired invariant composition remain open |
 | CDO base credit depositAA/BB | MISSING | Running-state epoch transition exposes an insufficient domain; `CreditDepositRunningCE` |
-| Epoch depositAA/BB | MISSING | Full invariant composition; the base credit witness does not refute these overrides |
+| Epoch depositAA/BB | MISSING / checked domain obstruction | `EpochDepositRunningCE.epoch_depositAA_breaks_InvD` and `epoch_depositBB_breaks_InvD` execute both generated epoch overrides from repaired InvD while running with APR0 total 200, epoch/stamp 0. Both succeed and advance epoch to 1 without clearing total or stamps. Full preservation is false on the current arbitrary-state domain; public-entry phase/gate relations and their induction remain open |
 | stopEpoch / stopEpochWithDuration | MISSING | All normal, loss, minted and default branch preservation and wrapper composition |
 | finalizeDefault / finalizeDefaultRecovery | MISSING | Full collected/funded cash ledger and actual recovery inflow obligations; named backing alone is insufficient on arbitrary InvD |
 
@@ -66,13 +66,18 @@ Earlier `ReserveCE`, `TokenOverflowCE` and `RequestResetCE` pre-states also fail
 `DeployState`, as their `before_not_deployState` lemmas show. They do not refute
 preservation on the current deployment domain.
 
-Three additional witnesses delimit the current arbitrary-state domain. They
+Four additional witnesses delimit the current arbitrary-state domain. They
 are generated-model successes with full repaired pre-InvD and failed post-InvD;
 none asserts deployment reachability or a protocol exploit:
 
 - `CreditDepositRunningCE.credit_depositAA_breaks_InvD` and
   `credit_depositBB_breaks_InvD`: base credit entry advances epoch 0 to 1 while
   APR0 total 200 and user stamp 0 remain, leaving current open principal zero.
+- `EpochDepositRunningCE.epoch_depositAA_breaks_InvD` and
+  `epoch_depositBB_breaks_InvD`: both epoch overrides also succeed on the running
+  APR0 state and produce the same total-200 / epoch-1 / current-principal-zero
+  failure. The epoch wallet and donation prelude does not exclude this witness.
+  The public-entry phase and ordinary-deposit gating domain is unproved.
 - `CurrentLossClaimCE.cdo_claimWithdrawRequest_breaks_InvD`: running epoch 1,
   defaulted 0 and current-epoch lossRecoveryPrice 1e18 allow a successful loss
   claim that clears current user principal but leaves total 200. The required

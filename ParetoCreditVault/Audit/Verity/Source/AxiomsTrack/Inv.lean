@@ -1449,3 +1449,14 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CdoRequestClosure.cdo_requestWithdraw_preserves_cdoNoReceipts
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CdoRequestClosure.cdo_requestWithdraw_preserves_foreign_stampRange
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CdoRequestClosure.cdo_requestWithdraw_receipt_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.before_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.actual_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.before_fields
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.after_fields
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.stamp_kept
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.open_principal_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.after_not_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.epoch_depositAA_breaks_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.epoch_depositBB_breaks_InvD
