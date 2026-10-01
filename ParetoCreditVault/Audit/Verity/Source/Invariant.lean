@@ -8116,7 +8116,7 @@ open _root_.Verity
 open ParetoCreditVault.Audit.Common.Exec
 open ParetoCreditVault.Audit.Verity.Source
 open Cdo Strategy Steps
-/-- Full instant-request closure. Checked execution supplies the aggregate
+/- Full instant-request closure. Checked execution supplies the aggregate
 addition and burn bounds; full-domain token consistency prevents recipient
 balance wrap. No receipt or phase condition is added to the entry premise. -/
 namespace ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure
