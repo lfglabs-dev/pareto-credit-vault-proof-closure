@@ -1208,8 +1208,8 @@ run_cmd do
     "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.tokenLinks.match_1.eq_2",
     "_private.ParetoCreditVault.Audit.Verity.Source.KeyringRefinement.0.ParetoCreditVault.Audit.Verity.Source.Links.tokenLinks.match_1.eq_3"]
   for text in names do
-    let name := text.splitOn "." |>.foldl (fun prefix part =>
+    let name := text.splitOn "." |>.foldl (fun acc part =>
       match part.toNat? with
-      | some n => Lean.Name.num prefix n
-      | none => Lean.Name.str prefix part) Lean.Name.anonymous
+      | some n => Lean.Name.num acc n
+      | none => Lean.Name.str acc part) Lean.Name.anonymous
     Lean.Elab.Command.elabCommand (← `(#print axioms $(Lean.mkIdent name)))
