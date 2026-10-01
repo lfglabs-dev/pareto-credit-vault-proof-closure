@@ -373,3 +373,28 @@ collectInstantWithdrawFunds preserve exact `ClosureInvD`. Kernel witnesses
 execute the 200-unit instant receipt and one-unit collection from pre-states
 satisfying every clause and premise. Normal loss collection is still a separate
 transaction-boundary issue; no full strategy normal collection claim is made.
+
+
+M4-10 global tranche budgets: both parked-world TokenConsistency clauses are
+preserved by actual generated CDO-to-tranche mint/burn/transfer/transferFrom/
+approve hops. The laws retain existing distinct-tranche wiring and add no
+tranche/strategy/token separation premise. All-hypothesis kernel witnesses
+execute the first-mint MIN_LIQUIDITY split (1000 sink, 1000 CDO), one-unit burn
+and transfer, one-unit approval, and allowance-spending transferFrom.
+`budgetFrame_nonvacuous` includes the generic transport's Hoare/budget premises,
+actual inner generated mint success, frame, root hop success and post budgets.
+These are budget-clause laws, not claims of full InvD preservation by arbitrary
+tranche hops (the approve allowance obstruction remains recorded).
+
+
+M4-10 loss collection boundary obstruction: `LossCollectionBoundaryCE.obstruction`
+starts from full exact `ClosureInvD` and executes generated strategy
+collectWithdrawFunds with amount 1 and pending basis 2. It records a nonzero
+loss price at current epoch 0, hence the post-state fails LossPriceEpochs.
+Every pre-state clause and the actual success are kernel checked. This refutes
+unrestricted standalone strategy loss-collection preservation of the new
+transaction-boundary clause; it does not refute enclosing CDO stop closure.
+The CDO stop must advance the strategy epoch before returning, as item 6
+requires. Reachability: this witness adjusts a pending word in a checked
+funding state; no complete deployment-to-pre-state execution is proved and no
+reachable Solidity exploit is claimed. No invariant clause was weakened.
