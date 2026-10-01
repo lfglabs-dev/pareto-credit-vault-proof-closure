@@ -16,7 +16,8 @@ update this file in the same PR.
   Establishment by any successful fresh generated deployment
   (`Deployment.run_fresh_distinct`, PR #21), modulo Verity gap G29
   (tranche metadata strings / CREATE address derivation, verity#2465).
-- **Upgrade scope.** Fresh establishment does not cover upgraded legacy proxies. Client answer 3: all live vaults
+- **Upgrade scope.** Fresh establishment does not cover upgraded legacy
+  proxies. Client answer 3: all live vaults
   except Bastion are upgraded to the audited code, so this is the main live
   case. Legacy strategies start with `defaultRecoveryInitialized = false`; the
   lazy migration `_ensureDefaultRecoveryInitialized` (IdleCreditVault L924-935)
@@ -63,7 +64,8 @@ update this file in the same PR.
   counter-scenarios satisfy A-TOK-1 over the full address domain. The former
   disproves current Inv' after reset; the latter finalizes but cannot claim
   despite cash backing. All 47 new theorems have an axiom track; the single
-  MU full-build receipt is under audit/receipts/. Eight Solidity replays pass.
+  MU [full-build receipt](receipts/mission-MU-c1df8f9-build.json) records
+  1472 jobs, exit 0 and no errors/sorry warnings. Eight Solidity replays pass.
 - **Remaining trust/checkpoint.** Historical source/layout and live-bytecode
   identity are unverified. The funded default witness has conditional old
   history. PR #22's stamp-range, phase-split APR0, closed-pool and

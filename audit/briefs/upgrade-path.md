@@ -23,7 +23,7 @@ defaultInstantWithdrawsFinalized, defaultRecoveryInitialized,
 withdrawsRequestsByEpoch, postDefaultRequests,
 instantWithdrawsRequestsByEpoch, instantWithdrawClaimsByEpoch,
 lossRecoveryPriceByEpoch and apr0RateByEpoch. These names are visible in
-the audited declaration block (strategy L89–113); their presence here does
+the audited declaration block (strategy L74–113); their presence here does
 **not** prove they were all absent in every historical implementation.
 APR0 user principal/settled amounts and apr0TotalPrincipal are retained,
 so the closed-vault LegacyReset case is representable. A historical version
@@ -142,7 +142,9 @@ finalization, later claim rejection, and retained cash/shares/principal.
 A-TOK-1 does not exclude either counter-scenario.
 
 All 47 new theorems are listed in `Source/AxiomsTrack/Upgrade.lean`; the
-single MU build receipt and its axiom transcript are under `audit/receipts/`.
+single MU [full-build receipt](../receipts/mission-MU-c1df8f9-build.json)
+and [axiom transcript](../receipts/mission-MU-c1df8f9-axioms.txt) record a
+successful 1472-job library build with no errors or sorry warnings.
 No edits are made to Invariant.lean or Source/Axioms.lean. Historic layout,
 live-bytecode identity, old-history reachability, unrecorded historical
 interest and the full post-upgrade Inv' checkpoint remain conditional/open.
@@ -162,8 +164,9 @@ exclusion or a different closed-legacy boundary. A successful old stop must
 be checked for its epoch advance and APR0 settlement, not just funding.
 `CollectedInstantReserveBacking` requires pending instant funding no greater
 than the epoch bucket. A legacy pending instant total with zero new bucket
-fails that prerequisite. With pending instant zero it is vacuous and does
-not prove backing of old funded-unclaimed instant receipts. In the inspected
+fails that prerequisite. At this legacy boundary, pending instant zero together with zero new
+bucket/reserve makes it vacuous; it does not prove backing of old
+funded-unclaimed instant receipts. In the inspected
 PR head this last predicate is defined for closure obligations, rather than
 being a field of the final Inv' declaration.
 
