@@ -742,3 +742,105 @@ theorem public_request_preserves_closedPool {ctx : Contracts.ExecutableCallConte
   simp only [hwords,hslots 216 (by decide) (by decide),hslots 218 (by decide) (by decide)]
   exact hi hend hdefault
 end ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure
+open _root_.Verity
+open ParetoCreditVault.Audit.Common.Exec
+open ParetoCreditVault.Audit.Verity.Source
+open Strategy Steps
+set_option maxRecDepth 16384
+set_option maxHeartbeats 2400000
+/-- Moving older principal to settled principal uses generated checked
+addition, so the receipt-share basis does not wrap. -/
+theorem settlement_checked_principal {s t : ContractState} {user : Address} {v : Unit}
+    (hp : s.readMapChain 219 [user.toNat] 0 ≠ 0)
+    (he : (s.readMapChain 219 [user.toNat] 1).val < (s.readSlot 216).val)
+    (h : IdleCreditVault._settleApr0 user s = .success v t) :
+    (s.readMapChain 219 [user.toNat] 2).val + (s.readMapChain 219 [user.toNat] 0).val < Core.Uint256.modulus := by
+  simp only [IdleCreditVault._settleApr0,IdleCreditVault.structMember,
+    IdleCreditVault.setStructMember,bind_assoc_c,pure_bind_c] at h
+  apr_checked_run
+  all_goals have hmax : Core.MAX_UINT256 < Core.Uint256.modulus := by decide +kernel
+  all_goals simp_all [IdleCreditVault.epochNumber,IdleCreditVault.apr0RateByEpoch]
+  all_goals omega
+end ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure
+open _root_.Verity
+open ParetoCreditVault.Audit.Common.Exec
+open ParetoCreditVault.Audit.Verity.Source
+open Strategy Steps
+set_option maxRecDepth 16384
+set_option maxHeartbeats 2400000
+/-- Successful settlement conserves principal plus settled principal as
+natural numbers; only older principal moves between the two receipt words. -/
+theorem settlement_success_principal_sum {s t : ContractState} {user : Address} {v : Unit}
+    (h : IdleCreditVault._settleApr0 user s = .success v t) (u : Address) :
+    (t.readMapChain 219 [u.toNat] 0).val + (t.readMapChain 219 [u.toNat] 2).val =
+      (s.readMapChain 219 [u.toNat] 0).val + (s.readMapChain 219 [u.toNat] 2).val := by
+  have hb := fun hp he => settlement_checked_principal (s := s) (user := user) hp he h
+  obtain rfl := settleApr0_success user h
+  unfold apr0SettledState
+  dsimp only
+  split
+  · rfl
+  · rename_i hp
+    split
+    · rfl
+    · rename_i he
+      have hp0 : s.readMapChain 219 [user.toNat] 0 ≠ 0 := by simpa using hp
+      have he0 : (s.readMapChain 219 [user.toNat] 1).val < (s.readSlot 216).val := by
+        change ¬ (s.readSlot 216).val ≤ (s.readMapChain 219 [user.toNat] 1).val at he
+        omega
+      have hn := Core.Uint256.addNoWrap (hb hp0 he0)
+      by_cases hu : u = user
+      · subst u
+        split_ifs <;> simp [hn,Nat.add_comm]
+      · have hun : u.toNat ≠ user.toNat := fun hx => hu (Core.Address.toNat_injective _ _ hx)
+        split_ifs <;> simp [hun]
+end ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure
+open _root_.Verity
+open ParetoCreditVault.Audit.Common.Exec
+open ParetoCreditVault.Audit.Verity.Source
+open Strategy Steps
+set_option maxRecDepth 16384
+set_option maxHeartbeats 2400000
+
+theorem request_settlement_principal_sum {s t : ContractState} {user : Address}
+    {amount : Uint256} {v : Unit}
+    (h : IdleCreditVault._requestWithdrawApr0 amount user s = .success v t) (u : Address) :
+    ((apr0SettledState s user).readMapChain 219 [u.toNat] 0).val +
+      ((apr0SettledState s user).readMapChain 219 [u.toNat] 2).val =
+      (s.readMapChain 219 [u.toNat] 0).val + (s.readMapChain 219 [u.toNat] 2).val := by
+  simp only [IdleCreditVault._requestWithdrawApr0,bind_assoc_c,pure_bind_c] at h
+  rw [bindM_success] at h
+  obtain ⟨v0,s0,hs,h⟩ := h
+  have hsum := settlement_success_principal_sum hs u
+  obtain rfl := settleApr0_success user hs
+  exact hsum
+
+theorem request_settled_principal (s : ContractState) (amount : Uint256) (user u : Address) :
+    (apr0RequestState s amount user).readMapChain 219 [u.toNat] 2 =
+      (apr0SettledState s user).readMapChain 219 [u.toNat] 2 := by
+  unfold apr0RequestState
+  dsimp only
+  split_ifs <;> simp
+
+/-- APR0 request increases only the recipient's receipt principal by the
+requested amount, including settlement of older principal. -/
+theorem request_success_principal_sum {s t : ContractState} {user : Address}
+    {amount : Uint256} {v : Unit}
+    (h : IdleCreditVault._requestWithdrawApr0 amount user s = .success v t) (u : Address) :
+    (t.readMapChain 219 [u.toNat] 0).val + (t.readMapChain 219 [u.toNat] 2).val =
+      (s.readMapChain 219 [u.toNat] 0).val + (s.readMapChain 219 [u.toNat] 2).val +
+        if u = user then amount.val else 0 := by
+  have hb := (request_checked_bounds amount user h).1
+  have hs := request_settlement_principal_sum h u
+  obtain rfl := requestWithdrawApr0_success amount user h
+  by_cases hu : u = user
+  · subst u
+    rw [request_principal,Core.Uint256.addNoWrap hb,request_settled_principal]
+    simp only [if_true]
+    omega
+  · rw [request_foreign_words s amount user u 0 hu,request_settled_principal,if_neg hu,Nat.add_zero]
+    exact hs
+end ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure

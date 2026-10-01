@@ -1191,3 +1191,9 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.nonAPR_request_words
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.public_request_preserves_domain
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.public_request_preserves_closedPool
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.settlement_checked_principal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.settlement_success_principal_sum
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.request_settlement_principal_sum
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.request_settled_principal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.request_success_principal_sum
