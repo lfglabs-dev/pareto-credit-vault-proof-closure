@@ -1,6 +1,8 @@
 # KR: arbitrary read-only keyring oracle
 
-A-M3a-1 is retired in favour of A-KEYRING-STATIC for the entry summaries and DeploymentWiring only. Residual: about 35 downstream results (Invariant *_preserves_fee / *_preserves_receipts / *_preserves_recoveryInitialized, *_can_break_Inv witnesses, ~25 Steps/Projections lemmas, Interest1Stop, PR #22 InvD deposit theorems) still assume keyring = 0 on the legacy model; no bridge theorem yet. CdoRequestClosure.cdo_requestWithdraw_preserves_cdoNoReceipts and cdo_requestWithdraw_preserves_foreign_stampRange (plus cdo_requestWithdraw_receipt_nonvacuous) also use the legacy zero-keyring model and have no oracle-aware counterpart. The new generated entry
+A-M3a-1 is **RETIRED** for the named downstream safety/accounting residuals. KR2 adds arbitrary-oracle counterparts in new files; the protected `Source/Invariant.lean` and `Source/Deployment.lean` remain unchanged. Historical zero-keyring declarations are retained for compatibility.
+
+The new generated entry
 family supports live keyrings without assuming valid credentials or a
 particular keyring implementation. The old generated model and its
 zero-keyring statements remain available for compatibility.
@@ -80,3 +82,64 @@ a false nor a reverting oracle entails eventual withdrawal. Existing
 modelling gaps, including G28's signed-adjustment undercoverage, and the
 original guarantee statuses are unchanged; this work does not claim full
 invariant closure or remove other scope hypotheses.
+
+## KR2 downstream closure
+
+The bridge uses the exact shared accounting summaries already proved from
+the two generated entry families. `KeyringBridge.epochDepositAA_success`,
+`epochDepositBB_success`, `depositDuringEpoch_success` and
+`cdo_requestWithdraw_success` discard only the admission conjunct of KR's
+summaries, leaving the legacy conjunction shapes on the **original** input
+state, with its arbitrary keyring configuration retained. These statements
+make no zero-keyring assumption. The base CreditVault deposit bodies have no
+wallet gate; their summaries are reused through `Keyring.context_refines`.
+
+Six public-entry `*_transfer` theorems take a `SummaryConsumer`: a predicate
+of the return and post-state that is preserved by `Jrnl`. A proof of the
+predicate on the explicit accounting post-state therefore applies to every
+successful generated oracle-aware run. This is the bridge used for the
+listed accounting/safety observations. `Jrnl` abstracts events, calls and
+returndata; this work does **not** prove raw-state equality with a legacy run
+on an erased keyring, or transfer arbitrary observations of these abstracted
+channels. In particular, a live keyring may add a STATICCALL journal entry.
+The explicit accounting states are the existing legacy Steps specifications,
+not replacement executable entry bodies.
+
+`KeyringBridge.KeyringKey` covers the
+keyring address, policy id and the unused withdrawal flag. Seven frame
+corollaries, including internal epoch `_deposit`, prove these keys unchanged
+on success. KR's `credentialLink_frame` and `static_frame` justify the
+read-only link boundary under A-KEYRING-STATIC. Failure and false answers
+remain arbitrary; no positive answer is assumed in universal statements.
+
+| New module | Residual results covered |
+| --- | --- |
+| `KeyringBridgeInvariant` | Epoch AA/BB fee, receipts and recovery initialization; mid-epoch fee, receipts and recovery initialization; CDO request fee/recovery initialization, CDO-no-receipts and foreign APR0 stamp range; deployment wiring |
+| `KeyringBridgeBase` | AA/BB base deposit deployment, fee, receipts and recovery initialization with an oracle-extended context |
+| `KeyringBridgeReserve` | `depositDuringEpoch_preserves_ledger`, `depositDuringEpoch_preserves_reserve`, `depositDuringEpoch_preserves_nonprice`; generated-body deployment/cash Hoare frames |
+| `KeyringBridgeProjections` | All 23 Projections declarations formerly taking `hkey`: 16 CDO request and 7 mid-epoch deposit channel results, including the shared storage projection |
+| `KeyringBridgeInterest` | Oracle-aware deposit/request constructors, `interestStep_sound`, `interestTrace_sound`, `start_trace_correctEpochInterest`, and cash/minted settlement composition; every call independently chooses its context and oracle |
+
+`KeyringBridgeWitnesses` and `KeyringBridgeNonvacuity` check nonzero amounts
+with keyring **13**, policy **18**, and the always-true oracle for base AA/BB,
+epoch AA/BB, mid-epoch AA/BB and AA requestWithdraw. Each non-vacuity theorem
+instantiates the return and accounting-summary conclusion as well as success
+and the nonzero address. The BB mid-epoch state supplies an existing BB NAV
+and supply with coherent aggregate strategy NAV; an empty BB tranche cannot
+serve as a nonzero mid-epoch success witness.
+
+`KeyringBridgeConfig.config_InvD` proves that installing this live keyring
+preserves the pre-existing InvD predicate. `KeyringBridgeInvWitnesses` adds
+`depositDuringEpoch_InvD_nonvacuous` and `requestWithdraw_InvD_nonvacuous`
+with nonzero keyrings. `depositDuringEpoch_can_break_InvD` checks CE-4 again
+on the oracle-aware generated contract, starting in InvD with keyring 13 and
+ending outside InvD. A live, admitting credential does not repair the
+checkpoint defect. Other historical `*_can_break_Inv` witnesses need only
+one state to refute their universal candidate claims, so their zero-keyring
+inputs remain sufficient counterexamples; they impose no scope condition on
+the new universal safety results.
+
+Every new explicit theorem is included in `Source/AxiomsTrack/Keyring.lean`.
+The single KR2 full-build receipt records the final source commit and the
+complete axiom output; its receipt-only commit leaves the proved source tree
+unchanged. No additional execution hypothesis or Verity pin change is made.
