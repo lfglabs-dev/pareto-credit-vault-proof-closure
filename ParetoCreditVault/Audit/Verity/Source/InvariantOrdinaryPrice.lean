@@ -2,7 +2,8 @@ import ParetoCreditVault.Audit.Verity.Source.InvariantOrdinaryReserve
 /-! Checked checkpoint arithmetic for the generated accounting and mint helpers.
 This module proves both actual accounting entry bodies preserve both raw
 checkpoints. The selected-tranche mint helper has an explicit price-observation
-premise; composing it through empty-tranche deposit branches remains open. -/
+premise. InvariantDepositPrice composes this support through both ordinary
+deposit families, including empty-tranche branches. -/
 namespace ParetoCreditVault.Audit.Verity.Source.Invariant
 open _root_.Verity
 open ParetoCreditVault.Audit.Verity.Source
@@ -324,7 +325,7 @@ theorem mintShares_checked_nav {ctx : Contracts.ExecutableCallContext}
 
 theorem mintAtPrice_checkpoint {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
     {tr dst : Address} {amount v : Uint256} (hne : s.thisAddress ≠ tr)
-    (hprice : selectedPrice s tr = tranchePriceValue s tr)
+    (hprice : (selectedPrice s tr).val ≤ (tranchePriceValue s tr).val)
     (hi : (selectedPrice s tr).val * (supplyAt s tr).val ≤ (selectedNav s tr).val * 10^18)
     (h : IdleCDOCreditVault._mintSharesAtCurrPrice ctx amount dst tr s = .success v t) :
     (selectedPrice t tr).val * (supplyAt t tr).val ≤ (selectedNav t tr).val * 10^18 := by
@@ -364,10 +365,13 @@ theorem mintAtPrice_checkpoint {s t : ContractState} {ctx : Contracts.Executable
   have hmval := (safeMulU_some hm).1
   have hdval := (safeDivU_some hd).2
   have hsh : (selectedPrice s tr).val * (mintedValue s amount tr).val ≤ amount.val * 10^18 := by
-    rw [← hmn',hprice,← hpv,hdval,hmval]
-    change p.val * ((amount.val * 10^18)/p.val) ≤ amount.val * 10^18
-    rw [Nat.mul_comm]
-    exact Nat.div_mul_le_self _ _
+    calc
+      _ ≤ (tranchePriceValue s tr).val * (mintedValue s amount tr).val := Nat.mul_le_mul_right _ hprice
+      _ ≤ amount.val * 10^18 := by
+        rw [← hmn',← hpv,hdval,hmval]
+        change p.val * ((amount.val * 10^18)/p.val) ≤ amount.val * 10^18
+        rw [Nat.mul_comm]
+        exact Nat.div_mul_le_self _ _
   have hnav0 : (selectedNav s4 tr).val = (selectedNav s tr).val + amount.val := by
     simpa only [selectedNav,withCallsRd_readAddrSlot,withCallsRd_readSlot] using hnav
   rw [hprices,hnav0]
@@ -576,7 +580,7 @@ theorem ordinary_price_support_nonvacuous : ∃ s tv tm ts p m,
   cases u
   exact ⟨s,tv,tm,ts,p,m,hi,href,hi.1.deployment.cdo,hi.2.tranches_distinct,hp,ha,hb,hne,hprice,hbound,
     by decide +kernel,by decide +kernel,hv',hm',hs',
-    mintAtPrice_checkpoint hne hprice hbound hm',mintShares_checked_nav hne hs'⟩
+    mintAtPrice_checkpoint hne (by rw [hprice]) hbound hm',mintShares_checked_nav hne hs'⟩
 
 open Steps.Witness in
 theorem uaBody_price_bounds_nonvacuous : ∃ s t b,
@@ -618,5 +622,149 @@ theorem price_tail_checkpoint_nonvacuous : ∃ s t v,
   obtain ⟨v,t,h⟩ := ok_of_okB hok
   have hr := run_success_iff.mp h
   exact ⟨DepositNonvacuity.before,t,v,hr,price_tail_checkpoint _ _ _ hr⟩
+
+
+/-- An empty tranche's saved accounting price cannot exceed the mint observation. -/
+def EmptyMintPriceBound (s : ContractState) : Prop :=
+    (supplyAt s (aaOf s) = 0 → (s.readSlot priceAASlot).val ≤ (s.readSlot IdleCDOCreditVault.oneToken.slot).val) ∧
+    (supplyAt s (bbOf s) = 0 → (s.readSlot priceBBSlot).val ≤ (s.readSlot IdleCDOCreditVault.oneToken.slot).val)
+
+theorem uaAA_empty_price {s : ContractState} {strat tok : Address}
+    (hz : supplyAt s (s.readAddrSlot aaTrancheSlot) = 0) :
+    (uaAA s strat tok).1 = s.readSlot IdleCDOCreditVault.oneToken.slot := by
+  unfold uaAA
+  have hf : (supplyAt (uaFeeState s strat tok) (s.readAddrSlot aaTrancheSlot) == 0) = true := by
+    rw [fee_state_supply,hz]; decide +kernel
+  rw [vpv_zeroSupply hf]
+  exact fee_state_frame _ _ _ _ (by decide +kernel) (by decide +kernel)
+
+theorem uaBB_empty_price {s : ContractState} {strat tok : Address}
+    (hz : supplyAt s (s.readAddrSlot bbTrancheSlot) = 0) :
+    (uaBB s strat tok).1 = s.readSlot IdleCDOCreditVault.oneToken.slot := by
+  unfold uaBB
+  have hf : (supplyAt (uaFeeState s strat tok) (s.readAddrSlot bbTrancheSlot) == 0) = true := by
+    rw [fee_state_supply,hz]; decide +kernel
+  rw [vpv_zeroSupply hf]
+  exact fee_state_frame _ _ _ _ (by decide +kernel) (by decide +kernel)
+
+theorem credit_accounting_empty_mint_prices {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {v : Bool}
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hw : CdoWired (strategyOf s) (tokenOf s) (aaOf s) (bbOf s) s)
+    (h : IdleCDOCreditVault._updateAccounting ctx s = .success v t) : EmptyMintPriceBound t := by
+  have hj := (updateAccounting_success href hw.ne_strat hw.ne_tok hw.strat_ne_tok hw.stratTok_eq hw.tok_eq h).2.2
+  have hk := (keep_updateAccounting sdParent keep_sdParent s (strategyOf s) (tokenOf s)).of_jrnl hj
+  have haa : aaOf t = aaOf s := congrArg wordToAddress (hk.keys (.addr aaTrancheSlot) trivial)
+  have hbb : bbOf t = bbOf s := congrArg wordToAddress (hk.keys (.addr bbTrancheSlot) trivial)
+  have hs (tr : Address) (hn : s.thisAddress ≠ tr) : supplyAt t tr = supplyAt s tr := by
+    have hnt : t.thisAddress ≠ tr := by rw [hk.this_eq]; exact hn
+    simp only [supplyAt,if_neg hnt,if_neg hn]
+    rw [hj.sw]
+    exact updateAccounting_sw sdParent (fun _ _ _ => rfl) s (strategyOf s) (tokenOf s) _ (by simp [AccW])
+  have hone : t.readSlot IdleCDOCreditVault.oneToken.slot = s.readSlot IdleCDOCreditVault.oneToken.slot := by
+    rw [readSlot_eq_sw,hj.sw,readSlot_eq_sw]
+    exact updateAccounting_sw sdParent (fun _ _ _ => rfl) s (strategyOf s) (tokenOf s) _ (by simp [AccW]; decide +kernel)
+  unfold EmptyMintPriceBound
+  rw [haa,hbb,hs _ hw.ne_aa,hs _ hw.ne_bb,hone]
+  constructor
+  · intro hz
+    have hp := uaAA_empty_price (strat := strategyOf s) (tok := tokenOf s) hz
+    rw [readSlot_eq_sw,hj.sw,← readSlot_eq_sw,updateAccounting_priceAA]
+    split
+    · exact Nat.zero_le _
+    · rw [hp] <;> exact le_refl _
+  · intro hz
+    have hp := uaBB_empty_price (strat := strategyOf s) (tok := tokenOf s) hz
+    rw [readSlot_eq_sw,hj.sw,← readSlot_eq_sw,updateAccounting_priceBB,hp] <;> exact le_refl _
+
+theorem epoch_accounting_empty_mint_prices {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {v : Bool}
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hw : CdoWired (strategyOf s) (tokenOf s) (aaOf s) (bbOf s) s)
+    (h : IdleCDOEpochVariant._updateAccounting ctx s = .success v t) : EmptyMintPriceBound t := by
+  have hj := (epochUpdateAccounting_success href hw.ne_strat hw.ne_tok hw.strat_ne_tok hw.stratTok_eq hw.tok_eq h).2.2
+  have hk := (keep_updateAccounting sdEpoch keep_sdEpoch s (strategyOf s) (tokenOf s)).of_jrnl hj
+  have haa : aaOf t = aaOf s := congrArg wordToAddress (hk.keys (.addr aaTrancheSlot) trivial)
+  have hbb : bbOf t = bbOf s := congrArg wordToAddress (hk.keys (.addr bbTrancheSlot) trivial)
+  have hs (tr : Address) (hn : s.thisAddress ≠ tr) : supplyAt t tr = supplyAt s tr := by
+    have hnt : t.thisAddress ≠ tr := by rw [hk.this_eq]; exact hn
+    simp only [supplyAt,if_neg hnt,if_neg hn]
+    rw [hj.sw]
+    exact updateAccounting_sw sdEpoch (fun _ _ hk => sdEpoch_sw _ _ hk) s (strategyOf s) (tokenOf s) _ (by simp [AccW])
+  have hone : t.readSlot IdleCDOCreditVault.oneToken.slot = s.readSlot IdleCDOCreditVault.oneToken.slot := by
+    rw [readSlot_eq_sw,hj.sw,readSlot_eq_sw]
+    exact updateAccounting_sw sdEpoch (fun _ _ hk => sdEpoch_sw _ _ hk) s (strategyOf s) (tokenOf s) _ (by simp [AccW]; decide +kernel)
+  unfold EmptyMintPriceBound
+  rw [haa,hbb,hs _ hw.ne_aa,hs _ hw.ne_bb,hone]
+  constructor
+  · intro hz
+    have hp := uaAA_empty_price (strat := strategyOf s) (tok := tokenOf s) hz
+    rw [readSlot_eq_sw,hj.sw,← readSlot_eq_sw,updateAccounting_priceAA]
+    split
+    · exact Nat.zero_le _
+    · rw [hp] <;> exact le_refl _
+  · intro hz
+    have hp := uaBB_empty_price (strat := strategyOf s) (tok := tokenOf s) hz
+    rw [readSlot_eq_sw,hj.sw,← readSlot_eq_sw,updateAccounting_priceBB,hp] <;> exact le_refl _
+
+theorem mint_observation_bound {s : ContractState} {tr : Address}
+    (hi : EmptyMintPriceBound s) (ht : tr = aaOf s ∨ tr = bbOf s) :
+    (selectedPrice s tr).val ≤ (tranchePriceValue s tr).val := by
+  have haa : aaOf s = s.readAddrSlot aaTrancheSlot := rfl
+  have hbb : bbOf s = s.readAddrSlot bbTrancheSlot := rfl
+  by_cases hz : supplyAt s tr = 0
+  · unfold selectedPrice tranchePriceValue
+    rw [if_pos hz]
+    by_cases ha : (tr == s.readAddrSlot aaTrancheSlot) = true
+    · have he : tr = aaOf s := by simpa only [haa,beq_iff_eq] using ha
+      rw [if_pos ha]
+      exact hi.1 (by rw [← he]; exact hz)
+    · rw [if_neg ha]
+      have he : tr = bbOf s := by
+        rcases ht with ht | ht
+        · have hea : (tr == s.readAddrSlot aaTrancheSlot) = true := by
+            simp only [← haa,← ht,BEq.rfl]
+          exact False.elim (ha hea)
+        · exact ht
+      exact hi.2 (by rw [← he]; exact hz)
+  · unfold selectedPrice tranchePriceValue savedWord
+    rw [if_neg hz]
+    by_cases ha : tr = s.readAddrSlot aaTrancheSlot
+    all_goals simp [beq_iff_eq,ha,aaOf,aaTrancheSlot,priceAASlot,priceBBSlot,
+      IdleCDOCreditVault.AATranche,IdleCDOEpochVariant.AATranche,
+      IdleCDOCreditVault.priceAA,IdleCDOCreditVault.priceBB,
+      IdleCDOEpochVariant.priceAA,IdleCDOEpochVariant.priceBB]
+
+open Steps.Witness in
+theorem ua_empty_price_support_nonvacuous : ∃ s,
+    supplyAt s (s.readAddrSlot aaTrancheSlot) = 0 ∧ supplyAt s (s.readAddrSlot bbTrancheSlot) = 0 ∧
+    (uaAA s strat tok).1 = s.readSlot IdleCDOCreditVault.oneToken.slot ∧
+    (uaBB s strat tok).1 = s.readSlot IdleCDOCreditVault.oneToken.slot := by
+  let s := Verity.defaultState
+  have ha : supplyAt s (s.readAddrSlot aaTrancheSlot) = 0 := by decide +kernel
+  have hb : supplyAt s (s.readAddrSlot bbTrancheSlot) = 0 := by decide +kernel
+  exact ⟨s,ha,hb,uaAA_empty_price ha,uaBB_empty_price hb⟩
+
+open Steps.Witness in
+theorem credit_accounting_mint_prices_nonvacuous : ∃ s t v,
+    InvD s ∧ RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
+    CdoWired (strategyOf s) (tokenOf s) (aaOf s) (bbOf s) s ∧
+    IdleCDOCreditVault._updateAccounting ctx s = .success v t ∧ EmptyMintPriceBound t ∧
+    ((selectedPrice t (aaOf t)).val ≤ (tranchePriceValue t (aaOf t)).val) ∧
+    ((selectedPrice t (bbOf t)).val ≤ (tranchePriceValue t (bbOf t)).val) := by
+  obtain ⟨s,t,v,hi,href,hw,ht,hp,h,_⟩ := credit_accounting_checkpoints_nonvacuous
+  have he := credit_accounting_empty_mint_prices href hw h
+  exact ⟨s,t,v,hi,href,hw,h,he,mint_observation_bound he (Or.inl rfl),mint_observation_bound he (Or.inr rfl)⟩
+
+open Steps.Witness in
+theorem epoch_accounting_mint_prices_nonvacuous : ∃ s t v,
+    InvD s ∧ RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
+    CdoWired (strategyOf s) (tokenOf s) (aaOf s) (bbOf s) s ∧
+    IdleCDOEpochVariant._updateAccounting ctx s = .success v t ∧ EmptyMintPriceBound t ∧
+    ((selectedPrice t (aaOf t)).val ≤ (tranchePriceValue t (aaOf t)).val) ∧
+    ((selectedPrice t (bbOf t)).val ≤ (tranchePriceValue t (bbOf t)).val) := by
+  obtain ⟨s,t,v,hi,href,hw,ht,hp,h,_⟩ := epoch_accounting_checkpoints_nonvacuous
+  have he := epoch_accounting_empty_mint_prices href hw h
+  exact ⟨s,t,v,hi,href,hw,h,he,mint_observation_bound he (Or.inl rfl),mint_observation_bound he (Or.inr rfl)⟩
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant
