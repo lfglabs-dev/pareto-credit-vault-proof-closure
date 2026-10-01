@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantAPR0
 import ParetoCreditVault.Audit.Verity.Source.Invariant
 import ParetoCreditVault.Audit.Verity.Source.Initialization
 import ParetoCreditVault.Audit.Verity.Source.Deployment
@@ -1149,3 +1150,39 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_fresh_distinct
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_deployState_from_run
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_invD_from_run
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.settlement_epoch
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.settlement_openPrincipal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.settlement_openSum
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.settled_zero_or_current
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.request_stamp_current
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.request_epoch
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.request_principal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.request_foreign_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.settled_principal_is_open
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.request_user_delta
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.request_foreign_open
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.request_openSum_delta
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.settlement_slot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.request_checked_bounds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.request_total
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.request_success_preserves_phase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.settlement_preserves_stampRange
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.request_success_preserves_stampRange
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.phase_of_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.stampRange_of_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.settlement_preserves_phase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.settlement_success_preserves_phase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.moved_readSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.moved_readMapChain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.settlement_principal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.public_request_apr0_bounds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.request_state_preserves_phase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.request_state_preserves_stampRange
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.normalBasis_slot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.normalBasis_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.normalBasis_preserves_phase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.normalBasis_preserves_stampRange
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.normalAPR0_state
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.normalAPR0_state_preserves_domain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.APR0Closure.public_request_apr0_preserves_domain
