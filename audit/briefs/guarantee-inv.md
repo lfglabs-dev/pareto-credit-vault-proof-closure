@@ -267,3 +267,13 @@ MIN_LIQUIDITY mint and user remainder. Full InvD preservation for tranche public
 entries, historical-law lifts and global clause adoption remain MISSING.
 The controller's unpushed requestWithdraw underflow probe is being rebuilt; no
 unchecked probe or native evaluation is registered as theorem evidence.
+
+M4-9 tranche-candidate strategy lifts: `mintStrategyTokens_preserves_TrancheInvD`
+and `burnStrategyTokens_preserves_TrancheInvD` transport both tranche budgets
+through merged CdoShareFrame summaries while preserving every current InvD
+clause. Nonzero all-hypothesis witnesses use the coherent ordinary-deposit
+support state; its AA balance is 1,000,000,000 under supply 10^21, BB balances
+are zero. `tranche_frame_nonvacuous` checks every transport premise.
+Targeted Spark Inv axiom-track verification passed (1428 jobs); all new reports
+contain only the permitted axioms. These candidate laws do not assert global
+adoption or the remaining public-entry lifts.

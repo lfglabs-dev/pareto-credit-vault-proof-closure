@@ -496,6 +496,13 @@
       "predicate": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvD",
       "brief": "audit/briefs/guarantee-inv.md",
       "theorems": [
+    "ParetoCreditVault.Audit.Verity.Source.Invariant.trancheConsistency_of_cdoShareFrame",
+    "ParetoCreditVault.Audit.Verity.Source.Invariant.mintStrategyTokens_preserves_TrancheInvD",
+    "ParetoCreditVault.Audit.Verity.Source.Invariant.burnStrategyTokens_preserves_TrancheInvD",
+    "ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.ordinary_TrancheInvD",
+    "ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.strategyMint_nonvacuous",
+    "ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.strategyBurn_nonvacuous",
+    "ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.tranche_frame_nonvacuous",
     "ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.tranche_deployment_nonvacuous",
     "ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_transfer_preserves_activeTokenConsistency",
     "ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_transferFrom_preserves_activeTokenConsistency",

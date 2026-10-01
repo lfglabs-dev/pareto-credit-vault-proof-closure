@@ -1901,3 +1901,11 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.transferFrom_nonvacuous
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.tranche_deployment_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.trancheConsistency_of_cdoShareFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.mintStrategyTokens_preserves_TrancheInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.burnStrategyTokens_preserves_TrancheInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.ordinary_TrancheInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.strategyMint_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.strategyBurn_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.tranche_frame_nonvacuous
