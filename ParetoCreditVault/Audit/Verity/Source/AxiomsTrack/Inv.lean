@@ -736,3 +736,22 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.initialized_epoch
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.initialized_map
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.initialized_chain
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.succeeds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.strategy_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.strategy_slots
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.underlying_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.before_deploy
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.before_principal
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.before_open_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.basis_same
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.before_inv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.before_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.actual_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.user_open_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.aggregate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.principal_other_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.open_principal_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.after_not_apr0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.after_deploy
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureAprRequestCE.breaks_InvD

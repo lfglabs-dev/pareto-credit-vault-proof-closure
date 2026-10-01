@@ -710,7 +710,7 @@ Remaining closure obligations for the repaired predicate (not completed):
 | CDO stopEpoch | unconditional statement REFUTED by StopPhaseCE.breaks_InvD (APR0 borrower-failure branch) | FundedStopNonvacuity, empty physical tranches |
 | CDO stopEpochWithDuration | unconditional statement REFUTED by StopPhaseCE.duration_breaks_InvD (same default branch) | `FundedDurationNonvacuity.duration_nonvacuous`: full repaired InvD pre-state, borrower pull 120, new duration 1 and scaled APR 7; physical tranche supplies empty |
 | CDO finalizeDefault | OPEN | FinalizationNonvacuity.cdo_nonvacuous |
-| strategy requestWithdraw | OPEN under distinct user/CDO; new receipt component only | RequestNonvacuity.normal_nonvacuous |
+| strategy requestWithdraw | unconditional statement under user ≠ CDO REFUTED by FutureAprRequestCE.breaks_InvD; receipt component preserved | RequestNonvacuity.normal_nonvacuous; FutureAprRequestCE amount/principal 1 |
 | strategy requestInstantWithdraw | PROVED under user ≠ CDO by InstantRequestClosure.strategy_requestInstantWithdraw_preserves_InvD | RequestNonvacuity.instant_nonvacuous |
 | strategy deposit | unconditional statement REFUTED by EpochAdvanceCE | FundingNonvacuity.deposit_nonvacuous (amount 1) |
 | strategy mintStrategyTokens / burnStrategyTokens | PROVED | StrategyShareNonvacuity (both) |
@@ -818,3 +818,24 @@ Client question: must the APR0 bucket invariant distinguish the default
 phase (where current stamped receipts remain eligible for default claims)
 from the ordinary open-bucket phase? The requested unconditional InvD
 stop laws are false on the present domain; no clause is silently weakened.
+
+
+`FutureAprRequestCE.breaks_InvD` checks a nonzero strategy normal request with
+`user ≠ CDO` from full repaired InvD. Initially, user principal 200 is stamped
+at future epoch 1, the current epoch is 0, and aggregate principal is 0.
+NoOrphanReceipts still counts the 200 principal against 200 user shares,
+while the open bucket excludes it. A successful request of amount/principal
+1 leaves principal 201 stamped at epoch 1, increments aggregate to 1, and
+keeps the complete current-epoch sum zero. Post-DeployState is proved.
+
+This is an arbitrary-domain obstruction, without a reachable Solidity trace.
+Source strategy L553 skips settlement when the stamp is at least the current
+epoch; L572 replaces the stamp only when old principal is zero. The source
+writes principal stamps with the current epoch or zero (L564, L572, L830),
+and increments the epoch at L610. Those writes suggest that future stamps
+should be excluded by reachability, but that induction is not proved here.
+Client question: should the checked domain include a proved epoch-stamp
+range invariant, or should normal-request closure explicitly assume that
+nonzero APR0 principal has no future stamp? The existing InvD is unchanged,
+and no new assumption is silently registered. Full CDO request closure under
+A-CDO-SELF-1 remains OPEN; this witness is for the strategy entry.
