@@ -459,3 +459,30 @@ all Inv axiom reports use only propext/Classical.choice/Quot.sound. Verity pin
 and Predicates.lean are unchanged. INV-1 remains OPEN; ordered items 3–6 and
 all remaining MISSING/OBSTRUCTED public entries still require closure. Final
 single receipt will be recorded on the time-boxed final head.
+
+## M4-12 item 3: running end-date clause and salvaged probe
+
+`InvariantEpochEnd` introduces the separate `EpochClosureInvD := ClosureInvD ∧
+RunningEndDate`, where running implies a nonzero end date. Fresh generated
+initialization establishes it. `startEpoch_nonzero_endDate` proves the actual
+complete generated start result has a nonzero end date: the checked addition
+uses the guarded nonzero duration, writes before the borrower try, and both
+normal and catch tails preserve it. Tranche entries and control frames transport
+the clause. Kernel witnesses include every establishment/transport hypothesis.
+
+The bd063d9 salvage was not a checked public counterexample: its funding state
+had pending instant withdrawals and the stop guard reverted. The repaired
+`StopZeroEndCE` uses the checked ordinary-deposit state, pauses it, sets only the
+owner execution sender and the running/zero-end words, and executes a successful
+public stop with nonzero requested interest. Its result breaks DefaultPhase.
+This remains an arbitrary-state kernel obstruction, not REFUTED source closure.
+`excluded_RunningEndDate` and `excluded_EpochClosureInvD` exclude its pre-state;
+`not_after_start` rules out reaching it as an immediate successful start result.
+
+Source assessment: start is the only reference writer of running=1 and writes a
+checked positive end date before its borrower try (L266). Stop clears running
+before its close-date reset; write-off/finalization require default. Thus the
+probe is not an intended lifecycle state. Formal induction over *every* public
+entry is still pending: stop/duration, finalization and write-off must preserve
+the new clause before claiming a complete deployment-to-entry reachability
+exclusion. Item 3 is partial; items 4–6 remain pending in the ordered plan.

@@ -37,9 +37,9 @@ Inventory of explicit generated public bodies (including inherited bodies and ov
 | CDO EpochVariant.setIsProgrammableBorrower | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | CDO EpochVariant.setKeyringParams | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | CDO EpochVariant.setMinAprSplitAYS | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
-| CDO EpochVariant.startEpoch | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
-| CDO EpochVariant.stopEpoch | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
-| CDO EpochVariant.stopEpochWithDuration | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
+| CDO EpochVariant.startEpoch | MISSING | Complete generated start establishes RunningEndDate (normal/catch), with all-hypothesis kernel witness; full ClosureInvD and DefaultPhase catch composition pending. |
+| CDO EpochVariant.stopEpoch | MISSING | Full transaction LossPriceEpochs/DefaultPhase closure pending. Repaired StopZeroEndCE.obstruction is an arbitrary-state kernel obstruction excluded by EpochClosureInvD and successful start; whole-lifecycle reachability induction pending. |
+| CDO EpochVariant.stopEpochWithDuration | MISSING | Full transaction LossPriceEpochs/DefaultPhase and RunningEndDate preservation, including default/closing paths, pending. |
 | CDO EpochVariant.tranchePrice | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | CDO EpochVariant.transferOwnership | MISSING | Complete preservation theorem and all-hypothesis witness pending. |
 | CDO EpochVariant.transferToken | MISSING | Complete preservation theorem and all-hypothesis witness pending. |

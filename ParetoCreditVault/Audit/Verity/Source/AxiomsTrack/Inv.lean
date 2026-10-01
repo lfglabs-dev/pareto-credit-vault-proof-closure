@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochEnd
+import ParetoCreditVault.Audit.Verity.Source.InvariantStopZeroEndCE
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheUser
 import ParetoCreditVault.Audit.Verity.Source.InvariantClosureControlFrame
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheRequestUnderflowCE
@@ -2178,3 +2180,33 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheUserWitness.transferFrom_nonvacuous
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheUserWitness.frame_nonvacuous
+
+-- M4-12: source nonzero end-date establishment, transports and salvaged probe exclusion.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.startEpoch_nonzero_endDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.RunningEndDate.of_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.RunningEndDate.transport
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.startEpoch_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_user_preserves_EpochClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.controlFrame_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_initialEpochClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEndWitness.before_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEndWitness.start_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEndWitness.start_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEndWitness.transport_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEndWitness.deployment_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.deployment_epoch_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEndWitness.control_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEndWitness.tranche_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.support_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.before_Phase4InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.before_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.actual_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.broken_DefaultPhase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.obstruction
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.excluded_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.excluded_EpochClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.not_after_start
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochClosureInvD_of_controlFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEndWitness.control_epoch_nonvacuous
