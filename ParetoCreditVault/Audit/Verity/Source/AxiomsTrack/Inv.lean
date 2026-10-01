@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantOrdinaryPrice
 import ParetoCreditVault.Audit.Verity.Source.InvariantOrdinaryReserve
 import ParetoCreditVault.Audit.Verity.Source.InvariantOrdinaryDeposit
 import ParetoCreditVault.Audit.Verity.Source.DepositAliasCE
@@ -1579,3 +1580,23 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_nonprice_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ordinaryCashSupportChecks_true
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ordinary_cash_support_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.price_tail_checkpoint
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.virtualPrice_checkpoint
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.fee_state_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.fee_state_supply
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.fee_state_price
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.uaBody_price_bounds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.trancheSupplyAfterMint_bound
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.mintShares_checked_nav
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.mintAtPrice_checkpoint
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.checkpointPair_of_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.checkpointPair_observations
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.checkpointPair_empty
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_accounting_preserves_checkpoints
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_accounting_preserves_checkpoints
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_accounting_checkpoints_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_accounting_checkpoints_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ordinary_price_support_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.uaBody_price_bounds_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.price_tail_checkpoint_nonvacuous

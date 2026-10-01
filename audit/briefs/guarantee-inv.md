@@ -39,6 +39,17 @@ and zero keyring, then the shared supply increase defeats BB's checkpoint.
 tranche-distinctness field. No deployment reachability or Solidity exploit is
 asserted. Full ordinary-deposit preservation on the strengthened domain remains
 unproved; its exact remaining price/APR0/receipt/reserve obligations are above.
+`InvariantOrdinaryPrice` proves `credit_accounting_preserves_checkpoints` and
+`epoch_accounting_preserves_checkpoints` on the actual generated accounting
+bodies, under faithful context, existing CDO wiring, tranche distinctness and
+pre-checkpoints. It also proves checked virtual-price flooring and selected
+mint checkpoint arithmetic. The internal mint law explicitly requires the
+saved selected price to equal the observed mint price; this holds in its
+nonempty witness and is not asserted as a public deposit premise. Empty-tranche
+accounting/shutdown and the remaining transfer/mint/tail composition are still
+MISSING for full deposit closure. The two accounting non-vacuity witnesses
+check every hypothesis and both post-checkpoints; support witnesses check all
+scope, observation, arithmetic and actual-success hypotheses of the new helpers.
 `InvariantOrdinaryReserve` proves `*_preserves_reserve` and
 `*_preserves_nonprice` for all four entries. These laws include every current
 `Inv'` clause except the two price checkpoints. Actual successful ERC20
