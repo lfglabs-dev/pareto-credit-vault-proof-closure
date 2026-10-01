@@ -36,8 +36,24 @@ update this file in the same PR.
   reverts); epoch 14 running, `epochEndDate` = 2026-10-01 08:18 UTC;
   `pendingWithdraws` = 31,107,063.8 USDC; `pendingInstantWithdraws` = 0;
   `apr0TotalPrincipal` = 0; not defaulted, not programmable, AYS off.
-- **Status.** Mission MU (upgrade path) to model the legacy pre-upgrade state
-  and the migration. Client question CQ-1.
+- **Upgrade layout boundary.** The previous implementation is not vendored;
+  A-UPG-LAYOUT conditionally preserves legacy storage and zeroes assumed
+  new recovery/epoch-ownership fields. It is not a bytecode/layout proof.
+  `Upgrade.LegacyUpgradeState` does not assume receipt cash backing or Inv'.
+- **Operational risk.** With nonzero pending normal receipts, positive-loss
+  allocation and partial normal funding reject uninitialized legacy state.
+  A defaulted pending state also blocks migration/default finalization. Full
+  funding is the available escape route; borrower solvency is not proved.
+  Aggregate reset preserves APR0 user principal and shares but cannot supply
+  missing cash. See [upgrade-path brief](briefs/upgrade-path.md).
+- **Precondition to client.** Stop under the old implementation and fully
+  fund normal and instant requests before upgrading; require both pending
+  totals zero and validate all retained receipt cash/share backing. Verify a
+  successful migrating call and its initialized flag before resuming.
+  A closed-vault flag alone does not certify funding.
+- **Status.** MU proofs and final build receipt are in progress. PR #22's
+  stamp-range, phase-split APR0, closed-pool and collected-instant-reserve
+  backing clauses require rechecking for upgraded legacy receipts. CQ-1.
 
 ## RN-2 — Keyring credential gate
 

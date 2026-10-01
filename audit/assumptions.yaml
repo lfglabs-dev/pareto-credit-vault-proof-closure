@@ -13,6 +13,15 @@
   },
   "assumptions": [
     {
+      "id": "A-UPG-LAYOUT",
+      "title": "Conditional compatible legacy storage layout",
+      "statement": "The old implementation is not vendored, so no source diff or deployed-bytecode storage-layout equivalence is proved. A compatible swap preserves legacy wiring, deployment approvals, token balances/supply, per-user normal/instant receipts and APR0 user principal/settled amounts, with arbitrary legacy aggregates. Upgrade.NewWordsZero assumes zero recovery scalars/flags, withdrawsRequestsByEpoch, postDefaultRequests, instantWithdrawsRequestsByEpoch, instantWithdrawClaimsByEpoch, lossRecoveryPriceByEpoch and apr0RateByEpoch. Whether each field is actually newly introduced for a particular proxy requires its old source and layout. APR0 user data and aggregate principal are retained for the LegacyReset scenario; a historical implementation without APR0 support has those words zero.",
+      "classification": "named upgrade storage-layout assumption, conditional on historical implementation",
+      "producer": "MU; audited declaration block and migration L924-935; historic source absent",
+      "status": "conditional model boundary; not verified against live proxy bytecode",
+      "model": "Upgrade.LegacyUpgradeState / Upgrade.NewWordsZero"
+    },
+    {
       "id": "A1",
       "title": "Well-formed initialized checkpoint",
       "statement": "The analysed episode starts from a checkpoint where the strategy recovery accounting is initialized (defaultRecoveryInitialized = true), adaptive yield split is off (isAYSActive = false), the vault is the base epoch variant (not prefunded, not programmable), no epoch is running, the saved tranche price is at most NAV per share, and every aggregate (pendingWithdraws, pendingInstantWithdraws, apr0TotalPrincipal, instantWithdrawClaimsByEpoch) equals the sum of its per-user mapping entries.",
@@ -253,7 +262,7 @@
         "scope_hypotheses": "Fresh means every plain and parked storage word is zero. run_fresh_distinct assumes List.Pairwise (\u00b7 \u2260 \u00b7) [cdo,strategy,token,aa,bb,owner,zeroAddress] and successful Deployment.run in Links.initializationCtx. Driver=owner and all final contract identities are derived from generated calls. Decimals are the immutable deployment-environment input; AA/BB are fresh supplied CREATE-boundary addresses. No initial/post-state allowance or invariant hypothesis is assumed."
       },
       "legacy_proxy_scope": "The recovery flag component excludes upgraded legacy proxies whose added flag defaults to false. This is the selected scope for this proof; client confirmation remains pending. The mission does not initialize or migrate those proxies.",
-      "scope_note": "The RecoveryInitialized component (defaultRecoveryInitialized != 0) excludes upgraded legacy proxies whose flag is still false (LegacyReset: the lazy migration zeroes apr0TotalPrincipal on a closed vault with pending principal). Sound for fresh deployments (initialize sets the flag at L147; never cleared, proved). Whether audited vaults are fresh deployments or upgraded legacy proxies is pending client confirmation."
+      "scope_note": "The RecoveryInitialized component excludes legacy proxies immediately after a plain implementation swap. Client answer 3 says all live vaults except Bastion are upgraded, so this is the main live scope. Fresh deployment establishment (PR #21) cannot be used as an upgrade theorem. MU models A-UPG-LAYOUT and the generated lazy migration separately; LegacyReset clears a closed nondefaulted vault's normal/APR0 aggregates while preserving user principal. Operationally stop and fully fund all pending normal and instant requests before the swap, validate retained receipt backing, and verify a successful migrating call. See audit/briefs/upgrade-path.md for proof status and the distinction between DeployState and Inv'."
     },
     {
       "id": "A-TOK-1",
