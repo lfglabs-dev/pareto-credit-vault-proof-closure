@@ -300,7 +300,7 @@
       "statement": "Invariant.CollectedInstantReserveBacking s: when strategy pendingInstantWithdraws is nonzero, pending <= the current instant epoch bucket and existing reserve + (bucket - pending) <= strategy underlying balance. Natural-number accounting over generated storage observations. Applies only as an explicit finalizeDefault / finalizeDefaultRecovery precondition while the complete collected and funded-unclaimed cash ledger remains open.",
       "classification": "named ledger premise; not a scope restriction or established reachable-state invariant",
       "producer": "RECOVERY-1/LOSS-1 cash ledger obligation; collectInstantWithdrawFunds moves exactly the collected portion into the strategy, and instant claims are blocked while pending funding remains. Source helper _defaultPrefundedInstantReserve is base IdleCreditVault logic, in scope for AA-only vaults.",
-      "status": "OPEN: permitted M4-5 finalization premise; full inductive cash-ledger discharge remains required"
+      "status": "OPEN: permitted M4-5 finalization premise; established by fresh deployment, but full inductive cash-ledger discharge remains required. FinalizeSelfRecoveryCE shows InvD plus this premise alone does not prove full finalization: actual recovery inflow and deployed allowance-domain obligations remain open. No deployment reachability is asserted for that witness"
     }
   ],
   "compiler_facts": {

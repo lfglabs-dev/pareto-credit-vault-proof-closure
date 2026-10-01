@@ -481,17 +481,43 @@
       "predicate": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvD",
       "brief": "audit/briefs/guarantee-inv.md",
       "theorems": [
-        "ParetoCreditVault.Audit.Verity.Source.Deployment.run_initialInvD (fresh generated deployment; current candidate)",
-        "ParetoCreditVault.Audit.Verity.Source.Deployment.run_fresh_distinct (fresh generated deployment with distinct contract addresses)"
+        "ParetoCreditVault.Audit.Verity.Source.Deployment.run_initialInvD",
+        "ParetoCreditVault.Audit.Verity.Source.Deployment.run_fresh_distinct",
+        "ParetoCreditVault.Audit.Verity.Source.Deployment.run_collectedInstantReserveBacking",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.mintStrategyTokens_preserves_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.burnStrategyTokens_preserves_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.strategy_collectWithdrawFunds_preserves_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.CollectionClosure.strategy_collectInstantWithdrawFunds_preserves_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InstantRequestClosure.strategy_requestInstantWithdraw_preserves_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.NormalRequestClosure.strategy_requestWithdraw_preserves_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.strategy_claimInstantWithdrawRequest_preserves_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InstantClaimClosure.cdo_claimInstantWithdrawRequest_preserves_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.strategy_claimWithdrawRequest_preserves_reserve",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.cdo_claimWithdrawRequest_preserves_reserve",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.strategy_claimWithdrawRequest_preserves_stamp",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.cdo_claimWithdrawRequest_preserves_stamp",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.strategy_claimWithdrawRequest_preserves_instant_epochs",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.cdo_claimWithdrawRequest_preserves_instant_epochs",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.strategy_claimWithdrawRequest_preserves_closedPool",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.cdo_claimWithdrawRequest_preserves_closedPool",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.DepositClosure.depositDuringEpoch_preserves_ledger",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.FundedTranchesNonvacuity.stop_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.duration_repaired_nonvacuous"
       ],
-      "counterexamples": [],
+      "counterexamples": [
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.credit_depositAA_breaks_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.credit_depositBB_breaks_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.cdo_claimWithdrawRequest_breaks_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeSelfRecoveryCE.cdo_finalizeDefault_breaks_collected_domain"
+      ],
       "open_obligations": [
-        "M4-5 epoch-stamp range, phase-split APR0 accounting and closed-pool clauses: establishment and induction",
-        "Collected instant reserve cash ledger, or named finalizeDefault premise linked to RECOVERY-1/LOSS-1",
-        "Public strategy/CDO request and normal claim, all stop branches, finalization and deposit closure on the repaired domain",
-        "Kernel non-vacuity for every public-entry law, including stop with nonzero AA/BB supplies"
+        "Full repaired InvD preservation for CDO requestWithdraw, strategy/CDO normal claims, all stopEpoch and stopEpochWithDuration branches and finalization",
+        "APR0 domain relation for current loss-recovery prices and running base credit deposit epoch advances; the new arbitrary-state witnesses do not assert deployment reachability",
+        "Collected instant and funded-unclaimed cash ledger plus actual recovery inflow/allowance domain; A-INV-COLLECTED-1 alone is insufficient on arbitrary InvD",
+        "Full CDO credit depositAA/BB and epoch depositAA/BB closure; depositDuringEpoch reserve preservation and full nonprice composition",
+        "Universal first-deposit establishment and episode composition discharging A-P1/A-P3; PRICE-1 and CE-4 remain unchanged"
       ],
-      "evidence_note": "Controller review audit/missions/M4-5-steering.md supersedes previous candidate-domain refutation interpretations. ClaimPhaseCE and future-stamp witnesses are unreachable on the required domain; StopPhaseCE is expected default accounting; FinalizeReserveCE exposes the missing collected instant reserve backing clause. AprPrepareCE, EpochAdvanceCE, SendReserveCE and ReserveDefaultCE are internal-call-boundary facts. They are not protocol refutations."
+      "evidence_note": "M4-5 clauses (i)-(iii) and named collected backing are established by fresh generated deployment. Full repaired InvD laws and explicitly partial component laws are listed separately in audit/briefs/guarantee-inv.md. Historical ClaimPhaseCE and future-stamp witnesses are excluded by closed-pool/stamp-range clauses; StopPhaseCE is expected borrower default under the repaired inequality, not excluded. FinalizeReserveCE is excluded from InvD plus A-INV-COLLECTED-1, not from InvD alone. AprPrepareCE, EpochAdvanceCE, SendReserveCE and ReserveDefaultCE are internal-boundary facts. New domain witnesses are generated-model successes without deployment reachability or protocol-finding claims. Nonzero repaired success witnesses include a stop with AA and BB supplies 50. Final Spark receipt supplies full build and foundational-only axiom output; INV-1 remains OPEN and PR #22 unmerged."
     }
   ],
   "verity_pin_status": "Verity PR #2441 MERGED 2026-09-23T23:01:37Z (squash by Th0rgal) as main commit 3e08b8dc; the merged PR head is 220fefea (tree fa2fefa1, identical to 3e08b8dc), reported CLEAN by the controller's review of that exact head (relayed 2026-09-24). The GitHub OpenCodeReview bot review on 220fefea is scout triage only (no findings; 'not a full review', Lean packet budget exceeded)."

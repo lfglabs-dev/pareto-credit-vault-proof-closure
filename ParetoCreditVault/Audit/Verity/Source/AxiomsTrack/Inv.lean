@@ -1375,3 +1375,22 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.before_InvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedStopNonvacuity.stop_repaired_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FundedDurationNonvacuity.duration_repaired_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.claimWithdrawRequest_instant_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.strategy_claimWithdrawRequest_preserves_instant_epochs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.cdo_claimWithdrawRequest_preserves_instant_epochs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.emptyAPR0_of_pairs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.clearedWords_total_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.postDefaultWords_total_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.defaultedWords_total_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.lossWords_total_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.fundedWords_total_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.fundedPayment_preserves_emptyAPR0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.recoveryPayment_preserves_emptyAPR0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.postDefault_preserves_emptyAPR0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.defaulted_preserves_emptyAPR0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.loss_preserves_emptyAPR0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.funded_preserves_emptyAPR0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.claimWithdrawRequest_preserves_emptyAPR0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.strategy_claimWithdrawRequest_preserves_closedPool
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure.cdo_claimWithdrawRequest_preserves_closedPool

@@ -1,45 +1,79 @@
 # INV-1: deployment and inductive invariant
 
-Status: OPEN. The binding review is [M4-5 steering](../missions/M4-5-steering.md).
-The current Lean candidate has deployment establishment and partial preservation;
-its unconditional APR0 equality must be replaced before claiming induction.
-PRICE-1/A-P1 episode discharge remains open, with CE-4 retained.
+Status: OPEN. [M4-5 steering](../missions/M4-5-steering.md) is binding.
+`InvD` now combines `DeployState` with the repaired ten-clause `Inv'`.
+The historical equality-only predicate is named `CandidateInvD`.
+PRICE-1/A-P1 remains open and CE-4 is retained.
 
-The required domain includes epoch stamps bounded by the strategy epoch (zero
-principal has zero stamp), phase-split APR0 accounting (equality before default,
-upper bound after default), and zero aggregate and open principal when the pool
-is closed without default. Collected instant reserve backing is base
-IdleCreditVault logic and remains in scope for AA-only vaults. The source helper
-`_defaultPrefundedInstantReserve` is its literal identifier; the reserve is
-collected instant reserve, independent of the excluded prefunded-vault variant.
-A named finalization premise is permitted if the full cash ledger cannot yet be
-proved, with its obligation linked to RECOVERY-1/LOSS-1.
+The repaired domain includes `APR0StampRange` (every stamp is bounded by the
+strategy epoch and zero principal has zero stamp), `PhaseAPR0Accounting`
+(equality before default, an upper bound after default), and `ClosedPoolAPR0`
+(zero aggregate and open principal when closed without default). Full sums
+range over `Fin (2^160)`. `Deployment.run_initialInvD`, `run_initialInv'` and
+`run_fresh_distinct` establish these clauses from fresh generated deployment.
+Deployment also establishes `CollectedInstantReserveBacking`; its induction
+is separate and remains A-INV-COLLECTED-1, linked to RECOVERY-1/LOSS-1.
+The source helper `_defaultPrefundedInstantReserve` is base IdleCreditVault
+logic, in scope for AA-only vaults.
 
-The old witnesses are not source findings:
-
-| Witness | Controller classification | Required treatment |
+| Coverage | Status | Evidence and limits |
 | --- | --- | --- |
-| ClaimPhaseCE | Unreachable closed pool with current principal | Exclude by closed-pool clause |
-| StopPhaseCE | Expected borrower-default behavior | Use post-default APR0 inequality |
-| FutureAprRequestCE, FutureCdoRequestCE | Future stamps are unreachable | Exclude by stamp-range clause |
-| FinalizeReserveCE | Missing collected instant cash backing | Exclude by backing clause or named finalize premise |
-| AprPrepareCE, EpochAdvanceCE, SendReserveCE, ReserveDefaultCE | Internal CDO call boundaries | Retain only as internal-boundary facts |
+| Fresh deployment | PROVED | `Deployment.run_initialInvD`, `run_fresh_distinct`; fresh storage and reviewed address distinctness |
+| Strategy mint/burn | PROVED | `mintStrategyTokens_preserves_InvD`, `burnStrategyTokens_preserves_InvD` |
+| Strategy normal/instant fund collection | PROVED | `CollectionClosure.strategy_collectWithdrawFunds_preserves_InvD`, `strategy_collectInstantWithdrawFunds_preserves_InvD`; all successful amounts |
+| Strategy instant request | PROVED | `InstantRequestClosure.strategy_requestInstantWithdraw_preserves_InvD`; receipt user distinct from CDO |
+| Strategy normal request | PROVED | `NormalRequestClosure.strategy_requestWithdraw_preserves_InvD`; faithful linked context and receipt user distinct from CDO; recipient addition bound derived from actual success |
+| Strategy and CDO instant claims | PROVED | `InstantClaimClosure.strategy_claimInstantWithdrawRequest_preserves_InvD`, `cdo_claimInstantWithdrawRequest_preserves_InvD`; all successful branches |
+| Strategy and CDO normal claims | PROVED components / MISSING full closure | `NormalClaimClosure.*_preserves_reserve` and `*_preserves_stamp`, `*_preserves_instant_epochs` and `*_preserves_closedPool` cover every payout branch; APR0 phase accounting and full composition remain open |
+| depositDuringEpoch | PROVED components / MISSING reserve and full nonprice closure | `DepositClosure.depositDuringEpoch_preserves_ledger`: deployment, fee, phase APR0, no orphan receipts, instant epoch totals, CDO receipt exclusion, stamp range and closed pool; faithful context and zero keyring |
+| First deposit and episode composition | MISSING | Universal first-deposit establishment and A-P1/A-P3 episode discharge |
+| CDO requestWithdraw (normal and instant dispatch) | MISSING | Full repaired invariant composition, including existing A-CDO-SELF-1, remains open |
+| CDO base credit depositAA/BB | MISSING | Running-state epoch transition exposes an insufficient domain; `CreditDepositRunningCE` |
+| Epoch depositAA/BB | MISSING | Full invariant composition; the base credit witness does not refute these overrides |
+| stopEpoch / stopEpochWithDuration | MISSING | All normal, loss, minted and default branch preservation and wrapper composition |
+| finalizeDefault / finalizeDefaultRecovery | MISSING | Full collected/funded cash ledger and actual recovery inflow obligations; named backing alone is insufficient on arbitrary InvD |
 
-Fresh generated deployment is established by `Deployment.run_initialInvD` and
-`Deployment.run_fresh_distinct` for the current candidate. Main's deployment
-proof has been merged, and both nested Inv' constructors have been repaired
-using `Invariant.cdoNoReceipts_of_zero`. Verification of the merged baseline is
-running in the fresh Spark clone `~/work/m4-5-sol`.
+Every full preservation law above has a kernel-checked nonzero success from
+repaired `InvD`: the `*_repaired_nonvacuous` theorems in
+`StrategyShareNonvacuity`, `FundingNonvacuity`, `RequestNonvacuity` and
+`ClaimNonvacuity`. Repaired success witnesses also cover CDO requests, all four
+ordinary deposits, depositDuringEpoch and both finalization entries.
+`FundedTranchesNonvacuity.stop_nonvacuous` starts with AA and BB supplies 50,
+real underlying supply 1,000 and active strategy shares 100.
+`FundedStopNonvacuity.stop_repaired_nonvacuous` and
+`FundedDurationNonvacuity.duration_repaired_nonvacuous` validate the funded
+normal stop and duration successes. A successful example is not a universal
+preservation law.
 
-Remaining work is the four-clause domain repair and establishment, preservation
-for strategy/CDO request and normal claims, every stop branch and duration
-composition, finalization, CDO depositAA/BB, epoch depositAA/BB and
-`depositDuringEpoch` except its price checkpoint. Every public-entry theorem
-needs a nontrivial kernel success witness; at least one stop must have nonzero
-AA and BB supplies. Existing preservation theorems and witnesses require
-revalidation on the repaired domain. No source-answerable client question is
-needed for these obligations.
+| Historical witness | Classification and checked treatment |
+| --- | --- |
+| ClaimPhaseCE (a) | EXCLUDED by `excluded_closedPool` / `excluded_InvD` |
+| StopPhaseCE (b) | Expected reachable borrower-default accounting; `before_InvD`, `after_phaseAPR0` and `phase_nonvacuous` establish the repaired inequality; not an exclusion or finding |
+| FutureAprRequestCE (c), FutureCdoRequestCE (e) | EXCLUDED by `excluded_stampRange` / `excluded_InvD` |
+| FinalizeReserveCE (d) | EXCLUDED from InvD plus A-INV-COLLECTED-1 by `excluded_finalization_domain`; not excluded by InvD alone |
+| AprPrepareCE, EpochAdvanceCE, SendReserveCE, ReserveDefaultCE | Internal-call-boundary accounting facts, not public-entry invariant refutations |
 
-The final head requires a full Spark build, foundational-only axiom audit and
-one final M4 receipt. PR #22 must report PROVED / EXCLUDED / MISSING coverage
-and remain unmerged.
+Earlier `ReserveCE`, `TokenOverflowCE` and `RequestResetCE` pre-states also fail
+`DeployState`, as their `before_not_deployState` lemmas show. They do not refute
+preservation on the current deployment domain.
+
+Three additional witnesses delimit the current arbitrary-state domain. They
+are generated-model successes with full repaired pre-InvD and failed post-InvD;
+none asserts deployment reachability or a protocol exploit:
+
+- `CreditDepositRunningCE.credit_depositAA_breaks_InvD` and
+  `credit_depositBB_breaks_InvD`: base credit entry advances epoch 0 to 1 while
+  APR0 total 200 and user stamp 0 remain, leaving current open principal zero.
+- `CurrentLossClaimCE.cdo_claimWithdrawRequest_breaks_InvD`: running epoch 1,
+  defaulted 0 and current-epoch lossRecoveryPrice 1e18 allow a successful loss
+  claim that clears current user principal but leaves total 200. The required
+  relation between recovery-price epochs and APR0 phases is unproved.
+- `FinalizeSelfRecoveryCE.cdo_finalizeDefault_breaks_collected_domain`: pre-InvD plus
+  collected backing permits strategy self-recovery with self-allowance 1;
+  actual cash remains 1 while recorded reserve increases to 2. The deployed
+  allowance/cash-inflow domain obligation is unproved. No new exclusion is
+  assumed to bypass this witness.
+
+The final receipt records a complete Spark `ParetoCreditVault` build and all
+printed axioms. Only `propext`, `Classical.choice` and `Quot.sound` are allowed.
+PR #22 remains a draft and unmerged while these obligations are open.
