@@ -1,6 +1,21 @@
 {
   "schema_version": 0,
   "schema_status": "provisional; export API not frozen",
+  "keyring_boundary": {
+    "assumption": "A-KEYRING-STATIC",
+    "retired_scope_restriction": "A-M3a-1",
+    "generated_model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring",
+    "entry_summaries": [
+      "Keyring.epochDeposit_success",
+      "Keyring.epochDepositAA_success",
+      "Keyring.epochDepositBB_success",
+      "Keyring.depositDuringEpoch_success",
+      "Keyring.cdo_requestWithdraw_success"
+    ],
+    "statement": "The oracle-aware generated entry family preserves the original merged accounting and storage-frame conclusions for arbitrary Boolean answers and arbitrary revert decisions. Successful entry execution entails keyring = 0 or allowed(policyId, msg.sender) = true. Legacy Steps declarations remain zero-keyring compatibility results; this metadata does not change any guarantee status or claim full invariant closure.",
+    "liveness": "Expired or blacklisted credentials can block requestWithdraw. keyringAllowWithdraw is never read; no eventual-withdrawal or always-valid-credential guarantee is assumed.",
+    "brief": "audit/briefs/keyring.md"
+  },
   "guarantees": [
     {
       "id": "PRICE-1",

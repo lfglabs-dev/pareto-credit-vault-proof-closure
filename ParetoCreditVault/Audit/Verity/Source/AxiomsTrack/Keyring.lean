@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.KeyringClosure
 import ParetoCreditVault.Audit.Verity.Source.KeyringRefinement
 import ParetoCreditVault.Audit.Verity.Source.KeyringGate
 import ParetoCreditVault.Audit.Verity.Source.KeyringWitnesses
@@ -1120,3 +1121,53 @@ import ParetoCreditVault.Audit.Verity.Source.KeyringWitnesses
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.writeOffDeposit.eq_1
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.writeOffDeposit_bridge
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.writeOffDeposit_semantic_preservation
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.epochDeposit_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.epochDepositAA_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.epochDepositBB_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.epochDeposit_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.epochDeposit_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.epochDepositAA_success_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.epochDepositBB_success_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.epochDepositAA_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.epochDepositBB_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.depositDuringEpoch_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.depositDuringEpoch_success_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.depositDuringEpoch_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.cdo_requestWithdraw_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.cdo_requestWithdraw_success_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.cdo_requestWithdraw_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.shared_balance
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.shared_transferFrom
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.shared_mint
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.shared_ratio
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.shared_split
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.shared_strategyDeposit
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.shared_strategySlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.epochDepositAA_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.epochDepositBB_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.depositDuringEpoch_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.cdo_requestWithdraw_preserves_deployment
+
+-- Auxiliary equations generated for the oracle definitions.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.AATranche.eq_1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._paused.eq_1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.allowAAWithdrawRequest.eq_1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.allowBBWithdrawRequest.eq_1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.isBBDepositEnabled.eq_1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.keyring.eq_1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.Witness.depositDuringEpoch_no._proof_1_1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.Witness.depositDuringEpoch_yes._proof_1_1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.Witness.deposit_no._proof_1_1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.Witness.deposit_yes._proof_1_1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.Witness.key_nonzero._proof_1_1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.Witness.requestWithdraw_no._proof_1_1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.Witness.requestWithdraw_yes._proof_1_1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.Witness.withKeyring.eq_1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.context.eq_1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.credentialLink._sparseCasesOn_1.else_eq
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.credentialLink._sparseCasesOn_2.else_eq
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.credentialLink.eq_1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.credentialLink.eq_2
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.links.eq_1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Keyring.links.eq_2

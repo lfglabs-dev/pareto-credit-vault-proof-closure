@@ -98,14 +98,16 @@
       "classification": "narrow external-call modelling boundary (not a Lean axiom)",
       "producer": "EIP-214 https://eips.ethereum.org/EIPS/eip-214 ; Solidity IKeyring external view interface; pinned Verity withViewLinks/hopCallView",
       "model": "ParetoCreditVault.Audit.Verity.Source.Keyring",
-      "status": "responder and static frame checked; generated entry integration in progress; A-M3a-1 is not yet retired"
+      "status": "ACTIVE; arbitrary-oracle generated entry summaries, storage frames, downstream deployment-wiring results and six nonzero-keyring witnesses checked; replaces A-M3a-1"
     },
     {
       "id": "A-M3a-1",
-      "title": "No keyring configured (M3a step summaries of the deployed entry points)",
-      "statement": "The deployed IdleCDOEpochVariant entry points depositAA / depositBB (through the epoch _deposit override), depositDuringEpoch and requestWithdraw gate the caller on isWalletAllowed. With keyring = address(0) that check returns true; with a keyring configured it calls the third-party keyring credential interface (_keyringCheckCredential), which is not modelled. The Steps theorems epochDeposit*_success, depositDuringEpoch_success and cdo_requestWithdraw_success therefore take the hypothesis `s.readAddrSlot keyringSlot = zeroAddress`. The keyring case (keyring != address(0), responder answering true without state change) is not proved and remains open; whether the audited vaults run with a keyring is not established in this repository.",
-      "classification": "scope restriction (keyring-gated vaults excluded until the keyring case is proved; to be confirmed with the client)",
-      "producer": "closure M3a-2 (PR #9); source L984-987 isWalletAllowed, Source/Cdo/IdleCDOEpochVariant.lean _keyringCheckCredential"
+      "title": "RETIRED: no keyring configured",
+      "statement": "Formerly the deployed depositAA/depositBB, depositDuringEpoch and requestWithdraw summaries required keyring = address(0) because the credential boundary was unmodelled. The generated inherited IdleCDOEpochVariantKeyring model now registers the view-only IKeyring boundary. Keyring.epochDeposit*_success, depositDuringEpoch_success and cdo_requestWithdraw_success quantify over arbitrary allowed and failure functions, prove the original accounting/state conclusions, and derive keyring = 0 or allowed(policyId, msg.sender) = true from success. The zero-keyring variants remain optional compatibility corollaries. The original generated base and Steps declarations remain available to existing proofs, including protected Source/Invariant.lean; their specialization is no longer the live-keyring modelling boundary.",
+      "classification": "retired scope restriction; optional legacy specialization",
+      "producer": "KR; Source/Cdo/IdleCDOEpochVariantKeyring.lean, Source/Keyring*.lean; source L984-987",
+      "status": "RETIRED",
+      "replaced_by": "A-KEYRING-STATIC"
     },
     {
       "id": "A-M3b2-1",

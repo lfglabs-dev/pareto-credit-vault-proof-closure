@@ -48,12 +48,17 @@ update this file in the same PR.
   (verified, immutable; admin whitelist OR delegate to KeyringCore
   `0xb0B5…e666`, a UUPS proxy with credential expiry and blacklist);
   `keyringPolicyId()` = 18.
-- **Machine-checked today (KR in progress).** The arbitrary read-only
-  responder, Boolean answer, static frame and revert snapshot are checked
-  in `Source/Keyring.lean` (A-KEYRING-STATIC; EIP-214). Legacy step summaries
-  still assume `keyring = 0` (A-M3a-1); generated entry integration and
-  generalized summaries are not yet complete. No live-keyring entry safety
-  claim is made until those proofs compile.
+- **Machine-checked today (KR).** A-M3a-1 is retired in favour of
+  A-KEYRING-STATIC (EIP-214). The generated inherited
+  `IdleCDOEpochVariantKeyring` model registers the credential STATICCALL,
+  answered by an arbitrary Boolean oracle plus arbitrary revert decisions.
+  `Keyring.epochDeposit*_success`, `depositDuringEpoch_success` and
+  `cdo_requestWithdraw_success` derive `keyring = 0 ∨ allowed policyId
+  msg.sender = true` from success and keep the old accounting conclusions
+  and storage frames. Six kernel witnesses have a nonzero keyring and policy
+  18: true answers succeed; false answers revert with full rollback. Legacy
+  generated declarations and zero-keyring corollaries remain available;
+  `Source/Invariant.lean` is unchanged. See `audit/briefs/keyring.md`.
 - **Trust / liveness.** An expired or blacklisted credential, or a KeyringCore
   upgrade, can block `requestWithdraw` for an existing lender. The storage
   flag `keyringAllowWithdraw` (L56) is declared but never read in the audited
@@ -76,7 +81,7 @@ See `VERITY-GAPS.md` for the full list.
 
 A-M5-1 (no overflow on the stated domain), A-M3b2-* (borrower pull ready),
 A-CDO-SELF-1 (the CDO never calls its own `requestWithdraw`; justified from
-source), A-M3a-1 (keyring = 0, to be removed by KR). See
+source), A-KEYRING-STATIC (arbitrary read-only keyring oracle; A-M3a-1 retired by KR). See
 `assumptions.yaml` for statements.
 
 ## Client questions

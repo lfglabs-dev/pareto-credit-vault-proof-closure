@@ -1,53 +1,82 @@
 # KR: arbitrary read-only keyring oracle
 
-Work in progress. The legacy step summaries still require A-M3a-1;
-this brief does not retire that hypothesis before the generalized entry
-proofs and witnesses have compiled.
+A-M3a-1 is retired in favour of A-KEYRING-STATIC. The new generated entry
+family supports live keyrings without assuming valid credentials or a
+particular keyring implementation. The old generated model and its
+zero-keyring statements remain available for compatibility.
 
-`Source/Keyring.lean` registers `IKeyring.checkCredential` at every target
-through the pinned Verity `withViewLinks` mechanism, which evaluates the
-responder using `Contract.hopCallView`. The context takes
-`allowed : Nat → Address → Bool` and a separate arbitrary failure predicate.
-Neither credential validity nor availability is assumed. The link decodes
-exactly two ABI words, emits a Boolean word, and preserves the complete
-state even when it reverts. Other registered deployment links retain their
-existing responder.
+`Cdo/IdleCDOEpochVariantKeyring.lean` inherits the source transcription and
+adds one deferred IKeyring binding. It introduces no storage or handwritten
+entry body. Verity re-elaborates the inherited bodies with the registered
+credential boundary and threads the caller's context through the wrapper
+and wallet gate. This preserves the old signatures used by the protected
+`Source/Invariant.lean`, which is unchanged. The Verity pin is unchanged.
 
-The checked `static_frame` theorem allows only the executable call journal
-and returndata to change. `static_answer` identifies the selected Boolean;
-`static_revert` restores the caller snapshot on oracle failure. Each theorem
-is printed in `Source/AxiomsTrack/Keyring.lean`.
+`Keyring.context base allowed fails` extends the existing deployment context
+with `IKeyring.checkCredential` at every target. `allowed : Nat → Address →
+Bool` is arbitrary; the independent failure predicate is also arbitrary.
+The registered adapter ABI-decodes policy and user, emits either Boolean
+word, or reverts. Its body preserves the complete state on both outcomes;
+`withViewLinks` evaluates it through `Contract.hopCallView`. `context_refines`
+proves that the extension preserves every other existing deployment link.
 
-The proposed narrow modelling assumption A-KEYRING-STATIC is that this
-Solidity `external view` call and its subcalls execute under EVM STATICCALL
-semantics, faithfully represented by the registered view boundary. EIP-214
-propagates the static flag and raises an exception on attempted storage,
-log, creation, destruction, or value-transfer changes:
-https://eips.ethereum.org/EIPS/eip-214 . This assumes no particular keyring
-implementation, policy, whitelist, admin, credential lifetime, or answer.
-It is a modelling boundary, not a new Lean axiom.
+A-KEYRING-STATIC is the narrow modelling boundary that the Solidity
+`external view` interface executes under EVM STATICCALL semantics, including
+its subcalls. [EIP-214](https://eips.ethereum.org/EIPS/eip-214) propagates the
+static flag and raises an exception on prohibited state changes, including
+storage writes and logs. The executable call journal and returndata may
+change; persistent storage, balances, logs and caller identity do not.
+A propagated revert restores the complete caller snapshot. This is no new
+Lean axiom and assumes no whitelist, policy, admin, credential lifetime,
+availability, or positive answer. Contexts may be chosen independently for
+each entry call.
 
-Compatibility: `Cdo/IdleCDOEpochVariantKeyring.lean` is a generated inherited
-variant of the existing transcription with one added deferred IKeyring
-binding. It adds no storage or entry body. Inheritance re-elaborates the
-existing source bodies with the registered boundary and threads the caller's
-context through the keyring helper and wallet gate. The legacy generated
-base and its keyring-zero proofs remain available; `Source/Invariant.lean`
-and the Verity pin are unchanged.
+The new results live in `ParetoCreditVault.Audit.Verity.Source.Keyring`:
 
-The generated model, wallet-gate proof, and all six policy-18 nonzero-keyring
-witnesses have passed on Spark. True answers admit deposit, mid-epoch deposit,
-and requestWithdraw. False answers revert all three and restore the complete
-input snapshot. The new axiom track also audits every generated theorem of
-the inherited model, including its equation lemmas.
+| Entries | Successful execution and storage frames |
+| --- | --- |
+| `_deposit`, `depositAA`, `depositBB` | `epochDeposit_success`, `epochDepositAA_success`, `epochDepositBB_success`, and corresponding `_frame` theorems |
+| `depositDuringEpoch` | `depositDuringEpoch_success`, `depositDuringEpoch_frame` |
+| `requestWithdraw` | `cdo_requestWithdraw_success`, `cdo_requestWithdraw_frame` |
 
-Remaining: generalized deposit AA/BB,
-depositDuringEpoch, and requestWithdraw summaries and frames; keyring-zero
-compatibility; downstream wiring proofs; final retirement of
-A-M3a-1 in the assumption/guarantee registries and RN-2; full-head build and
-receipt; one PR.
+Each success summary adds `keyring = 0 ∨ allowed policyId msg.sender = true`
+and retains every original return, path-condition and merged-state
+conclusion. The same original write sets frame every other storage key.
+The Boolean and failure functions are universally quantified; success
+discharges the admission condition, rather than assuming it. The original
+`RefinesPareto`, deployment wiring, alias exclusions and numeric/path
+conditions remain as before. Kernel-checked generated-helper equalities in
+`KeyringHelpers.lean` allow reuse of the existing accounting tail proof.
+
+`epochDeposit_zero`, `epochDepositAA_success_zero`,
+`epochDepositBB_success_zero`, `depositDuringEpoch_success_zero`,
+`cdo_requestWithdraw_success_zero` and `wallet_zero` retain the old
+zero-keyring statement shapes on the new generated family. Existing legacy
+Steps proofs compile unchanged. Oracle-aware downstream counterparts added
+in `KeyringClosure.lean` are `epochDepositAA_preserves_deployment`,
+`epochDepositBB_preserves_deployment`,
+`depositDuringEpoch_preserves_deployment` and
+`cdo_requestWithdraw_preserves_deployment`. They reuse Invariant's existing
+state lemmas; no existing downstream proof file was edited.
+
+`KeyringWitnesses.lean` supplies six generated-entry witnesses with keyring
+13 and policy 18. For deposit AA, mid-epoch AA deposit and AA withdrawal,
+`*_allowed_witness` proves success for an always-true oracle and
+`*_denied_witness` proves revert with complete rollback for an always-false
+oracle. Both sides use the same nonzero-keyring input state. Evaluation uses
+`decide +kernel`. `static_revert` additionally proves arbitrary oracle
+failure harmless at the view boundary for every state.
+
+`Source/AxiomsTrack/Keyring.lean` prints every new explicit theorem and every
+new inherited-model theorem, including generated equation lemmas. The
+required full build and its exact axiom output are recorded under
+`audit/receipts/mission-KR-*-build.json` and the accompanying `-axioms.txt`.
+No unfinished proof placeholders or additional Lean axioms are used.
 
 Liveness remains conditional: an expired or blacklisted credential can
 block requestWithdraw for an existing lender. `keyringAllowWithdraw` is
-never read in the audited Solidity, so it supplies no escape hatch. A
-false or reverting answer proves no eventual withdrawal guarantee.
+never read in the audited Solidity, so it supplies no escape hatch. Neither
+a false nor a reverting oracle entails eventual withdrawal. Existing
+modelling gaps, including G28's signed-adjustment undercoverage, and the
+original guarantee statuses are unchanged; this work does not claim full
+invariant closure or remove other scope hypotheses.
