@@ -11,6 +11,7 @@ Prefunded and programmable-borrower vaults are excluded (`isProgrammableBorrower
 | CE-4 | Medium in BB-enabled deployments; Low for the demonstrated AA-only rounding case | Bound newly minted shares by the backed saved-price checkpoint; reject NAV-only credit |
 | CE-APR-1 | Medium | Freeze scaled/unscaled APR, the settlement cap, and CDO wiring while running |
 | CE-INTEREST-2 | Medium | Check both closing-epoch APR inputs; deploy together with CE-APR-1 |
+| CE-UPGRADE-1 | Conditional operational risk | Fully fund legacy normal and instant requests before swapping implementations; validate receipt backing and verify migration |
 
 Severity considers impact and prerequisites, not just whether a property is
 false. The manager is privileged but the stated guarantees are meant to
@@ -323,3 +324,42 @@ axioms of declarations cited here. The M2 build receipt under `audit/receipts/`
 records the full library build and the track output. Solidity regression
 success does not establish a Lean proof for any candidate, and does not close
 the outstanding episode, invariant, source-fidelity or independent-review gates.
+
+## CE-UPGRADE-1 — Unfunded legacy receipts block the loss/default migration route
+
+**Source.** IdleCreditVault `_ensureDefaultRecoveryInitialized` L924–935,
+`collectWithdrawFunds` L416–431 and `previewLossAdjustedWithdrawFunds`
+L440–460. The old implementation is not vendored; the implementation-swap
+projection is conditional on A-UPG-LAYOUT, not a deployed-layout proof.
+
+**Impact.** A running upgraded legacy vault with nonzero pending normal
+receipts cannot migrate through either request entry point. Partial normal
+funding and positive-loss allocation to those receipts also revert. A
+closed but defaulted pending state cannot migrate or finalize default
+recovery. Exact full funding is permitted, but is not an available escape
+if the borrower cannot pay and no external source fully funds the receipts.
+The added code cannot reconstruct missing per-epoch receipt ownership for
+a haircut. This is a conditional liveness risk for a mid-epoch upgrade;
+there is no demonstrated receipt deletion or outsider drain.
+
+**Closed APR0 reset.** A nondefaulted closed vault can clear its aggregate
+normal/APR0 counters while retaining the user's APR0 principal and strategy
+shares. The audited funded-claim path pays that principal when cash backs
+it. A closed flag alone does not establish backing; a failed transfer rolls
+back the claim and burn. Separate the invariant-statement failure of the
+current open-APR0 aggregate identity from any economic loss claim.
+
+**Evidence.** The Solidity replay `UpgradePath.t.sol` passed seven tests,
+including blocked running requests/partial funding/loss allocation,
+blocked default recovery, successful full-funding migration, backed legacy
+normal/instant/APR0 claims and unbacked-claim rollback. MU generated-model
+proofs are under construction in `Source/Upgrade.lean` and
+`Source/UpgradeFinalize.lean`; final kernel/build status is recorded in the
+upgrade-path brief and receipt when complete.
+
+**Recommendation.** Before the swap, stop under the old implementation and
+fully fund both pending request totals. Require both totals zero, validate
+cash/share backing of every surviving normal, instant and APR0 receipt,
+and verify a successful migrating call before resuming. Do not use the
+closed-vault reset as a remedy for an unfunded default. See
+[upgrade-path brief](briefs/upgrade-path.md).

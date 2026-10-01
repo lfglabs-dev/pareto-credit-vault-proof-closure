@@ -90,3 +90,12 @@ No edits are made to Invariant.lean. PR #22's stamp-range, phase-split APR0,
 closed-pool and collected-instant-reserve backing clauses require separate
 rechecking against legacy retained receipts and zero epoch-ownership maps;
 the current Inv' cannot be used as a substitute for those stronger clauses.
+
+## Solidity replay
+
+`forge test --match-contract UpgradePathTest -vv` passed all seven tests on
+Spark (Solc 0.8.10). `tests/solidity/UpgradePath.t.sol` inherits the audited
+strategy unchanged and seeds the conditional legacy storage projection; it
+does not claim to execute a historical proxy swap. The tests replay all five
+scenario classes, the running full-funding escape, normal/instant/APR0
+claimability with backing, and rollback of an unbacked APR0 claim.
