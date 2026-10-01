@@ -118,7 +118,12 @@ All 48 track theorems are listed in `Source/AxiomsTrack/Upgrade.lean`; the
 single MU [full-build receipt](../receipts/mission-MU-c1df8f9-build.json)
 and [axiom transcript](../receipts/mission-MU-c1df8f9-axioms.txt) record a
 successful full library build with no errors or sorry warnings.
-No edits are made to Invariant.lean or Source/Axioms.lean. Live-bytecode identity (CQ-3), unrecorded historical interest and the full post-upgrade Inv' checkpoint remain open. Upstream append-only layout is established by history; it is no longer a missing-source condition. The e′ witness is unreachable from known legacy code. PR #22 is not merged here: `closed_reset_not_inv'` must be adapted when its Inv' rename and closed-pool clause land. Success establishes DeployState, not a blanket Inv' checkpoint.
+No edits are made to Invariant.lean or Source/Axioms.lean. Live-bytecode identity
+(CQ-3), unrecorded historical interest and the full post-upgrade Inv' checkpoint remain
+open. Upstream append-only layout is established by history; it is no longer a
+missing-source condition. The e′ witness is unreachable from known legacy code. PR #22
+is not merged here: `closed_reset_not_inv'` must be adapted when its Inv' rename and
+closed-pool clause land. Success establishes DeployState, not a blanket Inv' checkpoint.
 
 ## Solidity replay
 
