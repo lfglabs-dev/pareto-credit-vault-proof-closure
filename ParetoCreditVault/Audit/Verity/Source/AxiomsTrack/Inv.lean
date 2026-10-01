@@ -1040,7 +1040,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.open_principal_zero
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.after_not_apr0
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE.breaks_InvD
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.invD_strategyInstant_preservation_impossible
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.invDBeforeRepair_strategyInstant_preservation_impossible
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.InitializationAddressFrame.profile_initializeCdo
 #print axioms ParetoCreditVault.Audit.Verity.Source.InitializationAddressFrame.initializeCdo_addresses
