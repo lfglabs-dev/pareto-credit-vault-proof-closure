@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheRequestUnderflowCE
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossCollectionBoundary
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheGlobal
 import ParetoCreditVault.Audit.Verity.Source.InvariantClosureCollection
@@ -2065,3 +2066,11 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossCollectionBoundaryCE.actual_success
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossCollectionBoundaryCE.broken_lossPriceEpochs
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossCollectionBoundaryCE.obstruction
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheRequestUnderflowCE.succeeds
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheRequestUnderflowCE.actual_success
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheRequestUnderflowCE.wrapped_supply
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheRequestUnderflowCE.obstruction

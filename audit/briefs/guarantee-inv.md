@@ -398,3 +398,13 @@ The CDO stop must advance the strategy epoch before returning, as item 6
 requires. Reachability: this witness adjusts a pending word in a checked
 funding state; no complete deployment-to-pre-state execution is proved and no
 reachable Solidity exploit is claimed. No invariant clause was weakened.
+
+## Part 8: public request underflow exclusion
+
+`TrancheRequestUnderflowCE.obstruction` executes the actual generated public
+CDO `requestWithdraw` on the reconstructed balance = supply+1 pre-state and
+proves that the tranche supply becomes MAX_UINT256. The pre-state is
+kernel-excluded by TrancheConsistency; this is an arbitrary malformed state,
+not evidence of a reachable Solidity exploit. The witness is not a preservation
+law and adds no assumption. Spark Inv axiom track: 1440 jobs, success, only
+permitted axioms. Full AA/BB ClosureInvD request preservation remains open.
