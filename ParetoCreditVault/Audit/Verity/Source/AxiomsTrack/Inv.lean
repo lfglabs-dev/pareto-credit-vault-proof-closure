@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantOrdinaryDeposit
 import ParetoCreditVault.Audit.Verity.Source.DepositAliasCE
 import ParetoCreditVault.Audit.Verity.Source.InvariantRunning
 import ParetoCreditVault.Audit.Verity.Source.InvariantAPR0
@@ -1521,3 +1522,21 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_strengthened_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_strengthened_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_strengthened_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_deposit_model_epoch_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositCore_epoch_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochDepositState_epoch_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositState_epoch_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_preserves_epochNumber
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_preserves_epochNumber
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_preserves_epochNumber
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_preserves_epochNumber
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_preserves_ledger
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_preserves_ledger
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_preserves_ledger
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_preserves_ledger
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_ledger_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_ledger_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_ledger_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_ledger_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ordinary_deposit_transport_support_nonvacuous
