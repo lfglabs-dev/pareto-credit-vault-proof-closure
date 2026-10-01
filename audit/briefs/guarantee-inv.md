@@ -25,13 +25,22 @@ logic, in scope for AA-only vaults.
 | Strategy normal request | PROVED | `NormalRequestClosure.strategy_requestWithdraw_preserves_InvD`; faithful linked context and receipt user distinct from CDO; recipient addition bound derived from actual success |
 | Strategy and CDO instant claims | PROVED | `InstantClaimClosure.strategy_claimInstantWithdrawRequest_preserves_InvD`, `cdo_claimInstantWithdrawRequest_preserves_InvD`; all successful branches |
 | Strategy and CDO normal claims | PROVED components / MISSING full closure | `NormalClaimClosure.*_preserves_reserve` and `*_preserves_stamp`, `*_preserves_instant_epochs` and `*_preserves_closedPool` cover every payout branch; APR0 phase accounting and full composition remain open |
-| depositDuringEpoch | PROVED components / MISSING reserve and full nonprice closure | `DepositClosure.depositDuringEpoch_preserves_ledger`: deployment, fee, phase APR0, no orphan receipts, instant epoch totals, CDO receipt exclusion, stamp range and closed pool; faithful context and zero keyring |
+| depositDuringEpoch | PROVED all nonprice clauses / EXCLUDED price checkpoint | `DepositClosure.depositDuringEpoch_preserves_nonprice` combines the ledger and reserve laws; deployment, fee, phase APR0, no orphan receipts, instant epoch totals, reserve, CDO receipt exclusion, stamp range and closed pool; faithful context, zero keyring, pre-InvD and actual success; CE-4 retains the price exception |
 | First deposit and episode composition | MISSING | Universal first-deposit establishment and A-P1/A-P3 episode discharge |
 | CDO requestWithdraw (normal and instant dispatch) | MISSING | Full repaired invariant composition, including existing A-CDO-SELF-1, remains open |
 | CDO base credit depositAA/BB | MISSING | Running-state epoch transition exposes an insufficient domain; `CreditDepositRunningCE` |
 | Epoch depositAA/BB | MISSING | Full invariant composition; the base credit witness does not refute these overrides |
 | stopEpoch / stopEpochWithDuration | MISSING | All normal, loss, minted and default branch preservation and wrapper composition |
 | finalizeDefault / finalizeDefaultRecovery | MISSING | Full collected/funded cash ledger and actual recovery inflow obligations; named backing alone is insufficient on arbitrary InvD |
+
+The deposit reserve law composes the existing generated CDO Hoare proof with a
+monotone cash relation. Successful transfers derive recipient non-wrapping
+from full token consistency. The zero reverse allowance forces a strategy
+source to transfer zero. Checked tranche mints preserve cash even when the
+tranche aliases the underlying token or liquidity-sink address. No extra
+cash, borrower, fee-receiver or receipt-user separation premise is added.
+`DepositClosure.depositDuringEpoch_nonprice_nonvacuous` checks amount 1,000,000
+with the faithful context and zero keyring.
 
 Every full preservation law above has a kernel-checked nonzero success from
 repaired `InvD`: the `*_repaired_nonvacuous` theorems in
