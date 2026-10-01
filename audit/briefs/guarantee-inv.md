@@ -299,3 +299,14 @@ for that missing public-entry theorem.
 The exhaustive explicit-generated-public-entry inventory is
 [M4-9 coverage](../missions/M4-9-coverage.md); it records full current InvD
 coverage separately from proposed-clause support. INV-1 stays OPEN.
+
+M4-9 tranche-candidate request lifts: `InvariantTrancheRequests` checks own OZ
+slots 0/2 plus parked worlds and wiring through both generated strategy
+request bodies. `strategy_requestWithdraw_preserves_TrancheInvD` and
+`strategy_requestInstantWithdraw_preserves_TrancheInvD` retain every current
+InvD field and both tranche budgets, including tranche/strategy aliasing.
+No extra address-separation premise is assumed. The normal-request witness
+includes faithful RefinesPareto context, user != CDO, pre-TrancheInvD and actual
+nonzero success; the instant-request witness includes all its hypotheses and
+a 1,000,000,000-share success. Both witnesses also establish the new frames.
+`request_transport_nonvacuous` checks every hypothesis of the frame transport.

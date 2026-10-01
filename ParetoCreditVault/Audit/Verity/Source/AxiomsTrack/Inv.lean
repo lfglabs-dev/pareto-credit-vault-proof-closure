@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheRequests
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheBurnUnderflowCE
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheConsistency
 import ParetoCreditVault.Audit.Verity.Source.InvariantDepositPrice
@@ -1918,3 +1919,13 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheBurnUnderflowCE.unchecked_burn_obstruction
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_burn_amount_le_supply
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_burn_budget_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestInstantWithdraw_trancheFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestWithdraw_trancheFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.trancheRequestFrame_requestFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.trancheConsistency_of_requestFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestInstantWithdraw_preserves_TrancheInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requestWithdraw_preserves_TrancheInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.normalRequest_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.instantRequest_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.request_transport_nonvacuous
