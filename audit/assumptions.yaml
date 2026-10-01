@@ -19,7 +19,8 @@
       "classification": "named upgrade storage-layout assumption, conditional on historical implementation",
       "producer": "MU; audited declaration block and migration L924-935; historic source absent",
       "status": "conditional model boundary; not verified against live proxy bytecode",
-      "model": "Upgrade.LegacyUpgradeState / Upgrade.NewWordsZero"
+      "model": "Upgrade.LegacyUpgradeState / Upgrade.NewWordsZero",
+      "evidence_MU": "Scenarios.closed_legacy and defaultedFundedApr0_legacy establish the whole conditional boundary, including both full-address A-TOK-1 components; closed_reset_not_inv' refutes current Inv prime after closed reset; successful_migration_deployState and first_requestWithdraw_deployState / first_requestInstantWithdraw_deployState / first_finalizeDefaultRecovery_deployState establish only DeployState after actual generated success. Historical implementation reachability and physical storage equivalence remain unproved."
     },
     {
       "id": "A1",
@@ -261,8 +262,8 @@
         "deployment_allowances": "discharged by Deployment.run_deploymentAllowances: underlying CDO-to-strategy MAX_UINT256 at map2 slot1, share-token CDO-to-strategy MAX_UINT256 at map2 slot102, reverse underlying strategy-to-CDO zero; proofs execute actual generated approvals and preserve rows through the epoch hook",
         "scope_hypotheses": "Fresh means every plain and parked storage word is zero. run_fresh_distinct assumes List.Pairwise (\u00b7 \u2260 \u00b7) [cdo,strategy,token,aa,bb,owner,zeroAddress] and successful Deployment.run in Links.initializationCtx. Driver=owner and all final contract identities are derived from generated calls. Decimals are the immutable deployment-environment input; AA/BB are fresh supplied CREATE-boundary addresses. No initial/post-state allowance or invariant hypothesis is assumed."
       },
-      "legacy_proxy_scope": "The recovery flag component excludes upgraded legacy proxies whose added flag defaults to false. This is the selected scope for this proof; client confirmation remains pending. The mission does not initialize or migrate those proxies.",
-      "scope_note": "The RecoveryInitialized component excludes legacy proxies immediately after a plain implementation swap. Client answer 3 says all live vaults except Bastion are upgraded, so this is the main live scope. Fresh deployment establishment (PR #21) cannot be used as an upgrade theorem. MU models A-UPG-LAYOUT and the generated lazy migration separately; LegacyReset clears a closed nondefaulted vault's normal/APR0 aggregates while preserving user principal. Operationally stop and fully fund all pending normal and instant requests before the swap, validate retained receipt backing, and verify a successful migrating call. See audit/briefs/upgrade-path.md for proof status and the distinction between DeployState and Inv'."
+      "legacy_proxy_scope": "The recovery flag excludes plain swapped legacy states. MU proves full DeployState establishment after every successful generated lazy migration or successful first strategy request/finalization from Upgrade.LegacyUpgradeState under A-UPG-LAYOUT. This proves deployment scope, not full Inv prime or historical reachability; all live vaults except Bastion are upgraded (client answer 3).",
+      "scope_note": "The RecoveryInitialized component excludes legacy proxies immediately after a plain implementation swap. Client answer 3 says all live vaults except Bastion are upgraded, so this is the main live scope. Fresh deployment establishment (PR #21) cannot be used as an upgrade theorem. MU proves successful_migration_deployState and the three first_*_deployState entry theorems from LegacyUpgradeState; LegacyReset clears a closed nondefaulted vault's normal/APR0 aggregates while preserving user principal. Operationally stop and fully fund all pending normal and instant requests before the swap, validate retained receipt cash/share backing and APR0 epoch classification (no nondefaulted closed current-principal bucket), exclude unresolved loss/default, and verify a successful migrating call. See audit/briefs/upgrade-path.md for proof status and the distinction between DeployState and Inv'."
     },
     {
       "id": "A-TOK-1",
@@ -271,7 +272,8 @@
       "classification": "named token-state consistency assumption (component of A-DEPLOY-1); preservation proved with DeployState; deployment establishment discharged by Deployment.run_tokenConsistency (MI, PR #21)",
       "producer": "closure M4 part 3 (PR #17, Source/Invariant.lean) and M7-2 (PR #13, Source/Recovery1Full.lean); deduplicated at #17 merge",
       "status": "explicit predicate, witness exclusions and entry-point preservation (within DeployState) proved; establishment from initialize discharged by Deployment.run_tokenConsistency",
-      "initialization_establishment_MI": "discharged by Deployment.run_tokenConsistency for both token worlds after every successful full generated deployment in Links.initializationCtx from Fresh global storage; full address domain Fin (2^160), kernel-checked"
+      "initialization_establishment_MI": "discharged by Deployment.run_tokenConsistency for both token worlds after every successful full generated deployment in Links.initializationCtx from Fresh global storage; full address domain Fin (2^160), kernel-checked",
+      "upgrade_evidence_MU": "Scenarios.closed_legacy and defaultedFundedApr0_legacy satisfy underlying and strategy TokenConsistency over Fin (2^160). The closed reset still fails current Inv prime; the funded default witness still rejects the APR0 claim despite cash/share backing. Token consistency alone is neither receipt solvency nor epoch classification."
     },
     {
       "id": "A-M4-Ledger",

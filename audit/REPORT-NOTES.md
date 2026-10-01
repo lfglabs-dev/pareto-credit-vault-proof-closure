@@ -16,7 +16,7 @@ update this file in the same PR.
   Establishment by any successful fresh generated deployment
   (`Deployment.run_fresh_distinct`, PR #21), modulo Verity gap G29
   (tranche metadata strings / CREATE address derivation, verity#2465).
-- **Not covered.** Upgraded legacy proxies. Client answer 3: all live vaults
+- **Upgrade scope.** Fresh establishment does not cover upgraded legacy proxies. Client answer 3: all live vaults
   except Bastion are upgraded to the audited code, so this is the main live
   case. Legacy strategies start with `defaultRecoveryInitialized = false`; the
   lazy migration `_ensureDefaultRecoveryInitialized` (IdleCreditVault L924-935)
@@ -56,9 +56,19 @@ update this file in the same PR.
   successful migrating call and its initialized flag before resuming; also
   check APR0 epoch classification and the closed-pool current-principal sum.
   A closed-vault flag alone does not certify funding.
-- **Status.** MU proofs and final build receipt are in progress. PR #22's
-  stamp-range, phase-split APR0, closed-pool and collected-instant-reserve
-  backing clauses require rechecking for upgraded legacy receipts. CQ-1.
+- **Machine-checked upgrade result.** MU proves full DeployState establishment
+  after successful generated migration and after each successful generated
+  requestWithdraw, requestInstantWithdraw and finalizeDefaultRecovery from
+  Upgrade.LegacyUpgradeState. Both closed APR0 and funded default APR0
+  counter-scenarios satisfy A-TOK-1 over the full address domain. The former
+  disproves current Inv' after reset; the latter finalizes but cannot claim
+  despite cash backing. All 47 new theorems have an axiom track; the single
+  MU full-build receipt is under audit/receipts/. Eight Solidity replays pass.
+- **Remaining trust/checkpoint.** Historical source/layout and live-bytecode
+  identity are unverified. The funded default witness has conditional old
+  history. PR #22's stamp-range, phase-split APR0, closed-pool and
+  collected-instant-reserve backing clauses require the explicit checks in
+  the brief; no blanket upgrade Inv' establishment is claimed. CQ-1.
 
 ## RN-2 — Keyring credential gate
 
@@ -103,8 +113,10 @@ source), A-M3a-1 (keyring = 0, to be removed by KR). See
 - **CQ-1 (upgrade state).** See RN-1. For each vault to be upgraded: at the
   moment of the upgrade transaction, are `pendingWithdraws` and
   `pendingInstantWithdraws` zero (all requests of the last epoch funded),
-  is the epoch stopped, is any APR0 principal open, and will the upgrade be
-  done with an initializer call or rely on the lazy migration?
+  is the epoch stopped without unresolved default/loss, are all retained
+  receipts cash/share backed, do APR0 stamps classify funded receipts into
+  prior epochs with no nondefaulted closed current-principal bucket, and
+  will a successful lazy-migration call be verified before resuming?
 - **CQ-2 (keyring).** Is the withdrawal-blocking behaviour of expired or
   revoked credentials intended? Is `keyringAllowWithdraw` meant to be used?
 - **CQ-3 (deployed bytecode).** Which source commit is implementation

@@ -366,10 +366,13 @@ not exclude it.
 including blocked running requests/partial funding/loss allocation,
 blocked default recovery, successful full-funding migration, backed legacy
 normal/instant/APR0 claims, unbacked-claim rollback and defaulted current-stamp
-APR0 claim rejection despite cash. MU generated-model
-proofs are under construction in `Source/Upgrade.lean` and
-`Source/UpgradeFinalize.lean`; final kernel/build status is recorded in the
-upgrade-path brief and receipt when complete.
+APR0 claim rejection despite cash. MU kernel-checks the generated-model
+witnesses in `Source/Upgrade.lean`, including full legacy-boundary/A-TOK-1
+membership of both APR0 counter-scenarios. `Source/UpgradeFinalize.lean`
+proves full DeployState establishment after every successful generated
+finalization from that boundary. Current Inv' failure after the closed reset
+is proved separately; the upgrade-path brief and single MU build receipt
+record the proof inventory and validation.
 
 **Recommendation.** Before the swap, stop under the old implementation and
 fully fund both pending request totals. Require both totals zero, validate

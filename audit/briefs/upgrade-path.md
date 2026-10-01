@@ -1,8 +1,9 @@
 # MU — upgraded legacy proxies
 
-Work in progress: the final build receipt and complete theorem inventory
-will replace this notice before review. No establishment of Inv' is claimed
-from wiring and A-TOK-1 alone.
+The generated lazy migration and all three successful strategy entry points
+establish DeployState from the conditional legacy boundary. This establishes
+deployment wiring, token consistency, initialized recovery and approvals;
+it does not establish Inv' or economic claim backing.
 
 ## Storage boundary
 
@@ -49,14 +50,13 @@ finalizeDefaultRecovery reach `_ensureDefaultRecoveryInitialized` after
 their caller gate. A later failure rolls the whole transaction back: an
 internal migration success alone does not mean the external call succeeds.
 
-| Upgrade state | Lazy migration | Funding / consequence |
-|---|---|---|
-| Both pending totals zero | Sets initialized and disables transfers; does not read closed/default status | Receipt preservation does not establish cash backing or Inv' |
-| Running epoch, pending normal > 0 | Reverts | Full normal funding remains possible; partial funding and loss allocation reject uninitialized accounting |
-| Closed, not defaulted, pending normal/APR0 > 0, instant = 0 | Clears pendingWithdraws and apr0TotalPrincipal; preserves user data | Safe payment still requires cash and shares; closure is not a solvency proof for arbitrary storage |
-| Pending instant > 0 | Reverts, including when closed | collectInstantWithdrawFunds can reduce the pending total without migration, if authorized and fully funded |
-| Defaulted, pending normal > 0 | Reverts; finalization cannot bypass it | Default-recovery accounting cannot reconstruct missing epoch ownership; full funding is needed to exit the migration veto |
-| Defaulted, both pending totals zero | Migration itself succeeds | Default finalization has further guards and funding requirements |
+| Scenario | Reverting entries / migration behavior | DeployState established? | User value at risk |
+|---|---|---|---|
+| (a) Both pending totals zero | Migration passes in any phase; the complete public call can still fail a later guard | Yes after any successful requestWithdraw, requestInstantWithdraw or finalizeDefaultRecovery; not after a reverted call | Retained receipts still need cash/share backing and correct APR0 epoch classification |
+| (b) Running epoch, pending normal > 0 | Both request entries revert at migration; partial normal funding and positive-loss allocation also revert. Exact full funding remains possible | No through the reverted entries | Withdrawal/loss/default processing can stall when full repayment is unavailable |
+| (c) Closed, not defaulted, pending normal/APR0 > 0, instant = 0 | Migration clears pendingWithdraws and apr0TotalPrincipal; the generated zero-amount request succeeds in the witness. Backed APR0 claim pays; unbacked claim reverts | Yes after a successful migrating public call; current Inv' fails in LegacyReset after reset | APR0 principal and shares remain recorded; closure supplies no cash. No demonstrated deletion |
+| (d) Pending instant > 0 | Migration and entries reaching it revert even when closed. Authorized collectInstantWithdrawFunds can fully fund the total without migration | No until a subsequent successful migrating public call | Instant receipts/later migration can stall; zero new epoch buckets do not reconstruct historical ownership |
+| (e) Defaulted legacy state | Nonzero pending normal blocks migration/finalization. With both pending totals zero migration passes; funded current-stamp APR0 witness finalizes, then its claim reverts at L778 | No in the pending veto; yes after successful zero-pending finalization, including the funded APR0 witness | Default/loss processing can stall; retained APR0 principal 200 is unclaimable in the conditional witness despite cash/shares 200 |
 
 Zero pending totals are sufficient to pass the migration guard, but do not
 alone guarantee claimability. The eighth Solidity test constructs a funded
@@ -111,14 +111,43 @@ current-epoch APR0 principal. A stopped old vault whose aggregate is zero
 but whose current principal sum is nonzero needs separate remediation or
 an explicitly weaker checkpoint; the aggregate counter alone is inadequate.
 
-## Proof closure still to check
+## Machine-checked closure and limits
 
-The main DeployState establishment bridge, full entry-point witnesses,
-successful legacy claims with backing, and final build receipt are pending.
-No edits are made to Invariant.lean. PR #22's stamp-range, phase-split APR0,
-closed-pool and collected-instant-reserve backing clauses require separate
-rechecking against legacy retained receipts and zero epoch-ownership maps;
-the current Inv' cannot be used as a substitute for those stronger clauses.
+`Upgrade.successful_migration_deployState` proves establishment by every
+successful generated helper execution from LegacyUpgradeState. The full
+strategy calls are covered universally by
+`first_requestWithdraw_deployState`, `first_requestInstantWithdraw_deployState`
+and `first_finalizeDefaultRecovery_deployState`, in the linked generated
+execution context. Success is a premise, not a liveness guarantee. These
+results exit the strategy hop and establish the complete parent DeployState.
+`migration_preserves_nonaggregate` proves that only the four migration
+scalar keys can change; user normal/instant/APR0 data is preserved.
+
+`Scenarios.closed_legacy` discharges both full-domain A-TOK-1 components,
+wiring, approvals and NewWordsZero for the closed APR0 counter-scenario.
+The existing `LegacyReset.before_inv'` holds before migration;
+`Scenarios.closed_reset_not_inv'` proves current Inv' fails afterward because
+aggregate zero differs from retained current-epoch principal 200.
+`closed_reset_keeps_principal`, `closed_claim_pays_principal` and
+`unbacked_closed_claim_reverts` distinguish preservation, backed payout and
+lack of backing. `funded_legacy_normal_claim_pays` and
+`funded_legacy_instant_claim_pays` execute generated legacy claims.
+
+`Scenarios.defaultedFundedApr0_legacy` also discharges the whole legacy
+boundary, including both A-TOK-1 sums over Fin (2^160), for the funded default
+counter-scenario. `defaulted_funded_apr0_finalize_succeeds`,
+`defaulted_funded_current_apr0_claim_reverts` and
+`defaulted_funded_current_apr0_backing_remains` prove successful generated
+finalization, later claim rejection, and retained cash/shares/principal.
+A-TOK-1 does not exclude either counter-scenario.
+
+All 47 new theorems are listed in `Source/AxiomsTrack/Upgrade.lean`; the
+single MU build receipt and its axiom transcript are under `audit/receipts/`.
+No edits are made to Invariant.lean or Source/Axioms.lean. Historic layout,
+live-bytecode identity, old-history reachability, unrecorded historical
+interest and the full post-upgrade Inv' checkpoint remain conditional/open.
+PR #22's stronger clauses need the checks below rather than an unconditional
+upgrade-establishment claim.
 
 The PR #22 branch was inspected separately without changing this track's
 base. Its `APR0StampRange` requires inherited stamps no later than the
