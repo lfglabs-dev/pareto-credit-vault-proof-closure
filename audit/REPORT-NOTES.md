@@ -74,8 +74,8 @@ update this file in the same PR.
   three first_*_deployState entry theorems from the generated legacy boundary, plus a
   nonzero migrating-request witness. The closed reset's current Inv' failure is an
   invariant artifact; e′ is a storage-only artifact. All 48 track theorems have #print
-  axioms. The single MU [full-build receipt](receipts/mission-MU-c1df8f9-build.json) and
-  [axiom transcript](receipts/mission-MU-c1df8f9-axioms.txt) record validation; eight
+  axioms. The single MU [full-build receipt](receipts/mission-MU-6b14335-build.json) and
+  [axiom transcript](receipts/mission-MU-6b14335-axioms.txt) record validation; eight
   Solidity replays cover the scenario fixtures.
 - **Remaining trust/checkpoint.** Live-bytecode identity only for A-UPG-LAYOUT (CQ-3);
   full post-upgrade Inv' establishment and historical interest reconstruction remain

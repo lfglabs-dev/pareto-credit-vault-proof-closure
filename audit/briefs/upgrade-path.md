@@ -115,8 +115,8 @@ finalization, later claim rejection, and retained cash/shares/principal.
 A-TOK-1 does not exclude either counter-scenario.
 
 All 48 track theorems are listed in `Source/AxiomsTrack/Upgrade.lean`; the
-single MU [full-build receipt](../receipts/mission-MU-c1df8f9-build.json)
-and [axiom transcript](../receipts/mission-MU-c1df8f9-axioms.txt) record a
+single MU [full-build receipt](../receipts/mission-MU-6b14335-build.json)
+and [axiom transcript](../receipts/mission-MU-6b14335-axioms.txt) record a
 successful full library build with no errors or sorry warnings.
 No edits are made to Invariant.lean or Source/Axioms.lean. Live-bytecode identity
 (CQ-3), unrecorded historical interest and the full post-upgrade Inv' checkpoint remain
