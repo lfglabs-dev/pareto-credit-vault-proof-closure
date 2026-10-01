@@ -21,8 +21,8 @@ proved/transported field of `Inv'`, not an implicit new A-DEPLOY-1 assumption.
 | Fresh deployment | PROVED | `Deployment.run_initialInvD`, `run_runningPaused`, `Witness.after_InvD` |
 | Strategy mint / burn | PROVED | `mintStrategyTokens_preserves_InvD`, `burnStrategyTokens_preserves_InvD`; `strengthenedMint_nonvacuous`, `strengthenedBurn_nonvacuous` check nonzero success with all entry hypotheses |
 | CreditDepositRunningCE / EpochDepositRunningCE | EXCLUDED | `excluded_runningPaused`, `excluded_InvD`; running = 1 and paused = 0 in the actual historical pre-states |
-| Epoch depositAA / BB | MISSING price/reserve; PROVED ledger, running and distinct-tranche clauses | `epoch_depositAA_not_running`, `epoch_depositBB_not_running`, corresponding `*_preserves_runningPaused`; merged success/frame summaries and pre-InvD, faithful context, zero keyring, actual success. Distinct-tranche establishment and all four deposit/mint/burn frame transports are proved; price checkpoint and cash-reserve composition remain open |
-| Base credit depositAA / BB | MISSING price/reserve; PROVED ledger, running and distinct-tranche clauses | `credit_deposit*_not_running`, `*_preserves_runningPaused`, `*_preserves_distinctTranches`; the generated successful whenNotPaused gate supplies unpaused = 0. Full price checkpoint and cash-reserve composition remain open |
+| Epoch depositAA / BB | MISSING price checkpoints; PROVED all nonprice clauses | `epoch_depositAA_not_running`, `epoch_depositBB_not_running`, corresponding `*_preserves_runningPaused`; merged success/frame summaries and pre-InvD, faithful context, zero keyring, actual success. Distinct-tranche establishment and all four deposit/mint/burn frame transports are proved; AA and BB price-checkpoint composition remains open |
+| Base credit depositAA / BB | MISSING price checkpoints; PROVED all nonprice clauses | `credit_deposit*_not_running`, `*_preserves_runningPaused`, `*_preserves_distinctTranches`; the generated successful whenNotPaused gate supplies unpaused = 0. Full AA and BB price-checkpoint composition remains open |
 | Strategy funding, normal/instant requests and instant claims | MISSING strengthened composition | Historical Phase 4 full laws remain checked; running-clause lifting remains open |
 | Strategy/CDO normal claims | MISSING | B2 loss-price epoch relation and phase APR0/full composition |
 | CDO requestWithdraw | MISSING | B3 both dispatches, requester stamp and full composition under A-CDO-SELF-1 |
@@ -39,6 +39,16 @@ and zero keyring, then the shared supply increase defeats BB's checkpoint.
 tranche-distinctness field. No deployment reachability or Solidity exploit is
 asserted. Full ordinary-deposit preservation on the strengthened domain remains
 unproved; its exact remaining price/APR0/receipt/reserve obligations are above.
+`InvariantOrdinaryReserve` proves `*_preserves_reserve` and
+`*_preserves_nonprice` for all four entries. These laws include every current
+`Inv'` clause except the two price checkpoints. Actual successful ERC20
+transfer bounds and token consistency prevent receiver addition wrap; tranche
+mint cash monotonicity also covers tranche/underlying aliasing.
+All four `*_nonprice_nonvacuous` witnesses include all entry hypotheses and
+the complete post-nonprice conjunction at amount 1,000,000.
+`ordinary_cash_support_nonvacuous` checks all scope/context predicates of the
+internal cash helpers and actual generated helper successes.
+
 `InvariantOrdinaryDeposit` proves `*_preserves_epochNumber` and
 `*_preserves_ledger` for all four base-credit/epoch AA/BB entries. The ledger
 laws include deployment, fee, phase APR0, no orphan receipts, instant epoch

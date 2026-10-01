@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantOrdinaryReserve
 import ParetoCreditVault.Audit.Verity.Source.InvariantOrdinaryDeposit
 import ParetoCreditVault.Audit.Verity.Source.DepositAliasCE
 import ParetoCreditVault.Audit.Verity.Source.InvariantRunning
@@ -1540,3 +1541,41 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_ledger_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_ledger_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ordinary_deposit_transport_support_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_deposit_cash_nondec
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFixedFrm_strategyDeposit_read
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFixedFrm_epoch_strategyDeposit_read
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFrm_accrueManagementFee
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFrm_getContractValue
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFrm_virtualPriceAux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFrm_updateAccounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFrm_instantBalance
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFrm_getAARatio_instant
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFrm_updateSplitRatio
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFrm_guarded
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFrm_epoch_instantBalance
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFrm_epoch_getAARatio_instant
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFrm_epoch_updateSplitRatio
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFixedFrm_mintShares
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFixedFrm_mintSharesAtCurrPrice
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFixedFrm_withCallsRd
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFixedFrm_deposit
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFixedFrm_epoch_deposit
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFixedFrm_depositAA
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFixedFrm_depositBB
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFixedFrm_epoch_depositAA
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cashFixedFrm_epoch_depositBB
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_preserves_reserve
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_preserves_nonprice
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositAA_nonprice_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_preserves_reserve
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_preserves_nonprice
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_depositBB_nonprice_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_preserves_reserve
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_preserves_nonprice
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositAA_nonprice_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_preserves_reserve
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_preserves_nonprice
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.credit_depositBB_nonprice_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ordinaryCashSupportChecks_true
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ordinary_cash_support_nonvacuous
