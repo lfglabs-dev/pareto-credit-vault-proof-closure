@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLifecycleScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochScopeWords
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochClaimScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochAccountingScope
@@ -2581,3 +2582,26 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_wordScope_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_wordScope_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_wordScope_hop_nonvacuous
+
+-- Full CDO lifecycle wiring/version transport and simultaneous successful witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_step
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_lift
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_bind_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_selfCall
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_start_lifecycleScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_stop_lifecycleScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_duration_lifecycleScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_handler_lifecycleScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_instant_lifecycleScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalize_lifecycleScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_writeOff_lifecycleScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deployment_lifecycleScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_preserves_wiring_versions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_entry_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_entry_preserves_wiring_versions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LifecycleScopeWitness.entries_nonvacuous
