@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantLossEpochCycle
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossEpochAdvance
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossEpochCollection
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochFreshRunning
@@ -2843,3 +2844,8 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deposit_running_restores_strict
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossEpochAdvanceWitness.simultaneous_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossEpochAdvanceWitness.partial_loss_cycle_nonvacuous
+
+-- Complete generated strategy loss collection/deposit composition.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossCollectState_running
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossCollect_deposit_restores_strict
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossEpochCycleWitness.simultaneous_nonvacuous
