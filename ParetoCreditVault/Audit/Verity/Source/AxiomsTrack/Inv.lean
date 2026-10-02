@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochDefaultStopped
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLifecycleScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochScopeWords
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochClaimScope
@@ -2605,3 +2606,18 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_entry_frame
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_entry_preserves_wiring_versions
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LifecycleScopeWitness.entries_nonvacuous
+
+-- Necessary defaulted-stopped auxiliary: full stops, handler, and finalization.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStopped.of_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStopped.transport
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultPhase.defaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_establishes_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpochWithDuration_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpochWithDuration_establishes_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.handleBorrowerDefault_establishes_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_preserves_epoch_aux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStoppedWitness.stops_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStoppedWitness.handler_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStoppedWitness.finalize_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStoppedWitness.transport_nonvacuous
