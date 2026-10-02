@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopFull
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopTransitions
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopWords
@@ -2905,3 +2906,39 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopTransitionsWitness.before_inv
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopTransitionsWitness.simultaneous_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopTransitionsWitness.handler_nonvacuous
+
+-- Complete original stop/duration loss-price boundary proofs.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.crossBind
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.jp1Between
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_deposit_bind
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_collect_bind
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_price_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_post_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS7_loss_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS6_loss_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_address_relaxed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS5_loss_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS4_loss_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS3_loss_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS2_loss_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS1_loss_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS0_loss_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.full_stopEpoch_preserves_LossPriceEpochs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_preserves_LossPriceEpochs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_internal_lifecycleScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_setScaledApr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpochWithDuration_preserves_LossPriceEpochs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.price
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.runEntry_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.runPreparation_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.runAccrual_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.runPull_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.runSettlement_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.runNet_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.runFinish_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.runAccrual_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.before_normal_run
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.public_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.duration_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.duration_nonvacuous
