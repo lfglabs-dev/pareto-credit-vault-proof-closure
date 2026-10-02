@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochInstantFunds
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochFunds
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochFinancialEntries
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochClaims
@@ -2342,3 +2343,27 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsWitness.sending_wiring
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsWitness.get_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsWitness.send_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_inner_accounting_epoch_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_force_accounting_epoch_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_updateAccounting_epoch_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.updateAccounting_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsWitness.accounting_nonvacuous
+
+-- Complete instant-funding lifecycle composition and both actual branches.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_step
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_lift
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_selfCall
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_collect_instant
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_setStorage
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_default_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_pending_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_notallowed_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.getInstantWithdrawFunds_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInstantFundsWitness.normal_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInstantFundsWitness.default_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInstantFundsWitness.normal_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInstantFundsWitness.default_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInstantFundsWitness.normal_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInstantFundsWitness.default_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInstantFundsWitness.branch_effects

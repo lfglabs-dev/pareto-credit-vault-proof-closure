@@ -102,6 +102,50 @@ theorem sendFundsToBorrower_preserves_RunningEndDate (ctx : Contracts.Executable
   cdoFrame_preserves_RunningEndDate (cdo_funds_send_frame _ _ ctx amount)
     (Or.inl rfl) (Or.inr rfl) (deployment_cdoFrm hw lifecycleKeep) hi h
 
+theorem cdo_inner_accounting_epoch_frame (strat tok : Address) (ctx : Contracts.ExecutableCallContext) :
+    Hoare (cdoFrm strat tok lifecycleKeep) (IdleCDOEpochVariant._updateAccounting ctx) := by
+  apply cdoFrm_mono (keep := stopAccountingKeep)
+  · intro n hn
+    rcases hn with rfl | rfl <;> unfold stopAccountingKeep <;> decide
+  · exact stopEpoch_updateAccounting_frame ctx strat tok
+
+elab "funds_update_leaf" : tactic => withMainContext do
+  let target ← getMainTarget
+  unless target.getAppFn.isConstOf ``Hoare do throwError "not Hoare"
+  let c := target.getAppArgs.back!.consumeMData
+  unless c.getAppFn.isConstOf ``IdleCDOEpochVariant._updateAccounting do throwError "not accounting"
+  evalTactic (← `(tactic| exact cdo_inner_accounting_epoch_frame _ _ _))
+
+theorem cdo_force_accounting_epoch_frame (strat tok : Address) (ctx : Contracts.ExecutableCallContext) :
+    Hoare (cdoFrm strat tok lifecycleKeep) (IdleCDOEpochVariant._forceUpdateAccounting ctx) := by
+  simp -zeta only [IdleCDOEpochVariant._forceUpdateAccounting]
+  repeat' (first
+    | epoch_zeta_scalar
+    | epoch_guarded_jp
+    | funds_structural
+    | funds_update_leaf | apply_assumption | hoare_step)
+  all_goals exact cdo_writeSlot _ _ (by unfold lifecycleKeep; decide) (by decide)
+
+theorem cdo_updateAccounting_epoch_frame (strat tok : Address) (ctx : Contracts.ExecutableCallContext) :
+    Hoare (cdoFrm strat tok lifecycleKeep) (IdleCDOEpochVariant.updateAccounting ctx) := by
+  simp -zeta only [IdleCDOEpochVariant.updateAccounting,IdleCDOEpochVariant._checkOnlyOwnerOrGuardian,
+    IdleCDOEpochVariant.owner,IdleCDOEpochVariant._checkNotAuthorized,
+    IdleCDOEpochVariant._contractTokenBalance,IdleCDOEpochVariant._transferUnderlyings,
+    IdleCDOEpochVariant._safeTransfer]
+  repeat' (first
+    | epoch_zeta_scalar
+    | epoch_guarded_jp
+    | funds_structural
+    | exact cdo_force_accounting_epoch_frame strat tok ctx
+    | cdo_epoch_token_hop | exact cdo_withCallsRd | exact cdo_viewRet
+    | apply_assumption | hoare_step)
+
+theorem updateAccounting_preserves_RunningEndDate (ctx : Contracts.ExecutableCallContext)
+    {s t : ContractState} (hw : DeploymentWiring s) (hi : RunningEndDate s)
+    (h : IdleCDOEpochVariant.updateAccounting ctx s = .success () t) : RunningEndDate t :=
+  cdoFrame_preserves_RunningEndDate (cdo_updateAccounting_epoch_frame _ _ ctx)
+    (Or.inl rfl) (Or.inr rfl) (deployment_cdoFrm hw lifecycleKeep) hi h
+
 namespace EpochFundsWitness
 open Steps.Witness
 
@@ -136,5 +180,13 @@ theorem send_nonvacuous : ∃ s t, DeploymentWiring s ∧ RunningEndDate s ∧
   have h := run_success_iff.mp hr
   exact ⟨sending,t,sending_wiring,hi,h,
     sendFundsToBorrower_preserves_RunningEndDate ctx 1 sending_wiring hi h⟩
+theorem accounting_nonvacuous : ∃ s t, DeploymentWiring s ∧ RunningEndDate s ∧
+    IdleCDOEpochVariant.updateAccounting ctx s = .success () t ∧ RunningEndDate t := by
+  have hw := EpochEndWitness.before_wiring
+  have hi : RunningEndDate EpochEndWitness.before := RunningEndDate.of_stopped (by decide +kernel)
+  have ho : okB ((IdleCDOEpochVariant.updateAccounting ctx).run EpochEndWitness.before) = true := by decide +kernel
+  obtain ⟨v,t,hr⟩ := ok_of_okB ho
+  have h := run_success_iff.mp hr
+  exact ⟨EpochEndWitness.before,t,hw,hi,h,updateAccounting_preserves_RunningEndDate ctx hw hi h⟩
 end EpochFundsWitness
 end ParetoCreditVault.Audit.Verity.Source.Invariant

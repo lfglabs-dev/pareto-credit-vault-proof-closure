@@ -603,3 +603,14 @@ DeploymentWiring. The direct-call sender guard executes in the body. Both
 nonzero actual-call witnesses satisfy wiring and the pre-clause; the getting
 support follows the checked start episode, which funds and approves the
 borrower. These remain clause results, with full candidate closure pending.
+
+### M4-12 accounting and instant-funding composition
+
+Full generated updateAccounting keeps both epoch words, including its token
+sweep and force-accounting shutdown paths. The complete getInstantWithdrawFunds
+transaction preserves RunningEndDate normally and establishes stopped in its
+default catch, under DeploymentWiring and the pre-clause. Both actual branches
+have kernel witnesses with pending instant funds = 1; the normal branch enables
+instant withdrawals and the catch sets defaulted = 1 and running = 0. All public
+preservation hypotheses are satisfied simultaneously. Full ClosureInvD laws
+and the remaining public-entry/trace induction are still open.
