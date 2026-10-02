@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochFreshRunning
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLegacyStatic
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLegacyDeposit
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLegacyDuring
@@ -2804,3 +2805,10 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEpisode.excludes_strategy_reinitialization
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_context_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochTraceWitness.step_and_induction_nonvacuous
+
+-- Actual fresh-running trace and the salvaged probe reachability exclusion.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFreshRunningWitness.start_ok
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFreshRunningWitness.start_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFreshRunningWitness.started_running
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFreshRunningWitness.running_trace_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.excluded_EpochEpisode
