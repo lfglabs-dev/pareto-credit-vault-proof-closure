@@ -685,3 +685,18 @@ on both AA and BB; every token operation uses amount 1. It explicitly funds
 balances/allowances in the support state and satisfies wiring and the pre-clause.
 This is kernel non-vacuity evidence, not a source reachability assertion.
 Full ClosureInvD for the previously MISSING tranche rows remains open.
+
+### M4-12 strategy deployment-wiring transport
+
+`InvariantEpochStrategyScope` extends all 40 generated strategy lifecycle laws
+to preserve DeploymentWiring and RunningEndDate together after exit to the CDO.
+The proof preserves the strategy token/underlying pointers, its CDO address,
+and both tranche minters using the explicit deployment freshness hypothesis.
+For `setWhitelistedCDO`, the address parameter must equal the deployed CDO;
+this records the existing A4 episode restriction on CDO wiring changes.
+Other indexed calls have no added wiring-change premise. Simultaneous kernel
+success witnesses cover every indexed constructor, including this address
+condition, both frame invariants, every frame proof and the post-wiring result.
+This supports trace induction but does not establish the complete source trace:
+CDF/tranche wiring transport, initialization/rescue scope and the full reachable
+closure remain open. The DefaultPhase and LossPriceEpochs clauses are unchanged.

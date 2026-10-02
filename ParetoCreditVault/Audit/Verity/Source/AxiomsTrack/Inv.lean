@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochTrancheEntries
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyRequests
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyScalar
@@ -2418,3 +2419,21 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochTrancheWitness.before_wiring
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochTrancheWitness.tranche_choice
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochTrancheWitness.entries_nonvacuous
+
+-- Strategy deployment and lifecycle scope transport, with simultaneous success witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyCdo_step
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyCdo_setAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyCdo_setWord
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyCdo_tokenHop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_cdo_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_cdo_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_cdo_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_entry_cdo_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_entry_foreign_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_exit_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_epoch_scope_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_epoch_scope_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_epoch_scope_nonvacuous
