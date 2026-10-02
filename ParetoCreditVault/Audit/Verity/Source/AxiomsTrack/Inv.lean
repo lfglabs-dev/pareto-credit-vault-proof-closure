@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochFunds
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochFinancialEntries
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochClaims
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochScalarEntries
@@ -2331,3 +2332,13 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFinancialWitness.during_before_wiring
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFinancialWitness.during_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFinancialWitness.request_nonvacuous
+
+-- Full borrower-funds lifecycle frames and actual-call support.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_funds_get_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_funds_send_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.getFundsFromBorrower_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.sendFundsToBorrower_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsWitness.getting_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsWitness.sending_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsWitness.get_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsWitness.send_nonvacuous

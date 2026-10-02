@@ -594,3 +594,12 @@ strict full-transaction LossPriceEpochs, DefaultPhase public composition,
 full request/normal-claim/deposit lifts, remaining public entries and adoption.
 The funds-composition experiment is outside the committed proof tree. INV-1
 is OPEN; this handoff records a building increment.
+
+### M4-12 borrower-funds lifecycle frames
+
+`InvariantEpochFunds` proves full generated getFundsFromBorrower and
+sendFundsToBorrower keep running/end date and preserve RunningEndDate under
+DeploymentWiring. The direct-call sender guard executes in the body. Both
+nonzero actual-call witnesses satisfy wiring and the pre-clause; the getting
+support follows the checked start episode, which funds and approves the
+borrower. These remain clause results, with full candidate closure pending.
