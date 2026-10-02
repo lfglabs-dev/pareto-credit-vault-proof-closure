@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochAddressVersions
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochControlScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochCdoScalarVersions
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochTrancheVersions
@@ -2513,3 +2514,20 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochControlScopeWitness.before_wiring
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochControlScopeWitness.before_clause
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochControlScopeWitness.entries_nonvacuous
+
+-- Composable actual-hop address/version frame and full borrower-funds scope.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.addressVersions_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.addressVersions_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.addressVersions_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.addressVersions_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.addressVersions_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transfer_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transferFrom_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_get_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_send_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.addressVersions_preserves_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.getFundsFromBorrower_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.sendFundsToBorrower_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsScopeWitness.get_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsScopeWitness.send_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsScopeWitness.token_hop_nonvacuous

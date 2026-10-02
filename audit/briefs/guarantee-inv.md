@@ -810,3 +810,17 @@ probe stays an arbitrary-state obstruction excluded on EpochClosureInvD;
 source reachability is not asserted. Items 4–6 remain open: strict whole-stop
 LossPriceEpochs, full DefaultPhase composition, full request/normal-claim/deposit
 candidate lifts, remaining public entries and global adoption. INV-1 stays OPEN.
+
+### M4-12 borrower-funds scope and version transport
+
+`InvariantEpochAddressVersions` proves a composable address/initializer frame
+for actual Contract.hopCall bodies, including same-address calls. The complete
+generated standard-token transfer/transferFrom bodies preserve the frame.
+Full generated CDO borrower get/send preserve DeploymentWiring, RunningEndDate
+and both initializer words together; no new context or numeric premise is
+added. Existing amount=1 public kernel executions satisfy wiring, pre-clause,
+both frame invariants, both complete frame proofs and actual success together.
+A nonzero actual token-hop witness also satisfies the generic hop law's frame
+proof and entry invariant. This closes funds scope transport within item 3;
+accounting/claim/start/stop/default/write-off transport, rescue scope and the
+complete public trace are still open.
