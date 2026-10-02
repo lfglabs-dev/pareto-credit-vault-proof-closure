@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochClaimScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochAccountingScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochAddressLeaves
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochAddressVersions
@@ -2553,3 +2554,11 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochAccountingScope.part_cdo_frame
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochAccountingScope.part_preserves_epoch_scope
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochAccountingScope.parts_nonvacuous
+
+-- Full normal/instant claim scope with simultaneous actual-call witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_normal_claim_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_instant_claim_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_normal_claim_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_instant_claim_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimScopeWitness.normal_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimScopeWitness.instant_nonvacuous

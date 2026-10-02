@@ -846,3 +846,5 @@ its actual token sweep and accounting shutdown branches. Kernel executions
 cover all three original return types and satisfy wiring, lifecycle, both
 frame invariants, both complete frame proofs and successful actual calls.
 Full candidate accounting and complete public trace closure remain open.
+
+Full generated CDO normal and instant claim transactions now preserve deployment wiring, the running/end-date clause, and both initializer words. Each law has a simultaneous kernel witness for its complete frame premises and an actual successful claim. This extends item 3 scope transport; whole-source trace induction remains open.
