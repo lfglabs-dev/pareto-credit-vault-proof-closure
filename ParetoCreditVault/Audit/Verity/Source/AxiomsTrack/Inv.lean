@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochCdoScalarScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochTrancheScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochTrancheEntries
@@ -2444,3 +2445,16 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_exit_preserves_deployment
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_preserves_epoch_scope
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_epoch_scope_nonvacuous
+
+-- CDO scalar wiring/lifecycle transport in the non-programmable episode scope.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoScalarWiring_step
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoScalarWiring_writeSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoScalarWiring_setAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoScalarWiring_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoScalarWiring_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoScalarWiring_withCallsRd
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpochWiring_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpochWiring_body_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoScalarWiring_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpoch_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpoch_scope_nonvacuous

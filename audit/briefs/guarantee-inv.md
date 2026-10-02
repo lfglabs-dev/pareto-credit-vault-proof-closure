@@ -711,3 +711,17 @@ all hypotheses, the complete frame and both postconditions together. This
 closes tranche scope transport for lifecycle induction; CDO scope transport
 and the full source trace remain open, as do full candidate lifts for MISSING
 tranche entries. No source reachability is inferred from funded support states.
+
+### M4-12 CDO scalar deployment-wiring transport
+
+All 23 original scalar/view bodies preserve DeploymentWiring, RunningEndDate
+and the initialized-version word together. `EpochScalarEntry.WiringScope`
+requires the programmable setter's value to be false, as required by the
+existing non-programmable episode scope; other constructors need no extra
+condition. The separate RunningEndDate law still covers either setter value.
+Address frames protect only the five deployment pointers, allowing ordinary
+owner/guardian/keyring/fee-receiver changes in this proof. Every constructor
+has one actual kernel success satisfying scope, wiring, pre-clause, frame
+invariant, full frame proof and all three postconditions simultaneously.
+CDF financial/lifecycle wiring transport and complete trace induction remain
+open. None of these laws upgrades a MISSING full-candidate coverage row.
