@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantStopRecoveryFrames
 import ParetoCreditVault.Audit.Verity.Source.InvariantFinalizePhase
 import ParetoCreditVault.Audit.Verity.Source.InvariantRecoveryFrames
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopFull
@@ -2981,3 +2982,12 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_phase_words
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_preserves_DefaultPhase
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizePhaseWitness.simultaneous_nonvacuous
+
+-- Complete stop/duration recovery-flag frames and joint support witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.internal_stop_recovery_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.duration_recovery_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recovery_get
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.full_stopEpoch_unfinalized
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopRecoveryWitness.hop_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopRecoveryWitness.self_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopRecoveryWitness.public_nonvacuous
