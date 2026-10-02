@@ -1,3 +1,6 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochKeyringAuxiliary
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategySupply
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochScalarAuxiliary
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochCdoAuxiliary
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochAuxiliaryEntries
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStartDefaultStopped
@@ -2729,3 +2732,25 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CdoDefaultStoppedWitness.get_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CdoDefaultStoppedWitness.send_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CdoDefaultStoppedWitness.writeOff_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_totalSupply_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_totalSupply_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_totalSupply_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalar_defaultWords_setAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalar_defaultWords_run_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalar_defaultWords_body_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalar_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalar_aux_nonvacuous
+
+-- Arbitrary-keyring financial auxiliary transport.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositAA_auxWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositAA_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositBB_auxWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositBB_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositDuringEpoch_auxWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositDuringEpoch_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.requestWithdraw_auxWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.requestWithdraw_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_aux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_preserves_aux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entries_aux_nonvacuous
