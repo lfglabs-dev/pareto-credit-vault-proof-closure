@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantLossEpochCollection
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochFreshRunning
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLegacyStatic
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLegacyDeposit
@@ -2812,3 +2813,22 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFreshRunningWitness.started_running
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFreshRunningWitness.running_trace_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.excluded_EpochEpisode
+
+-- Intermediate collection bound and checked deposit epoch progression.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ActiveLossPriceEpochs.relaxed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ActiveLossPriceEpochsRelaxed.transport
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossCollectBasis_relaxed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossTransfer_lossMap
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossCollect_preserves_relaxed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochLoss_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochLoss_map
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochLoss_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochLoss_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochLoss_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochLoss_tokenHop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochLoss_increment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deposit_epochLoss_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ActiveLossPriceEpochsRelaxed.strict_after_advance
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossEpochCollectionWitness.before_loss
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossEpochCollectionWitness.simultaneous_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossEpochCollectionWitness.strict_advance_nonvacuous
