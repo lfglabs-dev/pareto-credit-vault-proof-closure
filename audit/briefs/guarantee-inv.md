@@ -634,3 +634,17 @@ with a nonzero keyring satisfy every hypothesis and the pre-clause. These laws
 cover the existing KR2 generated variant; they do not add a raw-state erasure
 claim or globally adopt the stronger invariant. Full financial clause lifts
 and the remaining public-entry/trace induction remain open.
+
+### M4-12 direct strategy-call lifecycle transport
+
+`InvariantEpochStrategy` enters the generated strategy world with the actual
+caller, and restores the CDO world after successful execution. Existing complete
+strategy frames protect both CDO epoch words for all callers and parameters of
+sendInterestAndDeposits, instant/normal collection, reserveDefaultRecovery,
+strategy mint/burn, deposit, setAprsWithBuffer and prepareStopEpochWithApr0.
+Original return types are retained. Nine actual kernel calls satisfy wiring,
+pre-clause, strategy frame scope, the complete body frame and success together.
+Mint/burn/reserve/APR use nonzero values; the other finite support calls use zero.
+The normal collection law is a CDO lifecycle frame, not a LossPriceEpochs claim
+at that internal stop boundary. Full candidate closure and remaining strategy
+entries/trace induction remain open.

@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategy
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochKeyring
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochInstantFunds
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochFunds
@@ -2383,3 +2384,10 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_clause
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_preserves
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entries_nonvacuous
+
+-- Actual strategy public callers protect the parked CDO lifecycle words.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_entry_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_entry_epoch_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_epoch_body_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_epoch_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStrategyWitness.entries_nonvacuous
