@@ -484,7 +484,7 @@ checked positive end date before its borrower try (L266). Stop clears running
 before its close-date reset; finalization requires default, and write-off does
 not write the running or end-date words. Thus the
 probe is not an intended lifecycle state. Formal induction over *every* public
-entry is still pending: stop/duration, finalization and write-off must preserve
+entry is still pending: the full stop/duration branches and remaining public entries must preserve
 the new clause before claiming a complete deployment-to-entry reachability
 exclusion. Item 3 is partial; items 4–6 remain pending in the ordered plan.
 
@@ -516,3 +516,18 @@ branch, then complete the remaining public-entry lifecycle induction. Full
 transaction LossPriceEpochs/DefaultPhase, universal finalization DefaultPhase,
 CDO request/normal claims/deposit lifts and global adoption (items 4–6) remain
 OPEN. The strict transaction-boundary LossPriceEpochs clause is unchanged.
+
+### M4-12 time-boxed handoff
+
+Final source `106db3f` passes `lake exe cache get && lake build ParetoCreditVault`
+on Spark with a warm cache: exit 0, 1,529 jobs, 10.119 seconds, no sorry/errors.
+Explicit Inv/Keyring checks both exit 0. All 5,195 full-build reports and 3,180
+explicit reports use only propext/Classical.choice/Quot.sound or no axioms.
+The sole current M4 receipt is `audit/receipts/mission-M4-106db3f-build.json`.
+It identifies the verified source commit and complete proof-tree hash; receipt
+and documentation are attached afterward without changing that tree.
+
+Items 0–2 are complete; item 3 remains partial as specified above. Ordered
+items 4–6 and all remaining MISSING public-entry obligations remain OPEN.
+The PR is ready for review of the building increment, not a claim of complete
+INV-1 closure or global candidate adoption.
