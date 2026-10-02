@@ -888,15 +888,16 @@ The bookkeeping increment is complete; INV-1 stays OPEN and the goal remains act
 
 Historical coverage qualification (superseded below): inherited `Strategy.totalSupply` is outside the 40 indexed strategy entries. Its explicit lifecycle/wiring/version/DefaultStopped certificate remains part of item 3; the PR table does not claim an indexed witness for that getter. The verified proof tree and sole warm receipt are unchanged.
 
-### M4-12 current verified handoff (2026-10-02, 5265fed)
+### M4-12 previous verified handoff (2026-10-02, 5265fed)
+
+Historical checkpoint: item 4 open status below is superseded by the current verified handoff. Its prior receipt is retired.
 
 Source `5265fed4f86c8a5a3d2d8cd4170ffd2468d93a6b` passed SHA-256 comparison of all 309 build inputs,
 warm cache fetch and full Spark library build: exit 0, 1,576 jobs,
 3.196 seconds, no sorry/errors. Explicit Inv and Keyring checks both
 exit 0. All 5,691 build and 3,667 explicit reports use only
 propext/Classical.choice/Quot.sound or no axioms. Every one of the
-2,359 Inv registrations is accounted for. The sole current M4
-receipt is `audit/receipts/mission-M4-5265fed-build.json`. Verified proof tree:
+2,359 Inv registrations is accounted for. The receipt at this previous checkpoint was `audit/receipts/mission-M4-5265fed-build.json`. Verified proof tree:
 `3245c0ec5187a1ed0e6729ecccb84c80cac4381e`. Receipt/INV-1/brief bookkeeping leaves every
 proof and build-input byte unchanged. Verity pin, Predicates.lean and generated
 source bodies are unchanged.
@@ -915,3 +916,30 @@ Exact remaining work, in order:
 Item 7 bookkeeping is refreshed for this building head. Full-candidate coverage
 statuses are retained in PR #30; item 3 supporting-clause closure does not
 promote MISSING rows. INV-1 stays OPEN and the goal remains active.
+
+### M4-12 current verified handoff (2026-10-02, 839bd1d)
+
+Source `839bd1d1fb58312698662587b736c02e60fa8b44` passed SHA-256 comparison of all 317 build inputs,
+warm cache fetch and full Spark library build: exit 0, 1,584 jobs,
+3.218 seconds, no sorry/errors. Explicit Inv and Keyring checks both
+exit 0. All 5,814 build and 3,790 explicit reports use only
+propext/Classical.choice/Quot.sound or no axioms. Every one of the
+2,482 Inv registrations is accounted for. The sole current M4
+receipt is `audit/receipts/mission-M4-839bd1d-build.json`. Verified proof tree:
+`8169aef380eb4e12bd2e024a140aa5eb0277d47e`. Receipt/INV-1/brief bookkeeping leaves every
+proof and build-input byte unchanged. Verity pin, Predicates.lean and generated
+source bodies are unchanged.
+
+This turn added 123 registered theorems across 8 supporting proof modules.
+Items 0–3 remain complete in the named A2/A4 generated-source scope. Item 4 strict LossPriceEpochs is now proved at complete original public stopEpoch and stopEpochWithDuration transaction boundaries for all normal/loss/closing/minted/default branches. The checked phased composition carries e<=epochNumber after collection, derives non-wrapping strict advance from the successful generated deposit while the refined CDO view is running, restores e<epochNumber before final flag writes, and preserves that clause through the duration/APR update tail. Both public laws have simultaneous kernel witnesses including DeploymentWiring, incoming loss-price validity, executable-context refinement and successful original public execution. Every one of the eight stop segments also has a joint kernel witness with all entry-invariant, refinement and address-equality premises. No fresh-deployment reachability claim is made for these support executions.
+
+Item 5 progress: complete original public startEpoch preserves DefaultPhase through normal and catch continuations under DeploymentWiring and incoming DefaultPhase. A carried strategy recovery-finalized-word frame combines the actual source default guard with the checked nonzero end-date and DefaultStopped laws. Joint kernel witnesses execute both branches; catch returns defaulted=1, unfinalized with nonzero end date. Complete original public finalizeDefault now preserves DefaultPhase under wiring, incoming phase and executable-context refinement, deriving finalized=1 and recoveryEpoch=epochNumber from the actual generated recovery body and carrying these words through the complete CDO accounting/APR tail. Its nonzero 1000000 recovery witness has defaulted=1 both before and after, and unfinalized/finalized phases in the same execution. Complete original stop/duration recovery-word frames and a successful-stop unfinalized-postcondition law are also proved, with simultaneous actual-entry and explicit hop/self-call witnesses. Full stop/default DefaultPhase composition remains open; these supporting clauses do not constitute full candidate adoption.
+
+Exact remaining work, in order:
+
+5. M4-12 item 5 remains OPEN: full DefaultPhase preservation for complete stopEpoch and stopEpochWithDuration, including the default catch path. Compose the nonzero end date carried from the prior RunningEndDate/EpochEpisode state through the full pre-catch prefix; prove defaulted-and-unfinalized implies nonzero end date at both public boundaries, accounting for normal closing end-date clears only on nondefault continuations. Start/catch and finalizeDefault phase laws and defaulted=1 unfinalized/finalized witnesses are complete.
+6. Full CDO requestWithdraw under A-CDO-SELF-1, strategy/CDO normal-claim and historical deposit lifts to ClosureInvD, remaining full public-entry obligations and finalization ledger/allowance closure. Global adoption only if every entry is PROVED/EXCLUDED.
+
+Item 7 bookkeeping is refreshed for this building head. Full-candidate coverage
+statuses are retained in PR #30; supporting-clause closure does not promote
+MISSING rows. INV-1 stays OPEN and the goal remains active.
