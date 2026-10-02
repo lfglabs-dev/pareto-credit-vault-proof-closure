@@ -517,7 +517,7 @@ transaction LossPriceEpochs/DefaultPhase, universal finalization DefaultPhase,
 CDO request/normal claims/deposit lifts and global adoption (items 4–6) remain
 OPEN. The strict transaction-boundary LossPriceEpochs clause is unchanged.
 
-### M4-12 time-boxed handoff
+### M4-12 previous time-boxed handoff
 
 Final source `106db3f` passes `lake exe cache get && lake build ParetoCreditVault`
 on Spark with a warm cache: exit 0, 1,529 jobs, 10.119 seconds, no sorry/errors.
@@ -578,3 +578,19 @@ on nonzero actual public executions. The during-epoch support follows the
 checked start witness, with the token wiring fixed. Arbitrary-keyring lifts
 and the final public-entry lifecycle induction remain open. CE-4 price
 refutation and all full ClosureInvD obligations retain their prior status.
+
+### M4-12 current verified handoff
+
+Source `e9e2955` passes cache fetch and the full Spark build with a warm cache:
+exit 0, 1,533 jobs, 3.22 seconds, no sorry/errors. Explicit Inv and
+Keyring checks both exit 0. All 5,276 full-build reports and
+3,261 explicit reports use only propext/Classical.choice/Quot.sound
+or no axioms. The sole M4 receipt is `audit/receipts/mission-M4-e9e2955-build.json`; the bookkeeping commit
+keeps the complete verified proof tree unchanged.
+
+Items 0–2 are complete. Item 3 still requires remaining CDO, arbitrary-keyring
+financial, strategy/tranche and final trace induction. Items 4–6 remain open:
+strict full-transaction LossPriceEpochs, DefaultPhase public composition,
+full request/normal-claim/deposit lifts, remaining public entries and adoption.
+The funds-composition experiment is outside the committed proof tree. INV-1
+is OPEN; this handoff records a building increment.
