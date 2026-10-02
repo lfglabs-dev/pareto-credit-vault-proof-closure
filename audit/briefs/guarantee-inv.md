@@ -783,7 +783,7 @@ semantic context hypothesis or role-change exclusion is added. Remaining CDO
 funds/accounting/claim/start/stop/default/write-off scope/version transports,
 rescue scope and the complete source trace still keep item 3 open.
 
-### M4-12 current verified handoff (2026-10-02)
+### M4-12 previous verified handoff (fa75ae1)
 
 Source `fa75ae18480d8aca0b05328ed957d00a286dbd2d` passed SHA-256 input comparison (282 build inputs),
 cache fetch and the full Spark library build with a **warm** cache: exit 0,
@@ -791,7 +791,7 @@ cache fetch and the full Spark library build with a **warm** cache: exit 0,
 Keyring checks both exit 0. All 5,423 build reports and
 3,399 explicit reports use only propext/Classical.choice/Quot.sound
 or no axioms; all 2,091 Inv registrations are accounted for.
-The sole current M4 receipt is `audit/receipts/mission-M4-fa75ae1-build.json`. Its verified proof tree is
+The receipt at that previous handoff was `audit/receipts/mission-M4-fa75ae1-build.json`. Its verified proof tree is
 `a46946bbb69d3a056132486204bbf9fcc60bc826`; subsequent receipt/INV-1/brief bookkeeping
 leaves every proof and build-input byte unchanged. Verity pin, Predicates.lean
 and generated source models are unchanged.
@@ -862,3 +862,25 @@ The full generated CDO transferToken deferred owner rescue now preserves wiring,
 Full generated startEpoch now establishes DefaultStopped on normal and catch paths, deriving prestate defaulted=0 from its own successful source guard. Full getInstantWithdrawFunds preserves DefaultStopped, deriving prestate running!=0 from its successful guard and then defaulted=0 from the necessary auxiliary. Neither public law adds a numeric argument restriction or zero-default precondition. Each has simultaneous kernel witnesses for both actual branches, including nonzero strategy-to-CDO funding, borrower-transfer failure into defaulted=1, stopped poststate, every frame/postcondition premise, and original public success. DefaultPhase and InvD stay unchanged; other-entry auxiliary transport and whole-source trace induction remain open.
 
 DefaultStopped transport now covers all 40 strategy bodies, every AA/BB body, all four controls, both complete CDO claims, complete borrower funds, inner/forced/public accounting, and nonzero write-off. Indexed kernel witnesses exercise every constructor and both tranches; CDO witnesses jointly include each frame/wiring/refinement premise and original successful transaction. Remaining item 3 auxiliary work is CDO scalar/view and arbitrary-keyring financial transport, rescue-target episode scope and explicit complete public trace induction from fresh generated deployment. Ordered items 4–6 remain open.
+
+### M4-12 current verified handoff (2026-10-02, ac9651e)
+
+Source `ac9651e8e9b24951fedc2ac2b62016f6d3c67f27` passed SHA-256 comparison of all 296 build inputs,
+warm cache fetch and the full Spark library build: exit 0, 1,563 jobs,
+3.213 seconds, no sorry/errors. Explicit Inv and Keyring checks
+both exit 0. All 5,597 build and 3,573 explicit reports
+use only propext/Classical.choice/Quot.sound or no axioms; every one of the
+2,265 Inv registrations is accounted for. The sole current M4
+receipt is `audit/receipts/mission-M4-ac9651e-build.json`. Verified proof tree:
+`e3145830ee1d0672e5d6376fdf8f708eff532cd9`. Subsequent receipt/INV-1/brief bookkeeping
+leaves every proof and build-input byte unchanged. Verity pin, Predicates.lean
+and generated source bodies are unchanged.
+
+This turn added 174 registered theorems across 14 supporting proof modules.
+Complete CDO borrower-funds, inner/forced/public accounting, normal/instant claims and all seven lifecycle bodies now transport deployment wiring and both initializer words. Actual strategy/tranche/ERC20 callee frames protect addresses and scope words across self/foreign hops. The necessary DefaultStopped auxiliary is established by full start, stop, duration-stop and default handler, and preserved by full instant-funding, finalization, write-off, funds/accounting/claims, all 40 strategy bodies, every AA/BB body and controls. Full start/instant normal and catch witnesses include actual nonzero execution and defaulted=1/stopped poststates. Finalization has simultaneous defaulted=1, unfinalized/finalized, frame/refinement witnesses. Strategy owner rescue has an arbitrary-target scope law; CDO deferred owner rescue has a faithful underlying-token scope law. These are supporting lifecycle/scope clauses, not full candidate lifts; DefaultPhase and InvD are unchanged.
+
+Items 0–2 are complete. M4-12 item 3 remains OPEN: DefaultStopped transport for CDO scalar/view and arbitrary-keyring financial entries; explicit permitted/excluded rescue-target episode scope; simultaneous source-trace induction from actual fresh generated deployment through every permitted public entry, carrying wiring, running/end-date, the necessary auxiliary and initializer versions. The salvaged zero-end probe is an arbitrary-state obstruction excluded on EpochClosureInvD; no reachable source REFUTED claim is made.
+Items 4–6 remain open in order: strict complete-stop LossPriceEpochs, full
+DefaultPhase composition, full request/normal-claim/deposit candidate lifts
+and global adoption after every public entry is PROVED/EXCLUDED.
+The bookkeeping increment is complete; INV-1 stays OPEN and the goal remains active.
