@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochRescueScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochDefaultStopped
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLifecycleScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochScopeWords
@@ -2621,3 +2622,18 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStoppedWitness.handler_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStoppedWitness.finalize_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStoppedWitness.transport_nonvacuous
+
+-- Strategy owner rescue: full generated body and simultaneous nonzero witness.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueWords_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueWords_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueWords_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueWords_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transfer_rescueWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueScope_lift
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueScope_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueScope_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueScope_token_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_transferToken_rescue_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueScope_exitHop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_transferToken_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.RescueScopeWitness.strategy_nonvacuous
