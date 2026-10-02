@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopStageWitness
 import ParetoCreditVault.Audit.Verity.Source.InvariantStopRecoveryFrames
 import ParetoCreditVault.Audit.Verity.Source.InvariantFinalizePhase
 import ParetoCreditVault.Audit.Verity.Source.InvariantRecoveryFrames
@@ -2991,3 +2992,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopRecoveryWitness.hop_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopRecoveryWitness.self_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopRecoveryWitness.public_nonvacuous
+
+-- Every stop segment has simultaneous source success and all hypotheses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopStageWitness.before_inv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopStageWitness.stages_nonvacuous
