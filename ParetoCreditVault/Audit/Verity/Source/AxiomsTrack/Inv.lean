@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochAddressLeaves
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochAddressVersions
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochControlScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochCdoScalarVersions
@@ -2531,3 +2532,13 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsScopeWitness.get_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsScopeWitness.send_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsScopeWitness.token_hop_nonvacuous
+
+-- Actual strategy/tranche callee address/version frames and all-hypothesis witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_addressVersions_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_addressVersions_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_addressVersions_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_addressVersions_nonvacuous

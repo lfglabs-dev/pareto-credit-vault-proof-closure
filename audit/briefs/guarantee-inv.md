@@ -824,3 +824,15 @@ A nonzero actual token-hop witness also satisfies the generic hop law's frame
 proof and entry invariant. This closes funds scope transport within item 3;
 accounting/claim/start/stop/default/write-off transport, rescue scope and the
 complete public trace are still open.
+
+### M4-12 composable strategy and tranche callee frames
+
+Complete generated strategy financial/request/claim/recovery bodies, its
+setApr body and all 11 tranche bodies preserve the address/version frame
+before hop exit. Unlike parked-CDO-only frames this protects all own address
+words, the executing initialized word and every foreign initialized word.
+The nine financial and five request-family indexed constructors, setApr=1
+and both AA/BB for all 11 tranche constructors have actual successful kernel
+witnesses satisfying the complete callee frame and its entry invariant.
+These are composition leaves for the remaining CDO calls; complete public
+trace closure and full candidate accounting remain separate obligations.
