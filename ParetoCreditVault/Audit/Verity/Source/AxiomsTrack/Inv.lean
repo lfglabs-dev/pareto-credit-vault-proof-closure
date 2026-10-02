@@ -1,3 +1,9 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLegacyStatic
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLegacyDeposit
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLegacyDuring
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLegacyRequest
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLegacyScope
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochPublicTrace
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochKeyringAuxiliary
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategySupply
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochScalarAuxiliary
@@ -2754,3 +2760,47 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_aux
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_preserves_aux
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entries_aux_nonvacuous
+
+-- Original-source financial frames and simultaneous A2/A4 episode induction.
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.credential_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.wallet_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.epochDeposit_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.epochDepositAA_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.epochDepositBB_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.epochDeposit_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.epochDepositAA_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.epochDepositBB_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.depositDuringEpoch_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.depositDuringEpoch_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.cdo_requestWithdraw_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.cdo_requestWithdraw_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.epochDepositAA_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.epochDepositBB_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositDuringEpoch_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.cdo_requestWithdraw_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositAA_protected_word
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositAA_strategy_version
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositBB_protected_word
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositBB_strategy_version
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositDuringEpoch_protected_word
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositDuringEpoch_strategy_version
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.requestWithdraw_protected_word
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.requestWithdraw_strategy_version
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositAA_scope_aux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositBB_scope_aux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositDuringEpoch_scope_aux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.requestWithdraw_scope_aux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.entry_scope_aux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.source_entries_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.static_source_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochScalarEntry.episode_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StrategyScalarEntry.episode_cdo
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochPublicStep.certificate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochTraceInv.callState
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_fresh_trace_inv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEpisode.invariant
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEpisode.excludes_running_zero_end
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEpisode.excludes_cdo_reinitialization
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEpisode.excludes_strategy_reinitialization
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_context_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochTraceWitness.step_and_induction_nonvacuous
