@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopTransitions
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopWords
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossEpochCycle
@@ -2891,3 +2892,16 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopScopeWitness.simultaneous_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopScopeWitness.hop_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopScopeWitness.self_nonvacuous
+
+-- Source-bound stop collection/deposit phase changes and default arm.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_strategy_address
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ParkedLoss.relaxed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ParkedLoss.enter_relaxed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ParkedLoss.exit_relaxed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ParkedLoss.exit_strict
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_collect
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_deposit
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_handler_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopTransitionsWitness.before_inv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopTransitionsWitness.simultaneous_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopTransitionsWitness.handler_nonvacuous
