@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantRecoveryFrames
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopFull
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopTransitions
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopScope
@@ -2942,3 +2943,31 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.public_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.duration_success
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.duration_nonvacuous
+
+-- Recovery flag frame and complete original start/catch DefaultPhase.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recoveryWords_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recoveryWords_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recoveryWords_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recoveryWords_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recoveryWords_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transfer_recoveryWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transferFrom_recoveryWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_recoveryWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_recoveryWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_recoveryWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_recoveryWords_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_recoveryWords_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_recoveryWords_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recovery_step
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recovery_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recovery_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recovery_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recovery_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recovery_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recovery_bind_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recovery_selfCall
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.startEpoch_recovery_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.startEpoch_preserves_DefaultPhase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StartDefaultPhaseWitness.before_phase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StartDefaultPhaseWitness.branches_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StartDefaultPhaseWitness.token_nonvacuous
