@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyVersions
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochInitializationScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochCdoScalarScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochTrancheScope
@@ -2465,3 +2466,18 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_initialized_excludes_initialize
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInitializationScopeWitness.deployment_versions
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInitializationScopeWitness.deployment_initialize_exclusions
+
+-- All strategy body families preserve both CDO and strategy initializer words.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyVersion_setWord
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyVersion_setAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyVersion_tokenHop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_version_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_version_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_version_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_exit_initialized_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_preserves_initialized_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_version_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_preserves_initialized_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_version_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_preserves_initialized_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_version_nonvacuous

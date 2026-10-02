@@ -738,3 +738,14 @@ successful-call preservation laws. They establish initialized-checkpoint
 exclusion only: version transport through every later public call and the
 full lifecycle trace must still be completed before the public initializer
 coverage rows can be marked EXCLUDED for the entire episode.
+
+### M4-12 strategy initializer-word transport
+
+All 40 original strategy bodies preserve their own initialized-version word
+and the parked CDO version word after returning to the CDO. The laws retain
+original caller/parameter/return types; every indexed constructor has an
+actual successful kernel witness satisfying wiring, both frame proofs and
+frame invariants simultaneously. The proofs do not require a particular
+version value. Together with the initialized-guard exclusions this supports
+later episode induction, but remaining CDO/tranche version transport and
+complete public trace closure are still open.
