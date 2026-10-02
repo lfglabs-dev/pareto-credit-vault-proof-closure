@@ -672,3 +672,16 @@ cover request amount/principal = 1, instant amount = 1, both 200-receipt claims
 and recovery = 1,000,000. All public hypotheses and the full frame proof are
 satisfied together. This expands strategy lifecycle coverage to 40 bodies;
 full DefaultPhase/LossPriceEpochs and candidate lifts remain separate.
+
+### M4-12 complete AA/BB token lifecycle surface
+
+`InvariantEpochTrancheEntries` proves complete body frames for all 11 explicit
+tranche public functions: allowance, balance, decimals, supply, approval,
+transfer, transferFrom, allowance adjustments, mint and burn. With any actual
+caller and parameters, successful calls preserve both parked CDO epoch words
+and RunningEndDate after returning to the CDO world. Original return types
+are retained. The finite support has 22 actual calls, covering each constructor
+on both AA and BB; every token operation uses amount 1. It explicitly funds
+balances/allowances in the support state and satisfies wiring and the pre-clause.
+This is kernel non-vacuity evidence, not a source reachability assertion.
+Full ClosureInvD for the previously MISSING tranche rows remains open.

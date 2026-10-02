@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochTrancheEntries
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyRequests
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyScalar
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategy
@@ -2409,3 +2410,11 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStrategyRequestWitness.before_wiring
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStrategyRequestWitness.before_clause
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStrategyRequestWitness.entries_nonvacuous
+
+-- All AA/BB generated public token bodies protect the CDO epoch words.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_epoch_body_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_epoch_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_epoch_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochTrancheWitness.before_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochTrancheWitness.tranche_choice
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochTrancheWitness.entries_nonvacuous
