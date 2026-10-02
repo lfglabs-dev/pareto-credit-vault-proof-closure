@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochScopeWords
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochClaimScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochAccountingScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochAddressLeaves
@@ -2562,3 +2563,21 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_instant_claim_preserves_epoch_scope
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimScopeWitness.normal_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimScopeWitness.instant_nonvacuous
+
+-- Actual callee protected-word frames and simultaneous complete-premise witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.wordScope_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.wordScope_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.wordScope_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.wordScope_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.wordScope_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transfer_wordScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transferFrom_wordScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_wordScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_wordScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_wordScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_wordScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_wordScope_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_wordScope_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_wordScope_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_wordScope_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_wordScope_hop_nonvacuous

@@ -848,3 +848,5 @@ frame invariants, both complete frame proofs and successful actual calls.
 Full candidate accounting and complete public trace closure remain open.
 
 Full generated CDO normal and instant claim transactions now preserve deployment wiring, the running/end-date clause, and both initializer words. Each law has a simultaneous kernel witness for its complete frame premises and an actual successful claim. This extends item 3 scope transport; whole-source trace induction remains open.
+
+Actual strategy financial/request/setApr, tranche, and ERC20 transfer bodies now preserve slots 0 and the programmable-borrower slot in each contract world. The generic hop frame covers self and foreign calls; indexed kernel witnesses cover all financial/request/tranche entries and both tranches. This is supporting item 3 infrastructure, not a whole-trace invariant certificate.
