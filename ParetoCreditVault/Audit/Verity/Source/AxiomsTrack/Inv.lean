@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochAccountingScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochAddressLeaves
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochAddressVersions
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochControlScope
@@ -2542,3 +2543,13 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_addressVersions_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_addressVersions_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_addressVersions_nonvacuous
+
+-- Complete inner/forced/public accounting scope and simultaneous actual-call witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_inner_accounting_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_force_accounting_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_public_accounting_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.updateAccounting_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochAccountingScope.part_address_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochAccountingScope.part_cdo_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochAccountingScope.part_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochAccountingScope.parts_nonvacuous

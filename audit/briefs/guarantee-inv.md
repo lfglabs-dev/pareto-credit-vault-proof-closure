@@ -836,3 +836,13 @@ and both AA/BB for all 11 tranche constructors have actual successful kernel
 witnesses satisfying the complete callee frame and its entry invariant.
 These are composition leaves for the remaining CDO calls; complete public
 trace closure and full candidate accounting remain separate obligations.
+
+### M4-12 complete accounting scope transport
+
+The generated inner, forced and public accounting bodies preserve the full
+address/version frame for every context. Public updateAccounting preserves
+DeploymentWiring, RunningEndDate and both initializer words together, including
+its actual token sweep and accounting shutdown branches. Kernel executions
+cover all three original return types and satisfy wiring, lifecycle, both
+frame invariants, both complete frame proofs and successful actual calls.
+Full candidate accounting and complete public trace closure remain open.
