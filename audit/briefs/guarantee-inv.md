@@ -523,7 +523,7 @@ Final source `106db3f` passes `lake exe cache get && lake build ParetoCreditVaul
 on Spark with a warm cache: exit 0, 1,529 jobs, 10.119 seconds, no sorry/errors.
 Explicit Inv/Keyring checks both exit 0. All 5,195 full-build reports and 3,180
 explicit reports use only propext/Classical.choice/Quot.sound or no axioms.
-The sole current M4 receipt is `audit/receipts/mission-M4-106db3f-build.json`.
+The receipt at that handoff was `audit/receipts/mission-M4-106db3f-build.json`.
 It identifies the verified source commit and complete proof-tree hash; receipt
 and documentation are attached afterward without changing that tree.
 
@@ -579,7 +579,7 @@ checked start witness, with the token wiring fixed. Arbitrary-keyring lifts
 and the final public-entry lifecycle induction remain open. CE-4 price
 refutation and all full ClosureInvD obligations retain their prior status.
 
-### M4-12 current verified handoff
+### M4-12 previous verified handoff (e9e2955)
 
 Source `e9e2955` passes cache fetch and the full Spark build with a warm cache:
 exit 0, 1,533 jobs, 3.22 seconds, no sorry/errors. Explicit Inv and
@@ -782,3 +782,31 @@ at fresh generated deployment or its actual public-pause result. No new
 semantic context hypothesis or role-change exclusion is added. Remaining CDO
 funds/accounting/claim/start/stop/default/write-off scope/version transports,
 rescue scope and the complete source trace still keep item 3 open.
+
+### M4-12 current verified handoff (2026-10-02)
+
+Source `fa75ae18480d8aca0b05328ed957d00a286dbd2d` passed SHA-256 input comparison (282 build inputs),
+cache fetch and the full Spark library build with a **warm** cache: exit 0,
+1,549 jobs, 3.182 seconds, no sorry/errors. Explicit Inv and
+Keyring checks both exit 0. All 5,423 build reports and
+3,399 explicit reports use only propext/Classical.choice/Quot.sound
+or no axioms; all 2,091 Inv registrations are accounted for.
+The sole current M4 receipt is `audit/receipts/mission-M4-fa75ae1-build.json`. Its verified proof tree is
+`a46946bbb69d3a056132486204bbf9fcc60bc826`; subsequent receipt/INV-1/brief bookkeeping
+leaves every proof and build-input byte unchanged. Verity pin, Predicates.lean
+and generated source models are unchanged.
+
+This turn added complete funds/accounting/instant-funding lifecycle laws,
+23 scalar/view bodies, four arbitrary-oracle KR2 financial laws, 40 strategy
+bodies and all 11 AA/BB bodies, with simultaneous actual kernel witnesses.
+Wiring and initializer transport now cover the scalar, strategy, tranche,
+KR2 financial and four public control surfaces. Initialized-guard exclusions
+are supported at an actual successful generated deployment checkpoint.
+
+Items 0–2 are complete. Item 3 still requires scope/version transport for the
+remaining CDO funds/accounting/claim/start/stop/default/write-off bodies,
+explicit rescue scope and complete public source trace induction. The zero-end
+probe stays an arbitrary-state obstruction excluded on EpochClosureInvD;
+source reachability is not asserted. Items 4–6 remain open: strict whole-stop
+LossPriceEpochs, full DefaultPhase composition, full request/normal-claim/deposit
+candidate lifts, remaining public entries and global adoption. INV-1 stays OPEN.
