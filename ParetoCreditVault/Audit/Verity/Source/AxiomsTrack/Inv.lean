@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochClaims
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochScalarEntries
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStopFull
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStopBoundary
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochEnd
@@ -2283,3 +2285,32 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.wired_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.wired_duration_success
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.wired_duration_nonvacuous
+
+-- Epoch lifecycle scalar entries and full CDO claims.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochWords_writeSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochWords_writeAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochWords_setStorageAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochWords_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochWords_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochWords_withCallsRd
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochWords_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochScalarEntry.run_eq_forget
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpochEntries_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpochEntries_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpochEntries_body_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpochEntries_body_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ScalarEpochWitness.before_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ScalarEpochWitness.entries_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ScalarEpochWitness.scalar_entries_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ScalarEpochWitness.scalar_bodies_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFrame_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_claimWithdrawRequest_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_claimInstantWithdrawRequest_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimWitness.before_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimWitness.before_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimWitness.normal_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimWitness.instant_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimWitness.normal_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimWitness.instant_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimWitness.nonzero_claim_effects

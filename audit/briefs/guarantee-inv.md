@@ -548,3 +548,22 @@ This closes the all-branch stop/duration RunningEndDate composition in item 3.
 Remaining public-entry lifecycle induction is still required before calling
 the salvaged state's source reachability formally excluded. Strict full-stop
 LossPriceEpochs and transaction DefaultPhase remain open, as do items 5–6.
+
+### M4-12 scalar and claim lifecycle support
+
+`InvariantEpochScalarEntries` covers 21 generated public setter/view bodies:
+limit, epoch/instant/keyring parameters, deposit/minted/programmable/BB/AYS
+flags, guardian/minimum APR split, ownership transfer/renunciation, owner,
+paused, tranche price, contract value, wallet allowlist, fees, AA ratio and APR.
+Every parameter value and successful input state is covered, with original
+return types; neither wiring nor authorization success is assumed by the frame.
+The two epoch lifecycle words are kept and RunningEndDate is preserved. A
+finite kernel-checked list supplies a successful call for every constructor.
+This is clause coverage only; changing parameters can affect other clauses.
+
+`InvariantEpochClaims` transports RunningEndDate through the existing complete
+CDO normal/instant claim frames under DeploymentWiring. Both actual nonzero
+claim witnesses satisfy all hypotheses. Historical claim support had running=1
+with end date=0; the new support explicitly clears running before replay. This
+is a non-vacuity construction, not a source reachability claim. Full claim
+ClosureInvD and the remaining lifecycle induction are still open.
