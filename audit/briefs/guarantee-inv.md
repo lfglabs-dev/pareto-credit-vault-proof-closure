@@ -700,3 +700,14 @@ condition, both frame invariants, every frame proof and the post-wiring result.
 This supports trace induction but does not establish the complete source trace:
 CDF/tranche wiring transport, initialization/rescue scope and the full reachable
 closure remain open. The DefaultPhase and LossPriceEpochs clauses are unchanged.
+
+### M4-12 tranche deployment-wiring transport
+
+All 11 original generated tranche bodies preserve the complete address world,
+including their own minter, and DeploymentWiring after exit to the CDO. The
+combined public law preserves wiring and RunningEndDate with actual callers
+and original return types. The 22 nonzero AA/BB support executions satisfy
+all hypotheses, the complete frame and both postconditions together. This
+closes tranche scope transport for lifecycle induction; CDO scope transport
+and the full source trace remain open, as do full candidate lifts for MISSING
+tranche entries. No source reachability is inferred from funded support states.

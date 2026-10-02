@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochTrancheScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochTrancheEntries
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyRequests
@@ -2437,3 +2438,9 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_epoch_scope_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_epoch_scope_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_epoch_scope_nonvacuous
+
+-- Complete AA/BB token surface transports deployment wiring and lifecycle.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_wiring_body_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_exit_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_epoch_scope_nonvacuous
