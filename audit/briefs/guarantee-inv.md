@@ -662,3 +662,13 @@ execution satisfying every hypothesis, including frame scope and frame proof.
 The support sets strategy owner to user and manager to CDO explicitly; it is
 a non-vacuity construction, not an assertion of source reachability.
 Full strategy candidate closure and the remaining public trace remain open.
+
+### M4-12 strategy request/claim/recovery lifecycle frames
+
+Both strategy requests, normal/instant claims and recovery finalization now
+have complete parked-CDO frames and RunningEndDate transport, for every actual
+caller and parameter with original return types. Nonzero kernel executions
+cover request amount/principal = 1, instant amount = 1, both 200-receipt claims
+and recovery = 1,000,000. All public hypotheses and the full frame proof are
+satisfied together. This expands strategy lifecycle coverage to 40 bodies;
+full DefaultPhase/LossPriceEpochs and candidate lifts remain separate.

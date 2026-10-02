@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyRequests
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyScalar
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategy
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochKeyring
@@ -2400,3 +2401,11 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_preserves_RunningEndDate
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStrategyScalarWitness.before_wiring
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStrategyScalarWitness.entries_nonvacuous
+
+-- Full strategy requests, claims and recovery lifecycle frames.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requests_epoch_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_body_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStrategyRequestWitness.before_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStrategyRequestWitness.before_clause
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStrategyRequestWitness.entries_nonvacuous
