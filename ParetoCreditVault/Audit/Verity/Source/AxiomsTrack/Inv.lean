@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStartDefaultGuard
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochCdoRescueScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochRescueScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochDefaultStopped
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLifecycleScope
@@ -2637,3 +2639,18 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueScope_exitHop
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_transferToken_preserves_epoch_scope
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.RescueScopeWitness.strategy_nonvacuous
+
+-- InvariantEpochCdoRescueScope: original source entry and complete-premise successful witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueScope_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transfer_rescueScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transfer_link_rescueScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.linked_rescueScope_transition
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.external_call_rescueScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_rescue_owner_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_transferToken_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CdoRescueScopeWitness.underlying_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CdoRescueScopeWitness.external_nonvacuous
+
+-- InvariantEpochStartDefaultGuard: original source entry and complete-premise successful witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.startEpoch_requires_defaulted_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.start_default_guard_nonvacuous
