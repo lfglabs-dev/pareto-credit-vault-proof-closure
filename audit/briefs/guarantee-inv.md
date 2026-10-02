@@ -749,3 +749,15 @@ frame invariants simultaneously. The proofs do not require a particular
 version value. Together with the initialized-guard exclusions this supports
 later episode induction, but remaining CDO/tranche version transport and
 complete public trace closure are still open.
+
+### M4-12 KR2 financial scope and initializer transport
+
+The four generated KR2 deposit/request bodies preserve DeploymentWiring,
+RunningEndDate, the CDO initialized word and the strategy initialized word
+together, for arbitrary allowed answers/reverts and original parameters.
+The proofs reuse existing arbitrary-keyring wiring summaries and discharge
+actual generated write-set frames for both version words and the strategy
+pointer. No zero-keyring premise or raw-state erasure law is introduced.
+The four existing nonzero-keyring, nonzero-amount kernel support executions
+satisfy every public premise and all postconditions simultaneously. Full
+candidate accounting lifts and remaining CDO lifecycle transport stay open.

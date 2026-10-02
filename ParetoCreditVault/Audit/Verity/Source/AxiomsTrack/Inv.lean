@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochKeyringScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyVersions
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochInitializationScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochCdoScalarScope
@@ -2481,3 +2482,15 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_version_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_preserves_initialized_words
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_version_nonvacuous
+
+-- KR2 arbitrary-oracle financial bodies preserve wiring, lifecycle and initializer words.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositAA_initializer_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositAA_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositBB_initializer_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositBB_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositDuringEpoch_initializer_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositDuringEpoch_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.requestWithdraw_initializer_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.requestWithdraw_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.scope_entries_nonvacuous
