@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStopFull
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStopBoundary
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochEnd
 import ParetoCreditVault.Audit.Verity.Source.InvariantStopZeroEndCE
@@ -2239,3 +2240,46 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.handleBorrowerDefault_defaulted
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.handleBorrowerDefault_preserves_DefaultPhase
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.handler_phase_nonvacuous
+
+-- Full generated stop: stopped postcondition, public wrappers and kernel witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.bind
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.branch
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.jp1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.jp2
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.jp3
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.jp4
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.jp5
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.bindAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.attempt
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.clearRunning
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stop_burn_running_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stop_force_running_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stop_unpause_running_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stop_post_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stop_default_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS7_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS7_post_address
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS6_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS5_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS4_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS3_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS2_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS1_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS0_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deployment_stopInv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.full_stopEpoch_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpochWithDuration_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.wired_stopEpoch_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.wired_duration_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.tail_inv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.tail_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.tail_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.stop_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.duration_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.duration_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.wired_before
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.wired_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.wired_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.wired_duration_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.wired_duration_nonvacuous

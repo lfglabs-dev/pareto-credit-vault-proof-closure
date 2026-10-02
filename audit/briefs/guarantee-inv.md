@@ -531,3 +531,20 @@ Items 0–2 are complete; item 3 remains partial as specified above. Ordered
 items 4–6 and all remaining MISSING public-entry obligations remain OPEN.
 The PR is ready for review of the building increment, not a claim of complete
 INV-1 closure or global candidate adoption.
+
+### M4-12 full stop running/end-date composition
+
+`InvariantEpochStopFull` composes a successful-postcondition proof over the
+checked generated stop segments. The final segment clears running and keeps
+that scalar through close flags, strategy burn and accounting. Prefix frames
+carry StopInv through fees, collection, minting and the self-call attempt;
+the catch continuation invokes the generated handler which also stops.
+Nonprogrammable scope is inherited from DeploymentWiring and StopInv. Both
+full public stop and duration wrapper establish RunningEndDate with no
+pre-running/end-date assumption. DeploymentWiring derives the complete stop
+scope; actual public executions witness every hypothesis of both wrappers.
+
+This closes the all-branch stop/duration RunningEndDate composition in item 3.
+Remaining public-entry lifecycle induction is still required before calling
+the salvaged state's source reachability formally excluded. Strict full-stop
+LossPriceEpochs and transaction DefaultPhase remain open, as do items 5–6.
