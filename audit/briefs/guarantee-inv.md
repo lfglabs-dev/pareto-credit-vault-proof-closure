@@ -941,5 +941,7 @@ Exact remaining work, in order:
 6. Full CDO requestWithdraw under A-CDO-SELF-1, strategy/CDO normal-claim and historical deposit lifts to ClosureInvD, remaining full public-entry obligations and finalization ledger/allowance closure. Global adoption only if every entry is PROVED/EXCLUDED.
 
 Item 7 bookkeeping is refreshed for this building head. Full-candidate coverage
-statuses are retained in PR #30; supporting-clause closure does not promote
+statuses are qualified in PR #30; supporting-clause closure does not promote
 MISSING rows. INV-1 stays OPEN and the goal remains active.
+
+Coverage correction at this handoff: all 98 body-family rows use the permitted statuses. Strategy.collectWithdrawFunds replaces its prior N/A label with EXCLUDED as an independent transaction boundary in the named deployed CDO scope (generated _onlyIdleCDO_success and reference CDO L410); its isolated-hop obstruction is retained without a reachable-public REFUTED claim. CDO depositAA/depositBB are MISSING for full ClosureInvD: their merged current InvD proofs and supporting clauses remain established, but item 6 candidate lifts are still pending. Current full-candidate counts: 14 PROVED, 1 EXCLUDED, 82 MISSING, 1 REFUTED; no global adoption.
