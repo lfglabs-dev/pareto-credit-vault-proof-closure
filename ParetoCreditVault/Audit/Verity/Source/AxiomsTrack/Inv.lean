@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochFinancialEntries
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochClaims
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochScalarEntries
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStopFull
@@ -2314,3 +2315,19 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimWitness.instant_nonvacuous
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimWitness.nonzero_claim_effects
+
+-- Deposit/request epoch lifecycle clause, with inherited zero-keyring/refinement scope.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositAA_epochWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositAA_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositBB_epochWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositBB_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositDuringEpoch_epochWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositDuringEpoch_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.requestWithdraw_epochWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.requestWithdraw_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFinancialWitness.deposit_before_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFinancialWitness.depositAA_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFinancialWitness.depositBB_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFinancialWitness.during_before_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFinancialWitness.during_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFinancialWitness.request_nonvacuous

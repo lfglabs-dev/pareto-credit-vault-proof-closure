@@ -567,3 +567,14 @@ claim witnesses satisfy all hypotheses. Historical claim support had running=1
 with end date=0; the new support explicitly clears running before replay. This
 is a non-vacuity construction, not a source reachability claim. Full claim
 ClosureInvD and the remaining lifecycle induction are still open.
+
+### M4-12 deposit/request epoch-word frames
+
+`InvariantEpochFinancialEntries` reuses the complete generated deposit/request
+write-set frames to protect running and end date on full depositAA, depositBB,
+depositDuringEpoch and requestWithdraw. It preserves RunningEndDate in the
+inherited RefinesPareto and zero-keyring scope, with all hypotheses witnessed
+on nonzero actual public executions. The during-epoch support follows the
+checked start witness, with the token wiring fixed. Arbitrary-keyring lifts
+and the final public-entry lifecycle induction remain open. CE-4 price
+refutation and all full ClosureInvD obligations retain their prior status.
