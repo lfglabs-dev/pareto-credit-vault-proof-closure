@@ -884,3 +884,5 @@ Items 4–6 remain open in order: strict complete-stop LossPriceEpochs, full
 DefaultPhase composition, full request/normal-claim/deposit candidate lifts
 and global adoption after every public entry is PROVED/EXCLUDED.
 The bookkeeping increment is complete; INV-1 stays OPEN and the goal remains active.
+
+Current coverage qualification: inherited `Strategy.totalSupply` is outside the 40 indexed strategy entries. Its explicit lifecycle/wiring/version/DefaultStopped certificate remains part of item 3; the PR table does not claim an indexed witness for that getter. The verified proof tree and sole warm receipt are unchanged.
