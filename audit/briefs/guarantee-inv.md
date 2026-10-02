@@ -481,8 +481,38 @@ This remains an arbitrary-state kernel obstruction, not REFUTED source closure.
 
 Source assessment: start is the only reference writer of running=1 and writes a
 checked positive end date before its borrower try (L266). Stop clears running
-before its close-date reset; write-off/finalization require default. Thus the
+before its close-date reset; finalization requires default, and write-off does
+not write the running or end-date words. Thus the
 probe is not an intended lifecycle state. Formal induction over *every* public
 entry is still pending: stop/duration, finalization and write-off must preserve
 the new clause before claiming a complete deployment-to-entry reachability
 exclusion. Item 3 is partial; items 4–6 remain pending in the ordered plan.
+
+### M4-12 epoch-boundary follow-up (item 3 remains partial)
+
+`InvariantEpochStopBoundary` proves RunningEndDate at a full successful normal
+cash public stop under its existing StopInv/refinement/borrower-readiness scope,
+with every hypothesis witnessed on the actual start/deposit/stop episode. It
+proves write-off protects running/end date and hence preserves RunningEndDate;
+a nonzero actual generated write-off witnesses all hypotheses. These are clause
+results, not full ClosureInvD preservation laws.
+
+Full CDO finalization preserves RunningEndDate from DeploymentWiring and
+DefaultPhase under RefinesPareto. `finalizeDefault_requires_default` derives the
+pre-default flag from the actual linked strategy guard; it is not assumed in the
+public clause law. A nonzero recovery witness has defaulted=1 before and after,
+is unfinalized before and finalized after, and satisfies DefaultPhase in both
+states. This witness does not prove universal DefaultPhase or full accounting
+closure for finalization.
+
+The generated default handler clears running on every successful path. In the
+nonprogrammable domain it also preserves end date and protected world keys,
+sets defaulted=1, and preserves DefaultPhase when the pre-end date is nonzero.
+Every helper premise has a simultaneous actual-call witness after start.
+Full start/stop catch composition remains pending.
+
+Exact next ordered goal: full stop/duration RunningEndDate preservation on every
+branch, then complete the remaining public-entry lifecycle induction. Full
+transaction LossPriceEpochs/DefaultPhase, universal finalization DefaultPhase,
+CDO request/normal claims/deposit lifts and global adoption (items 4–6) remain
+OPEN. The strict transaction-boundary LossPriceEpochs clause is unchanged.

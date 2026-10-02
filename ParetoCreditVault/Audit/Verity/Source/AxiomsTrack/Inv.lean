@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStopBoundary
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochEnd
 import ParetoCreditVault.Audit.Verity.Source.InvariantStopZeroEndCE
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheUser
@@ -2210,3 +2211,31 @@ end ParetoCreditVault.Audit.Verity.Source
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochClosureInvD_of_controlFrame
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEndWitness.control_epoch_nonvacuous
+
+-- M4-12: scoped full normal stop, generated default handler, finalization and write-off epoch boundary.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopCashFlags_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.normal_cash_stop_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.normal_cash_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.handleBorrowerDefault_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.handler_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.finalizing_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.finalizing_DefaultPhase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.finalize_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.finalized_DefaultPhase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.finalize_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.writeOffDeposit_epochWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.writeOffDeposit_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.writeoff_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.writeoff_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_requires_default
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.finalize_guard_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.handleBorrowerDefault_endDate_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.handler_endDate_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.handleBorrowerDefault_world_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.handleBorrowerDefault_defaulted
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.handleBorrowerDefault_preserves_DefaultPhase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.handler_phase_nonvacuous
