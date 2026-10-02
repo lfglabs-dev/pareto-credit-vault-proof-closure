@@ -648,3 +648,17 @@ Mint/burn/reserve/APR use nonzero values; the other finite support calls use zer
 The normal collection law is a CDO lifecycle frame, not a LossPriceEpochs claim
 at that internal stop boundary. Full candidate closure and remaining strategy
 entries/trace induction remain open.
+
+### M4-12 strategy scalar/token/view lifecycle frames
+
+`InvariantEpochStrategyScalar` covers 26 original generated strategy bodies:
+approval/allowance/balance/decimals, allowance adjustments, ownership, transfer
+and transferFrom, price/APR, manager/borrower/max-APR/APR setters, transfer flag,
+whitelisted CDO, strategy token, redeem stubs, default pending basis and loss
+preview. Original return types and all parameter/caller values are retained.
+Every body has a complete parked-world frame and preserves the CDO lifecycle
+clause after exit. Each indexed constructor has an actual successful kernel
+execution satisfying every hypothesis, including frame scope and frame proof.
+The support sets strategy owner to user and manager to CDO explicitly; it is
+a non-vacuity construction, not an assertion of source reachability.
+Full strategy candidate closure and the remaining public trace remain open.

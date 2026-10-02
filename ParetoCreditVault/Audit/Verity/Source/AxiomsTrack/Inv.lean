@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyScalar
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategy
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochKeyring
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochInstantFunds
@@ -2391,3 +2392,11 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_epoch_body_frame
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_epoch_preserves_RunningEndDate
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStrategyWitness.entries_nonvacuous
+
+-- Complete strategy scalar/token/view bodies with actual callers.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strat_epoch_setStorageAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strat_epoch_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_body_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStrategyScalarWitness.before_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStrategyScalarWitness.entries_nonvacuous
