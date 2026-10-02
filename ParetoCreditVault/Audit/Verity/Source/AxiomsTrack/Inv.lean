@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStartDefaultStopped
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochDefaultZeroFrame
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStartDefaultGuard
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochCdoRescueScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochRescueScope
@@ -2654,3 +2656,40 @@ end ParetoCreditVault.Audit.Verity.Source
 -- InvariantEpochStartDefaultGuard: original source entry and complete-premise successful witnesses.
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.startEpoch_requires_defaulted_zero
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.start_default_guard_nonvacuous
+
+-- InvariantEpochDefaultZeroFrame: full start/instant auxiliary composition and indexed actual branch witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultWords_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultWords_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultWords_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultWords_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultWords_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transfer_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transferFrom_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_defaultWords_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_defaultWords_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_defaultWords_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_defaultWords_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_step
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_bind_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_selfCall
+
+-- InvariantEpochStartDefaultStopped: full start/instant auxiliary composition and indexed actual branch witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_handler_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_post_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.startEpoch_defaultZero_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.startEpoch_establishes_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.getInstantWithdrawFunds_requires_running
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.instantFunds_defaultZero_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.getInstantWithdrawFunds_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StartDefaultStoppedWitness.branches_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantDefaultStoppedWitness.branches_nonvacuous
