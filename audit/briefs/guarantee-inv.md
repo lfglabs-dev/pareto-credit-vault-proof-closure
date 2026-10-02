@@ -863,15 +863,16 @@ Full generated startEpoch now establishes DefaultStopped on normal and catch pat
 
 DefaultStopped transport now covers all 40 strategy bodies, every AA/BB body, all four controls, both complete CDO claims, complete borrower funds, inner/forced/public accounting, and nonzero write-off. Indexed kernel witnesses exercise every constructor and both tranches; CDO witnesses jointly include each frame/wiring/refinement premise and original successful transaction. Remaining item 3 auxiliary work is CDO scalar/view and arbitrary-keyring financial transport, rescue-target episode scope and explicit complete public trace induction from fresh generated deployment. Ordered items 4–6 remain open.
 
-### M4-12 current verified handoff (2026-10-02, ac9651e)
+### M4-12 previous verified handoff (2026-10-02, ac9651e)
+
+Historical checkpoint: the following open item 3 and coverage qualifications are superseded by the current verified handoff below. The referenced prior receipt is retired.
 
 Source `ac9651e8e9b24951fedc2ac2b62016f6d3c67f27` passed SHA-256 comparison of all 296 build inputs,
 warm cache fetch and the full Spark library build: exit 0, 1,563 jobs,
 3.213 seconds, no sorry/errors. Explicit Inv and Keyring checks
 both exit 0. All 5,597 build and 3,573 explicit reports
 use only propext/Classical.choice/Quot.sound or no axioms; every one of the
-2,265 Inv registrations is accounted for. The sole current M4
-receipt is `audit/receipts/mission-M4-ac9651e-build.json`. Verified proof tree:
+2,265 Inv registrations is accounted for. The receipt at this previous checkpoint was `audit/receipts/mission-M4-ac9651e-build.json`. Verified proof tree:
 `e3145830ee1d0672e5d6376fdf8f708eff532cd9`. Subsequent receipt/INV-1/brief bookkeeping
 leaves every proof and build-input byte unchanged. Verity pin, Predicates.lean
 and generated source bodies are unchanged.
@@ -885,4 +886,32 @@ DefaultPhase composition, full request/normal-claim/deposit candidate lifts
 and global adoption after every public entry is PROVED/EXCLUDED.
 The bookkeeping increment is complete; INV-1 stays OPEN and the goal remains active.
 
-Current coverage qualification: inherited `Strategy.totalSupply` is outside the 40 indexed strategy entries. Its explicit lifecycle/wiring/version/DefaultStopped certificate remains part of item 3; the PR table does not claim an indexed witness for that getter. The verified proof tree and sole warm receipt are unchanged.
+Historical coverage qualification (superseded below): inherited `Strategy.totalSupply` is outside the 40 indexed strategy entries. Its explicit lifecycle/wiring/version/DefaultStopped certificate remains part of item 3; the PR table does not claim an indexed witness for that getter. The verified proof tree and sole warm receipt are unchanged.
+
+### M4-12 current verified handoff (2026-10-02, 5265fed)
+
+Source `5265fed4f86c8a5a3d2d8cd4170ffd2468d93a6b` passed SHA-256 comparison of all 309 build inputs,
+warm cache fetch and full Spark library build: exit 0, 1,576 jobs,
+3.196 seconds, no sorry/errors. Explicit Inv and Keyring checks both
+exit 0. All 5,691 build and 3,667 explicit reports use only
+propext/Classical.choice/Quot.sound or no axioms. Every one of the
+2,359 Inv registrations is accounted for. The sole current M4
+receipt is `audit/receipts/mission-M4-5265fed-build.json`. Verified proof tree:
+`3245c0ec5187a1ed0e6729ecccb84c80cac4381e`. Receipt/INV-1/brief bookkeeping leaves every
+proof and build-input byte unchanged. Verity pin, Predicates.lean and generated
+source bodies are unchanged.
+
+This turn added 94 registered theorems across 13 supporting proof modules.
+Items 0–3 are complete in the named A2/A4 generated-source scope. EpochEpisode has simultaneous induction from actual fresh generated deployment through every permitted original public-entry family and the KR2 oracle-aware financial plane, deriving deployment wiring, RunningEndDate, DefaultStopped and both initialized version words from the prior state; caller/time/block context changes preserve storage. The original inherited strategy totalSupply getter and all CDO scalar/view and financial bodies have the required certificates. Original financial laws do not require zero keyring and have nonzero-keyring successful witnesses; KR2 answers/reverts remain arbitrary. A4 excludes both owner rescues, upgrades and owner/manager/guardian/borrower/CDO-wiring changes; programmable borrowing remains outside deployment scope. Reinitialization is excluded by carried version=1 guards. A simultaneous kernel witness executes fresh generated deployment and full original startEpoch, reaches running=1 with nonzero epochEndDate and retains both version words. StopZeroEndCE.excluded_EpochEpisode excludes the salvaged before-state on this trace. No reachable source REFUTED claim or global candidate adoption is made.
+
+Item 4 support: complete generated strategy collectWithdrawFunds preserves the relaxed intermediate e<=epochNumber bound. Complete generated strategy deposit preserves loss maps, cannot wrap the epoch counter on successful execution, and derives strict advance from its refined running CDO view. The two complete generated calls compose to restore the strict clause, deriving deposit address/running hypotheses from the initial collection state. Simultaneous kernel executions include partial-loss collection of 19 against pending 20, a nonzero price at the current epoch, and the succeeding deposit restoring strictness. This is support execution, without a fresh-deployment reachability claim; full CDO stop/duration/default composition remains open.
+
+Exact remaining work, in order:
+
+4. M4-12 item 4 remains OPEN: strict LossPriceEpochs at complete stopEpoch and stopEpochWithDuration transaction boundaries, every normal/loss/closing/minted/default branch. Compose the checked collection/deposit mechanism through the full CDO source prefix, intervening calls and final flags; retain the strict boundary claim.
+5. Full DefaultPhase preservation for start/catch, stop/default and finalizeDefault; defaulted=1 unfinalized/finalized witnesses.
+6. Full CDO requestWithdraw under A-CDO-SELF-1, strategy/CDO normal-claim and historical deposit lifts to ClosureInvD, remaining full public-entry obligations and finalization ledger/allowance closure. Global adoption only if every entry is PROVED/EXCLUDED.
+
+Item 7 bookkeeping is refreshed for this building head. Full-candidate coverage
+statuses are retained in PR #30; item 3 supporting-clause closure does not
+promote MISSING rows. INV-1 stays OPEN and the goal remains active.
