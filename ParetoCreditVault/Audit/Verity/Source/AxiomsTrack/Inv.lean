@@ -1,3 +1,6 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochControlScope
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochCdoScalarVersions
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochTrancheVersions
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochKeyringScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyVersions
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochInitializationScope
@@ -2494,3 +2497,19 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.requestWithdraw_preserves_epoch_scope
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_preserves_epoch_scope
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.scope_entries_nonvacuous
+
+-- Initializer words remain unchanged across tranche and CDO scalar calls.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_preserves_initialized_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_versions_nonvacuous
+
+-- Initializer words remain unchanged across tranche and CDO scalar calls.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpoch_preserves_initialized_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpoch_versions_nonvacuous
+
+-- Public control scope/lifecycle/initializer transport.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.controlFrame_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_control_body_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_control_preserves_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochControlScopeWitness.before_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochControlScopeWitness.before_clause
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochControlScopeWitness.entries_nonvacuous

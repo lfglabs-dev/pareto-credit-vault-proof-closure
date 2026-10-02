@@ -761,3 +761,24 @@ pointer. No zero-keyring premise or raw-state erasure law is introduced.
 The four existing nonzero-keyring, nonzero-amount kernel support executions
 satisfy every public premise and all postconditions simultaneously. Full
 candidate accounting lifts and remaining CDO lifecycle transport stay open.
+
+### M4-12 tranche and CDO scalar initializer transport
+
+All 11 AA/BB tranche bodies and all 23 CDO scalar/view bodies preserve both
+CDO and strategy initialized words. Tranche transport uses deployment freshness
+to exclude overlap with the strategy; scalar transport retains WiringScope.
+All 22 tranche and 23 scalar actual kernel support calls satisfy every premise
+and complete frame together. These laws make no reachability assertion for
+the funded support states. Remaining CDO lifecycle methods still need both
+scope/version transport before complete public episode induction is available.
+
+### M4-12 public control scope and initializer transport
+
+Full generated pause/unpause/emergencyShutdown/restoreOperations bodies
+preserve DeploymentWiring, RunningEndDate and both initialized-version words
+together, using the existing complete ControlFrame and its exact four-word
+write set. Every constructor has a simultaneous successful kernel witness
+at fresh generated deployment or its actual public-pause result. No new
+semantic context hypothesis or role-change exclusion is added. Remaining CDO
+funds/accounting/claim/start/stop/default/write-off scope/version transports,
+rescue scope and the complete source trace still keep item 3 open.
