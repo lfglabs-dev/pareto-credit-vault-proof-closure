@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantFinalizePhase
 import ParetoCreditVault.Audit.Verity.Source.InvariantRecoveryFrames
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopFull
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopTransitions
@@ -2971,3 +2972,12 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StartDefaultPhaseWitness.before_phase
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StartDefaultPhaseWitness.branches_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StartDefaultPhaseWitness.token_nonvacuous
+
+-- Complete original public finalization DefaultPhase and recovery words.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultAprState_phase_word
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.forcedAccountingState_contractSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultAccountingSeed_contractSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultEpochTail_contractSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_phase_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_preserves_DefaultPhase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizePhaseWitness.simultaneous_nonvacuous
