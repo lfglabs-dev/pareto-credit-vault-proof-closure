@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantLossEpochAdvance
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossEpochCollection
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochFreshRunning
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLegacyStatic
@@ -2832,3 +2833,13 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossEpochCollectionWitness.before_loss
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossEpochCollectionWitness.simultaneous_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossEpochCollectionWitness.strict_advance_nonvacuous
+
+-- Strict loss epoch restoration at the successful generated running deposit.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossDepositBasis_counter
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossDepositBasis_running
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossDepositState_counter_running
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.uint_increment_strict_of_monotone
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deposit_running_advances
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deposit_running_restores_strict
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossEpochAdvanceWitness.simultaneous_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossEpochAdvanceWitness.partial_loss_cycle_nonvacuous
