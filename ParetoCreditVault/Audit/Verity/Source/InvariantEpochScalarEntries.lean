@@ -76,6 +76,8 @@ inductive EpochScalarEntry where
   | owner
   | paused
 
+  | virtualPrice (ctx : Contracts.ExecutableCallContext) (a : Address)
+  | maxWithdrawable (ctx : Contracts.ExecutableCallContext) (u a : Address)
   | tranchePrice (a : Address)
   | contractValue (ctx : Contracts.ExecutableCallContext)
   | walletAllowed (a : Address)
@@ -130,6 +132,12 @@ def EpochScalarEntry.run : EpochScalarEntry → Contract Unit
       let _ ← IdleCDOEpochVariant.paused
       Pure.pure ()
 
+  | .virtualPrice ctx a => do
+      let _ ← IdleCDOEpochVariant.virtualPrice ctx a
+      Pure.pure ()
+  | .maxWithdrawable ctx u a => do
+      let _ ← IdleCDOEpochVariant.maxWithdrawable ctx u a
+      Pure.pure ()
   | .tranchePrice a => do
       let _ ← IdleCDOEpochVariant.tranchePrice a
       Pure.pure ()
@@ -152,7 +160,7 @@ def EpochScalarEntry.run : EpochScalarEntry → Contract Unit
 def EpochScalarEntry.resultType : EpochScalarEntry → Type
   | .owner => Address
   | .paused | .walletAllowed _ => Bool
-  | .tranchePrice _ | .contractValue _ | .currentRatio _ | .apr _ _ => Uint256
+  | .virtualPrice _ _ | .maxWithdrawable _ _ _ | .tranchePrice _ | .contractValue _ | .currentRatio _ | .apr _ _ => Uint256
   | _ => Unit
 
 def EpochScalarEntry.body : (e : EpochScalarEntry) → Contract e.resultType
@@ -171,6 +179,8 @@ def EpochScalarEntry.body : (e : EpochScalarEntry) → Contract e.resultType
   | .renounce  => IdleCDOEpochVariant.renounceOwnership
   | .owner  => IdleCDOEpochVariant.owner
   | .paused  => IdleCDOEpochVariant.paused
+  | .virtualPrice ctx a => IdleCDOEpochVariant.virtualPrice ctx a
+  | .maxWithdrawable ctx u a => IdleCDOEpochVariant.maxWithdrawable ctx u a
   | .tranchePrice a => IdleCDOEpochVariant.tranchePrice a
   | .contractValue ctx => IdleCDOEpochVariant.getContractValue ctx
   | .walletAllowed a => IdleCDOEpochVariant.isWalletAllowed a
@@ -216,6 +226,11 @@ theorem scalarEpochEntries_frame (entry : EpochScalarEntry) :
     Hoare epochWordsFrm entry.run := by
   cases entry <;> simp -zeta only [EpochScalarEntry.run]
   all_goals simp -zeta only [
+    IdleCDOEpochVariant.maxWithdrawable, IdleCDOEpochVariant._userTrancheBal,
+    IdleCDOEpochVariant._trancheToUnderlyings,IdleCDOEpochVariant._calcInterestWithdrawRequest,
+    IdleCDOEpochVariant._totalWithdrawFees,IdleCDOEpochVariant._netGainAfterFees,
+    IdleCDOEpochVariant._calcTrancheInterestShare,IdleCDOEpochVariant._calcInterest, IdleCDOEpochVariant._calcInterestWithApr,
+    IdleCDOEpochVariant._withdrawRequestManagementFeeDuration,
     IdleCDOEpochVariant.tranchePrice, IdleCDOEpochVariant._tranchePrice,
     IdleCDOEpochVariant._trancheSupply, IdleCDOEpochVariant.getContractValue,
     IdleCDOEpochVariant._erc20BalanceOf, IdleCDOEpochVariant.isWalletAllowed,
@@ -299,7 +314,7 @@ def entries : List EpochScalarEntry :=
    .renounce,
    .owner,
    .paused, .tranchePrice aa, .contractValue ctx, .walletAllowed user,
-   .fees ctx user 0 0 0, .currentRatio ctx, .apr ctx aa]
+   .fees ctx user 0 0 0, .currentRatio ctx, .apr ctx aa, .virtualPrice ctx aa, .maxWithdrawable ctx user aa]
 
 theorem before_RunningEndDate : RunningEndDate before :=
   RunningEndDate.of_stopped (by decide +kernel)

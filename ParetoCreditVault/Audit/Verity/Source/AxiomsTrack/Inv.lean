@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochKeyring
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochInstantFunds
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochFunds
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochFinancialEntries
@@ -2367,3 +2368,18 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInstantFundsWitness.normal_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInstantFundsWitness.default_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInstantFundsWitness.branch_effects
+
+-- Keyring-aware generated financial lifecycle clauses, arbitrary oracle answers/reverts.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositAA_epochWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositAA_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositBB_epochWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositBB_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositDuringEpoch_epochWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositDuringEpoch_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.requestWithdraw_epochWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.requestWithdraw_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_refines
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_clause
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_preserves
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entries_nonvacuous

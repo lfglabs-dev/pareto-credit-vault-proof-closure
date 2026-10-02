@@ -614,3 +614,23 @@ have kernel witnesses with pending instant funds = 1; the normal branch enables
 instant withdrawals and the catch sets defaulted = 1 and running = 0. All public
 preservation hypotheses are satisfied simultaneously. Full ClosureInvD laws
 and the remaining public-entry/trace induction are still open.
+
+### M4-12 remaining CDO price/withdrawal views
+
+The scalar-body family now includes virtualPrice and maxWithdrawable, for 23
+original generated public bodies. Their complete helper chains keep both epoch
+words for all parameters and successful states; each new constructor has an
+actual successful kernel witness in the same finite support list.
+
+### M4-12 keyring-aware financial lifecycle clauses
+
+`InvariantEpochKeyring` proves both epoch-word frames and RunningEndDate
+preservation for depositAA, depositBB, depositDuringEpoch and requestWithdraw
+on the generated IdleCDOEpochVariantKeyring bodies. The registered opaque
+keyring boundary uses arbitrary Boolean answers and arbitrary revert choices;
+no zero-keyring premise remains. Scope is DeploymentWiring plus the existing
+RefinesPareto wiring/callee hypothesis. Four nonzero actual financial executions
+with a nonzero keyring satisfy every hypothesis and the pre-clause. These laws
+cover the existing KR2 generated variant; they do not add a raw-state erasure
+claim or globally adopt the stronger invariant. Full financial clause lifts
+and the remaining public-entry/trace induction remain open.
