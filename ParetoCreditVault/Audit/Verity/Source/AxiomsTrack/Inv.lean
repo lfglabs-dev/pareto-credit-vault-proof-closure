@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopWords
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossEpochCycle
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossEpochAdvance
@@ -2869,3 +2870,24 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopWordsWitness.setApr_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopWordsWitness.tranche_mint_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopWordsWitness.hop_nonvacuous
+
+-- Loss-bound and running-prefix frame for the complete stop source.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_step
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ParkedLoss.transport
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_lift
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_selfCall
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_read_stop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_get
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_accounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_forced
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_skim
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopScopeWitness.before_inv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopScopeWitness.simultaneous_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopScopeWitness.hop_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopScopeWitness.self_nonvacuous
