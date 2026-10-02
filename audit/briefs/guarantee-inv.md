@@ -725,3 +725,16 @@ has one actual kernel success satisfying scope, wiring, pre-clause, frame
 invariant, full frame proof and all three postconditions simultaneously.
 CDF financial/lifecycle wiring transport and complete trace induction remain
 open. None of these laws upgrades a MISSING full-candidate coverage row.
+
+### M4-12 initialized checkpoint exclusions
+
+The original generated CDO and strategy initializer guards prohibit every
+successful reinitialization whenever the executing initialized-version word
+is nonzero, for arbitrary context and initializer parameters. Kernel support
+runs the actual generated fresh deployment successfully, checks both version
+words equal one and its deployment wiring, and applies both universal
+exclusions at that deployed state. These are exclusion laws, not vacuous
+successful-call preservation laws. They establish initialized-checkpoint
+exclusion only: version transport through every later public call and the
+full lifecycle trace must still be completed before the public initializer
+coverage rows can be marked EXCLUDED for the entire episode.

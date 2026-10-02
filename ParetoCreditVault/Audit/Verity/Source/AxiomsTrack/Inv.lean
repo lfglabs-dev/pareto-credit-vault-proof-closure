@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochInitializationScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochCdoScalarScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochTrancheScope
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyScope
@@ -2458,3 +2459,9 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoScalarWiring_deployment
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpoch_preserves_epoch_scope
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpoch_scope_nonvacuous
+
+-- Initializer guard exclusions with an actual generated deployment witness.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_initialized_excludes_initialize
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_initialized_excludes_initialize
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInitializationScopeWitness.deployment_versions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInitializationScopeWitness.deployment_initialize_exclusions
