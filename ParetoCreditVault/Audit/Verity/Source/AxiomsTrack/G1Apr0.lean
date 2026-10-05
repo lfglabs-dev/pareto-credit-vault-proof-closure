@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0EpochAccounting
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Epoch
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0PublicDeltas
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StopBucket
@@ -162,3 +163,7 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_running_cash_finish_epoch_nat
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_running_cash_stop_tail_epoch_nat
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.cashAccounting_readSlot_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_running_cash_accounting_tail_epoch_nat
