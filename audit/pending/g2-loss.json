@@ -1,0 +1,149 @@
+{
+  "guarantees": {
+    "LOSS-1": {
+      "status": "PROVED-VARIANT",
+      "original_status": "OPEN",
+      "track": "G-2",
+      "variant": "LOSS-1-ALLOC (under A-INV-FACTS, A-REFINES-PARETO): allocation-only, positive registered loss via public stopEpochWithDuration, interest override 0 or > 1",
+      "original_statement": "Successful registered-loss stop: pending+active loss=L. Pending allocation floor(L*Q/(A+Q)) for actual eligible active A and pending Q; remainder active, BB first. Old funded receipts not charged again. Establish actual computed bases/updates, not free helper inputs. Preserve zero-basis, rejected-loss and zero-price cases.",
+      "variant_statement": "For generated positive registered-loss stopEpochWithDuration on zero interest override or fixed override interest > 1, the unchanged Spec.ExplicitLossAllocation holds at the actual preparation/accrual preview prefix. Q is the real current normal receipt bucket plus open APR0 principal plus the checked computed APR0 net-interest increment when principal is nonzero. Both cash/minted selectors, zero/nonzero APR0 principal, and simultaneous nonzero principal/fixed override are covered. Additional zero-override/zero-APR0 cash post-burn receipt and repricing variant uses A-M3b2-9 and a nonzero computed active remainder.",
+      "assumptions": [
+        "A-INV-FACTS",
+        "A-REFINES-PARETO"
+      ],
+      "branch_hypotheses": [
+        "A-LOSS-ZERO-OVERRIDE",
+        "A-LOSS-ZERO-APR0",
+        "A-LOSS-FIXED-OVERRIDE",
+        "A-LOSS-ACTIVE-REMAINDER",
+        "A-M3b2-9"
+      ],
+      "obligation_status": {
+        "1_real_pending_receipt_ledger": {
+          "status": "PROVED under A-INV-FACTS",
+          "theorems": [
+            "ParetoCreditVault.Audit.Verity.Source.G2Loss.successful_stop_entry_ledger",
+            "ParetoCreditVault.Audit.Verity.Source.G2LossLedger.stopEpochWithDuration_pending_ledger"
+          ],
+          "scope": "InvFacts field 22 identifies entry strategy slot 211 with the full Fin(2^160) current normal bucket 226 plus open APR0 sum 219. Generated checked preparation success establishes the exact Nat increment by computed APR0 net interest; no arithmetic-bound premise. This uses the frozen interface and does not establish its inductiveness."
+        },
+        "2_nonzero_apr0_and_fixed_override": {
+          "status": "PROVED-VARIANT: split/conservation",
+          "theorems": [
+            "ParetoCreditVault.Audit.Verity.Source.G2LossAPR0.stopEpochWithDuration_allocation",
+            "ParetoCreditVault.Audit.Verity.Source.G2LossOverride.stopEpochWithDuration_allocation",
+            "ParetoCreditVault.Audit.Verity.Source.G2LossCombined.stopEpochWithDuration_allocation",
+            "ParetoCreditVault.Audit.Verity.Source.G2LossLedger.stopEpochWithDuration_receipt_allocation"
+          ],
+          "scope": "All cash/minted selectors; APR0 principal nonzero at zero override, principal zero at fixed override >1, and principal nonzero with fixed override >1 together. Actual computed A, Q, pending funding and active remainder; fixed override guard derives next APR zero and fee <= interest. Interest=1 epoch-closing mode and APR0/fixed-override final post-burn receipt/repricing composition remain outside this variant."
+        },
+        "3_independent_public_predicate": {
+          "status": "PROVED-VARIANT",
+          "predicate": "ParetoCreditVault.Audit.Spec.ExplicitLossAllocation",
+          "theorems": [
+            "ParetoCreditVault.Audit.Verity.Source.G2Loss.stopEpochWithDuration_allocation",
+            "ParetoCreditVault.Audit.Verity.Source.G2LossLedger.stopEpochWithDuration_receipt_allocation",
+            "ParetoCreditVault.Audit.Verity.Source.G2Loss.stopEpoch_loss_zero",
+            "ParetoCreditVault.Audit.Verity.Source.G2LossFrames.public_loss_price_epochs"
+          ],
+          "scope": "Universal pre-state InvFacts -> faithful generated public success -> unchanged independent floor/conservation predicate for positive loss. Ordinary stopEpoch has no loss parameter and delegates loss=0; no invented positive-loss public stopEpoch branch. Allocation describes the successful preview even when the borrower-pull default catch later succeeds; it does not assert unconditional actual burn."
+        },
+        "4_joint_kernel_nonvacuity": {
+          "status": "PROVED",
+          "theorems": [
+            "ParetoCreditVault.Audit.Verity.Source.G2Loss.Witness.joint_nonvacuity",
+            "ParetoCreditVault.Audit.Verity.Source.G2LossOverride.Witness.joint_nonvacuity",
+            "ParetoCreditVault.Audit.Verity.Source.G2LossAPR0.Witness.apr0_joint_nonvacuity",
+            "ParetoCreditVault.Audit.Verity.Source.G2LossAPR0.Witness.combined_joint_nonvacuity",
+            "ParetoCreditVault.Audit.Verity.Source.G2LossAPR0.Witness.zero_override_receipt_joint_nonvacuity",
+            "ParetoCreditVault.Audit.Verity.Source.G2LossAPR0.Witness.fixed_override_receipt_joint_nonvacuity",
+            "ParetoCreditVault.Audit.Verity.Source.G2Loss.Witness.frames_joint_nonvacuity"
+          ],
+          "scope": "All 23 InvFacts fields, faithful links, every corresponding main/extra branch premise, positive loss20, real nonempty current normal or APR0 receipt20, and generated successful steps are jointly inhabited. Pre-state facts use closureInvD_facts_partial. Underlying supply1000 matches borrower balance1000, strategy supply120 matches CDO100+user20. Fixtures are interface-admitted states, not assertions of fresh-deployment reachability."
+        },
+        "additional_post_burn_cash_variant": {
+          "status": "PROVED-VARIANT",
+          "theorems": [
+            "ParetoCreditVault.Audit.Verity.Source.G2LossFrames.cash_receipts_repricing",
+            "ParetoCreditVault.Audit.Verity.Source.G2LossFrames.public_loss_price_epochs"
+          ],
+          "scope": "Internal complete cash stop, zero override/zero APR0, existing non-default pull readiness and nonzero actual active remainder: every strategy mapChain receipt word unchanged and exact final AA/BB NAV/price equations after burn. Public duration completed-epoch classification is proved for all principal/override/default branches. Old funded price values and unrestricted natural-number BB debit are not concluded."
+        },
+        "foundational_trust": {
+          "status": "PROVED",
+          "theorem_count": 119,
+          "scope": "Every new theorem has an own #print axioms registration; only propext, Classical.choice, Quot.sound. No new Lean axiom, sorry, admit, native_decide or unsafe declaration."
+        }
+      },
+      "observations": [
+        {
+          "theorem": "ParetoCreditVault.Audit.Verity.Source.G2LossAPR0.Witness.actual_pending_values",
+          "statement": "On a real positive-loss generated public success with InvFacts and nonempty APR0 receipt: entry Q=20, computed net interest=14, prepared preview Q=34. Therefore prepared Q must not be identified with entry principal alone. The universal checked Nat delta theorem repairs that identification; this is not a protocol counterexample."
+        }
+      ],
+      "counterexamples": [],
+      "preserved_original_open_obligations": [
+        "L1-BB: tie the actual burned active remainder to the signed negative gain; BB-first debit without restricting Nat branches, for cash/minted and every supply/gain branch.",
+        "L1-OLD: transport actual old funded recovery prices through a complete public stopEpochWithDuration with loss (only LossPriceEpochs classification is proved).",
+        "L1-REJ: carry zero-basis (A+Q=0), excessive-loss and zero-price rejections through a complete public stop under InvFacts, with witnesses 0 < amount and amount*1e18 < pending.",
+        "L1-POST: post-burn receipt/repricing results for nonzero APR0, fixed override, default-catch and interest=1 closing (currently zero-override/zero-APR0 cash only, under A-M3b2-9).",
+        "L1-QOVR: identify Q with normalQ on the zero-principal fixed-override branch.",
+        "L1-A: relate lossActiveBasisValue to the specified eligible active tranche basis independently of the code.",
+        "L1-INV: discharge A-INV-FACTS through INV-1 (establishment + preservation).",
+        "Independent formal specification and full clause mapping",
+        "Canonical execution and actual-source differential coverage",
+        "Foundational-only transitive trust inspection",
+        "Independent exact-commit source/spec/proof review"
+      ],
+      "remaining_obligations": [
+        "Discharge A-INV-FACTS establishment and preservation via INV-1; witness fixtures do not prove deployment reachability.",
+        "Link the actual burned active remainder to the signed negative accounting gain and prove the original unrestricted BB-first debit clause across relevant supply/gain branches.",
+        "Transport actual old funded recovery-price values through the complete public loss stop; completed-epoch classification alone is not value preservation.",
+        "Lift zero-basis, excessive-loss and zero-price rejection cases through complete public stop execution under InvFacts; existing preview/collection results are retained unchanged.",
+        "Extend final post-burn receipt/repricing/update composition to nonzero APR0 principal and fixed override, including default catch distinctions and epoch-closing interest=1.",
+        "Independent exact-commit source/spec/clause review and actual-source differential coverage remain controller obligations."
+      ],
+      "validation": {
+        "module_target": "ParetoCreditVault.Audit.Verity.Source.AxiomsTrack.G2Loss",
+        "new_theorem_count": 119,
+        "receipt": "One final receipt under audit/receipts/mission-G2-<proof-commit>-build.json; exact path in PR body."
+      },
+      "controller_review": [
+        "Allocation values are the generated preview (previewLossAdjustedWithdrawFunds) at the actual post-preparation prefix, not the amounts actually burned/debited; A is the code's _lossActiveBasis, not independently tied to the specified eligible AA/BB tranche basis.",
+        "Zero-principal fixed-override branch (G2LossOverride.stopEpochWithDuration_allocation): Q is the raw slot-211 prefix value, NOT proved equal to normalQ; receipt identification covers the nonzero-principal and zero-override branches only.",
+        "Joint witnesses are admitted states built through closureInvD_facts_partial, not deployment-reachable states.",
+        "Receipt 8176416 is a warm full build on base 1d48509; trial merge into 275a4ee is conflict-free (no imported file changed)."
+      ]
+    }
+  },
+  "assumptions": [
+    {
+      "id": "A-LOSS-ZERO-OVERRIDE",
+      "title": "Zero interest-override branch selector",
+      "statement": "Initial interest argument is syntactically zero in G2Loss and G2LossAPR0 public theorems and the cash post-burn variant; generated code selects normal interest preparation. Fixed override is handled separately.",
+      "classification": "explicit variant branch selector, not a Lean axiom",
+      "status": "explicit premise/domain; not added to InvFacts"
+    },
+    {
+      "id": "A-LOSS-ZERO-APR0",
+      "title": "Zero APR0 aggregate-principal branch selector",
+      "statement": "Entry strategy slot218 equals zero in G2Loss, G2LossOverride and cash post-burn variants. InvFacts.apr0_accounting discharges the zero open APR0 sum; nonzero principal is handled by G2LossAPR0/Combined/Ledger.",
+      "classification": "explicit variant branch selector, not a Lean axiom",
+      "status": "explicit theorem premise; not added to InvFacts"
+    },
+    {
+      "id": "A-LOSS-FIXED-OVERRIDE",
+      "title": "Fixed interest override branch selector",
+      "statement": "Initial interest > 1 selects the fixed override generated branch; successful source guard derives next APR=0 and fees <= interest. Interest=1 closing is excluded from this variant.",
+      "classification": "explicit variant branch selector, not a Lean axiom",
+      "status": "explicit theorem premise; not added to InvFacts"
+    },
+    {
+      "id": "A-LOSS-ACTIVE-REMAINDER",
+      "title": "Nonzero computed active loss for post-burn repricing",
+      "statement": "The actual generated preview active remainder is nonzero in G2LossFrames.cash_receipts_repricing. This selects execution of the active-loss burn/forced-accounting branch. It is jointly witnessed with all other premises; split/conservation requires no such premise.",
+      "classification": "explicit post-burn variant branch selector, not a Lean axiom",
+      "status": "explicit theorem premise; not added to InvFacts"
+    }
+  ]
+}
