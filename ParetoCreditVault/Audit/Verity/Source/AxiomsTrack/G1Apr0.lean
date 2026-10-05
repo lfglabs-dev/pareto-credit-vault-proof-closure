@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0RequestCredit
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0SettlementPrefix
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0PublicRequest
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0PublicHistory
@@ -310,3 +311,15 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_regular_claim_funded_prefix
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_public_regular_claim_settlement
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_request_settled_words
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_apr0_request_credit_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_apr0_request_credit
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_past_apr0_request_reopens
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_past_apr0_request_principal_delta
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.past_apr0_request_credit_nonvacuous
