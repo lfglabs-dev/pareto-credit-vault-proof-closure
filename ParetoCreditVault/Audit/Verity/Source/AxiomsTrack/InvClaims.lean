@@ -1,4 +1,4 @@
-import ParetoCreditVault.Audit.Verity.Source.InvRequestInstantAccountingDispatch
+import ParetoCreditVault.Audit.Verity.Source.InvRequestTranches
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.excluded_ClosureInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.excluded_ClosureInvD
@@ -100,3 +100,24 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestInstantAccountingDispatch
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_instantDomain
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_instantEpochs
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestInstantAccountingDispatchWitness.public_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.requestWithdrawState_preserves_paused_nonzero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_RunningPaused
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_tranches_distinct
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestRunningWitness.public_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestRunningWitness.paused_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.requestTrancheBudget_of_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.requestTrancheDomain_of_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.requestTrancheDomain_writeSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.trancheBurnHop_preserves_trancheBudget
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.withdrawOps_preserves_trancheDomain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.requestTrancheDomain_withJ
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochPrelude_preserves_trancheDomain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyRequestWithdraw_preserves_trancheDomain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyRequestInstantWithdraw_preserves_trancheDomain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestTrancheBudgetWitness.burn_tail_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.reqNormal_preserves_trancheDomain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.reqInstant_preserves_trancheDomain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_trancheDomain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_TrancheConsistency
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestTranchesWitness.public_nonvacuous
