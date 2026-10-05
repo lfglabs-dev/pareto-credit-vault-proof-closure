@@ -16,7 +16,7 @@
     "exit_0_observed": true,
     "log_snapshot_sha256": "28c51cd3615ced2b33f9b0b413941355bf9c2aa1a55351a6ce399515d1fe986d"
   },
-  "kernel_validation": "All current additions including generated defaulted-helper phase accounting preservation compiled via AxiomsTrack.InvClaims; all emitted axiom lists permitted",
+  "kernel_validation": "All current additions including funded helper accounting for open and nondefault closed pool cases compiled via AxiomsTrack.InvClaims; all emitted axiom lists permitted",
   "static_check": "Allowed source paths only; no sorry/admit/added axiom/native_decide/unsafe in new source; every new theorem registered for #print axioms (not yet emitted)",
   "remaining": [
     "Public CDO stop/deposit transaction lift of the generated strategy deposit stamp theorem",
@@ -39,7 +39,7 @@
       "status": "passed after repairs"
     }
   ],
-  "axiom_report_count": 287,
+  "axiom_report_count": 292,
   "axiom_reports": [
     {
       "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.excluded_ClosureInvD",
@@ -2259,8 +2259,48 @@
         "Classical.choice",
         "Quot.sound"
       ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.funded_preserves_phaseAccounting_of_zero_open",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.funded_open_zero_current",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.activeOpen_zero_of_sum_zero",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.funded_nondefault_preserves_phaseAccounting",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.funded_open_preserves_phaseAccounting",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
     }
   ],
-  "track_build_log_sha256": "dda36d79e8d671190abb74f131f5d9715ad484c168479be2a72ab0ee067e35ac",
+  "track_build_log_sha256": "a7ea64fb97ac10d3072c1d8daa048d38c773a6da49aa313303fe3f0e2cbaa32f",
   "full_iteration_2_build_launched": false
 }
