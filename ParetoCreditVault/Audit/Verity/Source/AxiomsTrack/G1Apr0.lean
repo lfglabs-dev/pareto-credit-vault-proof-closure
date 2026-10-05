@@ -343,3 +343,15 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_public_cdo_request_strategy_prefix
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_public_cdo_request_strategy_body
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.cdo_request_prefix_apr0_inputs
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.cdo_request_prefix_strategy_slot
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_public_cdo_request_strategy_inputs
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.cdo_request_prefix_endDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_public_cdo_apr0_settlement_prefix
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_public_cdo_request_settlement
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.strategy_withdraw_state_apr0_credit

@@ -291,4 +291,198 @@ theorem generated_public_cdo_request_strategy_body {ctx : Contracts.ExecutableCa
   obtain ⟨inner, hinner, _⟩ := (hopCall_success hne).mp hcall
   exact ⟨before, inner, hb, hinner⟩
 
+/-- The actual CDO skim/accounting/fee prefix preserves the strategy's
+APR0 receipt and rate inputs before entering the strategy call. -/
+theorem cdo_request_prefix_apr0_inputs {s before : ContractState}
+    {strat tok aa bb tr u : Address} {und : Uint256}
+    (hw : CdoWired strat tok aa bb s)
+    (hb : Jrnl (reqPreState (epochPrelude s strat tok) strat und tr) before) :
+    (∀ offset, (before.enterHop before.thisAddress strat).readMapChain 219 [u.toNat] offset =
+      (s.enterHop s.thisAddress strat).readMapChain 219 [u.toNat] offset) ∧
+    (∀ e, (before.enterHop before.thisAddress strat).readMapUint 220 e =
+      (s.enterHop s.thisAddress strat).readMapUint 220 e) := by
+  obtain ⟨ev, ca, re, rfl⟩ := hb.exists'
+  have hn : strat.toNat ≠ s.thisAddress.toNat := natne hw.ne_strat.symm
+  constructor
+  · intro offset
+    simp only [ContractState.enterHop_readMapChain, withJ_storageWords]
+    unfold reqPreState
+    rw [ContractState.storageWords_writeSlot, if_neg (by simp only [beq_iff_eq, reduceCtorEq, not_false_eq_true]),
+      ContractState.storageWords_writeSlot, if_neg (by simp only [beq_iff_eq, reduceCtorEq, not_false_eq_true])]
+    exact prelude_frame hw (.scoped strat.toNat (.mapChain 219 [u.toNat] offset))
+      (by exact hn) (by rfl)
+      (by simp only [AccW, reduceCtorEq, or_false, not_false_eq_true])
+      (by simp only [SkimW, StorageKey.scoped.injEq, reduceCtorEq, and_false, or_false, not_false_eq_true])
+  · intro e
+    simp only [ContractState.enterHop_readMapUint, withJ_storageWords]
+    unfold reqPreState
+    rw [ContractState.storageWords_writeSlot, if_neg (by simp only [beq_iff_eq, reduceCtorEq, not_false_eq_true]),
+      ContractState.storageWords_writeSlot, if_neg (by simp only [beq_iff_eq, reduceCtorEq, not_false_eq_true])]
+    exact prelude_frame hw (.scoped strat.toNat (.mapUint 220 e))
+      (by exact hn) (by rfl)
+      (by simp only [AccW, reduceCtorEq, or_false, not_false_eq_true])
+      (by simp only [SkimW, StorageKey.scoped.injEq, reduceCtorEq, and_false, or_false, not_false_eq_true])
+
+/-- CDO request preparation leaves parked strategy scalar inputs unchanged. -/
+theorem cdo_request_prefix_strategy_slot {s before : ContractState}
+    {strat tok aa bb tr : Address} {und : Uint256}
+    (hw : CdoWired strat tok aa bb s)
+    (hb : Jrnl (reqPreState (epochPrelude s strat tok) strat und tr) before) (n : Nat) :
+    (before.enterHop before.thisAddress strat).readSlot n =
+      (s.enterHop s.thisAddress strat).readSlot n := by
+  obtain ⟨ev, ca, re, rfl⟩ := hb.exists'
+  have hn : strat.toNat ≠ s.thisAddress.toNat := natne hw.ne_strat.symm
+  simp only [ContractState.enterHop_readSlot, withJ_storageWords]
+  unfold reqPreState
+  rw [ContractState.storageWords_writeSlot, if_neg (by simp only [beq_iff_eq, reduceCtorEq, not_false_eq_true]),
+    ContractState.storageWords_writeSlot, if_neg (by simp only [beq_iff_eq, reduceCtorEq, not_false_eq_true])]
+  exact prelude_frame hw (.contractSlot strat.toNat n) hn trivial
+    (by simp only [AccW, reduceCtorEq, or_false, not_false_eq_true])
+    (by simp only [SkimW, reduceCtorEq, or_false, not_false_eq_true])
+
+/-- Connected original public request body and its receipt, epoch and rate
+inputs, all derived from the same successful generated execution. -/
+theorem generated_public_cdo_request_strategy_inputs {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa bb : Address} {amount : Uint256} {tr u : Address}
+    {s t : ContractState} {v : Uint256}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hw : CdoWired strat tok aa bb s)
+    (hkey : s.readAddrSlot keyringSlot = zeroAddress)
+    (hnormal : ¬ instantTaken (epochPrelude s strat tok) strat)
+    (h : IdleCDOEpochVariant.requestWithdraw ctx amount tr s = .success v t) :
+    ∃ before inner : ContractState,
+      IdleCreditVault.requestWithdraw ctx
+        (reqNet (epochPrelude s strat tok) strat (reqUnderlyings (epochPrelude s strat tok) tr amount) tr)
+        s.sender (reqUnderlyings (epochPrelude s strat tok) tr amount)
+        (before.enterHop before.thisAddress strat) = .success () inner ∧
+      (∀ offset, (before.enterHop before.thisAddress strat).readMapChain 219 [u.toNat] offset =
+        (s.enterHop s.thisAddress strat).readMapChain 219 [u.toNat] offset) ∧
+      (before.enterHop before.thisAddress strat).readSlot 216 = (s.enterHop s.thisAddress strat).readSlot 216 ∧
+      (∀ e, (before.enterHop before.thisAddress strat).readMapUint 220 e =
+        (s.enterHop s.thisAddress strat).readMapUint 220 e) := by
+  obtain ⟨before, inner, hb, hbody⟩ := generated_public_cdo_request_strategy_body href hw hkey hnormal h
+  have hf := cdo_request_prefix_apr0_inputs (u := u) hw hb
+  exact ⟨before, inner, hbody, hf.1, cdo_request_prefix_strategy_slot hw hb 216, hf.2⟩
+
+/-- The generated CDO request prefix does not close the running epoch. -/
+theorem cdo_request_prefix_endDate {s before : ContractState}
+    {strat tok aa bb tr : Address} {und : Uint256}
+    (hw : CdoWired strat tok aa bb s)
+    (hb : Jrnl (reqPreState (epochPrelude s strat tok) strat und tr) before) :
+    before.readSlot 290 = s.readSlot 290 := by
+  obtain ⟨ev, ca, re, rfl⟩ := hb.exists'
+  simp only [withJ_readSlot]
+  unfold reqPreState
+  rw [ContractState.readSlot_writeSlot_other _ (by decide),
+    ContractState.readSlot_writeSlot_other _ (by decide)]
+  exact prelude_frame hw (.slot 290) (by exact False.elim) (by trivial)
+    (by simp only [AccW, StorageKey.slot.injEq]; decide)
+    (by simp only [SkimW, reduceCtorEq, or_false, not_false_eq_true])
+
+/-- Actual implicit settlement inside the original public noninstant CDO
+request, with every old-episode input derived from the public boundary. -/
+theorem generated_public_cdo_apr0_settlement_prefix {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa bb : Address} {amount : Uint256} {tr : Address}
+    {s t : ContractState} {v : Uint256}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hw : CdoWired strat tok aa bb s)
+    (hkey : s.readAddrSlot keyringSlot = zeroAddress)
+    (hnormal : ¬ instantTaken (epochPrelude s strat tok) strat)
+    (hi : (s.enterHop s.thisAddress strat).readSlot 231 ≠ 0)
+    (hfinal : (s.enterHop s.thisAddress strat).readSlot 225 = 0)
+    (hapr : (s.enterHop s.thisAddress strat).readSlot 217 = 0)
+    (hnet : reqNet (epochPrelude s strat tok) strat
+      (reqUnderlyings (epochPrelude s strat tok) tr amount) tr ≠ 0)
+    (hend : s.readSlot 290 ≠ 0)
+    (h : IdleCDOEpochVariant.requestWithdraw ctx amount tr s = .success v t) :
+    ∃ before settled : ContractState,
+      IdleCreditVault._settleApr0 s.sender before = .success () settled ∧
+      (∀ offset, before.readMapChain 219 [s.sender.toNat] offset =
+        (s.enterHop s.thisAddress strat).readMapChain 219 [s.sender.toNat] offset) ∧
+      before.readSlot 216 = (s.enterHop s.thisAddress strat).readSlot 216 ∧
+      (∀ e, before.readMapUint 220 e = (s.enterHop s.thisAddress strat).readMapUint 220 e) := by
+  obtain ⟨outer, inner, hb, hbody⟩ := generated_public_cdo_request_strategy_body href hw hkey hnormal h
+  have hthis : outer.thisAddress = s.thisAddress := by
+    obtain ⟨ev, ca, re, he⟩ := hb.exists'
+    rw [he, withJ_thisAddress, reqPreState_thisAddress]
+    exact (epochPrelude_keep hw).this_eq
+  have hs := cdo_request_prefix_strategy_slot hw hb
+  have hf := cdo_request_prefix_apr0_inputs (u := s.sender) hw hb
+  have he : (outer.enterHop outer.thisAddress strat).storageWords (.contractSlot s.thisAddress.toNat 290) ≠ 0 := by
+    have houter : outer.readSlot 290 ≠ 0 := fun hz => hend ((cdo_request_prefix_endDate hw hb).symm.trans hz)
+    simpa only [ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords,
+      hthis, beq_self_eq_true, if_true, ContractState.readSlot, ContractState.storage] using houter
+  obtain ⟨before, settled, hsettle, hwords, hepoch, hrates⟩ :=
+    generated_strategy_apr0_settlement_prefix href (by exact hw.ne_strat.symm)
+      (by exact hthis) (by rw [hs]; exact hi) (by rw [hs]; exact hfinal)
+      (by rw [hs]; exact hapr) hnet he hbody
+  exact ⟨before, settled, hsettle, fun o => (hwords o).trans (hf.1 o),
+    hepoch.trans (hs 216), fun e => (hrates e).trans (hf.2 e)⟩
+
+/-- Original-stop allocation at the actual implicit settlement inside a public
+CDO request after included public history. Endpoint transport remains separate. -/
+theorem public_stop_epoch_history_public_cdo_request_settlement
+    {ctx : Contracts.ExecutableCallContext} {interest : Uint256}
+    {s t q requested : ContractState} {amount result : Uint256} {tr : Address}
+    (hi : InvInterface.InvFacts s) (hInterest : interest > 1)
+    (hn : s.readSlot IdleCDOEpochVariant.defaulted.slot = 0) (hf : Apr0RateFresh s)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hpos : 0 < ((strategyView s).readSlot 218).val)
+    (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
+    (hnd : t.readSlot IdleCDOEpochVariant.defaulted.slot = 0)
+    (hp : principal (strategyView s) q.sender ≠ 0)
+    (hstamp : requestEpoch (strategyView s) q.sender = epoch (strategyView s))
+    (hstop : IdleCDOEpochVariant.stopEpoch ctx 0 interest s = .success () t)
+    (hhistory : PublicApr0EpochHistory q.sender t q)
+    (hiq : InvInterface.InvFacts q)
+    (hrefq : RefinesPareto ctx q.thisAddress (strategyOf q) (tokenOf q))
+    (hkey : q.readAddrSlot keyringSlot = zeroAddress)
+    (hnormal : ¬ instantTaken (epochPrelude q (strategyOf q) (tokenOf q)) (strategyOf q))
+    (hfinal : (strategyView q).readSlot 225 = 0)
+    (hapr : (strategyView q).readSlot 217 = 0)
+    (hnet : reqNet (epochPrelude q (strategyOf q) (tokenOf q)) (strategyOf q)
+      (reqUnderlyings (epochPrelude q (strategyOf q) (tokenOf q)) tr amount) tr ≠ 0)
+    (hend : q.readSlot 290 ≠ 0)
+    (hrequest : IdleCDOEpochVariant.requestWithdraw ctx amount tr q = .success result requested) :
+    ∃ (before settled v z : ContractState),
+      IdleCreditVault._settleApr0 q.sender before = .success () settled ∧
+      Jrnl (skimState s (tokenOf s)) v ∧
+      IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx (strategyOf s) interest v =
+        .success ((stopPrepareApr0HopValues v (strategyOf s) (tokenOf s) interest).2.2,
+          (stopPrepareApr0HopValues v (strategyOf s) (tokenOf s) interest).2.1) z ∧
+      ParetoCreditVault.Audit.Spec.Apr0PrincipalInterestOnce
+        (principal (strategyView s) q.sender).val
+        ((settledPrincipal settled q.sender).val - (settledPrincipal before q.sender).val)
+        ((settledInterest settled q.sender).val - (settledInterest before q.sender).val)
+        ((principal (strategyView s) q.sender).val *
+          (stopPrepareApr0HopValues v (strategyOf s) (tokenOf s) interest).1.val /
+          epochPrincipalSum (strategyView s) (epoch (strategyView s))) ∧
+      principal settled q.sender = 0 ∧ requestEpoch settled q.sender = 0 := by
+  obtain ⟨before, settled, hsettle, hw, he, hr⟩ := generated_public_cdo_apr0_settlement_prefix
+    hrefq hiq.deployment.cdo hkey hnormal hiq.recovery_initialized hfinal hapr hnet hend hrequest
+  obtain ⟨v, z, hv, hp, hspec, hclear⟩ := public_stop_epoch_history_word_settlement
+    hi hInterest hn hf href hpos hM hnd hp hstamp hstop hhistory hw he hr hsettle
+  exact ⟨before, settled, v, z, hsettle, hv, hp, hspec, hclear⟩
+
+/-- Pure summary of the actual generated strategy request retains old settled
+credits through balance, pending and stamp updates in normal APR0 mode. -/
+theorem strategy_withdraw_state_apr0_credit (s : ContractState) (amount burn : Uint256)
+    (u : Address) (endDate : Uint256)
+    (hi : s.readSlot 231 ≠ 0) (hfinal : s.readSlot 225 = 0)
+    (hapr : s.readSlot 217 = 0) (hamount : amount ≠ 0) (hend : endDate ≠ 0) :
+    settledPrincipal (strategyWithdrawState s amount u burn endDate) u =
+      settledPrincipal (apr0SettledState s u) u ∧
+    settledInterest (strategyWithdrawState s amount u burn endDate) u =
+      settledInterest (apr0SettledState s u) u := by
+  have hinit : requestInitializedState s = s := by simp [requestInitializedState, hi]
+  have hstate : strategyWithdrawState s amount u burn endDate =
+      apr0RequestState (mapState ((strategyMoveState s burn amount u).writeSlot 211
+        (EVM.Uint256.add (s.readSlot 211) amount)) 215 u (s.readSlot 216)) amount u := by
+    simp [strategyWithdrawState, hinit, hamount, hfinal, normalWithdrawState, hapr, hend]
+  rw [hstate]
+  have hcredit := apr0_request_settled_words
+    (mapState ((strategyMoveState s burn amount u).writeSlot 211
+      (EVM.Uint256.add (s.readSlot 211) amount)) 215 u (s.readSlot 216)) amount u
+  have hmove := moved_request_settlement_credit s amount burn u endDate
+  simp only [hend, beq_iff_eq, if_false] at hmove
+  exact ⟨hcredit.1.trans hmove.1, hcredit.2.trans hmove.2⟩
+
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0
