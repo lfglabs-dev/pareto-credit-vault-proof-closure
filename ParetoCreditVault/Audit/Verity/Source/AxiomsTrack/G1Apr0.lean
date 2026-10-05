@@ -355,3 +355,9 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_public_cdo_request_settlement
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.strategy_withdraw_state_apr0_credit
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.cdo_normal_request_settled_word
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_cdo_apr0_request_credit_word
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_public_cdo_request_credit

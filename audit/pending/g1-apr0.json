@@ -244,7 +244,7 @@
             "G1Apr0.generated_public_cdo_request_strategy_body"
           ],
           "scope": "Original successful generated public CDO noninstant request under CdoWired, executable refinement and zero keyring. Extracts actual successful complete IdleCreditVault.requestWithdraw after skim/accounting/fee/adjustment prefix, with reqNet and reqUnderlyings computed by that same execution. Prefix state is journal-equivalent to actual reqPreState(epochPrelude). No free requested net/principal and no substituted body.",
-          "missing": "Final public CDO endpoint hop/burn credit transport remains OPEN. Prefix input transport and actual implicit settlement allocation now proved by public_cdo_apr0_implicit_settlement. Arbitrary public history and main all-boundary joint witness remain OPEN."
+          "missing": "Final public CDO endpoint transport now proved by public_cdo_apr0_request_endpoint. Arbitrary public history/stop modes and main all-boundary witness remain OPEN."
         },
         "recovery_validation": "Interrupted command treated as FAILED per verified native terminal receipt. Existing source and logs inspected before mutation replay. Independent module build g1-cdo-prefix-revalidated passed; interrupted log success line not used as command success evidence.",
         "public_cdo_apr0_implicit_settlement": {
@@ -258,7 +258,16 @@
             "G1Apr0.strategy_withdraw_state_apr0_credit"
           ],
           "scope": "Actual successful original noninstant public CDO request contains successful generated _settleApr0; all tracked receipt words, epoch216, rates220 and required initialized/open/APR0/nonfinalized inputs transported through actual skim/accounting/fee/adjustment prefix. Zero keyring, executable refinement, nonzero computed reqNet, initialized/open/APR0/nonfinalized boundary scope. public_stop_epoch_history_public_cdo_request_settlement derives Spec.Apr0PrincipalInterestOnce at intermediate actual settlement after included history, with original actual preparation net and original stop bucket and arbitrary prior settled-word deltas. Pure actual strategy summary retains those old credits through balance/pending/stamp updates.",
-          "missing": "Final public CDO endpoint hop/burn settled-credit transport, all remaining public history/stop modes, and all-boundary joint witness; main APR0_1_under_facts_fresh remains unclaimed and APR0-1 OPEN."
+          "missing": "Final public CDO endpoint transport now proved by public_cdo_apr0_request_endpoint. Arbitrary public history/stop modes and main all-boundary witness remain OPEN."
+        },
+        "public_cdo_apr0_request_endpoint": {
+          "theorems": [
+            "G1Apr0.cdo_normal_request_settled_word",
+            "G1Apr0.public_cdo_apr0_request_credit_word",
+            "G1Apr0.public_stop_epoch_history_public_cdo_request_credit"
+          ],
+          "scope": "Original complete successful public noninstant CDO request, zero keyring/refinement, initialized/open/APR0/nonfinalized boundary and nonzero computed reqNet. Derives final settled-credit words through actual strategy hop, tranche burn and split update. Original public nonempty nondefault cash override stop plus included history: Spec allocation at final public CDO endpoint uses actual preparation net and original bucket, arbitrary prior-credit Nat deltas. No supplied receipt/rate/credit transport premises.",
+          "missing": "Arbitrary public history and other stop modes; main APR0_1_under_facts_fresh and all-boundary joint witness remain OPEN."
         }
       }
     }
