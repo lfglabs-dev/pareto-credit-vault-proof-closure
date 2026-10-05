@@ -1,0 +1,18 @@
+{
+  "guarantees": {
+    "APR0-1": {
+      "status": "OPEN",
+      "track": "G-1",
+      "assumptions": [
+        "A-INV-FACTS"
+      ],
+      "progress": "Kernel-checked old-open-principal generated restamp; nondegenerate second generated epoch with positive allocation to user 10 using override interest, preserving user 9 credits; generated Episode.beforeSettle settlement premises. General invariant-interface allocation and trace proofs in progress.",
+      "open_obligations": [
+        "General generated allocation and episode closure under InvFacts (in progress)",
+        "General APR0 override/close/loss compositions",
+        "Independent full clause and exact-commit review; canonical actual-source differential coverage"
+      ]
+    }
+  },
+  "assumptions": []
+}
