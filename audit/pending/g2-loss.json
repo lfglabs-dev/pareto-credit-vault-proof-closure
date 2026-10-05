@@ -4,7 +4,7 @@
       "status": "PROVED-VARIANT",
       "original_status": "OPEN",
       "track": "G-2",
-      "variant": "LOSS-1 (under A-INV-FACTS)",
+      "variant": "LOSS-1-ALLOC (under A-INV-FACTS, A-REFINES-PARETO): allocation-only, positive registered loss via public stopEpochWithDuration, interest override 0 or > 1",
       "original_statement": "Successful registered-loss stop: pending+active loss=L. Pending allocation floor(L*Q/(A+Q)) for actual eligible active A and pending Q; remainder active, BB first. Old funded receipts not charged again. Establish actual computed bases/updates, not free helper inputs. Preserve zero-basis, rejected-loss and zero-price cases.",
       "variant_statement": "For generated positive registered-loss stopEpochWithDuration on zero interest override or fixed override interest > 1, the unchanged Spec.ExplicitLossAllocation holds at the actual preparation/accrual preview prefix. Q is the real current normal receipt bucket plus open APR0 principal plus the checked computed APR0 net-interest increment when principal is nonzero. Both cash/minted selectors, zero/nonzero APR0 principal, and simultaneous nonzero principal/fixed override are covered. Additional zero-override/zero-APR0 cash post-burn receipt and repricing variant uses A-M3b2-9 and a nonzero computed active remainder.",
       "assumptions": [
@@ -83,11 +83,13 @@
       ],
       "counterexamples": [],
       "preserved_original_open_obligations": [
-        "Establish and preserve the open normal/APR0 receipt ledger on deployment-consistent reachable states; A-DEPLOY-1 does not itself assert Q equals the full-domain ghost sum.",
-        "Transport old funded recovery prices through the complete registered-loss stop and classify open versus funded buckets. Normal/instant mapChain words and full-domain sums are now preserved end-to-end.",
-        "Signed BB-first cap and AA remainder now compose with actual final NAVs on the mixed negative-gain branch, with nonempty cash/minted witnesses; unrestricted Nat inequalities and other branch interpretations remain open.",
-        "Loss with nonzero APR0 principal and loss with interest override remain outside the merged summaries.",
-        "Witness quality: rebuild the nonzero cash/minted loss witnesses on an A-TOK-1-consistent entry state (underlying totalSupply >= borrower balance), and add a zero-price rejection witness with 0 < amount and amount*1e18 < pending (Witness.collection_zeroPrice_case only covers amount = 0).",
+        "L1-BB: tie the actual burned active remainder to the signed negative gain; BB-first debit without restricting Nat branches, for cash/minted and every supply/gain branch.",
+        "L1-OLD: transport actual old funded recovery prices through a complete public stopEpochWithDuration with loss (only LossPriceEpochs classification is proved).",
+        "L1-REJ: carry zero-basis (A+Q=0), excessive-loss and zero-price rejections through a complete public stop under InvFacts, with witnesses 0 < amount and amount*1e18 < pending.",
+        "L1-POST: post-burn receipt/repricing results for nonzero APR0, fixed override, default-catch and interest=1 closing (currently zero-override/zero-APR0 cash only, under A-M3b2-9).",
+        "L1-QOVR: identify Q with normalQ on the zero-principal fixed-override branch.",
+        "L1-A: relate lossActiveBasisValue to the specified eligible active tranche basis independently of the code.",
+        "L1-INV: discharge A-INV-FACTS through INV-1 (establishment + preservation).",
         "Independent formal specification and full clause mapping",
         "Canonical execution and actual-source differential coverage",
         "Foundational-only transitive trust inspection",
@@ -105,7 +107,13 @@
         "module_target": "ParetoCreditVault.Audit.Verity.Source.AxiomsTrack.G2Loss",
         "new_theorem_count": 119,
         "receipt": "One final receipt under audit/receipts/mission-G2-<proof-commit>-build.json; exact path in PR body."
-      }
+      },
+      "controller_review": [
+        "Allocation values are the generated preview (previewLossAdjustedWithdrawFunds) at the actual post-preparation prefix, not the amounts actually burned/debited; A is the code's _lossActiveBasis, not independently tied to the specified eligible AA/BB tranche basis.",
+        "Zero-principal fixed-override branch (G2LossOverride.stopEpochWithDuration_allocation): Q is the raw slot-211 prefix value, NOT proved equal to normalQ; receipt identification covers the nonzero-principal and zero-override branches only.",
+        "Joint witnesses are admitted states built through closureInvD_facts_partial, not deployment-reachable states.",
+        "Receipt 8176416 is a warm full build on base 1d48509; trial merge into 275a4ee is conflict-free (no imported file changed)."
+      ]
     }
   },
   "assumptions": [
