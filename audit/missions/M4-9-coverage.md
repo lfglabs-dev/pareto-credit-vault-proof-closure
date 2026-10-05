@@ -1,3 +1,5 @@
+> **SUPERSEDED (controller review of PR #30, 2026-10-05).** This table predates PR #30 and is stale (e.g. depositAA/BB rows, collectWithdrawFunds row). The authoritative coverage is the PR #30 body and INV-1 in `audit/guarantees.yaml` (14 PROVED / 1 EXCLUDED / 82 MISSING / 1 REFUTED for the full ClosureInvD candidate).
+
 # M4-9 public-entry coverage
 
 Inventory of explicit generated public bodies (including inherited bodies and overrides once). Interface declarations, internal helpers, and storage-only getters are excluded from this inventory. Status describes current InvD; exact stronger ClosureInvD coverage is stated where available. PROVED always retains the theorem's named hypotheses; it does not assert unconditional closure. INV-1 remains OPEN.
