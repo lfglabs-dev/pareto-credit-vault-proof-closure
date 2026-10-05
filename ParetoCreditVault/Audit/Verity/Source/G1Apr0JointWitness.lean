@@ -138,4 +138,52 @@ theorem apr0_support_facts : PhaseAPR0Accounting beforeStop ∧ APR0StampRange b
     simp only [hs,ho, show (3 : Address).toNat = 3 from rfl] at h ⊢
     simpa only [strategy_words,strategy_slots] using h
 
+/-- Deployment links hold on the funded operational fixture. -/
+theorem deployment_wiring : DeploymentWiring beforeStop := by
+  constructor
+  · constructor <;> decide +kernel
+  all_goals decide +kernel
+
+/-- All APR0/normal/instant receipt share bases remain backed on the funded state. -/
+theorem no_orphan_receipts : NoOrphanReceipts beforeStop := by
+  have hs : strategyOf beforeStop = (3 : Address) := by decide +kernel
+  have ho : strategyOf G1Apr0Nonvacuity.requested = (3 : Address) := by decide +kernel
+  have h := G1Apr0Nonvacuity.requested_facts.no_orphans
+  unfold NoOrphanReceipts receiptShareBasis at h ⊢
+  simp only [hs,ho,show (3 : Address).toNat = 3 from rfl] at h ⊢
+  simpa only [strategy_words] using h
+
+/-- Strategy-world and guard equality transport the full-address pending ledger. -/
+theorem ledger_of_strategy_frame {s t : ContractState}
+    (hs : strategyOf s = (3 : Address)) (ht : strategyOf t = (3 : Address))
+    (hw : ∀ k, t.storageWords (.scoped 3 k) = s.storageWords (.scoped 3 k))
+    (hslots : ∀ n, t.storageWords (.contractSlot 3 n) = s.storageWords (.contractSlot 3 n))
+    (hz : t.readSlot IdleCDOEpochVariant.defaulted.slot = s.readSlot IdleCDOEpochVariant.defaulted.slot)
+    (hend : t.readSlot IdleCDOEpochVariant.epochEndDate.slot = s.readSlot IdleCDOEpochVariant.epochEndDate.slot)
+    (h : PendingLedger s) : PendingLedger t := by
+  unfold PendingLedger openAPR0Sum openAPR0Principal normalEpochBucket normalReceipt at h ⊢
+  simp only [hs,ht,show (3 : Address).toNat = 3 from rfl] at h ⊢
+  simpa only [hw,hslots,hz,hend] using h
+
+/-- Strategy-world equality transports all instant request bucket equations. -/
+theorem instant_bucket_of_strategy_frame {s t : ContractState}
+    (hs : strategyOf s = (3 : Address)) (ht : strategyOf t = (3 : Address))
+    (hw : ∀ k, t.storageWords (.scoped 3 k) = s.storageWords (.scoped 3 k))
+    (h : ∀ e : Uint256, (s.storageWords (.scoped (strategyOf s).toNat (.mapUint 229 e))).val = instantEpochBucket s e) :
+    ∀ e : Uint256, (t.storageWords (.scoped (strategyOf t).toNat (.mapUint 229 e))).val = instantEpochBucket t e := by
+  unfold instantEpochBucket instantReceipt at h ⊢
+  simp only [hs,ht,show (3 : Address).toNat = 3 from rfl] at h ⊢
+  simpa only [hw] using h
+
+/-- Both ledger facts hold on the same operational witness. -/
+theorem ledger_support_facts : PendingLedger beforeStop ∧
+    (∀ e : Uint256,
+      (beforeStop.storageWords (.scoped (strategyOf beforeStop).toNat (.mapUint 229 e))).val =
+        instantEpochBucket beforeStop e) := by
+  have hs : strategyOf G1Apr0Nonvacuity.requested = (3 : Address) := by decide +kernel
+  have ht : strategyOf beforeStop = (3 : Address) := by decide +kernel
+  exact ⟨ledger_of_strategy_frame hs ht strategy_words strategy_slots rfl rfl
+    G1Apr0Nonvacuity.requested_facts.pending_ledger,
+    instant_bucket_of_strategy_frame hs ht strategy_words G1Apr0Nonvacuity.requested_facts.instant_bucket⟩
+
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness

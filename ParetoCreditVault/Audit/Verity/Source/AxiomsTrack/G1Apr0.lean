@@ -224,3 +224,9 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.strategy_words
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.strategy_slots
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.apr0_support_facts
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.deployment_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.no_orphan_receipts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.ledger_of_strategy_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.instant_bucket_of_strategy_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.ledger_support_facts
