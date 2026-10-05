@@ -14,7 +14,8 @@
         "Deployment.run_initialFinalizeInvD",
         "Invariant.finalizeDefault_post_defaulted",
         "Invariant.finalizeDefault_PendingLedger",
-        "Invariant.finalizeDefault_boundary_clauses"
+        "Invariant.finalizeDefault_boundary_clauses",
+        "Deployment.run_collectedInstantReserveBacking (existing on main, reused: deployment establishment of collected_backing)"
       ]
     }
   },
@@ -22,6 +23,16 @@
     {
       "id": "A-INV-COLLECTED-1",
       "update": "Unchanged and still OPEN. Remains a named premise used only by finalizeDefault / finalizeDefaultRecovery. Not retired in this PR: see PR body for the exact reason (inductive proof requires the per-entry cash-ledger frame for every strategy-cash-moving entry: collectInstantWithdrawFunds, claimInstantWithdrawRequest, claimWithdrawRequest, sendInterestAndDeposits, epoch start/stop borrower transfers, instant-request bucket updates)."
+    }
+  ],
+  "obstructions": [
+    {
+      "id": "IC-COLLECTED-FINALIZE",
+      "status": "ANALYTIC, NOT YET KERNEL-CERTIFIED",
+      "statement": "finalizeDefaultRecovery (IdleCreditVault.sol L683-L693, L716-L723) sets defaultRecoveryReserve := recovered + prefunded + reserve with prefunded = 229[epoch] - 212 when 212 != 0, and leaves 212 and 229 unchanged; strategy balance rises by at most recovered. Post-state CollectedInstantReserveBacking then requires reserve + 2*(229-212) <= bal while the pre-state gives only reserve + (229-212) <= bal: the prefunded cash is counted twice.",
+      "reachability": "Requires a defaulted epoch with partially funded instant requests (0 < 212 < 229[epoch]) at finalization; plausible on reachable states, not yet witnessed.",
+      "proposed_strengthening": "Guard the collected clause by the unfinalized phase: (225 = 0) -> CollectedInstantReserveBacking; after finalization the prefunded cash is inside 222 and ReserveBound (field 15) is the correct backing fact. Controller decision (InvInterface frozen).",
+      "owner": "controller + I-c follow-up"
     }
   ]
 }
