@@ -230,3 +230,19 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.ledger_of_strategy_frame
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.instant_bucket_of_strategy_frame
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.ledger_support_facts
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.control_support_facts
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.token_consistency_of_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.strategy_token_consistency
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.closed_pool_support
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.loss_price_support
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.tranche_world_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.tranche_token_consistency
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.beforeStop_facts

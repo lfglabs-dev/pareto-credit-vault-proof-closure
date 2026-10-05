@@ -14,7 +14,7 @@ open Invariant InvInterface G1Apr0 Apr0Full Steps Cdo Strategy
 
 /-- Operational support fixture based on the generated positive request.
 Borrower funding and running/pause fields are patched explicitly. This is
-not a deployment reachability or full InvFacts witness. -/
+a support fixture with full initial InvFacts, not a deployment reachability proof. -/
 abbrev borrower := wordToAddress (G1Apr0Nonvacuity.requested.storageWords (.scoped 3 (.addr 207)))
 def funded := (Links.writeKey
   (Links.writeKey G1Apr0Nonvacuity.requested (.scoped 4 (.map 0 borrower)) 2000000)
@@ -185,5 +185,115 @@ theorem ledger_support_facts : PendingLedger beforeStop ∧
   exact ⟨ledger_of_strategy_frame hs ht strategy_words strategy_slots rfl rfl
     G1Apr0Nonvacuity.requested_facts.pending_ledger,
     instant_bucket_of_strategy_frame hs ht strategy_words G1Apr0Nonvacuity.requested_facts.instant_bucket⟩
+
+/-- Finite control/recovery/reserve obligations hold jointly on beforeStop. -/
+theorem control_support_facts :
+    RecoveryInitialized beforeStop ∧ DeploymentAllowances beforeStop ∧
+    EmptyOrCheckpoint beforeStop (aaOf beforeStop)
+      IdleCDOEpochVariant.priceAA.slot IdleCDOEpochVariant.lastNAVAA.slot ∧
+    EmptyOrCheckpoint beforeStop (bbOf beforeStop)
+      IdleCDOEpochVariant.priceBB.slot IdleCDOEpochVariant.lastNAVBB.slot ∧
+    FeeBound beforeStop ∧ ReserveBound beforeStop ∧ CdoNoReceipts beforeStop ∧
+    RunningPaused beforeStop ∧ aaOf beforeStop ≠ bbOf beforeStop ∧
+    DefaultPhase beforeStop ∧ RunningEndDate beforeStop ∧
+    CollectedInstantReserveBacking beforeStop := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · unfold RecoveryInitialized; decide +kernel
+  · constructor <;> decide +kernel
+  · unfold EmptyOrCheckpoint Checkpoint; decide +kernel
+  · unfold EmptyOrCheckpoint Checkpoint; decide +kernel
+  · unfold FeeBound; decide +kernel
+  · unfold ReserveBound; decide +kernel
+  · unfold CdoNoReceipts; decide +kernel
+  · unfold RunningPaused; decide +kernel
+  · decide +kernel
+  · constructor
+    · unfold recoveryFinalized; decide +kernel
+    · unfold recoveryFinalized; decide +kernel
+    · decide +kernel
+    · unfold recoveryFinalized; decide +kernel
+  · unfold RunningEndDate; decide +kernel
+  · exact collectedInstantReserveBacking_of_zero_pending (by decide +kernel)
+
+/-- Full-world frames transport token consistency without enumerating addresses. -/
+theorem token_consistency_of_frame {s t : ContractState} {a : Address} {b n : Nat}
+    (hw : ∀ k, t.storageWords (.scoped a.toNat k) = s.storageWords (.scoped a.toNat k))
+    (hn : t.storageWords (.contractSlot a.toNat n) = s.storageWords (.contractSlot a.toNat n))
+    (h : TokenConsistency s a b n) : TokenConsistency t a b n := by
+  constructor
+  · simpa only [hw, hn] using h.balances_le_supply
+  · exact (t.storageWords (.contractSlot a.toNat n)).isLt
+
+/-- Strategy token consistency holds on the same funded support state. -/
+theorem strategy_token_consistency : TokenConsistency beforeStop (strategyOf beforeStop) 101 103 := by
+  have hs : strategyOf beforeStop = (3 : Address) := by decide +kernel
+  have ho : strategyOf G1Apr0Nonvacuity.requested = (3 : Address) := by decide +kernel
+  rw [hs]
+  apply token_consistency_of_frame strategy_words (strategy_slots 103)
+  simpa only [ho, ERC20Upgradeable._balances, ERC20Upgradeable._totalSupply] using G1Apr0Nonvacuity.requested_facts.strategy_tokens
+
+/-- Closed-pool accounting is guarded off by this fixture's open end date. -/
+theorem closed_pool_support : ClosedPoolAPR0 beforeStop := by
+  intro he
+  have hn : beforeStop.readSlot IdleCDOEpochVariant.epochEndDate.slot ≠ 0 := by decide +kernel
+  exact False.elim (hn he)
+
+/-- The funded fixture retains every historical loss-price epoch restriction. -/
+theorem loss_price_support : LossPriceEpochs beforeStop := by
+  have hs : strategyOf beforeStop = (3 : Address) := by decide +kernel
+  have ho : strategyOf G1Apr0Nonvacuity.requested = (3 : Address) := by decide +kernel
+  have h := G1Apr0Nonvacuity.requested_facts.loss_price_epochs
+  unfold LossPriceEpochs at h ⊢
+  simp only [hs, ho, show (3 : Address).toNat = 3 from rfl] at h ⊢
+  simpa only [strategy_words, strategy_slots] using h
+
+/-- Borrower funding changes no tranche balance or supply word. -/
+theorem tranche_world_frame (a : Address) (ha : a.toNat ≠ 4) (k : StorageKey) :
+    beforeStop.storageWords (.scoped a.toNat k) = G1Apr0Nonvacuity.requested.storageWords (.scoped a.toNat k) := by
+  simp [beforeStop, funded, Links.writeKey, ContractState.writeSlot,
+    ContractState.writeContractSlot, ContractState.withStorageWords, ha]
+
+/-- Both tranche token bounds hold over the full address domain. -/
+theorem tranche_token_consistency : TrancheConsistency beforeStop := by
+  have haa : aaOf beforeStop = aaOf G1Apr0Nonvacuity.requested := by decide +kernel
+  have hbb : bbOf beforeStop = bbOf G1Apr0Nonvacuity.requested := by decide +kernel
+  have ht (a : Address) (ha : a.toNat ≠ 4)
+      (h : TokenConsistency G1Apr0Nonvacuity.requested a 0 2) :
+      TokenConsistency beforeStop a 0 2 := by
+    apply token_consistency_of_frame (tranche_world_frame a ha) ?_ h
+    simp [beforeStop, funded, Links.writeKey, ContractState.writeSlot,
+      ContractState.writeContractSlot, ContractState.withStorageWords, ha]
+  constructor
+  · rw [haa]; exact ht _ (by decide +kernel) G1Apr0Nonvacuity.requested_facts.tranche_tokens.aa
+  · rw [hbb]; exact ht _ (by decide +kernel) G1Apr0Nonvacuity.requested_facts.tranche_tokens.bb
+
+/-- All twenty-three frozen interface facts hold jointly on the funded input.
+This support theorem asserts no deployment reachability. -/
+theorem beforeStop_facts : InvFacts beforeStop := by
+  rcases control_support_facts with ⟨hr, ha, haa, hbb, hf, hv, hc, hp, hd, hdf, he, hb⟩
+  exact {
+    deployment := deployment_wiring
+    underlying_tokens := underlying_token_consistency
+    strategy_tokens := strategy_token_consistency
+    tranche_tokens := tranche_token_consistency
+    recovery_initialized := hr
+    allowances := ha
+    checkpoint_aa := haa
+    checkpoint_bb := hbb
+    fee := hf
+    apr0_accounting := apr0_support_facts.1
+    apr0_stamps := apr0_support_facts.2
+    apr0_closed := closed_pool_support
+    no_orphans := no_orphan_receipts
+    instant_bucket := ledger_support_facts.2
+    reserve := hv
+    cdo_no_receipts := hc
+    running_paused := hp
+    tranches_distinct := hd
+    default_phase := hdf
+    loss_price_epochs := loss_price_support
+    running_end_date := he
+    pending_ledger := ledger_support_facts.1
+    collected_backing := hb }
 
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness

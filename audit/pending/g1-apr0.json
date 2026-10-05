@@ -161,11 +161,10 @@
         "validation": {
           "host": "local mission host",
           "spark": "5 GiB available at final check; no Spark build started, vLLM untouched. Cache reused via cp -a and rsync.",
-          "module": "1504 jobs, exit0",
-          "full": "1612 jobs, exit0; warm incremental target; 2.622 seconds",
-          "axioms": "159/159 permitted-only reports",
-          "receipt": "audit/receipts/mission-G1-2-5af1833-build.json",
-          "proof_commit": "d165077db4c45895d15790762d95a7f5a83fda81"
+          "module": "1504 jobs, exit0; initial InvFacts support bundle",
+          "full": "1612 jobs, exit0; warm incremental target; 1.910 seconds",
+          "axioms": "167/167 permitted-only reports",
+          "receipt": "audit/receipts/mission-G1-2-5af1833-build.json"
         },
         "strongest_variant": {
           "theorem": "G1Apr0.public_stop_settlement_under_transport",
@@ -178,7 +177,9 @@
           "main_theorem_all_hypotheses": "OPEN",
           "direct_episode_operational": "G1Apr0JointWitness.operational_episode_nonvacuous: actual successful public stop/nondefault and immediate generated settlement, bucket/user principal1000000, current initial stamp, clearing and exact principal credit1000000. Fixture patches borrower funding/allowance and budgets the added balance by increasing underlying total supply from100000000 to102000000, then running/pause/timestamp/sender. underlying_token_consistency proves the full-address sum bound, using single_balance_patch_bound. No full InvFacts/freshness bundle or deployment reachability claimed; remaining interface fields still need proofs. NOT a joint witness for the direct/main theorem.",
           "direct_episode_apr0_facts": "G1Apr0JointWitness.apr0_support_facts: PhaseAPR0Accounting and APR0StampRange jointly hold on funded beforeStop, inherited from generated request fixture by complete strategy-world frames strategy_words/strategy_slots. Underlying token consistency and operational public stop/settlement also build on the same fixture. Remaining InvFacts fields, freshness and final-boundary facts still unproved; NOT a complete joint witness.",
-          "direct_episode_wiring_ledger": "G1Apr0JointWitness.deployment_wiring/no_orphan_receipts/ledger_support_facts: deployment wiring, all-user receipt-share backing, PendingLedger and all-epoch instant bucket equations hold on the same funded beforeStop. Abstract strategy-frame lemmas avoid concrete finite-domain expansion. Remaining InvFacts fields and freshness bundle remain OPEN; NOT a complete theorem joint witness."
+          "direct_episode_wiring_ledger": "G1Apr0JointWitness.deployment_wiring/no_orphan_receipts/ledger_support_facts: deployment wiring, all-user receipt-share backing, PendingLedger and all-epoch instant bucket equations hold on the same funded beforeStop. Abstract strategy-frame lemmas avoid concrete finite-domain expansion. Remaining InvFacts fields and freshness bundle remain OPEN; NOT a complete theorem joint witness.",
+          "direct_episode_control_facts": "G1Apr0JointWitness.control_support_facts proves the control/recovery/reserve facts on funded beforeStop. beforeStop_facts now assembles all 23 frozen InvFacts jointly, including full-domain underlying/strategy/tranche token bounds, ClosedPoolAPR0 and LossPriceEpochs. Initial Apr0RateFresh, final bundle and main arbitrary-trace witness remain OPEN; no deployment reachability claimed.",
+          "direct_episode_initial_InvFacts": "G1Apr0JointWitness.beforeStop_facts: all 23 InvFacts on the same operational funded input; support state only. NOT a full joint witness for the direct/main theorem: initial freshness and final boundary facts remain unproved."
         },
         "historical_frames": {
           "generated_settlement_rate_frame": "Original helper, all slot220 keys",
