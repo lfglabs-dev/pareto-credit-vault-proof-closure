@@ -387,3 +387,8 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_updateAccounting_storage_frame
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_updateAccounting_apr0_frames
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_updateAccounting_preserves_Apr0RateFresh
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_isWalletAllowed_journal
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_maxWithdrawable_journal
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_journal_apr0_frames
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_journal_preserves_Apr0RateFresh

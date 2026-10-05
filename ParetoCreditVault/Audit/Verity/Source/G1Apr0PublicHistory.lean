@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0PublicViews
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0AccountingFrame
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0AdminFrames
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0PublicRequest
@@ -16,6 +17,13 @@ open ParetoCreditVault.Audit.Common.Exec
 receipt untouched. Same-user requests/normal claims and further stops are
 not included yet; this is not the complete public-entry history. -/
 inductive PublicApr0FrameStep (u : Address) : ContractState → ContractState → Prop where
+  | walletQuery {s t} (user : Address) (result : Bool)
+      (call : IdleCDOEpochVariant.isWalletAllowed user s = .success result t) : PublicApr0FrameStep u s t
+  | preview {s t} (ctx : Contracts.ExecutableCallContext) (user tr : Address) (result : Uint256)
+      (facts : InvInterface.InvFacts s)
+      (refinement : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+      (trancheDistinct : s.thisAddress ≠ tr)
+      (call : IdleCDOEpochVariant.maxWithdrawable ctx user tr s = .success result t) : PublicApr0FrameStep u s t
   | accounting {s t} (ctx : Contracts.ExecutableCallContext)
       (facts : InvInterface.InvFacts s)
       (refinement : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
@@ -48,6 +56,12 @@ theorem public_apr0_step_frames {u : Address} {s t : ContractState}
       (strategyView s).readMapChain 219 [u.toNat] offset) ∧
     epoch (strategyView t) = epoch (strategyView s) := by
   cases h with
+  | walletQuery user result call =>
+    have hf := public_journal_apr0_frames (public_isWalletAllowed_journal call)
+    exact ⟨hf.1, hf.2.1 u, hf.2.2.1⟩
+  | preview ctx user tr result facts refinement trancheDistinct call =>
+    have hf := public_journal_apr0_frames (public_maxWithdrawable_journal refinement facts.deployment.cdo trancheDistinct call)
+    exact ⟨hf.1, hf.2.1 u, hf.2.2.1⟩
   | accounting ctx facts refinement call =>
     have hf := public_updateAccounting_apr0_frames facts refinement call
     exact ⟨hf.1, hf.2.1 u, hf.2.2.1⟩
@@ -346,6 +360,9 @@ theorem public_stop_epoch_history_settlement_under_facts_fresh
 theorem public_apr0_step_fresh {u : Address} {s t : ContractState}
     (h : PublicApr0FrameStep u s t) (hf : Apr0RateFresh s) : Apr0RateFresh t := by
   cases h with
+  | walletQuery user result call => exact public_journal_preserves_Apr0RateFresh (public_isWalletAllowed_journal call) hf
+  | preview ctx user tr result facts refinement trancheDistinct call =>
+    exact public_journal_preserves_Apr0RateFresh (public_maxWithdrawable_journal refinement facts.deployment.cdo trancheDistinct call) hf
   | accounting ctx facts refinement call => exact public_updateAccounting_preserves_Apr0RateFresh facts hf refinement call
   | admin entry call => exact public_admin_preserves_Apr0RateFresh entry hf call
   | control entry call => exact public_control_preserves_Apr0RateFresh entry hf call

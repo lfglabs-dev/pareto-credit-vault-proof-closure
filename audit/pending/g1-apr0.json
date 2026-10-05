@@ -120,7 +120,6 @@
           "deployment": "G1Apr0.run_Apr0RateFresh + deployment_after_Apr0RateFresh (generated Deployment.Witness.after, no storage patch)",
           "public_preservation": "setEpochParams plus public_control_preserves_Apr0RateFresh: generated pause, unpause, emergencyShutdown and restoreOperations. All remaining listed public entries remain INV-1 obligations, not assumptions. Default guard consequence is not a catch transition proof. Full generated claimWithdrawRequest and claimInstantWithdrawRequest now preserve freshness, all rate keys and strategy epoch, including default branches.",
           "unproved_public_entries": [
-            "isWalletAllowed",
             "sendFundsToBorrower",
             "getFundsFromBorrower",
             "finalizeDefault",
@@ -129,7 +128,6 @@
             "stopEpochWithDuration",
             "getInstantWithdrawFunds",
             "depositDuringEpoch",
-            "maxWithdrawable",
             "writeOffDeposit",
             "inherited IdleCDO/Base owner, deposit and administrative entries (excluding the proved pause/unpause/emergencyShutdown controls)"
           ],
@@ -146,11 +144,13 @@
             "setIsDepositDuringEpochDisabled",
             "setIsInterestMinted",
             "setIsProgrammableBorrower",
-            "updateAccounting"
+            "updateAccounting",
+            "isWalletAllowed"
           ],
           "partial_public_entries": {
             "stopEpoch": "public_override_nonempty_cash_preserves_Apr0RateFresh: initial InvFacts + Apr0RateFresh + defaulted0, interest>1, newApr0, nonzero APR0 total principal, cash mode, refinement and generated public success. Default final guard covered. Empty bucket, other stop modes and duration wrapper remain INV-1 obligations.",
-            "requestWithdraw": "public_requestWithdraw_preserves_Apr0RateFresh: actual successful generated public CDO request, initial InvFacts, RefinesPareto and zero keyring (merged request-summary scope). Nonzero keyring path remains an INV-1 obligation, not an assumption."
+            "requestWithdraw": "public_requestWithdraw_preserves_Apr0RateFresh: actual successful generated public CDO request, initial InvFacts, RefinesPareto and zero keyring (merged request-summary scope). Nonzero keyring path remains an INV-1 obligation, not an assumption.",
+            "maxWithdrawable": "public_maxWithdrawable_journal + public_journal_preserves_Apr0RateFresh: complete actual generated successful preview under boundary CdoWired/refinement and tranche distinct from CDO. Valid wired AA/BB tranches meet that condition. Arbitrary self-address tranche query not covered."
           }
         },
         "main_episode": "OPEN: complete generated public histories and all-boundary InvFacts + freshness witness. Included finite history covers controls, other-user claims/requests, instant claims and later nonempty cash stops. Terminal actual regular public CDO claim now extracts its implicit settlement and proves independent allocation predicate (non-finalized/zero-loss-price). Main theorem name and full arbitrary-entry scope remain unproved.",
@@ -316,6 +316,16 @@
           ],
           "scope": "Actual complete public updateAccounting under InvFacts/refinement: original authorization, skim and forced accounting, including shutdown and skip-default-check restoration. Proves all APR0 rates/receipt words/strategy epoch/default flag preserved, hence boundary freshness. Integrated as PublicApr0FrameStep.accounting into included mixed, epoch and repeated-request history allocation/freshness proofs. No APR0 transport premise.",
           "missing": "Remaining public entries/stop modes, later-epoch same-user episode separation and main all-boundary joint witness remain OPEN."
+        },
+        "public_view_history": {
+          "theorems": [
+            "G1Apr0.public_isWalletAllowed_journal",
+            "G1Apr0.public_maxWithdrawable_journal",
+            "G1Apr0.public_journal_apr0_frames",
+            "G1Apr0.public_journal_preserves_Apr0RateFresh"
+          ],
+          "scope": "Original complete wallet query journal frame covers zero/nonzero keyring without InvFacts/refinement premise, including actual external static credential call. Original complete withdrawal preview journal frame under CdoWired/refinement/tranche-distinct wiring. Derives all APR0 rate/receipt/epoch/default observations and freshness. Integrated PublicApr0FrameStep.walletQuery/preview extends mixed/epoch/repeated-request allocation histories.",
+          "missing": "Self-address preview case, remaining public entries/stop modes, later-epoch same-user episode separation and main all-boundary witness remain OPEN."
         }
       }
     }
