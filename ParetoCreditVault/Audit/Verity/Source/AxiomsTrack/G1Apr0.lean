@@ -125,3 +125,7 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_nondefault_cash_stop_suffix_rate_frame
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_nondefault_prepared_stop_suffix_rate_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.stopS1_nonempty_cash_preparation_final_rate
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_nonempty_cash_preparation_final_rate
