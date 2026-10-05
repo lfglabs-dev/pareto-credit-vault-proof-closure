@@ -294,9 +294,10 @@
             "Actual public strategy/CDO current-stamp claim composition using checked funded helper and generated branch summaries",
             "Frozen interface field 21 wrappers for strategy/CDO claims and legacy/keyring requests, reusing existing RunningEndDate laws",
             "Joint funded, historical-loss, defaulted and post-default source witnesses carrying ClosureInvD, StampCurrent, RefinesPareto, both entry executions and nonzero payout; full closure composition remains open",
-            "Complete legacy public CDO current-stamp summary composition through prefix, normal/instant hop and burn; uncompiled"
+            "Complete legacy public CDO current-stamp summary composition through prefix, normal/instant hop and burn; uncompiled",
+            "Strategy/CDO claim price-checkpoint and fee-bound composition using fresh tranche token-world frames; uncompiled"
           ],
-          "validation": "PENDING; original host lake process 3111617 and generated CDO compiler process 3112124 confirmed live; no new build launched before EXIT 0"
+          "validation": "PENDING; prerequisite host build still live, no cache copied and no iteration-2 build launched before EXIT 0"
         }
       }
     }

@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvClaimsPrices
 import ParetoCreditVault.Audit.Verity.Source.InvRequestCurrentDispatch
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsJointWitness
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsStampClosure
@@ -351,3 +352,9 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestKeyringWitness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.prelude_preserves_current
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.cdo_request_preserves_StampCurrent
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsComponents.claimTokenFrame_prices
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsComponents.strategy_claim_prices
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsComponents.cdo_claim_prices
