@@ -111,4 +111,31 @@ theorem underlying_token_consistency : TokenConsistency beforeStop (tokenOf befo
     exact hbound.trans_eq (congrArg Core.Uint256.val hs.symm)
   · exact (beforeStop.storageWords (.contractSlot (4 : Address).toNat 2)).isLt
 
+/-- Funding/control support patches preserve the complete strategy world. -/
+theorem strategy_words (k : StorageKey) :
+    beforeStop.storageWords (.scoped 3 k) = G1Apr0Nonvacuity.requested.storageWords (.scoped 3 k) := by
+  simp [beforeStop, funded, Links.writeKey, ContractState.writeSlot,
+    ContractState.writeContractSlot, ContractState.withStorageWords]
+
+theorem strategy_slots (n : Nat) :
+    beforeStop.storageWords (.contractSlot 3 n) = G1Apr0Nonvacuity.requested.storageWords (.contractSlot 3 n) := by
+  simp [beforeStop, funded, Links.writeKey, ContractState.writeSlot,
+    ContractState.writeContractSlot, ContractState.withStorageWords]
+
+/-- The full-domain APR0 bucket/stamp facts hold on the funded support state. -/
+theorem apr0_support_facts : PhaseAPR0Accounting beforeStop ∧ APR0StampRange beforeStop := by
+  have hs : strategyOf beforeStop = (3 : Address) := by decide +kernel
+  have ho : strategyOf G1Apr0Nonvacuity.requested = (3 : Address) := by decide +kernel
+  have hz : beforeStop.readSlot IdleCDOEpochVariant.defaulted.slot =
+      G1Apr0Nonvacuity.requested.readSlot IdleCDOEpochVariant.defaulted.slot := rfl
+  constructor
+  · have h := G1Apr0Nonvacuity.requested_facts.apr0_accounting
+    unfold PhaseAPR0Accounting OpenAPR0Accounting openAPR0Principal at h ⊢
+    simp only [hs,ho, show (3 : Address).toNat = 3 from rfl] at h ⊢
+    simpa only [strategy_words,strategy_slots,hz] using h
+  · have h := G1Apr0Nonvacuity.requested_facts.apr0_stamps
+    unfold APR0StampRange at h ⊢
+    simp only [hs,ho, show (3 : Address).toNat = 3 from rfl] at h ⊢
+    simpa only [strategy_words,strategy_slots] using h
+
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness

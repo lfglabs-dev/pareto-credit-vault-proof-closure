@@ -220,3 +220,7 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.single_balance_patch_bound
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.underlying_token_consistency
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.strategy_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.strategy_slots
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.apr0_support_facts
