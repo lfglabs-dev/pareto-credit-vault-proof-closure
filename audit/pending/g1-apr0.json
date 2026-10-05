@@ -80,7 +80,7 @@
         },
         "foundational_trust": {
           "status": "PROVED for all registered owned theorem declarations",
-          "scope": "All 148 owned theorem axiom reports use only propext/Classical.choice/Quot.sound. Warm full-build evidence on proof commit f136339 is in the single receipt."
+          "scope": "All 149 owned theorem axiom reports use only propext/Classical.choice/Quot.sound. Warm full-build evidence on proof commit d1709d0 is in the single receipt."
         }
       },
       "preserved_original_open_obligations": [
@@ -161,11 +161,11 @@
         "validation": {
           "host": "local mission host",
           "spark": "5 GiB available at final check; no Spark build started, vLLM untouched. Cache reused via cp -a and rsync.",
-          "module": "1503 jobs, exit0",
-          "full": "1611 jobs, exit0; warm incremental target; 1.889 seconds",
-          "axioms": "148/148 permitted-only reports",
+          "module": "1504 jobs, exit0",
+          "full": "1612 jobs, exit0; warm incremental target; 1.691 seconds",
+          "axioms": "149/149 permitted-only reports",
           "receipt": "audit/receipts/mission-G1-2-5af1833-build.json",
-          "proof_commit": "f1363390275693a66f0ee1266ba63667d060a45e"
+          "proof_commit": "d1709d044d9a66c7e6bd0506d7eeb24fd2ad1285"
         },
         "strongest_variant": {
           "theorem": "G1Apr0.public_stop_settlement_under_transport",
