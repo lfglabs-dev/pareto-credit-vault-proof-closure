@@ -162,9 +162,10 @@
           "host": "local mission host",
           "spark": "5 GiB available at final check; no Spark build started, vLLM untouched. Cache reused via cp -a and rsync.",
           "module": "1504 jobs, exit0; initial InvFacts support bundle",
-          "full": "1612 jobs, exit0; warm incremental target; 1.910 seconds",
+          "full": "1612 jobs, exit0; warm incremental target; 26.096 seconds",
           "axioms": "167/167 permitted-only reports",
-          "receipt": "audit/receipts/mission-G1-2-5af1833-build.json"
+          "receipt": "audit/receipts/mission-G1-2-5af1833-build.json",
+          "proof_commit": "9d8a3843d9e4740ab9b4ca3be32227789246294f"
         },
         "strongest_variant": {
           "theorem": "G1Apr0.public_stop_settlement_under_transport",
@@ -222,7 +223,8 @@
           "theorem": "G1Apr0.public_stop_immediate_settlement_under_facts_fresh",
           "scope": "Initial InvFacts + Apr0RateFresh + nondefault, refinement, positive bucket, cash override interest>1/newApr0, final nondefault, nonzero tracked principal stamped current at stop, successful generated public stop and immediate generated _settleApr0 on final strategy view. Spec share uses actual preparation net and original epochPrincipalSum. No rate, principal or past-stamp transport premise; arbitrary prior settled words.",
           "missing": "Intervening public calls, public claim endpoint, later requests/epochs/repeated episode composition, and joint witness with every hypothesis. Not APR0_1_under_facts_fresh; status remains OPEN."
-        }
+        },
+        "pr_state": "PR #39 merged by controller at 11099e3; current increment is post-merge work on the same branch. No second PR created."
       }
     }
   },
