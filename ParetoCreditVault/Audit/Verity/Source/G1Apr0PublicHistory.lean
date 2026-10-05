@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0PublicRequest
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0ControlHistory
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Claims
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StopSettlement
@@ -10,7 +11,7 @@ open Invariant Apr0Full Cdo Strategy Steps StepsCdo Steps.StopValuesSupport
 open ParetoCreditVault.Audit.Common.Exec
 
 /-- Successful generated public calls which leave the tracked user's APR0
-receipt untouched. Requests, same-user normal claims and further stops are
+receipt untouched. Same-user requests/normal claims and further stops are
 not included yet; this is not the complete public-entry history. -/
 inductive PublicApr0FrameStep (u : Address) : ContractState → ContractState → Prop where
   | control {s t} (entry : EpochControlEntry)
@@ -22,6 +23,13 @@ inductive PublicApr0FrameStep (u : Address) : ContractState → ContractState �
   | instantClaim {s t} (ctx : Contracts.ExecutableCallContext)
       (facts : InvInterface.InvFacts s)
       (call : IdleCDOEpochVariant.claimInstantWithdrawRequest ctx s = .success () t) :
+      PublicApr0FrameStep u s t
+
+  | otherRequest {s t} (ctx : Contracts.ExecutableCallContext) (amount result : Uint256) (tr : Address)
+      (facts : InvInterface.InvFacts s)
+      (refinement : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+      (keyring : s.readAddrSlot keyringSlot = (0 : Address)) (other : u ≠ s.sender)
+      (call : IdleCDOEpochVariant.requestWithdraw ctx amount tr s = .success result t) :
       PublicApr0FrameStep u s t
 
 /-- Rates, the tracked receipt and epoch are derived from generated bodies. -/
@@ -41,6 +49,10 @@ theorem public_apr0_step_frames {u : Address} {s t : ContractState}
   | instantClaim ctx facts call =>
     have hf := public_claimInstant_history_frame facts call
     exact ⟨hf.1, public_claimInstant_apr0_account_frame facts call u, hf.2.1⟩
+
+  | otherRequest ctx amount result tr facts refinement keyring other call =>
+    have hf := public_requestWithdraw_history_frame facts refinement keyring call
+    exact ⟨hf.1, public_other_requestWithdraw_account_frame facts refinement keyring other call, hf.2.1⟩
 
 /-- Any finite mixture of the included generated public calls. -/
 inductive PublicApr0FrameHistory (u : Address) : ContractState → ContractState → Prop where
@@ -184,7 +196,7 @@ theorem public_later_cash_stop_history_frame
 
 /-- Included public histories may also contain later nonempty cash stops.
 Their modes and success premises refer to the original generated public body.
-This partial domain still excludes requests and empty/close/default stops. -/
+This partial domain still excludes same-user requests and empty/close/default stops. -/
 inductive PublicApr0EpochStep (u : Address) : ContractState → ContractState → Prop where
   | framed {s t} (h : PublicApr0FrameStep u s t) : PublicApr0EpochStep u s t
   | cashStop {s t} (ctx : Contracts.ExecutableCallContext) (interest : Uint256)
@@ -237,7 +249,7 @@ theorem public_apr0_epoch_history_frames {u : Address} {s t : ContractState}
       hf.2.2.trans ht.2.2⟩
 
 /-- Actual-stop allocation survives finite included public histories even when
-later nonempty cash stops advance the epoch. Requests and other stop modes
+later nonempty cash stops advance the epoch. Same-user requests and other stop modes
 remain uncovered; this theorem is not APR0_1_under_facts_fresh. -/
 theorem public_stop_epoch_history_settlement_under_facts_fresh
     {ctx : Contracts.ExecutableCallContext} {interest : Uint256}
@@ -315,5 +327,32 @@ theorem public_stop_epoch_history_settlement_under_facts_fresh
       strategyRate, StorageKey.isPlainNonSlot, IdleCreditVault.apr0RateByEpoch]
   exact public_stop_settlement_under_transport hi hInterest hn hf href hpos hM hnd
     hstop hsettle (by rw [hprincipal]; exact hp) he hrate hprincipal
+
+/-- Every included public frame step preserves freshness on its generated body. -/
+theorem public_apr0_step_fresh {u : Address} {s t : ContractState}
+    (h : PublicApr0FrameStep u s t) (hf : Apr0RateFresh s) : Apr0RateFresh t := by
+  cases h with
+  | control entry call => exact public_control_preserves_Apr0RateFresh entry hf call
+  | otherClaim ctx facts other call => exact public_claimWithdraw_preserves_Apr0RateFresh facts hf call
+  | instantClaim ctx facts call => exact public_claimInstant_preserves_Apr0RateFresh facts hf call
+  | otherRequest ctx amount result tr facts refinement keyring other call =>
+    exact public_requestWithdraw_preserves_Apr0RateFresh facts hf refinement keyring call
+
+/-- Freshness survives the included epoch-changing public steps as well. -/
+theorem public_apr0_epoch_step_fresh {u : Address} {s t : ContractState}
+    (h : PublicApr0EpochStep u s t) (hf : Apr0RateFresh s) : Apr0RateFresh t := by
+  cases h with
+  | framed h => exact public_apr0_step_fresh h hf
+  | cashStop ctx interest facts large nondefault refinement nonempty cash finalNondefault call =>
+    exact public_override_nonempty_cash_preserves_Apr0RateFresh facts hf large nondefault
+      refinement nonempty cash call
+
+/-- Freshness is established inductively through the actual included history;
+no final-state freshness premise is used. -/
+theorem public_apr0_epoch_history_fresh {u : Address} {s t : ContractState}
+    (h : PublicApr0EpochHistory u s t) (hf : Apr0RateFresh s) : Apr0RateFresh t := by
+  induction h with
+  | refl => exact hf
+  | step call rest ih => exact ih (public_apr0_epoch_step_fresh call hf)
 
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0

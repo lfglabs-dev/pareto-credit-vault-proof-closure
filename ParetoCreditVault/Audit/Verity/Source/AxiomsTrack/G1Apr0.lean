@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0PublicRequest
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0PublicHistory
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0ControlHistory
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness
@@ -280,3 +281,15 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_settlement_under_facts_fresh
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.epoch_history_joint_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_requestWithdraw_history_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_other_requestWithdraw_account_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_requestWithdraw_preserves_Apr0RateFresh
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_apr0_step_fresh
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_apr0_epoch_step_fresh
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_apr0_epoch_history_fresh
