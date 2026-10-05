@@ -183,3 +183,7 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.stopS1_running_nonempty_cash_epoch_nat
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_nonempty_cash_epoch_nat
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.preparation_hop_other_rate_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_nonempty_cash_other_rate_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_nonempty_cash_preserves_Apr0RateFresh

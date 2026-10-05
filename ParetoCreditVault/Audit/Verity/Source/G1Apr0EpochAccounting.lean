@@ -424,4 +424,108 @@ theorem public_override_nonempty_cash_epoch_nat
     (href_of_keep href (keep_withJ s e c r)) hix hC hST hUT hP hM hrunning hnd h1
   simpa only [StopValuesSupport.strategySlot, withJ_storageWords] using he
 
+/-- The actual preparation effect changes only its current epoch rate key. -/
+theorem preparation_hop_other_rate_frame {v z : ContractState} {strat tok : Address}
+    (interest e : Uint256)
+    (hz : Jrnl (stopPrepareApr0HopState v strat tok interest) z)
+    (he : e ≠ epoch (v.enterHop v.thisAddress strat)) :
+    strategyRate z strat e = strategyRate v strat e := by
+  change z.storageWords _ = _
+  rw [hz]
+  change strategyRate (stopPrepareApr0HopState v strat tok interest) strat e = _
+  unfold stopPrepareApr0HopState
+  rw [hop_strategyRate]
+  change (apr0CommitState (v.enterHop v.thisAddress strat)
+    ((v.enterHop v.thisAddress strat).readSlot 218)
+    (stopPrepareApr0HopValues v strat tok interest).1).readMapUint 220 e = _
+  unfold apr0CommitState
+  split <;> simp [ContractState.readMapUint, ContractState.writeSlot,
+    ContractState.writeMapUint, ContractState.storageMapUint,
+    IdleCreditVault.apr0TotalPrincipal, IdleCreditVault.pendingWithdraws,
+    IdleCreditVault.epochNumber, IdleCreditVault.apr0RateByEpoch, epoch] at he ⊢
+  all_goals aesop
+
+/-- A complete generated nondefault cash override stop preserves every rate
+key other than the original epoch, including all historical keys. -/
+theorem public_override_nonempty_cash_other_rate_frame
+    {ctx : Contracts.ExecutableCallContext} {interest e : Uint256} {s t : ContractState}
+    (hi : InvInterface.InvFacts s) (hInterest : interest > 1)
+    (hn : s.readSlot IdleCDOEpochVariant.defaulted.slot = 0)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hP : s.storageWords (.contractSlot (strategyOf s).toNat IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0)
+    (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
+    (hnd : t.readSlot IdleCDOEpochVariant.defaulted.slot = 0)
+    (he : e ≠ epoch (strategyView s))
+    (hcall : IdleCDOEpochVariant.stopEpoch ctx 0 interest s = .success () t) :
+    strategyRate t (strategyOf s) e = strategyRate s (strategyOf s) e := by
+  obtain ⟨v,z,hv,hprepare,hbucket,hepoch,hfinal⟩ :=
+    public_override_preparation_bucket_and_final_rate hi hInterest hn href hP hM hnd hcall
+  have hI : StopInv (strategyOf s) (tokenOf s) (aaOf s) s :=
+    ⟨deployment_cdoFrm hi.deployment (fun _ => True), hi.deployment.cdo.aa_eq,
+      hi.deployment.cdo.ne_aa, hi.deployment.tranche_fresh.2.1⟩
+  have hk := (keep_stopSkim hI).of_jrnl hv
+  have hvi := stopInv_of_keep hI hk
+    (((stopJrnl_readSlot hv _).trans (stopSkim_readSlot hI _)).trans hI.base.pb0)
+  have hc : stratTok v (strategyOf s) IdleCreditVault.idleCDO.slot = v.thisAddress := by
+    unfold stratTok
+    rw [hk.keys (.scoped (strategyOf s).toNat (.addr IdleCreditVault.idleCDO.slot))
+      (natne hI.base.this_ne_strat.symm), hk.this_eq]
+    exact hi.deployment.cdo.strat_cdo
+  have hst : v.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strategyOf s := by
+    change wordToAddress _ = _
+    rw [hk.keys (.addr IdleCDOEpochVariant.strategyToken.slot) trivial]
+    exact hi.deployment.cdo.stratTok_eq
+  have hp : v.storageWords (.contractSlot (strategyOf s).toNat IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0 := by
+    rw [hv]
+    exact (stopSkim_stratSlot hI _).trans_ne hP
+  have hz := (stopPrepareApr0Hop_success (href_of_keep href hk) hvi hc hst hp hprepare).2
+  have hother := preparation_hop_other_rate_frame interest e hz (by rw [hepoch]; exact he)
+  rw [hfinal e, hother]
+  change v.storageWords _ = _
+  rw [hv]
+  exact underlying_strategyRate s (strategyOf s) _ _ _ hI.base.this_ne_strat
+
+/-- Transaction-boundary freshness survives the nonempty cash override stop.
+A default final state satisfies the guard; otherwise exact epoch advancement
+places the only written key strictly below the final current epoch. -/
+theorem public_override_nonempty_cash_preserves_Apr0RateFresh
+    {ctx : Contracts.ExecutableCallContext} {interest : Uint256} {s t : ContractState}
+    (hi : InvInterface.InvFacts s) (hf : Apr0RateFresh s)
+    (hInterest : interest > 1)
+    (hn : s.readSlot IdleCDOEpochVariant.defaulted.slot = 0)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hP : s.storageWords (.contractSlot (strategyOf s).toNat IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0)
+    (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
+    (hcall : IdleCDOEpochVariant.stopEpoch ctx 0 interest s = .success () t) :
+    Apr0RateFresh t := by
+  intro hnd e hge
+  have hI : StopInv (strategyOf s) (tokenOf s) (aaOf s) s :=
+    ⟨deployment_cdoFrm hi.deployment (fun _ => True), hi.deployment.cdo.aa_eq,
+      hi.deployment.cdo.ne_aa, hi.deployment.tranche_fresh.2.1⟩
+  have hstop : IdleCDOEpochVariant._stopEpoch ctx 0 interest 0 s = .success () t := by
+    simpa only [IdleCDOEpochVariant.stopEpoch] using hcall
+  have hrel := (stopEpoch_frame ctx (strategyOf s) (tokenOf s) (aaOf s) 0 interest 0)
+    s () t hI hstop
+  have hstrategy : strategyOf t = strategyOf s := by
+    change t.readAddrSlot IdleCDOEpochVariant.strategy.slot = _
+    exact hrel.2.base.strat_eq
+  have hep := public_override_nonempty_cash_epoch_nat hi hInterest href hP hM hnd hcall
+  have htEpoch : epoch (strategyView t) = strategySlot t (strategyOf s) 216 := by
+    simp [epoch, strategyView, hstrategy, ContractState.readSlot, ContractState.storage,
+      ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords,
+      StopValuesSupport.strategySlot]
+  have hsEpoch : epoch (strategyView s) = strategySlot s (strategyOf s) 216 := rfl
+  rw [htEpoch, hep, ← hsEpoch] at hge
+  have he : e ≠ epoch (strategyView s) := by
+    intro heq
+    rw [heq] at hge
+    omega
+  have hr := public_override_nonempty_cash_other_rate_frame hi hInterest hn href hP hM hnd he hcall
+  have htRate : (strategyView t).readMapUint 220 e = strategyRate t (strategyOf s) e := by
+    simp [strategyView, hstrategy, ContractState.readMapUint, ContractState.storageMapUint,
+      ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords,
+      strategyRate, StorageKey.isPlainNonSlot, IdleCreditVault.apr0RateByEpoch]
+  rw [htRate, hr]
+  exact hf hn e (by omega)
+
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0
