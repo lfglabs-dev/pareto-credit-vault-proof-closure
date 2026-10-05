@@ -217,3 +217,6 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_immediate_settlement_under_facts_fresh
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.operational_episode_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.single_balance_patch_bound
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.underlying_token_consistency
