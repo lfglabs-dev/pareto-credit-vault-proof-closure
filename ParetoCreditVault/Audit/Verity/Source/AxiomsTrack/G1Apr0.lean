@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0CdoRequestPrefix
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StrategyRequestCredit
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0RequestCredit
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0SettlementPrefix
@@ -336,3 +337,9 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_word_settlement
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_strategy_request_credit
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_cdo_normal_request_strategy_prefix
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_public_cdo_request_strategy_prefix
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_public_cdo_request_strategy_body
