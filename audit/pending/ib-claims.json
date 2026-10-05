@@ -281,7 +281,7 @@
           "base_commit": "275a4ee",
           "branch": "inv/ib-claims-2",
           "pr": 41,
-          "status": "IN_PROGRESS; new proof source awaits host cache handoff and compilation",
+          "status": "INCOMPLETE_TIMEBOX; all iteration-2 proof source uncompiled",
           "added_source": [
             "Exact StampCurrent equality definition; zero-principal establishment; generated fresh-deployment establishment and existing deployment witness",
             "InvClaimsStampCE exclusion by StampCurrent",
@@ -297,7 +297,18 @@
             "Complete legacy public CDO current-stamp summary composition through prefix, normal/instant hop and burn; uncompiled",
             "Strategy/CDO claim price-checkpoint and fee-bound composition using fresh tranche token-world frames; uncompiled"
           ],
-          "validation": "PENDING; prerequisite host build still live, no cache copied and no iteration-2 build launched before EXIT 0"
+          "validation": "No iteration-2 build launched; prerequisite PID 3111617 confirmed live at 1628/1647; EXIT 0 not observed, cache not copied",
+          "source_commit": "ff08bee420dac1ad61ee2799aba3429960cfae75",
+          "receipt": "audit/receipts/mission-I-b-iteration2-ff08bee-incomplete.json",
+          "remaining": [
+            "Epoch-bump/deposit StampCurrent preservation from generated execution",
+            "Live-keyring public request StampCurrent preservation",
+            "Normal-claim PhaseAPR0Accounting, NoOrphanReceipts and CdoNoReceipts preservation; full strategy/CDO ClosureInvD assembly",
+            "Request and normal-claim PendingLedger preservation using InvLedger",
+            "Joint witnesses with full post ClosureInvD",
+            "Compilation of all iteration-2 source and emitted axiom validation",
+            "Final full host build"
+          ]
         }
       }
     }
