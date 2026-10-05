@@ -281,7 +281,7 @@
           "base_commit": "275a4ee",
           "branch": "inv/ib-claims-2",
           "pr": 41,
-          "status": "FULL_BUILD_PASSED; PROOF_OBJECTIVE_INCOMPLETE",
+          "status": "LATEST_MODULE_BUILD_PASSED; FULL_PROOF_OBJECTIVE_INCOMPLETE",
           "added_source": [
             "Exact StampCurrent equality definition; zero-principal establishment; generated fresh-deployment establishment and existing deployment witness",
             "InvClaimsStampCE exclusion by StampCurrent",
@@ -303,14 +303,15 @@
             "Defaulted-helper phase accounting inequality preservation with full-address single-receipt sum identity, generated saturating aggregate clearing and recovery payment; actual helper wrapper compiled for defaulted phase. Funded arm and full public accounting composition remain open.",
             "Generated funded helper phase-accounting preservation when caller current principal is zero; L326 plus StampCurrent derives zero for an open pool; ClosedPoolAPR0 derives zero for nondefault closed pool. Compiled. Finalized default zero derivation and full public assembly remain open.",
             "Checked actual epoch amount/clearing/defaulted helper principal-to-basis bounds; actual defaulted helper establishes zero caller current principal when recovery epoch equals current epoch. Compiled. Full public accounting composition remains open.",
-            "Finalized and unfinalized actual strategy claim phase-accounting dispatch composition compiled; loss helper current-principal identity and CDO end-date frame derived from actual generated summaries. Scoped public CDO full accounting and full ClosureInvD assembly remain open."
+            "Finalized and unfinalized actual strategy claim phase-accounting dispatch composition compiled; loss helper current-principal identity and CDO end-date frame derived from actual generated summaries. Scoped public CDO full accounting and full ClosureInvD assembly remain open.",
+            "Actual checked epoch burn identity and normal aggregate subtraction bound; actual defaulted clearing/burn bounds; complete active defaulted and post-default preservation of receipt backing and CDO zero receipt budget; both payment frames. Compiled. Loss/funded arms and scoped assembly remain open."
           ],
-          "validation": "Full warm host nice lake build passed (1663 jobs); 304 registered axiom reports, all permitted; proof closure incomplete.",
-          "source_commit": "53b547adb0c69c8274685b249660d00a02ac23c9",
+          "validation": "Latest AxiomsTrack.InvClaims passed (1587 jobs), 315 permitted registered axiom reports. Prior full host build passed at 53b547adb0c69c8274685b249660d00a02ac23c9; latest receipt additions module-validated.",
+          "source_commit": "84621ac24eccc859abb111a8e71053091e9b528c",
           "receipt": "audit/receipts/mission-I-b-iteration2-ff08bee-incomplete.json",
           "remaining": [
             "Scoped strategy/CDO normal-claim PhaseAPR0Accounting assembly from ClosureInvD and StampCurrent; active finalized and unfinalized dispatcher accounting now compiled",
-            "Normal-claim NoOrphanReceipts and CdoNoReceipts preservation; full strategy/CDO ClosureInvD assembly",
+            "Loss/funded claim receipt preservation and scoped strategy/CDO NoOrphanReceipts/CdoNoReceipts assembly; defaulted and post-default active receipt laws now compiled; full ClosureInvD assembly remains open",
             "Request and normal-claim PendingLedger preservation using InvLedger",
             "Joint claim witnesses with full post ClosureInvD",
             "Public CDO stop/deposit transaction lift of generated strategy deposit StampCurrent preservation"
