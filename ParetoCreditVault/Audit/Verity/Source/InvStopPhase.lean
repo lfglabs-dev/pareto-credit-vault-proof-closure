@@ -114,7 +114,7 @@ theorem stopEpoch_stopWords (ctx : Contracts.ExecutableCallContext) (apr interes
   stop_words_solve
 
 theorem setScaledApr_stopWords (ctx : Contracts.ExecutableCallContext) (apr : Uint256) :
-    Hoare (stopWordsFrm OwnD) (IdleCDOEpochVariant._setScaledApr ctx apr) := by
+    Hoare (stopWordsFrm OwnDE) (IdleCDOEpochVariant._setScaledApr ctx apr) := by
   stop_words_solve
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant

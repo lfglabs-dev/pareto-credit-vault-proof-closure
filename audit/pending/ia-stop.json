@@ -1,22 +1,43 @@
 {
- "guarantees": {
-  "INV-1": {
-   "add_theorems": [
-    "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_stopWords",
-    "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_de_post",
-    "ParetoCreditVault.Audit.Verity.Source.Invariant.full_stopEpoch_preserves_DefaultPhase",
-    "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_preserves_DefaultPhase",
-    "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpochWithDuration_preserves_DefaultPhase",
-    "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_phase_post",
-    "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpochWithDuration_phase_post",
-    "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_EpochClosureInvD_of_tranche",
-    "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpochWithDuration_EpochClosureInvD_of_tranche"
-   ],
-   "coverage": {
-    "stopEpoch / duration": "PARTIAL: DefaultPhase (all branches incl. default catch), LossPriceEpochs and RunningEndDate at the full transaction boundary on EpochClosureInvD; TrancheInvD (InvD + TrancheConsistency) post-state OPEN (B4). Bare ClosureInvD not inductive: StopZeroEndCE (unreachable, RunningEndDate inductive)."
-   },
-   "build_status": "UNVERIFIED at time box: modules not yet compiled (dependency rebuild of Invariant.lean in progress)"
-  }
- },
- "assumptions": []
+  "guarantees": {
+    "INV-1": {
+      "add_theorems": [
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_stopWords",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_de_post",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.full_stopEpoch_preserves_DefaultPhase",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_preserves_DefaultPhase",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpochWithDuration_preserves_DefaultPhase",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_phase_post",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpochWithDuration_phase_post",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_EpochClosureInvD_of_tranche",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpochWithDuration_EpochClosureInvD_of_tranche"
+      ],
+      "coverage": {
+        "stopEpoch / duration": "PARTIAL: DefaultPhase (all branches incl. default catch), LossPriceEpochs and RunningEndDate at the full transaction boundary on EpochClosureInvD; TrancheInvD (InvD + TrancheConsistency) post-state OPEN (B4). Bare ClosureInvD not inductive: StopZeroEndCE (unreachable, RunningEndDate inductive)."
+      },
+      "build_status": "UNVERIFIED: continuation merged origin/main a6bee47; copied Spark ~/work/id-sol/.lake into ~/work/ia-cont. free -g initially showed 12 GiB available, then 5\u20137 GiB before build launch. Module build NOT STARTED because required available >=10 GiB gate failed. No compiler or axiom output exists for these modules; PR remains draft.",
+      "continuation_status": {
+        "shared_files": "Identical to origin/main a6bee47; only owned track files differ.",
+        "static_fixes": [
+          "Strengthened setScaledApr_stopWords from OwnD to OwnDE to supply the duration end-date frame.",
+          "Registered every theorem in InvStopWords/InvStopPhase/InvStop with #print axioms.",
+          "Added stop_phase_cash_duration_nonvacuous, jointly inhabiting all phase-law entry hypotheses; UNCOMPILED and does not assert pre-EpochClosureInvD."
+        ],
+        "open_obligations": [
+          "Compile and fix all stop modules and check axiom output.",
+          "Universal TrancheInvD preservation across accounting, fee mints, loss burn and every stop branch; of_tranche lemmas still require post-TrancheInvD.",
+          "Full EpochClosureInvD all-hypothesis non-vacuity witnesses for cash, duration, loss, minted and default catch.",
+          "Final build or memory-gated build evidence and single receipt."
+        ],
+        "memory_gate": {
+          "host": "th0rgal@100.77.4.93",
+          "required_available_gib": 10,
+          "latest_available_gib": 6,
+          "build_started": false,
+          "vllm_untouched": true
+        }
+      }
+    }
+  },
+  "assumptions": []
 }

@@ -160,4 +160,33 @@ theorem stopEpochWithDuration_EpochClosureInvD_of_tranche (ctx : Contracts.Execu
   obtain ⟨hp, hl, he⟩ := stopEpochWithDuration_phase_post ctx apr interest duration loss hi href h
   exact ⟨⟨⟨htr, hp⟩, hl⟩, he⟩
 
+/-- Cash/duration support for the phase laws: all their entry hypotheses
+are inhabited jointly. This does not assert pre-EpochClosureInvD; the stronger
+full-candidate branch witness remains open. -/
+theorem stop_phase_cash_duration_nonvacuous :
+    ∃ s t u, DeploymentWiring s ∧ DefaultPhase s ∧ RunningEndDate s ∧
+      DEPre s ∧
+      RefinesPareto Steps.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
+      IdleCDOEpochVariant.stopEpoch Steps.Witness.ctx 0 0 s = .success () t ∧
+      IdleCDOEpochVariant.stopEpochWithDuration Steps.Witness.ctx 0 0 1 0 s = .success () u ∧
+      DefaultPhase t ∧ DefaultPhase u := by
+  let s := FullStopWitness.wiredBefore
+  have hw : DeploymentWiring s := FullStopWitness.wired_before
+  have hd : s.readSlot IdleCDOEpochVariant.defaulted.slot = 0 := by decide +kernel
+  have hf : ¬ recoveryFinalized s := by unfold recoveryFinalized; decide +kernel
+  have hp : DefaultPhase s :=
+    ⟨fun h => False.elim (hf h), fun h => False.elim (hf h),
+      fun h => False.elim (h hd), fun h _ => False.elim (h hd)⟩
+  have he : RunningEndDate s := by
+    intro _
+    decide +kernel
+  have h := FullStopWitness.wired_success
+  have hu := FullStopWitness.wired_duration_success
+  exact ⟨s, FullStopWitness.wiredAfter, FullStopWitness.wiredDurationAfter,
+    hw, hp, he, (stop_entry_DEPre Steps.Witness.ctx 0 0 0 hw hp he
+      (by simpa only [IdleCDOEpochVariant.stopEpoch] using h)).1,
+    pareto_refines _ _ _, h, hu,
+    stopEpoch_preserves_DefaultPhase Steps.Witness.ctx 0 0 hw hp he h,
+    stopEpochWithDuration_preserves_DefaultPhase Steps.Witness.ctx 0 0 1 0 hw hp he hu⟩
+
 end ParetoCreditVault.Audit.Verity.Source.Invariant
