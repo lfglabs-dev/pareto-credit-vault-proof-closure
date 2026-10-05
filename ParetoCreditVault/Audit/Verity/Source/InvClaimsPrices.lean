@@ -2,6 +2,7 @@ import ParetoCreditVault.Audit.Verity.Source.InvClaimsComponents
 
 namespace ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsComponents
 open _root_.Verity
+open ParetoCreditVault.Audit.Common.Exec
 open ParetoCreditVault.Audit.Verity.Source
 open Strategy Cdo Steps
 set_option maxRecDepth 20000
@@ -41,6 +42,7 @@ theorem claimTokenFrame_prices {s t : ContractState}
     hd.deployment.tranche_fresh.1
   have hsb := hsu _ hd.deployment.cdo.ne_bb hd.deployment.tranche_fresh.2.2.2
     hd.deployment.tranche_fresh.2.2.1
+  change EmptyOrCheckpoint out (aaOf out) _ _ ∧ EmptyOrCheckpoint out (bbOf out) _ _ ∧ FeeBound out
   refine ⟨?_,?_,?_⟩
   · simpa only [haa, EmptyOrCheckpoint, Checkpoint, hsa, hs] using hi.1.1.1.2.aa
   · simpa only [hbb, EmptyOrCheckpoint, Checkpoint, hsb, hs] using hi.1.1.1.2.bb

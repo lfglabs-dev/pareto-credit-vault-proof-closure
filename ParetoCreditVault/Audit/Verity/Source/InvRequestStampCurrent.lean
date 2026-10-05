@@ -23,8 +23,8 @@ theorem normalWithdraw_epoch (s : ContractState) (amount principal endDate : Uin
   dsimp only
   split
   · rw [request_epoch]
-    simp [strategyMoveState]
-  · simp [strategyMoveState]
+    (try split_ifs) <;> simp [strategyMoveState,mapState_storageWords,ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain,ContractState.writeSlot,ContractState.writeMapChain,ContractState.withStorageWords]
+  · (try split_ifs) <;> simp [strategyMoveState,mapState_storageWords,ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain,ContractState.writeSlot,ContractState.writeMapChain,ContractState.withStorageWords]
 
 theorem normalWithdraw_marker (s : ContractState) (amount principal endDate : Uint256) (user : Address) :
     (normalWithdrawState s amount user principal endDate).readMap 215 user = s.readSlot 216 := by
@@ -33,8 +33,8 @@ theorem normalWithdraw_marker (s : ContractState) (amount principal endDate : Ui
   split
   · unfold apr0RequestState apr0SettledState
     dsimp only
-    split_ifs <;> simp [strategyMoveState]
-  · simp [strategyMoveState]
+    (try split_ifs) <;> (try split_ifs) <;> simp [strategyMoveState,mapState_storageWords,ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain,ContractState.writeSlot,ContractState.writeMapChain,ContractState.withStorageWords]
+  · (try split_ifs) <;> simp [strategyMoveState,mapState_storageWords,ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain,ContractState.writeSlot,ContractState.writeMapChain,ContractState.withStorageWords]
 
 theorem normalWithdraw_foreign (s : ContractState) (amount principal endDate : Uint256)
     (user u : Address) (hu : u ≠ user) :
@@ -49,8 +49,8 @@ theorem normalWithdraw_foreign (s : ContractState) (amount principal endDate : U
   split
   · unfold apr0RequestState apr0SettledState
     dsimp only
-    split_ifs <;> simp [strategyMoveState,hn,hu]
-  · simp [strategyMoveState,hu]
+    (try split_ifs) <;> simp [strategyMoveState,hn,hu,mapState_storageWords,ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain,ContractState.writeSlot,ContractState.writeMapChain,ContractState.withStorageWords]
+  · (try split_ifs) <;> simp [strategyMoveState,hu,mapState_storageWords,ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain,ContractState.writeSlot,ContractState.writeMapChain,ContractState.withStorageWords]
 
 theorem normalWithdraw_preserves_current (s : ContractState) (amount principal endDate : Uint256)
     (user : Address) (hi : ActiveStampCurrent s) :
@@ -75,10 +75,10 @@ theorem strategyWithdraw_preserves_current (s : ContractState) (amount principal
   · exact hj
   · split
     · apply activeStampCurrent_of_frame hj
-      · simp [strategyMoveState]
-      · intro u; simp [strategyMoveState]
-      · intro u; simp [strategyMoveState]
-      · intro u; simp [strategyMoveState]
+      · (try split_ifs) <;> simp [strategyMoveState,mapState_storageWords,ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain,ContractState.writeSlot,ContractState.writeMapChain,ContractState.withStorageWords]
+      · intro u; (try split_ifs) <;> simp [strategyMoveState,mapState_storageWords,ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain,ContractState.writeSlot,ContractState.writeMapChain,ContractState.withStorageWords]
+      · intro u; (try split_ifs) <;> simp [strategyMoveState,mapState_storageWords,ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain,ContractState.writeSlot,ContractState.writeMapChain,ContractState.withStorageWords]
+      · intro u; (try split_ifs) <;> simp [strategyMoveState,mapState_storageWords,ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,ContractState.readMapChain,ContractState.storageMapChain,ContractState.writeSlot,ContractState.writeMapChain,ContractState.withStorageWords]
     · exact normalWithdraw_preserves_current _ amount principal endDate user hj
 
 theorem requestWithdraw_preserves_current {ctx : Contracts.ExecutableCallContext}

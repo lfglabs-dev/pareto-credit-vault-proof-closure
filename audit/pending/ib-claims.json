@@ -281,7 +281,7 @@
           "base_commit": "275a4ee",
           "branch": "inv/ib-claims-2",
           "pr": 41,
-          "status": "INCOMPLETE_TIMEBOX; all iteration-2 proof source uncompiled",
+          "status": "IN_PROGRESS_AFTER_RESUME; foundational and claim-stamp modules compiled",
           "added_source": [
             "Exact StampCurrent equality definition; zero-principal establishment; generated fresh-deployment establishment and existing deployment witness",
             "InvClaimsStampCE exclusion by StampCurrent",
@@ -297,7 +297,7 @@
             "Complete legacy public CDO current-stamp summary composition through prefix, normal/instant hop and burn; uncompiled",
             "Strategy/CDO claim price-checkpoint and fee-bound composition using fresh tranche token-world frames; uncompiled"
           ],
-          "validation": "No iteration-2 build launched; prerequisite PID 3111617 confirmed live at 1628/1647; EXIT 0 not observed, cache not copied",
+          "validation": "Prerequisite host build ended EXIT 0; cache copied. InvClaimsStamp, Components, Interface, Prices, StampSteps, StampClosure, JointWitness and InvRequestStampCurrent compiled. Public request dispatch and emitted axiom track remain pending; no full iteration-2 build yet.",
           "source_commit": "ff08bee420dac1ad61ee2799aba3429960cfae75",
           "receipt": "audit/receipts/mission-I-b-iteration2-ff08bee-incomplete.json",
           "remaining": [

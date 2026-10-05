@@ -46,7 +46,12 @@ theorem clearedWords_current (s : ContractState) (user u : Address)
           intro he
           apply ha
           exact ⟨hp0,hs0.trans (hl.symm.trans he)⟩
-        simpa [clearedWords,hb,hn,ContractState.readMap,ContractState.storageMap] using hl
+        simp only [clearedWords, if_neg hb]
+        simp only [StorageKey.map.injEq, StorageKey.mapChain.injEq, reduceCtorEq,
+          Bool.false_eq_true, false_and, and_false, if_false, if_true]
+        change (if s.readMap 215 user = epoch then 0 else s.readMap 215 user) = s.readSlot 216
+        rw [if_neg hn]
+        exact hl
   · have hn := natne hu
     have hp0 : s.readMapChain 219 [u.toNat] 0 ≠ 0 := by
       simpa [clearedWords,hn,ContractState.readMapChain,ContractState.storageMapChain] using hp
@@ -166,8 +171,7 @@ theorem funded_checked_principal {ctx : Contracts.ExecutableCallContext}
   obtain ⟨rfl,rfl⟩ := getMapping_inv hlast
   split at h
   · peel bad q hbad; exact absurd hbad revertCustomError_not_success
-  · simp only [pure_bind_c] at h
-    peel unit qsett hsett
+  · peel unit qsett hsett
     have hm := _settleApr0_success hsett
     peel normal qnormal hnormal
     obtain ⟨rfl,rfl⟩ := getMapping_inv hnormal
@@ -178,7 +182,7 @@ theorem funded_checked_principal {ctx : Contracts.ExecutableCallContext}
     peel total qsum hsum
     have hb := (safeAddU_some (addU_success.mp hsum).1).2
     simpa [ContractState.readMapChain,ContractState.storageMapChain,hm,
-      settledWords,settlesApr0,apr0Word,withCallsRd] using hb
+      settledWords,settlesApr0,apr0Word,withCallsRd,ContractState.readSlot,ContractState.storage] using hb
 
 /-- A successful funded helper clears its user's APR0 principal even in the
 zero-payout case. Checked arithmetic, rather than a new hypothesis, supplies

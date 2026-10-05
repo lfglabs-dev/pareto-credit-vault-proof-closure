@@ -15,10 +15,10 @@ theorem current_enter {s : ContractState} (hi : StampCurrent s) :
     (.mapChain 219 [u.toNat] 0) ≠ 0 at hp
   rw [ClaimCore.enterHop_plainNonSlot s _ _ _ rfl] at hp
   change (s.enterHop s.thisAddress (strategyOf s)).storageWords
-    (.mapChain 219 [u.toNat] 1) = (s.enterHop s.thisAddress (strategyOf s)).readSlot 216 at hs
+    (.mapChain 219 [u.toNat] 1) = (s.enterHop s.thisAddress (strategyOf s)).storageWords (.slot 216) at hs
   rw [ClaimCore.enterHop_plainNonSlot s _ _ _ rfl,ClaimCore.enterHop_slot] at hs
   change (s.enterHop s.thisAddress (strategyOf s)).storageWords (.map 215 u) =
-    (s.enterHop s.thisAddress (strategyOf s)).readSlot 216
+    (s.enterHop s.thisAddress (strategyOf s)).storageWords (.slot 216)
   rw [ClaimCore.enterHop_plainNonSlot s _ _ _ rfl,ClaimCore.enterHop_slot]
   exact hi u hp hs
 

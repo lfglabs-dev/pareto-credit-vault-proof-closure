@@ -4,19 +4,19 @@
   "branch": "inv/ib-claims-2",
   "pr": 41,
   "timestamp_utc": "2026-10-05T17:23:47.713524+00:00",
-  "status": "INCOMPLETE_TIMEBOX",
-  "iteration_2_build_launched": false,
+  "status": "IN_PROGRESS_AFTER_RESUME",
+  "iteration_2_build_launched": true,
   "iteration_2_build_exit_code": null,
-  "cache_copied": false,
+  "cache_copied": true,
   "prerequisite_build": {
     "log": "/root/work/localbuild-build.log",
     "lake_pid": 3111617,
-    "confirmed_live": true,
-    "last_completed_jobs": "1628/1647",
-    "exit_0_observed": false,
+    "confirmed_live": false,
+    "last_completed_jobs": "1647/1647",
+    "exit_0_observed": true,
     "log_snapshot_sha256": "28c51cd3615ced2b33f9b0b413941355bf9c2aa1a55351a6ce399515d1fe986d"
   },
-  "kernel_validation": "NONE for iteration-2 additions; all new source remains uncompiled",
+  "kernel_validation": "InvClaimsStamp, InvClaimsComponents, InvClaimsInterface, InvClaimsPrices, InvClaimsStampSteps, InvClaimsStampClosure, InvClaimsJointWitness, InvRequestStampCurrent compiled; public request dispatch and axiom track still pending",
   "static_check": "Allowed source paths only; no sorry/admit/added axiom/native_decide/unsafe in new source; every new theorem registered for #print axioms (not yet emitted)",
   "remaining": [
     "Epoch-bump/deposit StampCurrent preservation from generated execution",
@@ -27,5 +27,18 @@
     "Compilation of all iteration-2 source and emitted axiom validation",
     "Final full host build"
   ],
-  "global_adoption": false
+  "global_adoption": false,
+  "module_builds": [
+    {
+      "target": "InvClaimsStamp",
+      "exit_code": 0,
+      "log": "/tmp/ib-claims-2-stamp-build.log"
+    },
+    {
+      "target": "AxiomsTrack.InvClaims",
+      "exit_code": null,
+      "log": "/tmp/ib-claims-2-track-build.log",
+      "status": "running after local proof repairs"
+    }
+  ]
 }
