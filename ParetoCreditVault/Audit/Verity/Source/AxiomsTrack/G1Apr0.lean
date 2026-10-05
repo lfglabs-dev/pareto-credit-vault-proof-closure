@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0Fresh
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Allocation
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Witness
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0
@@ -46,3 +47,11 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.helper_steps_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.positive_prepare_check
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.allocation_nonvacuous
+
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.trace_bucket_projection
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.entry_bucket_projection
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.Apr0RateFresh_of_maps
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.run_Apr0RateFresh
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.deployment_after_Apr0RateFresh
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.Apr0RateFresh_of_default

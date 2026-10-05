@@ -12,8 +12,8 @@
         "boundary_accounting": {
           "status": "PARTIAL: projections + generated helper/request preservation (under A-INV-FACTS)",
           "theorems": [
-            "G1Apr0.trace_bucket_under_facts",
-            "G1Apr0.entry_bucket_under_facts",
+            "G1Apr0.trace_bucket_projection",
+            "G1Apr0.entry_bucket_projection",
             "G1Apr0.generated_public_request_domain",
             "G1Apr0.generated_request_bucket_preserved",
             "G1Apr0.generated_settlement_bucket_preserved"
@@ -106,7 +106,22 @@
         "Witness states in G1Apr0Nonvacuity are support fixtures built by storage patches, not reachability proofs.",
         "Missing INV-1 fact for the APR0 predicate (requested from INV-1, not an assumption): Apr0RateFresh s := defaulted = 0 -> forall e, epoch <= e -> apr0RateByEpoch[e] = 0 (per public entry; violated mid stop-transaction).",
         "Receipt c0d25d7 is a warm incremental full-target build (exit 0, 1591 jobs)."
-      ]
+      ],
+      "iteration_2": {
+        "base": "1d48509",
+        "branch": "g/apr0-2",
+        "status": "IN PROGRESS; APR0-1 remains OPEN",
+        "variant_target": "APR0-1 (under A-INV-FACTS + Apr0RateFresh)",
+        "freshness": {
+          "definition": "G1Apr0.Apr0RateFresh",
+          "ownership": "INV-1 obligation; not an operational assumption",
+          "deployment": "proof added; build pending",
+          "public_preservation": "OPEN for every public CDO entry; no entry is claimed proved by the default-guard lemma"
+        },
+        "main_episode": "OPEN: generated stop-to-settlement trace, historical rate/principal frames, actual preparation net and stop bucket must be connected; delta interest and main joint witness pending",
+        "default_and_close": "OPEN; default claim reads the current epoch rate and cannot be inferred from past-epoch settlement; complete nonempty close stop summary pending",
+        "validation": "Pending local module check; Spark available memory below 10 GiB, no Spark build started"
+      }
     }
   },
   "assumptions": []
