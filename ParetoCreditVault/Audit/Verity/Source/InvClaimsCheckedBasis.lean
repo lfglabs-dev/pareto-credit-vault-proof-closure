@@ -11,6 +11,7 @@ set_option maxHeartbeats 8000000
 set_option hygiene false in
 macro "basis_prim " hs:ident : tactic => `(tactic| first
   | with_reducible (obtain ⟨hv, rfl⟩ := addU_success.mp $hs; have checkedNat := (safeAddU_some hv).1; obtain rfl := checkedAdd_value hv; try clear $hs)
+  | with_reducible (obtain ⟨hv, rfl⟩ := subU_success.mp $hs; have checkedSubNat := checkedSub_bound hv; obtain rfl := checkedSub_value hv; try clear $hs)
   | claims_prim $hs)
 set_option hygiene false in
 macro "basis_run" : tactic => `(tactic| repeat' (first
@@ -102,5 +103,110 @@ theorem defaulted_current_zero {ctx : Contracts.ExecutableCallContext}
       unfold activeOpenPrincipal
       simp only [ContractState.readMapChain,ContractState.storageMapChain,hp,hs,he]
       simp [defaultedBurnWords,clearedWords,apr0InEpoch,hc,hn,apr0Epoch,apr0Word]
+
+/-- Successful per-epoch calculation returns a burn without word wrap. -/
+theorem epochBurn_nat {s t : ContractState} {user : Address}
+    {epoch basis burn : Uint256}
+    (h : IdleCreditVault._withdrawClaimAmountsForEpoch user epoch s = .success (basis,burn) t) :
+    burn.val = (epochReq s user epoch).val +
+      (if apr0InEpoch s user epoch then (apr0Principal s user).val else 0) := by
+  simp only [IdleCreditVault._withdrawClaimAmountsForEpoch,IdleCreditVault.structMember,
+    bind_assoc_c,pure_bind_c] at h
+  basis_run
+  all_goals try (obtain ⟨⟨rfl,rfl⟩,rfl⟩ := pure_success.mp h)
+  all_goals
+    rename_i hpv
+    simp only [Prod.mk.injEq] at hpv
+    have hBurn := congrArg Core.Uint256.val hpv.2
+    simp only [epochReq,apr0InEpoch,apr0Principal,apr0Epoch,apr0Word,
+      ContractState.readMapChain,ContractState.storageMapChain] at *
+    simp_all [IdleCreditVault.withdrawsRequestsByEpoch]
+    all_goals omega
+
+/-- Clearing a nonzero claim can subtract only a covered normal receipt. -/
+theorem clear_normal_bound {s t : ContractState} {user : Address}
+    {epoch basis burn : Uint256} {clear : Bool}
+    (hb : epochClaimBasis s user epoch ≠ 0)
+    (h : IdleCreditVault._clearWithdrawClaimForEpoch user epoch clear s = .success (basis,burn) t) :
+    (epochReq s user epoch).val ≤ (s.readMap 209 user).val := by
+  unfold IdleCreditVault._clearWithdrawClaimForEpoch at h
+  peel pair q hv
+  obtain ⟨b,r⟩ := pair
+  obtain ⟨rfl,rfl,rfl⟩ := _withdrawClaimAmountsForEpoch_success hv
+  simp only [bind_assoc_c,pure_bind_c] at h
+  split at h
+  · rename_i hz
+    exact False.elim (hb (by simpa using hz))
+  · peel normal q hnread
+    vprim! hnread
+    split at h
+    · peel w qwrite hw
+      vprim! hw
+      peel aggregate qagg ha
+      obtain ⟨rfl,rfl⟩ := getMapping_inv ha
+      peel rest qrest hsub
+      have hbound := checkedSub_bound (subU_success.mp hsub).1
+      simpa [epochReq,IdleCreditVault.withdrawsRequestsByEpoch,IdleCreditVault.withdrawsRequests,
+        ContractState.readMap,ContractState.storageMap,
+        ContractState.readMapChain,ContractState.storageMapChain,
+        ContractState.writeMapChain,ContractState.withStorageWords] using hbound
+    · rename_i hz
+      have hn : epochReq q user epoch = 0 := by
+        simpa [epochReq,IdleCreditVault.withdrawsRequestsByEpoch,ContractState.readMapChain,ContractState.storageMapChain] using hz
+      simp [hn]
+
+theorem clear_epochBurn_nat {s t : ContractState} {user : Address}
+    {epoch basis burn : Uint256} {clear : Bool}
+    (h : IdleCreditVault._clearWithdrawClaimForEpoch user epoch clear s = .success (basis,burn) t) :
+    burn.val = (epochReq s user epoch).val +
+      (if apr0InEpoch s user epoch then (apr0Principal s user).val else 0) := by
+  have hr := _clearWithdrawClaimForEpoch_success h
+  unfold IdleCreditVault._clearWithdrawClaimForEpoch at h
+  peel pair q hv
+  obtain ⟨b,r⟩ := pair
+  have hret := _withdrawClaimAmountsForEpoch_success hv
+  have hn := epochBurn_nat hv
+  rw [hr.2.1,← hret.2.1]
+  exact hn
+
+/-- Actual defaulted execution supplies both bounds needed for receipt
+clearing and the natural burn identity. -/
+theorem defaulted_receipt_bounds {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {user : Address} {amount : Uint256}
+    (hb : defaultedBasis s user ≠ 0)
+    (h : IdleCreditVault._claimDefaultedWithdrawRequest ctx user s = .success amount t) :
+    (epochReq s user (s.readSlot 224)).val ≤ (s.readMap 209 user).val ∧
+    (defaultedBurn s user).val = (epochReq s user (s.readSlot 224)).val +
+      (if apr0InEpoch s user (s.readSlot 224) then (apr0Principal s user).val else 0) ∧
+    (defaultedBurn s user).val ≤ (s.readMap 101 user).val := by
+  unfold IdleCreditVault._claimDefaultedWithdrawRequest at h
+  peel epoch q he
+  obtain ⟨rfl,rfl⟩ := getStorage_inv he
+  peel pair qclear hc
+  obtain ⟨basis,burn⟩ := pair
+  have hr := _clearWithdrawClaimForEpoch_success hc
+  have hnormal := clear_normal_bound hb hc
+  have hnat := clear_epochBurn_nat hc
+  refine ⟨hnormal,?_,?_⟩
+  · rw [hr.2.1] at hnat
+    change (epochBurn q user (q.readSlot 224)).val = _
+    exact hnat
+  · simp only [bind_assoc_c,pure_bind_c] at h
+    split at h
+    · rename_i hz
+      exact False.elim (hb (by simpa [hr.1,defaultedBasis,IdleCreditVault.defaultRecoveryEpoch,ContractState.readSlot,ContractState.storage] using hz))
+    · peel pending qread hp
+      obtain ⟨rfl,rfl⟩ := getStorage_inv hp
+      peel rem qsub hs
+      obtain ⟨hv,rfl⟩ := subU_success.mp hs
+      peel w qwrite hw
+      obtain ⟨rfl,rfl⟩ := setStorage_inv hw
+      peel b qburn hburn
+      have hb' := (strategyBurn_success hburn).2.1
+      have hframe := hr.2.2.1 (.map 101 user)
+      simp only [ContractState.readMap,ContractState.storageMap,ContractState.writeSlot,
+        ContractState.withStorageWords] at hb'
+      rw [hframe] at hb'
+      simpa [clearedWords,hr.2.1,defaultedBurn,IdleCreditVault.defaultRecoveryEpoch,ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap] using hb'
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting

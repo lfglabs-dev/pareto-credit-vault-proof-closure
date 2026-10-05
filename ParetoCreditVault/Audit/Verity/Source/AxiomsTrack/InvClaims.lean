@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvClaimsReceipts
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsAccountingDispatch
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsCheckedBasis
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsAccountingFunded
@@ -428,3 +429,24 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestKeyringWitness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.loss_funded_preserves_phaseAccounting
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.unfinalized_claim_preserves_phaseAccounting
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.epochBurn_nat
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.clear_normal_bound
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.clear_epochBurn_nat
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.defaulted_receipt_bounds
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsReceipts.clearedWords_receipt_delta
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsReceipts.receiptInv_of_plainFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsReceipts.fundedPayment_preserves_receipts
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsReceipts.recoveryPayment_preserves_receipts
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsReceipts.defaultedWords_receipt_delta
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsReceipts.generated_defaulted_preserves_receipts
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsReceipts.postDefault_preserves_receipts
