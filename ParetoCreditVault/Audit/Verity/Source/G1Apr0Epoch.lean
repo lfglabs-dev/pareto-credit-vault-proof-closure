@@ -64,4 +64,141 @@ theorem generated_running_deposit_epoch {ctx : Contracts.ExecutableCallContext}
   rw [stopJrnl_readSlot hj]
   exact strategyDepositState_running_epoch amount hC hne hUT hrunning
 
+/-- Token funding and minting preceding the checked epoch increment preserve
+the old epoch and the CDO running flag. -/
+theorem deposit_preMint_epoch_running_frame {s : ContractState} {cdo : Address}
+    (amount : Uint256) (hne : s.thisAddress ≠ cdo) (hUT : s.thisAddress ≠ s.readAddrSlot 204) :
+    let m := strategyMint (hopEffect s (s.readAddrSlot 204)
+      (fun w => erc20TransferFromState w s.sender s.thisAddress amount)) s.sender amount
+    m.readSlot 216 = s.readSlot 216 ∧
+    m.storageWords (.contractSlot cdo.toNat 286) = s.storageWords (.contractSlot cdo.toNat 286) := by
+  let pulled := hopEffect s (s.readAddrSlot 204) (fun w => erc20TransferFromState w s.sender s.thisAddress amount)
+  have he : pulled.readSlot 216 = s.readSlot 216 :=
+    hopEffect_readSlot (natne hUT) (erc20TransferFromState_ownWorld _ _ _ _) 216
+  have hr : pulled.storageWords (.contractSlot cdo.toNat 286) =
+      s.storageWords (.contractSlot cdo.toNat 286) := by
+    apply hopEffect_sw (.contractSlot cdo.toNat 286)
+      (by simp [OwnAlias,natne hne.symm]) trivial
+    by_cases hc : cdo.toNat = (s.readAddrSlot 204).toNat
+    all_goals simp only [toInner,hc,if_true,if_false]
+    all_goals apply erc20TransferFromState_sw <;> simp
+  have hme : (strategyMint pulled s.sender amount).readSlot 216 = s.readSlot 216 := by
+    simpa [strategyMint,mapState,ContractState.readSlot,ContractState.storage,
+      ContractState.writeSlot,ContractState.writeMap] using he
+  have hmr : (strategyMint pulled s.sender amount).storageWords (.contractSlot cdo.toNat 286) =
+      s.storageWords (.contractSlot cdo.toNat 286) := by
+    simpa [strategyMint,mapState,ContractState.writeSlot,ContractState.writeMap] using hr
+  exact ⟨hme,hmr⟩
+
+/-- Successful checked addition in the actual running-deposit body proves
+strict Nat advancement and excludes Uint256 wraparound, for any amount. -/
+theorem generated_running_deposit_epoch_nat {ctx : Contracts.ExecutableCallContext}
+    {cdo strat tok : Address} {u t : ContractState} {amount result : Uint256}
+    (href : RefinesPareto ctx cdo strat tok)
+    (hcdo : u.readAddrSlot 205 = cdo) (hne : u.thisAddress ≠ cdo)
+    (hUT : u.thisAddress ≠ u.readAddrSlot 204)
+    (hrunning : u.storageWords (.contractSlot cdo.toNat 286) ≠ 0)
+    (h : IdleCreditVault.deposit ctx amount u = .success result t) :
+    (t.readSlot 216).val = (u.readSlot 216).val + 1 := by
+  unfold IdleCreditVault.deposit at h
+  peel _x s1 hown
+  obtain ⟨hs1, hsend⟩ := request_onlyCDO_state hown
+  obtain rfl := hs1.symm
+  peel snd s2 hsender
+  obtain ⟨rfl, hs2⟩ := msgSender_inv hsender
+  obtain rfl := hs2.symm
+  clear hown hsender
+  dsimp only at h
+  have hUT' : u.thisAddress.toNat ≠ (u.readAddrSlot 204).toNat := fun e =>
+    hUT (Verity.Core.Address.toNat_injective _ _ e)
+  by_cases hpos : amount > 0
+  · rw [if_pos hpos] at h
+    peel ut s3 hut
+    obtain ⟨hut', hs3⟩ := getStorageAddr_inv hut
+    obtain rfl := hs3.symm
+    subst hut'
+    peel self s4 hself
+    obtain ⟨rfl, hs4⟩ := contractAddress_inv hself
+    obtain rfl := hs4.symm
+    peel _y s5 hstf
+    unfold IdleCreditVault._safeTransferFrom at hstf
+    rw [bindM_success] at hstf
+    obtain ⟨ok, s6, hhop, hreq⟩ := hstf
+    obtain ⟨-, rfl⟩ := require_inv hreq
+    have hJ := hopCall_effect hUT (fun u t w hb => (erc20_transferFrom_success hb).2) hhop
+    obtain ⟨e1, c1, r1, rfl⟩ := hJ.exists'
+    peel _z s7 hmint
+    have hJ2 := strategy_mint_success hmint
+    obtain ⟨e2, c2, r2, rfl⟩ := hJ2.exists'
+    peel cd s8 hcd
+    obtain ⟨hcd', hs8⟩ := getStorageAddr_inv hcd
+    obtain rfl := hs8.symm
+    have hOW := erc20TransferFromState_ownWorld (u.enterHop u.thisAddress (u.readAddrSlot 204)) u.sender u.thisAddress amount
+    have hra := hopEffect_readAddrSlot (f := fun w => erc20TransferFromState w u.sender u.thisAddress amount) hUT' hOW 205
+    have hcd2 : cd = cdo := by
+      rw [hcd']; simp only [withJ_readAddrSlot, strategyMint_readAddrSlot]; exact hra.trans hcdo
+    subst hcd2
+    peel run s9 hrun
+    obtain ⟨hrv, c3, r3, rfl⟩ := strategy_cdoIsEpochRunning_value href (by simpa using hne) hrun
+    have hm := deposit_preMint_epoch_running_frame amount hne hUT
+    have hr : run = true := by
+      rw [hrv]
+      simp only [strategyMint_withJ,withJ_storageWords,withJ_withJ,withCallsRd_storageWords]
+      rw [hm.2]
+      simpa using hrunning
+    rw [if_pos hr] at h
+    peel y1 s10 hy1
+    obtain rfl := setStorage_inv hy1
+    peel en s11 hen
+    obtain ⟨hen',hs11⟩ := getStorage_inv hen
+    subst s11
+    peel nx snext hinc
+    obtain ⟨ha,hsnext⟩ := addU_success.mp hinc
+    have hvalue := (ParetoCreditVault.Audit.Common.Exec.safeAddU_some ha).1
+    subst snext
+    peel y2 s12 hy2
+    obtain rfl := setStorage_inv hy2
+    obtain ⟨hv,rfl⟩ := pure_success.mp h
+    have henval : en.val = (u.readSlot 216).val := by
+      rw [hen']
+      simpa only [strategyMint_withJ,withJ_readSlot,withJ_withJ,
+        withCallsRd_readSlot,IdleCreditVault.totEpochDeposits,IdleCreditVault.epochNumber,ContractState.readSlot_writeSlot_other _ (show (216 : Nat) ≠ 213 by decide)] using congrArg Core.Uint256.val hm.1
+    have hnx : nx.val = (u.readSlot 216).val + 1 := by
+      simpa only [henval,show (1 : Uint256).val = 1 from rfl] using hvalue
+    simpa [ContractState.readSlot,ContractState.storage,ContractState.writeSlot,
+      IdleCreditVault.epochNumber] using hnx
+  · rw [if_neg hpos] at h
+    peelu
+    peel cd s8 hcd
+    obtain ⟨hcd', hs8⟩ := getStorageAddr_inv hcd
+    obtain rfl := hs8.symm
+    have hcd2 : cd = cdo := hcd'.trans hcdo
+    subst hcd2
+    peel run s9 hrun
+    obtain ⟨hrv, c3, r3, rfl⟩ := strategy_cdoIsEpochRunning_value href hne hrun
+    have hr : run = true := by
+      rw [hrv]
+      simpa only [withCallsRd_storageWords] using (show (u.storageWords (.contractSlot cd.toNat 286) != 0) = true by simpa using hrunning)
+    rw [if_pos hr] at h
+    peel y1 s10 hy1
+    obtain rfl := setStorage_inv hy1
+    peel en s11 hen
+    obtain ⟨hen',hs11⟩ := getStorage_inv hen
+    subst s11
+    peel nx snext hinc
+    obtain ⟨ha,hsnext⟩ := addU_success.mp hinc
+    have hvalue := (ParetoCreditVault.Audit.Common.Exec.safeAddU_some ha).1
+    subst snext
+    peel y2 s12 hy2
+    obtain rfl := setStorage_inv hy2
+    obtain ⟨hv,rfl⟩ := pure_success.mp h
+    have henval : en.val = (u.readSlot 216).val := by
+      rw [hen']
+      simp [ContractState.readSlot,ContractState.storage,ContractState.writeSlot,
+        withCallsRd,IdleCreditVault.epochNumber,IdleCreditVault.totEpochDeposits]
+    have hnx : nx.val = (u.readSlot 216).val + 1 := by
+      simpa only [henval,show (1 : Uint256).val = 1 from rfl] using hvalue
+    simpa [ContractState.readSlot,ContractState.storage,ContractState.writeSlot,
+      IdleCreditVault.epochNumber] using hnx
+
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0

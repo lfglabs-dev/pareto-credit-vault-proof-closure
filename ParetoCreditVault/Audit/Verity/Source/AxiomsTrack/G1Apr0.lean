@@ -150,3 +150,7 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.strategyDepositState_running_epoch
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_running_deposit_epoch
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.deposit_preMint_epoch_running_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_running_deposit_epoch_nat
