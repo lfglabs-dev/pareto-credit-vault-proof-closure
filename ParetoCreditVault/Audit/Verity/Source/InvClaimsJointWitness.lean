@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvClaimsReceiptsDispatch
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsStampClosure
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsLossWitness
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsDefaultWitness
@@ -18,7 +19,7 @@ def JointBranch (s : ContractState) (amount : Uint256) : Prop := ∃ q t,
   IdleCreditVault.claimWithdrawRequest ctx user
     (s.enterHop s.thisAddress (strategyOf s)) = .success amount q ∧
   IdleCDOEpochVariant.claimWithdrawRequest ctx s = .success () t ∧
-  t = s.exitHop q s.thisAddress (strategyOf s) ∧ StampCurrent t ∧ FramedClauses t
+  t = s.exitHop q s.thisAddress (strategyOf s) ∧ StampCurrent t ∧ FramedClauses t ∧ NoOrphanReceipts t ∧ CdoNoReceipts t
 
 theorem joint_of_execution {s : ContractState} {amount : Uint256}
     (hi : ClosureInvD s) (hs : StampCurrent s)
@@ -34,11 +35,12 @@ theorem joint_of_execution {s : ContractState} {amount : Uint256}
   obtain ⟨a,q,hq,he⟩ := cdo_claimWithdrawRequest_hop hi h
   rw [run_success_iff.mpr hq] at hv
   dsimp only at hv
-  refine ⟨q,t,hi,hs,href,hn,?_,h,he,?_,?_
+  refine ⟨q,t,hi,hs,href,hn,?_,h,he,?_,?_,?_
     ⟩
   · simpa only [hu,hv] using hq
   · exact cdo_claim_preserves_StampCurrent hi hs h
   · exact cdo_framedClauses hi h
+  · exact InvClaimsReceipts.cdo_claim_preserves_receipts hi h
 
 theorem loss_joint : JointBranch InvClaimsLossWitness.before 100 := by
   apply joint_of_execution InvClaimsLossWitness.before_ClosureInvD

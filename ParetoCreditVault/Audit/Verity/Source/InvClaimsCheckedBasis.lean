@@ -209,4 +209,46 @@ theorem defaulted_receipt_bounds {ctx : Contracts.ExecutableCallContext}
       rw [hframe] at hb'
       simpa [clearedWords,hr.2.1,defaultedBurn,IdleCreditVault.defaultRecoveryEpoch,ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap] using hb'
 
+/-- The loss helper supplies checked normal clearing and a non-wrapping burn. -/
+theorem loss_receipt_bounds {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {user : Address} {amount : Uint256}
+    (hp : lossPrice s user ≠ 0) (hb : lossBasis s user ≠ 0)
+    (h : IdleCreditVault._claimLossAdjustedWithdrawRequest ctx user s = .success amount t) :
+    (epochReq s user (lossEpoch s user)).val ≤ (s.readMap 209 user).val ∧
+    (lossBurn s user).val = (epochReq s user (lossEpoch s user)).val +
+      (if apr0InEpoch s user (lossEpoch s user) then (apr0Principal s user).val else 0) ∧
+    (lossBurn s user).val ≤ (s.readMap 101 user).val := by
+  unfold IdleCreditVault._claimLossAdjustedWithdrawRequest at h
+  peel epoch q he
+  obtain ⟨rfl,rfl⟩ := getMapping_inv he
+  peel price q hpread
+  vprim! hpread
+  simp only [bind_assoc_c,pure_bind_c] at h
+  split at h
+  · rename_i hz
+    exact False.elim (hp (by simpa [lossPrice,lossEpoch,IdleCreditVault.lastWithdrawRequest,
+      IdleCreditVault.lossRecoveryPriceByEpoch,ContractState.readMapUint,ContractState.storageMapUint,
+      ContractState.readMap,ContractState.storageMap] using hz))
+  · peel pair qclear hc
+    obtain ⟨basis,burn⟩ := pair
+    have hr := _clearWithdrawClaimForEpoch_success hc
+    have hnormal := clear_normal_bound hb hc
+    have hnat := clear_epochBurn_nat hc
+    refine ⟨hnormal,?_,?_⟩
+    · rw [hr.2.1] at hnat
+      change (epochBurn _ user _).val = _
+      exact hnat
+    · simp only [bind_assoc_c,pure_bind_c] at h
+      split at h
+      · rename_i hz
+        exact False.elim (hb (by simpa [hr.1,lossBasis,lossEpoch,IdleCreditVault.lastWithdrawRequest,
+          ContractState.readMap,ContractState.storageMap] using hz))
+      · peel b qburn hburn
+        have hb' := (strategyBurn_success hburn).2.1
+        have hframe := hr.2.2.1 (.map 101 user)
+        change burn.val ≤ (qclear.storageWords (.map 101 user)).val at hb'
+        rw [hframe] at hb'
+        simpa [clearedWords,hr.2.1,lossBurn,lossEpoch,IdleCreditVault.lastWithdrawRequest,
+          ContractState.readMap,ContractState.storageMap] using hb'
+
 end ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting
