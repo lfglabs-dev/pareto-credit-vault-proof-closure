@@ -330,3 +330,9 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_strategy_apr0_request_credit_frame
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.settlement_credit_of_words
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_strategy_apr0_settlement_prefix
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_word_settlement
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_strategy_request_credit
