@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantFinalizePhase
 import ParetoCreditVault.Audit.Verity.Source.InvFinalizeAllowance
 import ParetoCreditVault.Audit.Verity.Source.InvInterface
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStopBoundary
@@ -13,7 +14,7 @@ namespace ParetoCreditVault.Audit.Verity.Source.Invariant
 open _root_.Verity
 open ParetoCreditVault.Audit.Common.Exec
 open ParetoCreditVault.Audit.Verity.Source
-open InvInterface
+open Cdo Strategy Steps StepsCdo StepsStrategy InvInterface
 set_option maxRecDepth 20000
 set_option maxHeartbeats 8000000
 
