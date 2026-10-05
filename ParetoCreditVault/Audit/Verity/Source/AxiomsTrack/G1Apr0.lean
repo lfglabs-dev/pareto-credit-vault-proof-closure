@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0Epoch
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0PublicDeltas
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StopBucket
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StopSuffix
@@ -145,3 +146,7 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_actual_net_rate_under_facts_fresh
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_settlement_under_transport
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.strategyDepositState_running_epoch
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_running_deposit_epoch
