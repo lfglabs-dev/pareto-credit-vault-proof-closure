@@ -165,4 +165,130 @@ theorem generated_running_cash_funding_tail_epoch_nat
     exact collectHop_other s strat hUT 216 (by decide)
   simpa only [hwe] using he
 
+/-- Actual borrower funding preserves every CDO scalar word. -/
+theorem stopPull_readSlot_frame (s : ContractState) (strat : Address)
+    (amount : Uint256) (n : Nat) :
+    (stopPullState s strat amount).readSlot n = s.readSlot n := by
+  unfold stopPullState ContractState.readSlot
+  dsimp only
+  exact underlyingsFrom_frame _ _ _ _ (.slot n)
+    (by simp [OwnAlias]) (by simp [WfKey]) (by simp)
+
+/-- Nondefault generated cash S3 advances the strategy epoch exactly once.
+Borrower funding success and all intermediate running/wiring facts are derived. -/
+theorem generated_running_nondefault_cash_pull_tail_epoch_nat
+    {ctx : Contracts.ExecutableCallContext} {strat tok aa : Address}
+    {apr pendingFees expected borrowed gross amount : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (hrunning : s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0)
+    (hnd : t.readSlot IdleCDOEpochVariant.defaulted.slot = 0)
+    (h : stopS3 ctx apr false strat pendingFees expected borrowed gross false amount
+      (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)) 0 s = .success () t) :
+    (strategySlot t strat 216).val = (strategySlot s strat 216).val + 1 := by
+  have h4 := stopS3_pb0_success hI.base.pb0 h
+  obtain ⟨u,hp⟩ := generated_nondefault_stop_funding_success hI.base.pb0 hnd h4
+  have h5 := stopS4_pull_success hp h4
+  have hj := stopPull_success hI hp
+  have hk := (keep_stopPull _ hI).of_jrnl hj
+  have hf := stop_selfCall (stop_getFunds_frame ctx _) s () u hI hp
+  have hc : stratTok u strat IdleCreditVault.idleCDO.slot = u.thisAddress := by
+    unfold stratTok
+    rw [hk.keys (.scoped strat.toNat (.addr IdleCreditVault.idleCDO.slot))
+      (natne hI.base.this_ne_strat.symm),hk.this_eq]
+    exact hC
+  have hut : strat ≠ stratTok u strat IdleCreditVault.underlyingToken.slot := by
+    rw [hf.1.tok2]
+    exact hUT
+  have hst : u.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat :=
+    (hf.1.addr_eq _).trans hST
+  have hpending : u.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot) =
+      s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot) := by
+    rw [hj]
+    exact stopPull_pending _ hI
+  rw [← hpending] at h5
+  have hur : u.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0 := by
+    rw [stopJrnl_readSlot hj,stopPull_readSlot_frame]
+    exact hrunning
+  have he := generated_running_cash_funding_tail_epoch_nat (href_of_keep href hk)
+    hf.2 hst hc hut hur h5
+  have hue : strategySlot u strat 216 = strategySlot s strat 216 := by
+    change u.storageWords _ = _
+    rw [hj]
+    unfold stopPullState
+    dsimp only
+    apply stopUnderlyingsFrom_contractSlot
+    · change s.thisAddress.toNat ≠ (s.readAddrSlot tokenSlot).toNat
+      rw [hI.base.tok_eq]
+      exact natne hI.base.this_ne_tok
+    · exact natne hI.base.this_ne_strat.symm
+    · change strat.toNat ≠ (s.readAddrSlot tokenSlot).toNat
+      rw [hI.base.tok_eq]
+      exact natne hI.base.tok_ne_strat.symm
+  simpa only [hue] using he
+
+/-- Cash preparation continuation advances epoch exactly once through actual accrual,
+funding, collection, accounting and finish, from a running input. -/
+theorem generated_running_nondefault_prepared_stop_epoch_nat
+    {ctx : Contracts.ExecutableCallContext} {strat tok aa : Address}
+    {apr interest pendingFees expected borrowed gross amount pending : Uint256}
+    {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (hrunning : s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0)
+    (hnd : t.readSlot IdleCDOEpochVariant.defaulted.slot = 0)
+    (h : stopS2 ctx apr 0 false strat interest pendingFees expected borrowed gross false amount pending
+      PUnit.unit s = .success () t) :
+    (strategySlot t strat 216).val = (strategySlot s strat 216).val + 1 := by
+  obtain ⟨w,hj,hsuffix⟩ := stopS2_cash_noLoss_success href hI hST h
+  have hk0 : AddrKeep s (stopAccrualState s strat gross pendingFees) := by
+    unfold stopAccrualState
+    exact (keep_accrue _ _).trans ((AddrKeep.writeSlot _ _ _).trans (AddrKeep.writeSlot _ _ _))
+  have hk := hk0.of_jrnl hj
+  have hwi : StopInv strat tok aa w := by
+    apply stopInv_of_keep hI hk
+    rw [stopJrnl_readSlot hj]
+    unfold stopAccrualState managementAccruedState
+    simpa [ContractState.readSlot,ContractState.storage,ContractState.writeSlot,
+      pbSlot,IdleCDOEpochVariant.expectedEpochInterest,IdleCDOEpochVariant.pendingWithdrawFees,
+      unclaimedFeesSlot,latestHarvestBlockSlot,IdleCDOEpochVariant.isProgrammableBorrower,
+      IdleCDOCreditVault.unclaimedFees,IdleCDOCreditVault.latestHarvestBlock] using hI.base.pb0
+  have hwst : w.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat := by
+    change wordToAddress _ = strat
+    rw [hk.keys (.addr IdleCDOEpochVariant.strategyToken.slot) trivial]
+    exact hST
+  have hwc : stratTok w strat IdleCreditVault.idleCDO.slot = w.thisAddress := by
+    unfold stratTok
+    rw [hk.keys (.scoped strat.toNat (.addr IdleCreditVault.idleCDO.slot))
+      (natne hI.base.this_ne_strat.symm),hk.this_eq]
+    exact hC
+  have hwut : strat ≠ stratTok w strat IdleCreditVault.underlyingToken.slot := by
+    unfold stratTok
+    rw [hk.keys (.scoped strat.toNat (.addr IdleCreditVault.underlyingToken.slot))
+      (natne hI.base.this_ne_strat.symm)]
+    exact hUT
+  have hwp : w.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot) =
+      s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot) := by
+    rw [hj]
+    rfl
+  rw [← hwp] at hsuffix
+  have hwr : w.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0 := by
+    rw [stopJrnl_readSlot hj]
+    unfold stopAccrualState managementAccruedState
+    simpa [ContractState.readSlot,ContractState.storage,ContractState.writeSlot,
+      IdleCDOEpochVariant.expectedEpochInterest,IdleCDOEpochVariant.pendingWithdrawFees,
+      unclaimedFeesSlot,latestHarvestBlockSlot,IdleCDOEpochVariant.isEpochRunning,
+      IdleCDOCreditVault.unclaimedFees,IdleCDOCreditVault.latestHarvestBlock] using hrunning
+  have he := generated_running_nondefault_cash_pull_tail_epoch_nat
+    (href_of_keep href hk) hwi hwst hwc hwut hwr hnd hsuffix
+  have hwe : strategySlot w strat 216 = strategySlot s strat 216 := by
+    change w.storageWords _ = _
+    rw [hj]
+    rfl
+  simpa only [hwe] using he
+
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0
