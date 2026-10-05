@@ -1,3 +1,6 @@
+import ParetoCreditVault.Audit.Verity.Source.InvClaimsComponents
+import ParetoCreditVault.Audit.Verity.Source.InvRequestStampCurrent
+import ParetoCreditVault.Audit.Verity.Source.InvClaimsStampSteps
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsStamp
 import ParetoCreditVault.Audit.Verity.Source.InvRequestBBBranchWitness
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsLossWitness
@@ -256,3 +259,45 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestKeyringWitness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stampCurrent_of_frame
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.funded_open_principal_not_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.activeStampCurrent_of_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.clearedWords_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.defaultedWords_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.lossWords_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.fundedPayment_preserves_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.recoveryPayment_preserves_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.defaulted_preserves_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.loss_preserves_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.postDefault_preserves_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.initialized_preserves_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.normalWithdraw_epoch
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.normalWithdraw_marker
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.normalWithdraw_foreign
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.normalWithdraw_preserves_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.strategyWithdraw_preserves_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.requestWithdraw_preserves_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsComponents.strategy_framedClauses
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsComponents.cdo_framedClauses
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.funded_checked_principal
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.funded_caller_principal_zero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.funded_generated_preserves_current

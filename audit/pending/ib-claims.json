@@ -286,9 +286,13 @@
             "Exact StampCurrent equality definition; zero-principal establishment; generated fresh-deployment establishment and existing deployment witness",
             "InvClaimsStampCE exclusion by StampCurrent",
             "Frame and strict epoch-advance transport using APR0StampRange",
-            "Active-coordinate stamp clause and L326 funded open-pool current-principal exclusion"
+            "Active-coordinate stamp clause and L326 funded open-pool current-principal exclusion",
+            "Loss/defaulted/post-default current-stamp transport through exact clearing summaries and underlying payments",
+            "Strategy request current-stamp induction over normal/finalized storage branches",
+            "Funded generated-helper checked-principal bound and caller principal clearing",
+            "Joint bundle of existing universal strategy/CDO DeployState, stamp-range, closed-pool, reserve, instant-bucket, tranche, pause, phase and loss-price clauses"
           ],
-          "validation": "PENDING; inherited iteration-1 validation is not evidence for iteration 2"
+          "validation": "PENDING; original host lake process 3111617 and generated CDO compiler process 3112124 confirmed live; no new build launched before EXIT 0"
         }
       }
     }

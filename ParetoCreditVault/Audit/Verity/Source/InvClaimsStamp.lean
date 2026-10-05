@@ -100,7 +100,8 @@ theorem funded_open_principal_not_current
   · exact hopen hz
   · change s.readMap 215 user < s.readSlot 216 at ht
     rw [hl] at ht
-    exact (lt_irrefl _) ht
+    change (s.readSlot 216).val < (s.readSlot 216).val at ht
+    omega
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp
 
