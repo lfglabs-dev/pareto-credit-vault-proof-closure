@@ -1,9 +1,9 @@
 {
-  "source_commit": "84621ac24eccc859abb111a8e71053091e9b528c",
+  "source_commit": "81102a67cf1cd53e814b13268479dc9f9ffa031c",
   "base_commit": "275a4ee",
   "branch": "inv/ib-claims-2",
   "pr": 41,
-  "timestamp_utc": "2026-10-05T19:50:57.151952+00:00",
+  "timestamp_utc": "2026-10-05T19:58:21.666953+00:00",
   "status": "LATEST_MODULE_BUILD_PASSED; FULL_PROOF_OBJECTIVE_INCOMPLETE",
   "iteration_2_build_launched": true,
   "iteration_2_build_exit_code": 0,
@@ -16,14 +16,15 @@
     "exit_0_observed": true,
     "log_snapshot_sha256": "28c51cd3615ced2b33f9b0b413941355bf9c2aa1a55351a6ce399515d1fe986d"
   },
-  "kernel_validation": "Latest AxiomsTrack.InvClaims passed (1587 jobs); every registered declaration emitted only permitted axioms. Full host build passed previously at 53b547adb0c69c8274685b249660d00a02ac23c9; latest receipt additions have module validation only.",
+  "kernel_validation": "Latest AxiomsTrack.InvClaims passed (1588 jobs); every registered declaration emitted permitted axioms. Universal scoped strategy/CDO NoOrphanReceipts and CdoNoReceipts now proved. Historical full build source head remains recorded separately.",
   "static_check": "Only authorized paths changed; no prohibited proof constructs in added source; all new theorem declarations registered and emitted",
   "remaining": [
-    "Scoped strategy/CDO normal-claim PhaseAPR0Accounting assembly from ClosureInvD and StampCurrent; active finalized and unfinalized dispatcher accounting now compiled",
-    "Loss/funded claim receipt preservation and scoped strategy/CDO NoOrphanReceipts/CdoNoReceipts assembly; defaulted and post-default active receipt laws now compiled; full ClosureInvD assembly remains open",
+    "Scoped strategy/CDO normal-claim PhaseAPR0Accounting assembly from ClosureInvD and StampCurrent; active finalized and unfinalized dispatcher accounting compiled; whole-word generated finalization versus low-byte DefaultPhase remains to be assessed without extra premises",
+    "Full strategy/CDO ClosureInvD assembly, composing compiled receipt, price, frame and remaining scoped accounting clauses",
     "Request and normal-claim PendingLedger preservation using InvLedger",
-    "Joint claim witnesses with full post ClosureInvD",
-    "Public CDO stop/deposit transaction lift of generated strategy deposit StampCurrent preservation"
+    "Joint claim witnesses with full post ClosureInvD; post receipt clauses now included in every branch witness",
+    "Public CDO stop/deposit transaction lift of generated strategy deposit StampCurrent preservation",
+    "Full build of the final completed proof head; prior full-host build evidence retained at 53b547adb0c69c8274685b249660d00a02ac23c9"
   ],
   "global_adoption": false,
   "module_builds": [
@@ -39,7 +40,7 @@
       "status": "passed after repairs"
     }
   ],
-  "axiom_report_count": 315,
+  "axiom_report_count": 326,
   "axiom_reports": [
     {
       "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.excluded_ClosureInvD",
@@ -2449,6 +2450,91 @@
       ]
     },
     {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.loss_receipt_bounds",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsReceipts.lossWords_receipt_delta",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsReceipts.generated_loss_preserves_receipts",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsReceipts.funded_principal_nat",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsReceipts.funded_burn_nat",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsReceipts.fundedWords_receipt_delta",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsReceipts.funded_preserves_receipts",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsReceipts.claim_preserves_receipts",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsReceipts.receiptInv_enter",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsReceipts.strategy_claim_preserves_receipts",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsReceipts.cdo_claim_preserves_receipts",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
       "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.requestPriceFrame_trans",
       "axioms": []
     },
@@ -2461,9 +2547,9 @@
       "axioms": []
     }
   ],
-  "track_build_log_sha256": "cf89bbabd269ceec9c468efa6463e13e0884cf0ec49b7a247e098ac1a4117842",
+  "track_build_log_sha256": "a314e5859769cb91a980499a0f282273f5dd8de16578fc7f3a417543820fe0fe",
   "full_iteration_2_build_launched": false,
-  "registered_axiom_report_count": 315,
+  "registered_axiom_report_count": 326,
   "full_build": {
     "command": "nice lake build",
     "exit_code": 0,
@@ -2894,7 +2980,7 @@
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G1Apr0.lean": "4ca2ee9c6a37603396675c18dc65b46dd1dc5ee183fded9aad24541ee3ad05ea",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Interest.lean": "bb52091c32e855d1e578d973504d84068cb73398e5a425e74a2efa51f3aac311",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Inv.lean": "505e8425351eefa3dd70fb6d7b09cdd1e807ec6d7e2d4a3a73d49514defe39e3",
-    "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/InvClaims.lean": "cc3512a77e3873fe3b72567c901639bdd06fb2937a5f0cc31a0e05d2c016ebe3",
+    "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/InvClaims.lean": "732a3a6a4c0f899cfc77c62f2b66f8e11e943bb6940fad1b85165ef07edb011a",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/InvInterface.lean": "97dea07fa83384405cb793b5819928118e2c70a805f460ab8dc0a7c25c74dd7c",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/InvLedger.lean": "d50d27c696b36874ec3e8e444392c313e9bdfd87b5ad010576b36d069a547ca5",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Keyring.lean": "6ebaf9039fd74b6194a50b9f2ece1df9f7f9a8aa1b738376f21aa3550e2cf46c",
@@ -2945,18 +3031,19 @@
     "ParetoCreditVault/Audit/Verity/Source/InvClaimsAccountingDefaulted.lean": "3ae6464a71db4119b951b52b201a0d632d853fb32f73e9cdbab28641ff21570b",
     "ParetoCreditVault/Audit/Verity/Source/InvClaimsAccountingDispatch.lean": "961d628b50c33d50379ac850a1612674cb41687cc5490315e53e42c8debc8b25",
     "ParetoCreditVault/Audit/Verity/Source/InvClaimsAccountingFunded.lean": "8782db2ceaa71f7b3a4ccdfa695aa59453dd8e4c3ba75d81327760fa4677d205",
-    "ParetoCreditVault/Audit/Verity/Source/InvClaimsCheckedBasis.lean": "4028723b27c7bb66d629820ef6aec8326e75ecc6888b3698da598d1d28afc120",
+    "ParetoCreditVault/Audit/Verity/Source/InvClaimsCheckedBasis.lean": "3c2f6fc0c5f4381295fd3e7b7e0f6188ecbb46a63e0f7a67b64361744b28aa13",
     "ParetoCreditVault/Audit/Verity/Source/InvClaimsComponents.lean": "3d3b851975bdada9242b0cf051c3056675a37dbcf61bc2543742d13536e61d50",
     "ParetoCreditVault/Audit/Verity/Source/InvClaimsDefaultWitness.lean": "f2b8bba4a9418c4ed0692ba921b3876b6210fe3103709f27895713f0274cad5e",
     "ParetoCreditVault/Audit/Verity/Source/InvClaimsDepositStamp.lean": "5ab10a1b7afc78e3eb2c8c9b4f16f2c4cc9a3de1ee8b9be831a7206223b7fa82",
     "ParetoCreditVault/Audit/Verity/Source/InvClaimsExclusions.lean": "9c66aa6a8b28dd163166a076a01c16ea76976c1b37e86bbc8eeca42afe7a83e6",
     "ParetoCreditVault/Audit/Verity/Source/InvClaimsFrame.lean": "a217b5ab465424b158f2469719c36b7dbca844ee5ddb96b027bd4167d3cbb4f3",
     "ParetoCreditVault/Audit/Verity/Source/InvClaimsInterface.lean": "ad582578c008382e2170ed629551c23902e3ab5c653394b67d9f1076f179d80e",
-    "ParetoCreditVault/Audit/Verity/Source/InvClaimsJointWitness.lean": "27ad716eb0815dcaf67e10e4aa389060866b880878ae5bbd7580368961ccd213",
+    "ParetoCreditVault/Audit/Verity/Source/InvClaimsJointWitness.lean": "6902bec7ed606dd787651b2344aed3f1d4255b88e67fffccfdc4668fc59e963d",
     "ParetoCreditVault/Audit/Verity/Source/InvClaimsLossWitness.lean": "48bfc3e355604a199b66edbdcc199c20082e8590c0e4f36e3ae0371ea7a61bdf",
     "ParetoCreditVault/Audit/Verity/Source/InvClaimsPhase.lean": "247b6ed1f9bc1d1c6c0599ccfc1891be3235343868ab698a383ced715ef2bc99",
     "ParetoCreditVault/Audit/Verity/Source/InvClaimsPrices.lean": "722bd5782cf845ccc94826e0af917edc1225da82ca88e6b0e26607968c4e5a92",
-    "ParetoCreditVault/Audit/Verity/Source/InvClaimsReceipts.lean": "140b7c809058c68f39bfb2841f70aa3aebf735c515c06a18928a05706de2ca07",
+    "ParetoCreditVault/Audit/Verity/Source/InvClaimsReceipts.lean": "7d18ef1238d67f85fc27eb5ded85b5580f936496da04796200009fa75604d2d6",
+    "ParetoCreditVault/Audit/Verity/Source/InvClaimsReceiptsDispatch.lean": "9f184b67fef7ce31e94544f23b4954f10034d695e3cf6a8bc71e5e5431ce13ac",
     "ParetoCreditVault/Audit/Verity/Source/InvClaimsStamp.lean": "9e1aac6b974bd288f0547214842e39c1c65ef8cae1a4418ae7b85adbfc35e0ff",
     "ParetoCreditVault/Audit/Verity/Source/InvClaimsStampCE.lean": "c74a9b80f1ef52744e1bdeb4ad706b589ab6a94cc093d0060b9da56d51fd6451",
     "ParetoCreditVault/Audit/Verity/Source/InvClaimsStampClosure.lean": "e06ff071b84eae8e3db852758934dd4efac06dbb0185846a806dd7d22fcf508a",
@@ -3271,6 +3358,6 @@
     "lakefile.lean": "8573045b3a5e2108a86fcabb4e5818ea2256ef6ff10e2a5e680a3ff41f2fd354",
     "lean-toolchain": "efac0b94923b2d8b6840cd35be9177ad0fc5ab2332f4f4311c98712cee92fdee"
   },
-  "build_input_count": 397,
+  "build_input_count": 398,
   "source_input_match": "Current tracked Lean/config hashes match latest proof head; historical full-build input manifest is retained separately."
 }

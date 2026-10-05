@@ -304,17 +304,19 @@
             "Generated funded helper phase-accounting preservation when caller current principal is zero; L326 plus StampCurrent derives zero for an open pool; ClosedPoolAPR0 derives zero for nondefault closed pool. Compiled. Finalized default zero derivation and full public assembly remain open.",
             "Checked actual epoch amount/clearing/defaulted helper principal-to-basis bounds; actual defaulted helper establishes zero caller current principal when recovery epoch equals current epoch. Compiled. Full public accounting composition remains open.",
             "Finalized and unfinalized actual strategy claim phase-accounting dispatch composition compiled; loss helper current-principal identity and CDO end-date frame derived from actual generated summaries. Scoped public CDO full accounting and full ClosureInvD assembly remain open.",
-            "Actual checked epoch burn identity and normal aggregate subtraction bound; actual defaulted clearing/burn bounds; complete active defaulted and post-default preservation of receipt backing and CDO zero receipt budget; both payment frames. Compiled. Loss/funded arms and scoped assembly remain open."
+            "Actual checked epoch burn identity and normal aggregate subtraction bound; actual defaulted clearing/burn bounds; complete active defaulted and post-default preservation of receipt backing and CDO zero receipt budget; both payment frames. Compiled. Loss/funded arms and scoped assembly remain open.",
+            "All four helper receipt laws composed through actual generated strategy normal-claim dispatch. Universal scoped strategy and public CDO NoOrphanReceipts/CdoNoReceipts preservation from ClosureInvD; checked loss clearing/burn bounds and funded no-wrap arithmetic derived from incoming receipt backing. Joint funded/loss/defaulted/post-default witnesses now carry both post receipt clauses. Compiled; full scoped accounting, ClosureInvD and PendingLedger remain open."
           ],
-          "validation": "Latest AxiomsTrack.InvClaims passed (1587 jobs), 315 permitted registered axiom reports. Prior full host build passed at 53b547adb0c69c8274685b249660d00a02ac23c9; latest receipt additions module-validated.",
-          "source_commit": "84621ac24eccc859abb111a8e71053091e9b528c",
+          "validation": "Latest AxiomsTrack.InvClaims passed (1588 jobs), 326 permitted registered axiom reports. Prior full host build head retained separately; latest proof additions module-validated.",
+          "source_commit": "81102a67cf1cd53e814b13268479dc9f9ffa031c",
           "receipt": "audit/receipts/mission-I-b-iteration2-ff08bee-incomplete.json",
           "remaining": [
-            "Scoped strategy/CDO normal-claim PhaseAPR0Accounting assembly from ClosureInvD and StampCurrent; active finalized and unfinalized dispatcher accounting now compiled",
-            "Loss/funded claim receipt preservation and scoped strategy/CDO NoOrphanReceipts/CdoNoReceipts assembly; defaulted and post-default active receipt laws now compiled; full ClosureInvD assembly remains open",
+            "Scoped strategy/CDO normal-claim PhaseAPR0Accounting assembly from ClosureInvD and StampCurrent; active finalized and unfinalized dispatcher accounting compiled; whole-word generated finalization versus low-byte DefaultPhase remains to be assessed without extra premises",
+            "Full strategy/CDO ClosureInvD assembly, composing compiled receipt, price, frame and remaining scoped accounting clauses",
             "Request and normal-claim PendingLedger preservation using InvLedger",
-            "Joint claim witnesses with full post ClosureInvD",
-            "Public CDO stop/deposit transaction lift of generated strategy deposit StampCurrent preservation"
+            "Joint claim witnesses with full post ClosureInvD; post receipt clauses now included in every branch witness",
+            "Public CDO stop/deposit transaction lift of generated strategy deposit StampCurrent preservation",
+            "Full build of the final completed proof head; prior full-host build evidence retained at 53b547adb0c69c8274685b249660d00a02ac23c9"
           ]
         }
       }
