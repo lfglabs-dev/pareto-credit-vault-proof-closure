@@ -1,6 +1,7 @@
 import ParetoCreditVault.Audit.Verity.Source.InvRequestBBBranchWitness
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsLossWitness
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsDefaultWitness
+import ParetoCreditVault.Audit.Verity.Source.InvRequestKeyringWitness
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.excluded_ClosureInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.excluded_ClosureInvD
@@ -215,3 +216,28 @@ import ParetoCreditVault.Audit.Verity.Source.InvClaimsDefaultWitness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsDefaultWitness.before_InvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsDefaultWitness.before_ClosureInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsDefaultWitness.default_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_APR0Domain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_APR0Accounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdoFixedDeployFrm_requestWithdraw
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_DeployState
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_instantDomain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_instantEpochs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_phaseLoss
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_RunningPaused
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_tranches_distinct
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.config_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.phase_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_checkpointPair
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_prices
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_receiptDomain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_NoOrphanReceipts
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_has_skim
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_ReserveBound
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_scopedStampRange
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_stampRange
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_trancheDomain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_TrancheConsistency
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.before_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.public_nonvacuous

@@ -196,7 +196,31 @@
         "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsDefaultWitness.open_zero",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsDefaultWitness.before_InvD",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsDefaultWitness.before_ClosureInvD",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsDefaultWitness.default_nonvacuous"
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsDefaultWitness.default_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_APR0Domain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_APR0Accounting",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_ClosureInvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdoFixedDeployFrm_requestWithdraw",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_DeployState",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_instantDomain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_instantEpochs",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_phaseLoss",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_RunningPaused",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_tranches_distinct",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.config_ClosureInvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.phase_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_checkpointPair",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_prices",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_receiptDomain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_NoOrphanReceipts",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_has_skim",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_ReserveBound",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_scopedStampRange",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_stampRange",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_trancheDomain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_TrancheConsistency",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.before_ClosureInvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.public_nonvacuous"
       ],
       "ib_claims": {
         "candidate": "ClosureInvD unchanged",
@@ -232,11 +256,11 @@
           "Separate actual AA public normal and instant dispatch witnesses now satisfy unchanged full incoming ClosureInvD, faithful context, A-CDO-SELF-1, zero keyring, nonzero share amount, nonzero return, evaluated post-prefix branch predicate and full post ClosureInvD. Request dispatch control writes preserve the exact full candidate; all-hypothesis nonzero support witnesses cover the transport helpers.",
           "Separate actual BB public normal/instant witnesses now satisfy unchanged full incoming ClosureInvD, faithful context, A-CDO-SELF-1, zero keyring, evaluated post-prefix branch predicate, nonzero shares/return and full post ClosureInvD. The BB support state swaps the two fresh tranche labels and matching saved checkpoints while preserving every token-world word; the kernel checks full closure. All four AA/BB \u00d7 normal/instant public branches now have exact-domain nonzero witnesses. Word-frame helper support is exercised by an actual nonzero BB request.",
           "Historical half-price loss branch: a kernel full-ClosureInvD state has live epoch 1, loss price 0.5e18 for completed epoch 0 and a 200-share epoch receipt. Faithful strategy and public CDO normal claims both execute and pay 100 nonzero underlying units; post DefaultPhase, TrancheConsistency, RunningPaused and LossPriceEpochs are proved. This is a transaction-domain witness, not a deployment reachability certificate.",
-          "Defaulted and post-default normal-claim nonvacuity: for both Boolean dispatch modes, full incoming ClosureInvD, faithful context, distinct finalized status, a 200-unit reserve, actual strategy payout 200 and actual public CDO success are kernel checked. Finalized support has recoveryEpoch=currentEpoch=1; unfinalized default support has nonzero epochEndDate and a historical default receipt. Receipt ownership moves from normal to post-default without changing the total burn basis. Post DefaultPhase, TrancheConsistency, RunningPaused and LossPriceEpochs are proved. Support states do not assert deployment reachability."
+          "Defaulted and post-default normal-claim nonvacuity: for both Boolean dispatch modes, full incoming ClosureInvD, faithful context, distinct finalized status, a 200-unit reserve, actual strategy payout 200 and actual public CDO success are kernel checked. Finalized support has recoveryEpoch=currentEpoch=1; unfinalized default support has nonzero epochEndDate and a historical default receipt. Receipt ownership moves from normal to post-default without changing the total burn basis. Post DefaultPhase, TrancheConsistency, RunningPaused and LossPriceEpochs are proved. Support states do not assert deployment reachability.",
+          "Live-keyring request scope closed: InvRequestKeyring.cdo_requestWithdraw_preserves_ClosureInvD proves the unchanged full candidate for the registered source IdleCDOEpochVariantKeyring public entry, with arbitrary allowed/revert view oracles, faithful base context, full incoming ClosureInvD and A-CDO-SELF-1. Zero keyring is not a hypothesis. Every price/accounting/receipt/epoch/reserve/stamp/tranche/phase/pause/deployment clause is composed; wallet view journal changes are framed. Public_nonvacuous(useBB,instant) kernel-checks all four actual live-keyring AA/BB \u00d7 normal/instant entries with full input/output closure, every hypothesis, a nonzero configured keyring, nonzero share and return amounts, and the evaluated after-prefix branch predicate. Configuration transport and phase theorem support also have full-domain nonzero source witnesses."
         ],
         "remaining": [
-          "Request scope audit/lift: the proved full public CDO theorem requires zero keyring in addition to faithful context and A-CDO-SELF-1. The separate IdleCDOEpochVariantKeyring model admits live oracle calls; full ClosureInvD preservation for that model has not been established by this PR. Do not read the current theorem as live-keyring coverage.",
-          "Final full-head build and single receipt refresh after the request scope audit/lift."
+          "Final full source-head Spark build and single receipt refresh."
         ],
         "validation": {
           "source_commit": "bc29bc256494c15065746776ff3eada7f8e3a69a",
@@ -245,7 +269,7 @@
           "full_build_jobs": 1594,
           "axiom_reports": 36,
           "global_adoption": false,
-          "later_increment": "Latest InvClaimsDefaultWitness and AxiomsTrack.InvClaims targeted Spark builds passed (1471 jobs); all 194 registered declarations use only permitted axioms, including 2 axiom-free reports. Existing full-build receipt validates bc29bc2, not later increments. Final full-head receipt refresh remains pending."
+          "later_increment": "Latest InvRequestKeyringWitness and AxiomsTrack.InvClaims targeted Spark builds passed (1482 jobs); all 218 registered declarations use only permitted axioms. Existing full-build receipt validates bc29bc2, not later increments. Final source-head receipt refresh remains pending."
         }
       }
     }
