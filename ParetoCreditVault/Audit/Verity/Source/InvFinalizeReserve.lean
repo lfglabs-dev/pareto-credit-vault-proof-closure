@@ -219,4 +219,25 @@ theorem successful_reserve_bound {ctx : Contracts.ExecutableCallContext}
     rw [hpost, Core.Uint256.add_eq_of_lt hlt]
     omega
 
+
+/-- Task 3 (strategy finalization entry): the generated recovery never
+creates a strategy self-allowance. The only written allowance row is
+`(source, strategy)`; when `source = strategy` it is `0 - recovered` only for
+`recovered ≠ 0`, which the zero allowance already forbids. -/
+theorem successful_self_allowance_zero {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {source : Address} {recovered nav : Uint256}
+    (href : RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204))
+    (hne : s.thisAddress ≠ s.readAddrSlot 205)
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (hself : ClaimCore.uallow s (s.readAddrSlot 204) s.thisAddress s.thisAddress = 0)
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = .success nav t) :
+    ClaimCore.uallow t (s.readAddrSlot 204) s.thisAddress s.thisAddress = 0 := by
+  rw [recoveryFinalPost_allowances (finalizeDefaultRecovery_success href hne hSU h)]
+  split_ifs with hc
+  · obtain ⟨hr, hs, -, -⟩ := hc
+    have ha := success_recovery_source_allowance href hne hSU h
+    rw [← hs, hself] at ha
+    exact absurd (Core.Uint256.ext (Nat.le_zero.mp (ha (by decide)))) hr
+  · exact hself
+
 end ParetoCreditVault.Audit.Verity.Source.Recovery1Full
