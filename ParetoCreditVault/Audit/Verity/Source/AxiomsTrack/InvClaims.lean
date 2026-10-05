@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvClaimsAccountingDefaulted
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsAccounting
 import ParetoCreditVault.Audit.Verity.Source.InvRequestKeyringCurrent
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsDepositStamp
@@ -387,3 +388,11 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestKeyringWitness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.loss_preserves_phaseAccounting
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.generated_loss_preserves_phaseAccounting
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.addressSum_clear
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.defaultedWords_foreign_open
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.defaulted_preserves_phaseAccounting
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.generated_defaulted_preserves_phaseAccounting
