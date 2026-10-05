@@ -236,7 +236,17 @@
           "scope": "Initial InvFacts + Apr0RateFresh + nondefault, refinement, positive bucket, cash override interest>1/newApr0, final nondefault, nonzero tracked principal stamped current at stop, successful generated public stop and immediate generated _settleApr0 on final strategy view. Spec share uses actual preparation net and original epochPrincipalSum. No rate, principal or past-stamp transport premise; arbitrary prior settled words.",
           "missing": "Intervening public calls, public claim endpoint, later requests/epochs/repeated episode composition, and joint witness with every hypothesis. Not APR0_1_under_facts_fresh; status remains OPEN."
         },
-        "pr_state": "PR #39 merged by controller at 11099e3; current increment is post-merge work on the same branch. No second PR created."
+        "pr_state": "PR #39 merged by controller at 11099e3; current increment is post-merge work on the same branch. No second PR created.",
+        "public_cdo_noninstant_strategy_prefix": {
+          "theorems": [
+            "G1Apr0.generated_cdo_normal_request_strategy_prefix",
+            "G1Apr0.generated_public_cdo_request_strategy_prefix",
+            "G1Apr0.generated_public_cdo_request_strategy_body"
+          ],
+          "scope": "Original successful generated public CDO noninstant request under CdoWired, executable refinement and zero keyring. Extracts actual successful complete IdleCreditVault.requestWithdraw after skim/accounting/fee/adjustment prefix, with reqNet and reqUnderlyings computed by that same execution. Prefix state is journal-equivalent to actual reqPreState(epochPrelude). No free requested net/principal and no substituted body.",
+          "missing": "Transport APR0 input words through CDO prefix and final settled credit through strategy hop/tranche burn; independent allocation at final public CDO same-user request endpoint remains OPEN. Arbitrary public history and all-boundary main joint witness remain OPEN."
+        },
+        "recovery_validation": "Interrupted command treated as FAILED per verified native terminal receipt. Existing source and logs inspected before mutation replay. Independent module build g1-cdo-prefix-revalidated passed; interrupted log success line not used as command success evidence."
       }
     }
   },
