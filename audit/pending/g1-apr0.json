@@ -151,7 +151,7 @@
         "strongest_variant": {
           "theorem": "G1Apr0.preparation_settlement_under_transport",
           "scope": "Actual successful generated preparation and settlement; pre InvFacts and Apr0RateFresh, nondefault and positive actual bucket, past nonzero principal. Prior settled words arbitrary. Net and denominator derived from preparation and InvFacts. Historical rate and user principal transport are explicit premises. Does not claim these follow from an arbitrary public trace.",
-          "validation": "Module build passed (1474 jobs); all 59 axiom registrations report only foundational permitted axioms."
+          "validation": "Module build passed (1474 jobs); all 58 axiom registrations report only foundational permitted axioms."
         },
         "witnesses": {
           "realized_share_nonvacuous": "G1Apr0Witness.PositiveLater.realized_share_nonvacuous + realized_share_deltas: joint kernel witness on generated PositiveLater; actual bucket/net = 50. Does not claim InvFacts at all PositiveLater boundaries.",
