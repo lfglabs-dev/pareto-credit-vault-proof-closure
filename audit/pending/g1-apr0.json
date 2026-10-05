@@ -123,7 +123,6 @@
             "sendFundsToBorrower",
             "getFundsFromBorrower",
             "finalizeDefault",
-            "startEpoch",
             "stopEpoch",
             "stopEpochWithDuration",
             "getInstantWithdrawFunds",
@@ -145,7 +144,8 @@
             "setIsInterestMinted",
             "setIsProgrammableBorrower",
             "updateAccounting",
-            "isWalletAllowed"
+            "isWalletAllowed",
+            "startEpoch (under boundary InvFacts)"
           ],
           "partial_public_entries": {
             "stopEpoch": "public_override_nonempty_cash_preserves_Apr0RateFresh: initial InvFacts + Apr0RateFresh + defaulted0, interest>1, newApr0, nonzero APR0 total principal, cash mode, refinement and generated public success. Default final guard covered. Empty bucket, other stop modes and duration wrapper remain INV-1 obligations.",
@@ -333,7 +333,16 @@
             "G1Apr0.generated_start_strategy_receipt_frame"
           ],
           "scope": "Original successful generated IdleCreditVault.sendInterestAndDeposits, collectInstantWithdrawFunds and reserveDefaultRecovery preserve every slot220 APR0 rate, every slot219 receipt word and epoch216 across own/parked worlds; token transfer/transferFrom hop frames derived from generated bodies. No operational or transport premises for these Hoare frames. These are the three strategy entry bodies used by generated startEpoch.",
-          "missing": "Full CDO start prefix/body and borrower try/catch composition not yet proved. startEpoch remains an unproved public freshness/history entry; main arbitrary public history/episode composition and all-boundary witness remain OPEN."
+          "missing": "Full CDO start composition now proved in public_start_history. Main arbitrary public history/episode composition and all-boundary witness remain OPEN."
+        },
+        "public_start_history": {
+          "theorems": [
+            "G1Apr0.public_startEpoch_apr0_frame",
+            "G1Apr0.public_startEpoch_apr0_frames",
+            "G1Apr0.public_startEpoch_preserves_Apr0RateFresh"
+          ],
+          "scope": "Complete original generated public startEpoch under boundary InvFacts, including authorization/guards, skim, sendInterestAndDeposits, collectInstantWithdrawFunds and borrower selfCall try/catch with reserveDefaultRecovery. Derives all rate220/receipt219/epoch216 frames and freshness; programmable borrower zero is derived from existing InvFacts deployment. PublicApr0FrameStep.start integrates into included finite allocation and freshness histories. No added transport or operational assumption.",
+          "missing": "Remaining public entries/stop modes, same-user later-epoch episode separation and main all-boundary joint witness remain OPEN."
         }
       }
     }

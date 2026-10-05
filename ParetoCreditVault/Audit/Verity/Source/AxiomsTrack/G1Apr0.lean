@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0StartFrame
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StartReceiptFrames
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StartRateFrames
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0RepeatedRequest
@@ -415,3 +416,15 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.token_transfer_apr0StartReceiptWords
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.token_transferFrom_apr0StartReceiptWords
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_start_strategy_receipt_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_start_step
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_start_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_start_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_start_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_start_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_start_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_start_bind_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_start_selfCall
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_startEpoch_apr0_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_startEpoch_apr0_frames
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_startEpoch_preserves_Apr0RateFresh
