@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0FundsFrames
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StartFrame
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StartReceiptFrames
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StartRateFrames
@@ -428,3 +429,13 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_startEpoch_apr0_frame
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_startEpoch_apr0_frames
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_startEpoch_preserves_Apr0RateFresh
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_funds_apr0_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_funds_default_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_funds_apr0_frames
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_funds_preserves_Apr0RateFresh
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_instant_funds_apr0_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_instant_funds_apr0_frames
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_instant_funds_preserves_Apr0RateFresh
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.finished_control_support_facts

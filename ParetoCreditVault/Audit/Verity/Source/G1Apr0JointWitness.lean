@@ -416,4 +416,34 @@ theorem epoch_history_joint_nonvacuous :
   rw [hc, hs, ht]; exact pareto_refines _ _ _
 
 
+/-- Finite interface obligations at the actual public-stop output. Full final InvFacts still requires the remaining full-domain obligations. -/
+theorem finished_control_support_facts :
+    RecoveryInitialized finished ∧ DeploymentAllowances finished ∧
+    EmptyOrCheckpoint finished (aaOf finished)
+      IdleCDOEpochVariant.priceAA.slot IdleCDOEpochVariant.lastNAVAA.slot ∧
+    EmptyOrCheckpoint finished (bbOf finished)
+      IdleCDOEpochVariant.priceBB.slot IdleCDOEpochVariant.lastNAVBB.slot ∧
+    FeeBound finished ∧ ReserveBound finished ∧ CdoNoReceipts finished ∧
+    RunningPaused finished ∧ aaOf finished ≠ bbOf finished ∧
+    DefaultPhase finished ∧ RunningEndDate finished ∧
+    CollectedInstantReserveBacking finished := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · unfold RecoveryInitialized; decide +kernel
+  · constructor <;> decide +kernel
+  · unfold EmptyOrCheckpoint Checkpoint; decide +kernel
+  · unfold EmptyOrCheckpoint Checkpoint; decide +kernel
+  · unfold FeeBound; decide +kernel
+  · unfold ReserveBound; decide +kernel
+  · unfold CdoNoReceipts; decide +kernel
+  · unfold RunningPaused; decide +kernel
+  · decide +kernel
+  · constructor
+    · unfold recoveryFinalized; decide +kernel
+    · unfold recoveryFinalized; decide +kernel
+    · decide +kernel
+    · unfold recoveryFinalized; decide +kernel
+  · unfold RunningEndDate; decide +kernel
+  · exact collectedInstantReserveBacking_of_zero_pending (by decide +kernel)
+
+
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness

@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0FundsFrames
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StartFrame
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0PublicViews
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0AccountingFrame
@@ -18,6 +19,10 @@ open ParetoCreditVault.Audit.Common.Exec
 receipt untouched. Same-user requests/normal claims and further stops are
 not included yet; this is not the complete public-entry history. -/
 inductive PublicApr0FrameStep (u : Address) : ContractState → ContractState → Prop where
+  | funds {s t} (entry : Apr0FundsEntry) (facts : InvInterface.InvFacts s)
+      (call : entry.body s = .success () t) : PublicApr0FrameStep u s t
+  | instantFunds {s t} (ctx : Contracts.ExecutableCallContext) (facts : InvInterface.InvFacts s)
+      (call : IdleCDOEpochVariant.getInstantWithdrawFunds ctx s = .success () t) : PublicApr0FrameStep u s t
   | start {s t} (ctx : Contracts.ExecutableCallContext)
       (facts : InvInterface.InvFacts s)
       (call : IdleCDOEpochVariant.startEpoch ctx s = .success () t) : PublicApr0FrameStep u s t
@@ -60,6 +65,12 @@ theorem public_apr0_step_frames {u : Address} {s t : ContractState}
       (strategyView s).readMapChain 219 [u.toNat] offset) ∧
     epoch (strategyView t) = epoch (strategyView s) := by
   cases h with
+  | funds entry facts call =>
+    have hf := public_funds_apr0_frames entry facts call
+    exact ⟨hf.1, hf.2.1 u, hf.2.2.1⟩
+  | instantFunds ctx facts call =>
+    have hf := public_instant_funds_apr0_frames facts call
+    exact ⟨hf.1, hf.2.1 u, hf.2.2⟩
   | start ctx facts call =>
     have hf := public_startEpoch_apr0_frames facts call
     exact ⟨hf.1, hf.2.1 u, hf.2.2⟩
@@ -367,6 +378,8 @@ theorem public_stop_epoch_history_settlement_under_facts_fresh
 theorem public_apr0_step_fresh {u : Address} {s t : ContractState}
     (h : PublicApr0FrameStep u s t) (hf : Apr0RateFresh s) : Apr0RateFresh t := by
   cases h with
+  | funds entry facts call => exact public_funds_preserves_Apr0RateFresh entry facts hf call
+  | instantFunds ctx facts call => exact public_instant_funds_preserves_Apr0RateFresh facts hf call
   | start ctx facts call => exact public_startEpoch_preserves_Apr0RateFresh facts hf call
   | walletQuery user result call => exact public_journal_preserves_Apr0RateFresh (public_isWalletAllowed_journal call) hf
   | preview ctx user tr result facts refinement trancheDistinct call =>

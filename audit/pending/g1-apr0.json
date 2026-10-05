@@ -120,12 +120,9 @@
           "deployment": "G1Apr0.run_Apr0RateFresh + deployment_after_Apr0RateFresh (generated Deployment.Witness.after, no storage patch)",
           "public_preservation": "setEpochParams plus public_control_preserves_Apr0RateFresh: generated pause, unpause, emergencyShutdown and restoreOperations. All remaining listed public entries remain INV-1 obligations, not assumptions. Default guard consequence is not a catch transition proof. Full generated claimWithdrawRequest and claimInstantWithdrawRequest now preserve freshness, all rate keys and strategy epoch, including default branches.",
           "unproved_public_entries": [
-            "sendFundsToBorrower",
-            "getFundsFromBorrower",
             "finalizeDefault",
             "stopEpoch",
             "stopEpochWithDuration",
-            "getInstantWithdrawFunds",
             "depositDuringEpoch",
             "writeOffDeposit",
             "inherited IdleCDO/Base owner, deposit and administrative entries (excluding the proved pause/unpause/emergencyShutdown controls)"
@@ -145,7 +142,10 @@
             "setIsProgrammableBorrower",
             "updateAccounting",
             "isWalletAllowed",
-            "startEpoch (under boundary InvFacts)"
+            "startEpoch (under boundary InvFacts)",
+            "sendFundsToBorrower (under boundary InvFacts)",
+            "getFundsFromBorrower (under boundary InvFacts)",
+            "getInstantWithdrawFunds (under boundary InvFacts)"
           ],
           "partial_public_entries": {
             "stopEpoch": "public_override_nonempty_cash_preserves_Apr0RateFresh: initial InvFacts + Apr0RateFresh + defaulted0, interest>1, newApr0, nonzero APR0 total principal, cash mode, refinement and generated public success. Default final guard covered. Empty bucket, other stop modes and duration wrapper remain INV-1 obligations.",
@@ -343,6 +343,21 @@
           ],
           "scope": "Complete original generated public startEpoch under boundary InvFacts, including authorization/guards, skim, sendInterestAndDeposits, collectInstantWithdrawFunds and borrower selfCall try/catch with reserveDefaultRecovery. Derives all rate220/receipt219/epoch216 frames and freshness; programmable borrower zero is derived from existing InvFacts deployment. PublicApr0FrameStep.start integrates into included finite allocation and freshness histories. No added transport or operational assumption.",
           "missing": "Remaining public entries/stop modes, same-user later-epoch episode separation and main all-boundary joint witness remain OPEN."
+        },
+        "public_funds_history": {
+          "theorems": [
+            "G1Apr0.public_funds_apr0_frames",
+            "G1Apr0.public_funds_preserves_Apr0RateFresh",
+            "G1Apr0.public_instant_funds_apr0_frames",
+            "G1Apr0.public_instant_funds_preserves_Apr0RateFresh"
+          ],
+          "scope": "Original generated sendFundsToBorrower/getFundsFromBorrower with actual self-call guard and token transfers. Original complete getInstantWithdrawFunds with owner/manager/running/deadline guards, borrower selfCall, strategy collect and default catch/reserve. All rates/receipts/epoch frames derived. Freshness uses existing InvFacts.default_phase and actual running guard to derive nondefault instant-funding input; fund calls also frame default flag. PublicApr0FrameStep.funds/instantFunds integrated into finite histories.",
+          "missing": "Main arbitrary public history and later-epoch same-user episode composition, remaining public entries/stop modes and all-boundary joint witness remain OPEN."
+        },
+        "finished_control_witness": {
+          "theorem": "G1Apr0JointWitness.finished_control_support_facts",
+          "scope": "On the same actual successful public stop output, jointly checks recovery initialization, deployment allowances, both tranche checkpoints, fee/reserve/CDO receipt controls, running/pause and tranche separation, default phase, running end date and collected instant reserve backing.",
+          "missing": "Full final InvFacts requires remaining token and full-domain ledger/accounting/stamp/loss obligations. This is not the main all-boundary joint witness."
         }
       }
     }
