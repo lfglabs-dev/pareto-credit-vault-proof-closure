@@ -7,7 +7,7 @@
         "A-INV-FACTS"
       ],
       "original_statement": "Request retains principal once, receives only request epoch's realized-interest share. Repeated settlement/later requests/later epochs cannot credit twice. Rounded individual interest sums <= bucket allocation; identify residue. Separate request epochs, open/settled principal, stored rate and per-user rounding. APR0 can have positive realized interest. Claim basis distinct from receipt burn when interest never minted as receipts.",
-      "progress": "Projection labels corrected. Fresh generated deployment establishes Apr0RateFresh; generated setEpochParams and pause/unpause/emergencyShutdown/restoreOperations preserve it. Generated nonempty preparation covers positive and zero net and frames other epoch keys. APR0 helper request/settlement and the full public strategy request frame rate keys; different-account settlement preserves all user receipt words. Successful settlement permits arbitrary prior settled principal/interest through Nat deltas. preparation_settlement_under_transport ties net to actual preparation and denominator to stop epochPrincipalSum, but assumes historical rate/principal transport. PositiveLater witnesses actual bucket = net = 50. Joint InvFacts past-principal support witness with open50/prior-settled7 now builds. Full public stop-to-settlement trace and main joint witness remain OPEN.",
+      "progress": "Projection labels corrected. Fresh generated deployment establishes Apr0RateFresh; generated setEpochParams and pause/unpause/emergencyShutdown/restoreOperations preserve it. Generated nonempty preparation covers positive and zero net and frames other epoch keys. APR0 helper request/settlement and the full public strategy request frame rate keys; different-account settlement preserves all user receipt words. Successful settlement permits arbitrary prior settled principal/interest through Nat deltas. preparation_settlement_under_transport ties net to actual preparation and denominator to stop epochPrincipalSum, but assumes historical rate/principal transport. PositiveLater witnesses actual bucket = net = 50. Joint InvFacts past-principal support witness with open50/prior-settled7 now builds. Full public stop-to-settlement trace and main joint witness remain OPEN. Public ordinary and instant claim history/freshness frames now build. Successful public override stop now has a connected generated preparation-prefix extraction; stop suffix remains OPEN.",
       "obligation_status": {
         "boundary_accounting": {
           "status": "PARTIAL: projections + generated helper/request preservation (under A-INV-FACTS)",
@@ -79,7 +79,7 @@
           "scope": "All 23 frozen facts on support fixtures. Positive generated public strategy request and preparation jointly witnessed. Past-principal exact delta now jointly witnessed with open50 and prior settled7. PositiveLater actual bucket/net50 realized-share witness builds. Running/closed/default and full public trace main hypotheses remain OPEN; support fixtures are not fresh-deployment reachability proofs."
         },
         "foundational_trust": {
-          "status": "PROVED for the 43 new theorem declarations",
+          "status": "PROVED for all registered owned theorem declarations",
           "scope": "All 43 theorem declarations match the own AxiomsTrack registrations. Module-only checks pass and report only propext, Classical.choice, Quot.sound. Final full-build evidence is recorded in the single G-1 receipt."
         }
       },
@@ -118,7 +118,7 @@
           "definition": "G1Apr0.Apr0RateFresh",
           "ownership": "INV-1 obligation; not an operational assumption",
           "deployment": "G1Apr0.run_Apr0RateFresh + deployment_after_Apr0RateFresh (generated Deployment.Witness.after, no storage patch)",
-          "public_preservation": "setEpochParams plus public_control_preserves_Apr0RateFresh: generated pause, unpause, emergencyShutdown and restoreOperations. All remaining listed public entries remain INV-1 obligations, not assumptions. Default guard consequence is not a catch transition proof.",
+          "public_preservation": "setEpochParams plus public_control_preserves_Apr0RateFresh: generated pause, unpause, emergencyShutdown and restoreOperations. All remaining listed public entries remain INV-1 obligations, not assumptions. Default guard consequence is not a catch transition proof. Full generated claimWithdrawRequest and claimInstantWithdrawRequest now preserve freshness, all rate keys and strategy epoch, including default branches.",
           "unproved_public_entries": [
             "isWalletAllowed",
             "sendFundsToBorrower",
@@ -138,8 +138,6 @@
             "requestWithdraw",
             "maxWithdrawable",
             "writeOffDeposit",
-            "claimWithdrawRequest",
-            "claimInstantWithdrawRequest",
             "inherited IdleCDO/Base owner, deposit and administrative entries (excluding the proved pause/unpause/emergencyShutdown controls)"
           ],
           "proved_public_entries": [
@@ -147,7 +145,9 @@
             "pause",
             "unpause",
             "emergencyShutdown",
-            "restoreOperations"
+            "restoreOperations",
+            "claimWithdrawRequest",
+            "claimInstantWithdrawRequest"
           ]
         },
         "main_episode": "OPEN: establish a generated public stop-to-settlement/claim trace relation; prove slot 220 historical frame for every public entry (only generated preparation frame here), epoch monotonicity and stop increment, principal/stamp history through public bodies (including implicit settlement on later requests and claim clearing), connect the helper preparation to the same public stop and endpoint deltas; instantiate every boundary InvFacts + Apr0RateFresh jointly. No APR0_1_under_facts_fresh claimed.",
@@ -180,8 +180,11 @@
           "generated_other_settlement_account_frame": "Different account settlement preserves every 219 receipt word",
           "generated_public_strategy_request_history_frame": "Complete generated public strategy request: every slot220 key and epoch216 preserved, under InvFacts wiring and RefinesPareto",
           "controlFrame_strategy_history": "Merged control frames preserve every strategy slot220 key and epoch216; generated CDO pause/unpause/emergency/restore covered",
-          "missing": "Full public CDO request/claims/deposit/start/stop historical transport and main generated-trace composition remain OPEN."
-        }
+          "missing": "Public CDO request/deposit/start/stop suffix transport and main generated-trace composition remain OPEN.",
+          "public_claimWithdraw_history_frame": "Full public generated claim: all rate keys and epoch; different-account receipt words preserved.",
+          "public_claimInstant_history_frame": "Full public instant claim: all rate keys, epoch and every APR0 account word preserved."
+        },
+        "stop_anchor": "public_override_stop_preparation_prefix extracts actual connected generated preparation from successful non-closing public override stop, including nonempty APR0. Does not establish preparation-to-exit transport or main trace."
       }
     }
   },

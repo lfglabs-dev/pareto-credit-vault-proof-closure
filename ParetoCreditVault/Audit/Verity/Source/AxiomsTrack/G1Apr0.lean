@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0StopAnchor
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0Claims
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0History
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Deltas
@@ -91,3 +93,15 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.normal_zero
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.ledger_zero_of_words
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.withdrawClaimPost_key_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_claimWithdraw_history_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_claimWithdraw_preserves_Apr0RateFresh
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_other_claimWithdraw_account_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.instantClaimPost_key_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_claimInstant_history_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_claimInstant_preserves_Apr0RateFresh
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_claimInstant_apr0_account_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.stopS1_preparation_prefix
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_stop_preparation_prefix
