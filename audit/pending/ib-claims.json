@@ -296,14 +296,14 @@
             "Joint funded, historical-loss, defaulted and post-default source witnesses carrying ClosureInvD, StampCurrent, RefinesPareto, both entry executions and nonzero payout; full closure composition remains open",
             "Complete legacy public CDO current-stamp summary composition through prefix, normal/instant hop and burn; uncompiled",
             "Strategy/CDO claim price-checkpoint and fee-bound composition using fresh tranche token-world frames; uncompiled",
-            "Generated active and scoped strategy deposit StampCurrent preservation, using actual execution summaries and the existing checked epoch monotonicity theorem; compiled"
+            "Generated active and scoped strategy deposit StampCurrent preservation, using actual execution summaries and the existing checked epoch monotonicity theorem; compiled",
+            "Live-keyring public request StampCurrent preservation for arbitrary allowed/revert view answers, no zero-keyring premise; compiled from KeyringBridge execution summary"
           ],
-          "validation": "All current additions compiled via AxiomsTrack.InvClaims; 274 permitted axiom reports. Full iteration-2 build pending.",
+          "validation": "All current additions compiled via AxiomsTrack.InvClaims; 275 permitted axiom reports. Full iteration-2 build pending.",
           "source_commit": "ff08bee420dac1ad61ee2799aba3429960cfae75",
           "receipt": "audit/receipts/mission-I-b-iteration2-ff08bee-incomplete.json",
           "remaining": [
             "Public CDO stop/deposit transaction lift of the generated strategy deposit stamp theorem",
-            "Live-keyring public request StampCurrent preservation",
             "Normal-claim PhaseAPR0Accounting, NoOrphanReceipts and CdoNoReceipts preservation; full strategy/CDO ClosureInvD assembly",
             "Request and normal-claim PendingLedger preservation using InvLedger",
             "Joint witnesses with full post ClosureInvD",
