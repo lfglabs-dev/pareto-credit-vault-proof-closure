@@ -6,12 +6,99 @@
       "assumptions": [
         "A-INV-FACTS"
       ],
-      "progress": "Kernel-checked old-open-principal generated restamp; nondegenerate second generated epoch with positive allocation to user 10 using override interest, preserving user 9 credits; generated Episode.beforeSettle settlement premises. General invariant-interface allocation and trace proofs in progress.",
+      "original_statement": "Request retains principal once, receives only request epoch's realized-interest share. Repeated settlement/later requests/later epochs cannot credit twice. Rounded individual interest sums <= bucket allocation; identify residue. Separate request epochs, open/settled principal, stored rate and per-user rounding. APR0 can have positive realized interest. Claim basis distinct from receipt burn when interest never minted as receipts.",
+      "progress": "General positive generated preparation allocation bound under frozen InvFacts; full-domain EVM distribution and exact residue; proportional realized share conditional on the historical stored-rate equation; exact successful-settlement principal delta. Boundary accounting across arbitrary invariant-satisfying traces and entries, generated helper preservation and public strategy request APR0-domain preservation. Positive second generated epoch and generated old-principal restamp witnesses. No full APR0-1 episode theorem or deployment reachability claim.",
+      "obligation_status": {
+        "boundary_accounting": {
+          "status": "PROVED under A-INV-FACTS",
+          "theorems": [
+            "G1Apr0.trace_bucket_under_facts",
+            "G1Apr0.entry_bucket_under_facts",
+            "G1Apr0.generated_public_request_domain",
+            "G1Apr0.generated_request_bucket_preserved",
+            "G1Apr0.generated_settlement_bucket_preserved"
+          ],
+          "scope": "InvFacts at every CDO transaction boundary, including final boundary. Nondefault equality; default only frozen inequality. Generic entry result assumes pre and post InvFacts; does not establish INV-1 preservation."
+        },
+        "positive_allocation": {
+          "status": "PROVED under A-INV-FACTS",
+          "theorems": [
+            "G1Apr0.allocation_under_facts",
+            "G1Apr0.evm_distribution_bound",
+            "G1Apr0.evm_distribution_residue"
+          ],
+          "scope": "Arbitrary full address domain, actual EVM stored rate after successful original prepareStopEpochWithApr0, nondefault pre-state, positive bucket and positive actual net allocation, executable-context refinement. Wiring derived from deployment. No no-wrap assumption on rate multiplication."
+        },
+        "all_allocation_branches_and_episode_interest": {
+          "status": "OPEN",
+          "scope": "Zero-net preparation retains the existing rate. InvFacts has no historical rate freshness clause. Need generated trace proof of initial/current rate freshness and transport of the request-epoch rate/bucket/realized allocation through stop, later requests, claims and epochs; then compare settlement interest with its independently realized share."
+        },
+        "nonfuture_stamps": {
+          "status": "PROVED under A-INV-FACTS",
+          "theorems": [
+            "G1Apr0.nonfuture_under_facts",
+            "G1Apr0.generated_request_stamp_under_facts"
+          ],
+          "scope": "Every interface state; successful generated helper request stamps current epoch. Reachability discharge remains INV-1."
+        },
+        "override_close_loss": {
+          "status": "OPEN",
+          "scope": "PositiveLater witnesses a concrete successful nonempty APR0 override. General StopOverrideEntry/Cash/Mint, StopCloseFinalValues and StopLossPrefix/Normal summaries require pre APR0 total principal zero. Need nonempty APR0 complete-stop summaries, final old-epoch rate preservation, collection/funding and loss/default/pool-close branch ledger behavior. closed_under_facts supplies boundary closure only, not full stop composition."
+        },
+        "witness_quality": {
+          "status": "PROVED",
+          "theorems": [
+            "G1Apr0Witness.old_open_restamp",
+            "G1Apr0Witness.episode_settlement_premises",
+            "G1Apr0Witness.PositiveLater.second_positive_trace",
+            "G1Apr0Witness.PositiveLater.second_positive_observations",
+            "G1Apr0Witness.PositiveLater.realized_allocation"
+          ],
+          "scope": "Original generated old-principal request settles 100/90 and restamps new principal50 to epoch2. Actual positive second epoch requests50 for user10, allocates50, settles50/50, reaches epoch3 and preserves user9 credits50/50. Actual timed start/request/stop/settle calls. Strategy request hop rather than public CDO entry; no Solidity differential replay or deployment reachability assertion."
+        },
+        "independent_predicate": {
+          "status": "OPEN",
+          "theorems": [
+            "G1Apr0.generated_settlement_with_realized_share",
+            "G1Apr0.generated_principal_delta"
+          ],
+          "scope": "Conditional independent predicate uses principal initially settled0, interest initially settled0, nonzero past principal, positive bucket, actual successful settlement and explicit stored-rate equation. Proportional share is userP*net/bucket, not credited interest. Exact Nat principal delta permits prior settled principal. Full arbitrary episode Spec.Apr0PrincipalInterestOnce under InvFacts remains open."
+        },
+        "joint_nonvacuity": {
+          "status": "PARTIAL",
+          "theorems": [
+            "G1Apr0Nonvacuity.before_facts",
+            "G1Apr0Nonvacuity.requested_facts",
+            "G1Apr0Nonvacuity.public_request_nonvacuous",
+            "G1Apr0Nonvacuity.helper_steps_nonvacuous",
+            "G1Apr0Nonvacuity.allocation_nonvacuous"
+          ],
+          "scope": "All 23 facts jointly satisfied on support states with real positive generated public strategy burn/mint request and successful positive generated preparation. Boundary/request/stamp/current-settlement premises covered together. Joint InvFacts witnesses with positive past principal for principal_delta, running, closed and default guards remain open. Independent proportional-settlement theorem historical-rate premises not jointly witnessed in this track. Support fixture is not derived from fresh deployment."
+        },
+        "foundational_trust": {
+          "status": "PROVED for the 43 new theorem declarations",
+          "scope": "All 43 theorem declarations match the own AxiomsTrack registrations. Module-only checks pass and report only propext, Classical.choice, Quot.sound. Final full-build evidence is recorded in the single G-1 receipt."
+        }
+      },
+      "preserved_original_open_obligations": [
+        "Initializer establishment and general inductive preservation of current-epoch open-principal bucket equality (the first-request base case after the generated start is proved) (OpenAPR0Accounting in PR #17; not an A-DEPLOY-1 assumption) [2026-10-01, PR #21: establishment for fresh generated deployments proved (Deployment.run_fresh_distinct); metadata/CREATE derivation open under G29; upgraded legacy proxies not covered]",
+        "Arbitrary generated allocation bound using that proved bucket invariant, and non-future stamp reachability",
+        "APR0 combined with override, close, or loss (not summarized by the merged steps)",
+        "Witness quality: LaterEpoch is a degenerate second epoch (request 0, no allocation) - add a second epoch with positive allocation to another user; generated_request_epoch_safe witness only covers a fresh stamp 0 - exercise the L571-573 restamp with open old principal on a generated call; generated_settlement_once_witness should reuse the generated Episode.beforeSettle state.",
+        "Independent full clause review",
+        "Canonical execution and actual-source differential coverage",
+        "Foundational-only transitive trust inspection",
+        "Independent exact-commit source/spec/proof review"
+      ],
       "open_obligations": [
-        "General generated allocation and episode closure under InvFacts (in progress)",
-        "General APR0 override/close/loss compositions",
-        "Independent full clause and exact-commit review; canonical actual-source differential coverage"
-      ]
+        "Discharge A-INV-FACTS via INV-1; no new operational assumption introduced.",
+        "General zero-allocation freshness and historical realized-share episode closure; full Spec.Apr0PrincipalInterestOnce remains OPEN.",
+        "Nonempty APR0 override, close and loss merged summary compositions.",
+        "Joint frozen-interface nonvacuity for positive past settlement, running/closed/default branches and historical proportional-settlement premises; fresh deployment reachability of support witnesses.",
+        "Independent full clause and exact-commit source/spec/proof review.",
+        "Canonical execution and actual-source differential coverage."
+      ],
+      "counterexamples": []
     }
   },
   "assumptions": []

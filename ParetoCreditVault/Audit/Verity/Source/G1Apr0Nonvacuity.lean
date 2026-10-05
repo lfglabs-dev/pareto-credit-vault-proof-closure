@@ -139,6 +139,57 @@ theorem requested_facts : InvFacts requested := by
     exact hqp.trans hsum
   · exact collectedInstantReserveBacking_of_zero_pending (by decide +kernel)
 
+theorem before_normal_zero (u : Address) (e : Uint256) : normalReceipt before u e = 0 := by
+  exact (DepositNonvacuity.before_receipts_zero.2.1 u e).1
+
+theorem before_normal_bucket_zero (e : Uint256) : normalEpochBucket before e = 0 := by
+  unfold normalEpochBucket
+  simp_rw [before_normal_zero]
+  simp
+
+theorem before_facts : InvFacts before := by
+  apply closureInvD_facts_partial before_closure
+  · exact RunningEndDate.of_stopped (by decide +kernel)
+  · intro _ _
+    have hsum := (closureInvD_apr0_accounting before_closure).1
+      (by decide +kernel : before.readSlot IdleCDOEpochVariant.defaulted.slot = 0)
+    rw [before_normal_bucket_zero, Nat.zero_add]
+    have hqp : (before.storageWords (.contractSlot (strategyOf before).toNat 211)).val =
+        (before.storageWords (.contractSlot (strategyOf before).toNat 218)).val := by decide +kernel
+    exact hqp.trans hsum
+  · exact collectedInstantReserveBacking_of_zero_pending (by decide +kernel)
+
+/-- All boundary-transfer/public-request premises hold together on a real
+positive generated strategy request, with InvFacts at both CDO boundaries. -/
+theorem public_request_nonvacuous : ∃ s t,
+    InvFacts s ∧ InvFacts (s.exitHop t s.thisAddress (strategyOf s)) ∧
+    s.readSlot IdleCDOEpochVariant.defaulted.slot = 0 ∧
+    (s.exitHop t s.thisAddress (strategyOf s)).readSlot IdleCDOEpochVariant.defaulted.slot = 0 ∧
+    RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
+    IdleCreditVault.requestWithdraw ctx 1000000 (8 : Address) 1000000 (strategyView s) = .success () t ∧
+    principal t (8 : Address) = 1000000 := by
+  refine ⟨before,requestOutput,before_facts,requested_facts,by decide +kernel,
+    by decide +kernel,?_,runStage_success request_check,by decide +kernel⟩
+  have hc : before.thisAddress = Steps.Witness.cdo := by decide +kernel
+  have hs : strategyOf before = Steps.Witness.strat := by decide +kernel
+  have ht : tokenOf before = Steps.Witness.tok := by decide +kernel
+  rw [hc,hs,ht]
+  exact pareto_refines _ _ _
+
+/-- The stamp/bucket helper premises hold together on positive old-current
+principal, and settlement of that current principal is an actual no-op. -/
+theorem helper_steps_nonvacuous : ∃ s t q,
+    InvFacts s ∧ s.readSlot IdleCDOEpochVariant.defaulted.slot = 0 ∧
+    principal (strategyView s) (8 : Address) = 1000000 ∧
+    IdleCreditVault._requestWithdrawApr0 1 (8 : Address) (strategyView s) = .success () t ∧
+    IdleCreditVault._settleApr0 (8 : Address) (strategyView s) = .success () q := by
+  let call := IdleCreditVault._requestWithdrawApr0 1 (8 : Address)
+  have hc : runStageCheck call () (strategyView requested) = true := by decide +kernel
+  let settle := IdleCreditVault._settleApr0 (8 : Address)
+  have hs : runStageCheck settle () (strategyView requested) = true := by decide +kernel
+  refine ⟨requested,runStagePost call (strategyView requested),runStagePost settle (strategyView requested),
+    requested_facts,by decide +kernel,by decide +kernel,runStage_success hc,runStage_success hs⟩
+
 def prepareInput := strategyView requested
 def prepareProgram := IdleCreditVault.prepareStopEpochWithApr0 ctx 1000000000
 

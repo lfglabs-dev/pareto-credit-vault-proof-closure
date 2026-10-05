@@ -39,5 +39,10 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.normal_zero
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.normal_bucket_zero
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.requested_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.before_normal_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.before_normal_bucket_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.before_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.public_request_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.helper_steps_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.positive_prepare_check
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.allocation_nonvacuous
