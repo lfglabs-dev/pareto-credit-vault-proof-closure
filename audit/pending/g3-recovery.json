@@ -1,0 +1,25 @@
+{
+  "guarantees": {
+    "RECOVERY-1": {
+      "status": "OPEN",
+      "variant_status": "OPEN",
+      "evidence_note": "G-3 work in progress on frozen origin/main 24c84e3. No closure claimed before generated-step composition and joint kernel witnesses build.",
+      "remaining_obligations": [
+        "Identify normal/APR0 pending basis at the default boundary: frozen PendingLedger is guarded by nondefault and omits preparation interest.",
+        "Carry full-domain eligible receipt sums through generated strategy and CDO finalization.",
+        "Instantiate independent recovery predicates and exact per-user payout/residue on generated finalization and claims.",
+        "Joint InvFacts non-vacuity with at least two positive receipt holders.",
+        "Full host build and sole receipt; independent acceptance and source differential review remain original obligations."
+      ],
+      "finding_retained": "CE-UPGRADE-1 remains a legacy-default finding."
+    }
+  },
+  "assumptions": [
+    {
+      "id": "A-RECOVERY-DEFAULT-LEDGER",
+      "status": "CANDIDATE",
+      "predicate": "ParetoCreditVault.Audit.Verity.Source.G3Recovery.DefaultReceiptLedger",
+      "justification": "Solidity IdleCreditVault defaultPendingClaimBasis reads pendingWithdraws; _claimDefaultedWithdrawRequest consumes normal/APR0 epochClaimBasis including applicable APR0 interest. Frozen PendingLedger only constrains open nondefault boundaries. Default-catching stop establishment is not assumed proved."
+    }
+  ]
+}
