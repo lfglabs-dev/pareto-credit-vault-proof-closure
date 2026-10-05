@@ -1,5 +1,5 @@
 {
-  "commit": "2002f79e8ff68709bba92a47437323ece3624b40",
+  "commit": "5dcde5083eb0806f4f5f674c6f45ec7a608f92ee",
   "host": "local mission host (Spark builds skipped: 5\u20136 GiB available)",
   "command": "lake build ParetoCreditVault",
   "build_kind": "warm cache reused from Spark ~/work/g1-sol via cp -a to ~/work/g1-2-sol then rsync to local host",
@@ -7,17 +7,17 @@
     {
       "command": "lake build ParetoCreditVault",
       "exit_code": 0,
-      "duration_s": 1.851,
-      "log_sha256": "1c1bcf2c892b1d9eef06924cbb2e6a15ffef3582a7c46dfe10d32c1f2fcbae00"
+      "duration_s": 3.298,
+      "log_sha256": "0a0913ba506a58248814ae10dc78a1e9f89e444926b8fbe1edd2c58254918a68"
     }
   ],
   "exit_code": 0,
-  "duration_s": 1.851,
-  "jobs": 1616,
-  "final_line": "Build completed successfully (1616 jobs).",
+  "duration_s": 3.298,
+  "jobs": 1617,
+  "final_line": "Build completed successfully (1617 jobs).",
   "sorry_warnings": [],
   "error_lines": [],
-  "build_log_sha256": "1c1bcf2c892b1d9eef06924cbb2e6a15ffef3582a7c46dfe10d32c1f2fcbae00",
+  "build_log_sha256": "0a0913ba506a58248814ae10dc78a1e9f89e444926b8fbe1edd2c58254918a68",
   "axiom_lines": [
     {
       "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.evm_distribution_bound",
@@ -1538,13 +1538,60 @@
         "Classical.choice",
         "Quot.sound"
       ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_request_settled_words",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_apr0_request_credit_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_apr0_request_credit",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_past_apr0_request_reopens",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_past_apr0_request_principal_delta",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.past_apr0_request_credit_nonvacuous",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
     }
   ],
   "module_command": "lake build ParetoCreditVault.Audit.Verity.Source.AxiomsTrack.G1Apr0",
   "module_exit_code": 0,
   "module_jobs": 1504,
-  "module_log_sha256": "bc4cc9988b99611d89f51eb8726d7ced0982a860ba069c64f1b3b397923485f6",
-  "axiom_registration_count": 196,
+  "module_log_sha256": "6eb019ef857efd5dc8f728de832ba19cd0530c390487c7a82658bc62748567fa",
+  "axiom_registration_count": 202,
   "module_stack_limit_kib": 65536,
   "build_inputs_sha256": {
     "ParetoCreditVault/Audit/Common/Arithmetic.lean": "75b2a6dcc1c5d7e7302a4f605332773f1525e1aecffcd53e2bc3791a29f4dd5f",
@@ -1565,7 +1612,7 @@
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Apr0.lean": "47da0b531a4ec2410bf9ac82649138f7905ce4718c47a45c90a6fb98b86e1d84",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Claim.lean": "555999819d3938b22681b82a01f9a84e512a50e2df4dec2e01b71c73ecc060ac",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Findings.lean": "5815fabefd977aab61ab77e1fd7254ceee69aa1275edf105663469f3b99bd6c8",
-    "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G1Apr0.lean": "720d857c501798cc2aff72f3e913780497e899e938f9e5a16a8ea123767d9197",
+    "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G1Apr0.lean": "4d0602b6c611456e80461656a5f3fc55397d0ed504bb4e1fbab5903656a78519",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Interest.lean": "bb52091c32e855d1e578d973504d84068cb73398e5a425e74a2efa51f3aac311",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Inv.lean": "505e8425351eefa3dd70fb6d7b09cdd1e807ec6d7e2d4a3a73d49514defe39e3",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/InvInterface.lean": "97dea07fa83384405cb793b5819928118e2c70a805f460ab8dc0a7c25c74dd7c",
@@ -1607,6 +1654,7 @@
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0PublicDeltas.lean": "a3c110cbce56ea50c1fb7a80a4b0b275f6165f83f37465272671d9553b53ba4a",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0PublicHistory.lean": "c58691e5331ba9a05a26f47e1db14b4ef3a8a4046d15f99d5f6afd1d8a5d1130",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0PublicRequest.lean": "6886ee4ee3c89372e6945098b20ae19749e3fa69beb46491786dfaeff6c18fc2",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0RequestCredit.lean": "9977e6b436b54d770748acc873cecf3d0775788b97d0d3ff13fffc70105f255c",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0SettlementPrefix.lean": "d59a031b88e92fffde2afa781d96e6d276bc02e4933eff1bf9d57254325bda82",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0StopAccounts.lean": "062360eea41dbcda117e8fc128d82d2efd9ae3a661f045416f3ce34862eea748",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0StopAnchor.lean": "939f9024a6666a11b5c82d1b4cd791abdf6bc3291b43529671fbb3e1507418dc",
@@ -1890,6 +1938,6 @@
     "ParetoCreditVault/Audit/Verity/Source/Upgrade.lean": "e1eb1c8facf6cc85d4db48f2c81adeec7ac83732696b5280f74455dd6d1a6c71",
     "ParetoCreditVault/Audit/Verity/Source/UpgradeFinalize.lean": "09024c0013071e22acf722dfe404d4dc67b6db491a44a3e9539fd30475166143"
   },
-  "source_input_count": 342,
-  "scope": "Warm full-target build: actual APR0 request/funded claim settlement prefixes; original stop allocation at actual implicit settlement in non-finalized zero-loss-price public CDO regular claim after included history. Total payout/new request principal not equated to settlement credit. Full main arbitrary-history theorem and witness remain OPEN."
+  "source_input_count": 343,
+  "scope": "Warm full-target build: final original APR0 helper request preserves implicit settlement credits; original stop actual net/bucket predicate holds at final request endpoint. New principal/current stamp distinguished; joint kernel support witness with old50/prior7/new1. Full public same-user request extraction/main arbitrary-history witness remain OPEN."
 }
