@@ -80,7 +80,7 @@
         },
         "foundational_trust": {
           "status": "PROVED for all registered owned theorem declarations",
-          "scope": "All 147 owned theorem axiom reports use only propext/Classical.choice/Quot.sound. Warm full-build evidence on proof commit 9fae3a5 is in the single receipt."
+          "scope": "All 148 owned theorem axiom reports use only propext/Classical.choice/Quot.sound. Warm full-build evidence on proof commit f136339 is in the single receipt."
         }
       },
       "preserved_original_open_obligations": [
@@ -161,16 +161,16 @@
         "validation": {
           "host": "local mission host",
           "spark": "5 GiB available at final check; no Spark build started, vLLM untouched. Cache reused via cp -a and rsync.",
-          "module": "1502 jobs, exit0",
-          "full": "1610 jobs, exit0; warm incremental target; 2.255 seconds",
-          "axioms": "147/147 permitted-only reports",
+          "module": "1503 jobs, exit0",
+          "full": "1611 jobs, exit0; warm incremental target; 1.889 seconds",
+          "axioms": "148/148 permitted-only reports",
           "receipt": "audit/receipts/mission-G1-2-5af1833-build.json",
-          "proof_commit": "9fae3a54b705187c45917198f072348f63d03910"
+          "proof_commit": "f1363390275693a66f0ee1266ba63667d060a45e"
         },
         "strongest_variant": {
           "theorem": "G1Apr0.public_stop_settlement_under_transport",
           "scope": "Actual successful public cash override stop (interest>1, nonempty bucket, initial nondefault InvFacts + Apr0RateFresh, refinement, final nondefault) and later successful past-principal generated settlement. Actual intermediate preparation supplies net; original stop boundary supplies epochPrincipalSum. Arbitrary prior settled words; Spec principal delta exact and interest delta bounded by share. Only final-stop-to-settlement rate/principal transport remains explicit. Not an arbitrary public trace theorem; default/close excluded.",
-          "validation": "Module 1502 jobs and full 1610 jobs passed; all 147 axiom registrations permitted-only. No main public trace claimed."
+          "validation": "Module 1503 jobs and full 1611 jobs passed; all 148 axiom registrations permitted-only. Direct episode variant additionally eliminates transport for immediate settlement; no main public trace claimed."
         },
         "witnesses": {
           "realized_share_nonvacuous": "G1Apr0Witness.PositiveLater.realized_share_nonvacuous + realized_share_deltas: joint kernel witness on generated PositiveLater; actual bucket/net = 50. Does not claim InvFacts at all PositiveLater boundaries.",
