@@ -2,6 +2,7 @@ import ParetoCreditVault.Audit.Verity.Source.InvFinalizeAllowance
 import ParetoCreditVault.Audit.Verity.Source.InvFinalizeLedger
 import ParetoCreditVault.Audit.Verity.Source.InvFinalizeCollectedCE
 import ParetoCreditVault.Audit.Verity.Source.InvFinalizeReserve
+import ParetoCreditVault.Audit.Verity.Source.InvFinalizeSelfFrame
 
 /-!
 Axiom audit, track `InvFinalize` (INV-1 I-c). Every entry must list only
@@ -28,3 +29,8 @@ Axiom audit, track `InvFinalize` (INV-1 I-c). Every entry must list only
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_self_allowance_zero
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_finalized_word
 #print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.FundedWitness.reserve_bound_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.selfAllowance_safeTransfer
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.selfAllowance_safeTransferFrom
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.selfAllowance_cdo_safeTransfer
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.selfAllowance_cdo_safeTransferFrom
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.selfAllowance_deployment_zero
