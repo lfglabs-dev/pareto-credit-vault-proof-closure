@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0PublicHistory
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StopSettlement
 
@@ -381,5 +382,38 @@ theorem finished_fresh : Apr0RateFresh finished := by
   have hs : strategyOf beforeStop = Steps.Witness.strat := by decide +kernel
   have ht : tokenOf beforeStop = Steps.Witness.tok := by decide +kernel
   rw [hc, hs, ht]; exact pareto_refines _ _ _
+
+/-- Joint instantiation of the epoch-history variant on the checked direct
+episode (reflexive intervening history). Nontrivial later histories are
+covered universally by the theorem, not asserted in this support witness. -/
+theorem epoch_history_joint_nonvacuous :
+    InvFacts beforeStop ∧ Apr0RateFresh beforeStop ∧
+    IdleCDOEpochVariant.stopEpoch ctx 0 100 beforeStop = .success () finished ∧
+    IdleCreditVault._settleApr0 (8 : Address) (strategyView finished) = .success () settled ∧
+    ∃ (v z : ContractState),
+      Jrnl (skimState beforeStop (tokenOf beforeStop)) v ∧
+      IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx (strategyOf beforeStop) 100 v =
+        .success ((stopPrepareApr0HopValues v (strategyOf beforeStop) (tokenOf beforeStop) 100).2.2,
+          (stopPrepareApr0HopValues v (strategyOf beforeStop) (tokenOf beforeStop) 100).2.1) z ∧
+      ParetoCreditVault.Audit.Spec.Apr0PrincipalInterestOnce
+        (principal (strategyView beforeStop) 8).val
+        ((settledPrincipal settled 8).val - (settledPrincipal (strategyView finished) 8).val)
+        ((settledInterest settled 8).val - (settledInterest (strategyView finished) 8).val)
+        ((principal (strategyView beforeStop) 8).val *
+          (stopPrepareApr0HopValues v (strategyOf beforeStop) (tokenOf beforeStop) 100).1.val /
+          epochPrincipalSum (strategyView beforeStop) (epoch (strategyView beforeStop))) ∧
+      principal settled 8 = 0 ∧ requestEpoch settled 8 = 0 := by
+  have hstop := operational_episode_nonvacuous.1
+  have hsettle := operational_episode_nonvacuous.2.2.2.2.2.1
+  refine ⟨beforeStop_facts, beforeStop_fresh, hstop, hsettle, ?_⟩
+  apply public_stop_epoch_history_settlement_under_facts_fresh beforeStop_facts
+    (by decide +kernel) (by decide +kernel) beforeStop_fresh ?_
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) hstop (.refl finished) hsettle
+  have hc : beforeStop.thisAddress = Steps.Witness.cdo := by decide +kernel
+  have hs : strategyOf beforeStop = Steps.Witness.strat := by decide +kernel
+  have ht : tokenOf beforeStop = Steps.Witness.tok := by decide +kernel
+  rw [hc, hs, ht]; exact pareto_refines _ _ _
+
 
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness
