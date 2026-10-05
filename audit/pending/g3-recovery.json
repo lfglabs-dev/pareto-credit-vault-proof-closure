@@ -11,7 +11,8 @@
         "Joint InvFacts non-vacuity with at least two positive receipt holders.",
         "Full host build and sole receipt; independent acceptance and source differential review remain original obligations."
       ],
-      "finding_retained": "CE-UPGRADE-1 remains a legacy-default finding."
+      "finding_retained": "CE-UPGRADE-1 remains a legacy-default finding.",
+      "variant_name": "RECOVERY-1-RECEIPTS-BACKED (under A-INV-FACTS, A-REFINES-PARETO, A-RECOVERY-DEFAULT-LEDGER, A-RECOVERY-EXTERNAL-SOURCE)"
     }
   },
   "assumptions": [
@@ -20,6 +21,12 @@
       "status": "CANDIDATE",
       "predicate": "ParetoCreditVault.Audit.Verity.Source.G3Recovery.DefaultReceiptLedger",
       "justification": "Solidity IdleCreditVault defaultPendingClaimBasis reads pendingWithdraws; _claimDefaultedWithdrawRequest consumes normal/APR0 epochClaimBasis including applicable APR0 interest. Frozen PendingLedger only constrains open nondefault boundaries. Default-catching stop establishment is not assumed proved."
+    },
+    {
+      "id": "A-RECOVERY-EXTERNAL-SOURCE",
+      "status": "CANDIDATE",
+      "predicate": "strategyOf s != recoverySource",
+      "justification": "IdleCreditVault.finalizeDefaultRecovery adds recoveredAmount to reserve and transfers it from recoverySource. A strategy self-transfer contributes no new cash; existing FinalizeSelfRecoveryCE is excluded by this explicit variant, not refuted."
     }
   ]
 }
