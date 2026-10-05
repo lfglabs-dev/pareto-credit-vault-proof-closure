@@ -272,7 +272,7 @@
         "programmable_zero": "discharged by Deployment.run_programmable_zero after every successful generated deployment from Fresh global storage",
         "remaining_deployment_wiring": "discharged by Deployment.run_deploymentWiring from Fresh global storage after every successful generated deployment with distinct owner/strategy/CDO/token/tranche addresses; run_aa_minter and run_bb_minter lift the actual generated constructor minters through the complete initializer and final CDO-world observation",
         "deployment_allowances": "discharged by Deployment.run_deploymentAllowances: underlying CDO-to-strategy MAX_UINT256 at map2 slot1, share-token CDO-to-strategy MAX_UINT256 at map2 slot102, reverse underlying strategy-to-CDO zero; proofs execute actual generated approvals and preserve rows through the epoch hook",
-        "scope_hypotheses": "Fresh means every plain and parked storage word is zero. run_fresh_distinct assumes List.Pairwise (\u00b7 \u2260 \u00b7) [cdo,strategy,token,aa,bb,owner,zeroAddress] and successful Deployment.run in Links.initializationCtx. Driver=owner and all final contract identities are derived from generated calls. Decimals are the immutable deployment-environment input; AA/BB are fresh supplied CREATE-boundary addresses. No initial/post-state allowance or invariant hypothesis is assumed."
+        "scope_hypotheses": "Fresh means every plain and parked storage word is zero. run_fresh_distinct assumes List.Pairwise (· ≠ ·) [cdo,strategy,token,aa,bb,owner,zeroAddress] and successful Deployment.run in Links.initializationCtx. Driver=owner and all final contract identities are derived from generated calls. Decimals are the immutable deployment-environment input; AA/BB are fresh supplied CREATE-boundary addresses. No initial/post-state allowance or invariant hypothesis is assumed."
       },
       "legacy_proxy_scope": "The recovery flag excludes plain swapped legacy states. MU proves full DeployState establishment after every successful generated lazy migration or successful first strategy request/finalization from Upgrade.LegacyUpgradeState under A-UPG-LAYOUT. This proves deployment scope, not full Inv prime or historical reachability; all live vaults except Bastion are upgraded (client answer 3).",
       "scope_note": "The RecoveryInitialized component excludes legacy proxies immediately after a plain implementation swap. Client answer 3 says all live vaults except Bastion are upgraded, so this is the main live scope. Fresh deployment establishment (PR #21) cannot be used as an upgrade theorem. MU proves successful_migration_deployState and the three first_*_deployState entry theorems from LegacyUpgradeState; LegacyReset clears a closed nondefaulted vault's normal/APR0 aggregates while preserving user principal. Operationally execute funded legacy stopEpoch and upgradeTo in a single multisig batch asserting pendingWithdraws()==0 && pendingInstantWithdraws()==0; validate retained receipt cash/share backing and verify a successful migrating call. The e′ current-stamp witness is a storage-only artifact unreachable from known legacy code. See audit/briefs/upgrade-path.md for proof status and the distinction between DeployState and Inv'."
@@ -333,6 +333,14 @@
       "producer": "IdleCDOCreditVault._deployTranche uses new IdleCDOTranche at reference/solidity/contracts/IdleCDOCreditVault.sol:435",
       "status": "named scope assumption; established by run_fresh_distinct and kernel deployment witness",
       "model": "Invariant.DeploymentWiring.tranche_fresh; Deployment.run_deploymentWiring hfaddr"
+    },
+    {
+      "id": "A-REFINES-PARETO",
+      "title": "Linked deployment sites behave as the canonical generated responder",
+      "statement": "RefinesPareto ctx cdo strategy token (Steps/RequestLinks.lean:14): calls to the linked deployment sites (strategy, token, tranches) are answered by the canonical generated responder (proved by rfl for Links.paretoCtx, pareto_refines). Model-faithfulness premise of the linked-contract mechanism; carries no arithmetic or epoch facts.",
+      "classification": "model-faithfulness premise (linked contracts)",
+      "producer": "controller review of PR #30",
+      "status": "named; holds by rfl for the canonical context"
     }
   ],
   "compiler_facts": {

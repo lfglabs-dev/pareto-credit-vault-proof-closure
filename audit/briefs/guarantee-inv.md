@@ -945,3 +945,23 @@ statuses are qualified in PR #30; supporting-clause closure does not promote
 MISSING rows. INV-1 stays OPEN and the goal remains active.
 
 Coverage correction at this handoff: all 98 body-family rows use the permitted statuses. Strategy.collectWithdrawFunds replaces its prior N/A label with EXCLUDED as an independent transaction boundary in the named deployed CDO scope (generated _onlyIdleCDO_success and reference CDO L410); its isolated-hop obstruction is retained without a reachable-public REFUTED claim. CDO depositAA/depositBB are MISSING for full ClosureInvD: their merged current InvD proofs and supporting clauses remain established, but item 6 candidate lifts are still pending. Current full-candidate counts: 14 PROVED, 1 EXCLUDED, 82 MISSING, 1 REFUTED; no global adoption.
+
+
+## Controller review notes (PR #30, 2026-10-05)
+
+- Stop-path LossPriceEpochs (item 4): proved for every successful execution of non-programmable
+  vaults (`DeploymentWiring.programmable_zero` excludes the programmable-borrower `onStopEpoch`
+  default). Kernel witnesses run only the normal cash branch with zero loss; the loss / closing /
+  minted / default branches are covered by the universal theorems, not by per-branch witnesses.
+- `Strategy.collectWithdrawFunds` EXCLUDED rests on assumption A4 (the strategy's `idleCDO` is the
+  deployed CDO; `setWhitelistedCDO` re-pointing is out of scope), not on a Lean theorem.
+- The `EpochEpisode` trace root is one concrete fresh deployment (`Deployment.Witness.after`); the step
+  certificate is universal, the episode theorem is not quantified over deployments.
+- `RefinesPareto` is not A2 (A2 = standard ERC-20 underlying); it is registered as A-REFINES-PARETO.
+- Tranche ClosureInvD witnesses run on AA only (theorems cover AA and BB); strategy rows fix
+  sender = CDO (`_onlyIdleCDO`) and require `user != CDO` for requests.
+- `depositDuringEpoch` price: the CE-4 witness starts from InvD on a hand-built pre-state; label it
+  EXCLUDED-price (CE-4 finding), not a reachable REFUTED of ClosureInvD.
+- PROVED rows prove ClosureInvD; RunningEndDate is transported by separate theorems. Final adoption
+  must use EpochClosureInvD-level combined theorems (StopZeroEndCE).
+- `StopZeroEndCE.excluded_EpochEpisode` belongs in INV-1 `excluded_witnesses`.
