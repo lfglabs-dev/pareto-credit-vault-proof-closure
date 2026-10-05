@@ -1,5 +1,6 @@
 import ParetoCreditVault.Audit.Verity.Source.InvRequestBBBranchWitness
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsLossWitness
+import ParetoCreditVault.Audit.Verity.Source.InvClaimsDefaultWitness
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.excluded_ClosureInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.excluded_ClosureInvD
@@ -206,3 +207,11 @@ import ParetoCreditVault.Audit.Verity.Source.InvClaimsLossWitness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsLossWitness.before_InvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsLossWitness.before_ClosureInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsLossWitness.historical_loss_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsDefaultWitness.basis_eq
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsDefaultWitness.principal_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsDefaultWitness.stamp_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsDefaultWitness.open_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsDefaultWitness.before_InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsDefaultWitness.before_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsDefaultWitness.default_nonvacuous
