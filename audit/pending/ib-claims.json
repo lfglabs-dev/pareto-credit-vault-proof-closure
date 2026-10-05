@@ -57,9 +57,16 @@
         "remaining": [
           "Full CDO request ClosureInvD AA/BB, both dispatches, requester stamp and all-hypothesis nonzero witnesses",
           "Claim no-orphan and APR0 accounting composition; exact candidate APR0 accounting is obstructed",
-          "Loss/default/post-default nonzero incoming-ClosureInvD witnesses",
-          "Full Spark build and single receipt"
-        ]
+          "Loss/default/post-default nonzero incoming-ClosureInvD witnesses"
+        ],
+        "validation": {
+          "source_commit": "bc29bc256494c15065746776ff3eada7f8e3a69a",
+          "receipt": "audit/receipts/mission-I-b-bc29bc2-build.json",
+          "full_build_exit_code": 0,
+          "full_build_jobs": 1594,
+          "axiom_reports": 36,
+          "global_adoption": false
+        }
       }
     }
   },
