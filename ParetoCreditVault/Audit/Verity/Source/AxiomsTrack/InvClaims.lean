@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvClaimsDepositStamp
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsPrices
 import ParetoCreditVault.Audit.Verity.Source.InvRequestCurrentDispatch
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsJointWitness
@@ -360,3 +361,9 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestKeyringWitness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsComponents.cdo_claim_prices
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.requestState_preserves_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.depositModel_stamp_words
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.deposit_preserves_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.strategy_deposit_preserves_StampCurrent

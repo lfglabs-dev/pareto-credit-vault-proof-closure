@@ -16,10 +16,10 @@
     "exit_0_observed": true,
     "log_snapshot_sha256": "28c51cd3615ced2b33f9b0b413941355bf9c2aa1a55351a6ce399515d1fe986d"
   },
-  "kernel_validation": "All current iteration-2 modules and AxiomsTrack.InvClaims compiled successfully; every emitted report uses only propext/Classical.choice/Quot.sound",
+  "kernel_validation": "All current additions including generated active/scoped strategy deposit preservation compiled via AxiomsTrack.InvClaims; all emitted axiom lists permitted",
   "static_check": "Allowed source paths only; no sorry/admit/added axiom/native_decide/unsafe in new source; every new theorem registered for #print axioms (not yet emitted)",
   "remaining": [
-    "Epoch-bump/deposit StampCurrent preservation from generated execution",
+    "Public CDO stop/deposit transaction lift of the generated strategy deposit stamp theorem",
     "Live-keyring public request StampCurrent preservation",
     "Normal-claim PhaseAPR0Accounting, NoOrphanReceipts and CdoNoReceipts preservation; full strategy/CDO ClosureInvD assembly",
     "Request and normal-claim PendingLedger preservation using InvLedger",
@@ -40,7 +40,7 @@
       "status": "passed after repairs"
     }
   ],
-  "axiom_report_count": 271,
+  "axiom_report_count": 274,
   "axiom_reports": [
     {
       "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.excluded_ClosureInvD",
@@ -2136,8 +2136,31 @@
         "propext",
         "Quot.sound"
       ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.depositModel_stamp_words",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.deposit_preserves_current",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.strategy_deposit_preserves_StampCurrent",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
     }
   ],
-  "track_build_log_sha256": "36787021d5899e5961ec48e9e32cf1dfa7a6e52f923a409641d3562d87dbf4fb",
+  "track_build_log_sha256": "70273546e271bee8a4a4b8dc6b9249aa6f90772e5ad2a0beadec79e2a9134921",
   "full_iteration_2_build_launched": false
 }
