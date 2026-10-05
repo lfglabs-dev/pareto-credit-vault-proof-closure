@@ -41,3 +41,6 @@ Axiom audit, track `InvFinalize` (INV-1 I-c). Every entry must list only
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_preserves_ReserveBound
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_preserves_selfAllowance
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeCollectedCE.cdo_finalize_reserve_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_strategy_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_strategy_slot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_preserves_LossPriceEpochs

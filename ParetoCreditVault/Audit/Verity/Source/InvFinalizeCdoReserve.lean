@@ -332,6 +332,128 @@ theorem cdo_finalizeDefault_preserves_selfAllowance {ctx : Contracts.ExecutableC
     ContractState.withStorageWords,hSU.symm,Tokens.ERC20._allowances] using hA2
 
 
+
+set_option maxHeartbeats 8000000 in
+/-- Strategy-world frame of the public `finalizeDefault`: every strategy word
+not written by the recovery (`RecoveryFinalKey`) and not a strategy-share
+balance row is unchanged. Covers LossPriceEpochs (230, 216) and receipts. -/
+theorem cdo_finalizeDefault_strategy_frame {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount : Uint256} {source : Address}
+    (hD : DeployState s)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t)
+    (k : StorageKey) (hk : k.isPlainNonSlot = true)
+    (hkeep : ¬ RecoveryFinalKey s.thisAddress k) :
+    t.storageWords (.scoped (strategyOf s).toNat k) = s.storageWords (.scoped (strategyOf s).toNat k) := by
+  have hw := hD.deployment
+  have hwc := hw.cdo
+  have hI := deployment_cdoFrm hw (fun _ => True)
+  obtain ⟨a,d,z,bb,hA,hS,hskim,hdthis,hAC,hAU,hz,hT⟩ := finalizeDefault_success_hop href hI hwc h
+  have hAa : a.storageWords = s.storageWords := hA.sw
+  have hathis : a.thisAddress = s.thisAddress := by rw [hA]
+  have hdS : d.storageWords = (skimState a (tokenOf s)).storageWords := hS.sw
+  have hSn : (strategyOf s).toNat ≠ s.thisAddress.toNat := natne hwc.ne_strat.symm
+  have hSU : (strategyOf s).toNat ≠ (tokenOf s).toNat := natne hwc.strat_ne_tok
+  have hUn : (tokenOf s).toNat ≠ s.thisAddress.toNat := natne hwc.ne_tok.symm
+  have hta : tokenOf a = tokenOf s := by
+    unfold tokenOf; simp [ContractState.readAddrSlot,ContractState.storageAddr,hAa]
+  have haTok : a.readAddrSlot Steps.tokenAddrSlot = tokenOf s := by rw [← hta]; rfl
+  have hane : a.thisAddress ≠ a.readAddrSlot Steps.tokenAddrSlot := by
+    rw [haTok, hathis]; exact hwc.ne_tok
+  have hdne : d.thisAddress ≠ strategyOf s := by rw [hdthis]; exact hwc.ne_strat
+  set e := d.enterHop d.thisAddress (strategyOf s)
+  have hrefE : RefinesPareto ctx (e.readAddrSlot 205) e.thisAddress (e.readAddrSlot 204) := by
+    rw [hAC, hAU, show e.thisAddress = strategyOf s from rfl, hdthis]; exact href
+  have hneE : e.thisAddress ≠ e.readAddrSlot 205 := by
+    rw [hAC, show e.thisAddress = strategyOf s from rfl, hdthis]; exact hwc.ne_strat.symm
+  have hSUE : e.thisAddress.toNat ≠ (e.readAddrSlot 204).toNat := by
+    rw [hAU]; exact hSU
+  have hzk := Steps.finalizeDefaultRecovery_frame hrefE hneE hSUE hz k (Or.inr hk)
+    (by rw [hAC, hdthis]; exact hkeep)
+  have hthis : (defaultEpochTail (forcedAccountingState
+      (defaultAccountingSeed (d.exitHop z d.thisAddress (strategyOf s)) (strategyOf s) bb)
+        (strategyOf s) (tokenOf s))).thisAddress = d.thisAddress := by
+    simp [defaultEpochTail,ContractState.writeSlot,forcedAccountingState_this,
+      defaultAccountingSeed,ContractState.exitHop]
+  rw [hT.sw, defaultAprState_keep _ (by rw [hthis]; exact hdne)
+      (by simp only [OwnAlias,hthis]; exact (natne hdne).symm)
+      (by simp [HopKey,hk])
+      (by cases k <;> simp_all [toInner,StorageKey.isPlainNonSlot])]
+  rw [defaultEpochTail_scoped,forcedAccountingState_scoped,defaultAccountingSeed_scoped]
+  rw [ClaimCore.exitHop_scoped_callee d z d.thisAddress (strategyOf s) (natne hdne) k hk, hzk]
+  rw [ClaimCore.enterHop_plainNonSlot d _ _ k hk, hdS,
+    skimState_keep a _ _ hane (by simp [OwnAlias,hathis,hSn])
+      (by simp [HopKey,haTok,hSU,hk]) (by intro x n; simp [toInner,haTok,hSU])]
+  rw [hAa]
+
+set_option maxHeartbeats 8000000 in
+/-- Strategy slot frame (non-recovery slots, e.g. 216 and 212). -/
+theorem cdo_finalizeDefault_strategy_slot {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount : Uint256} {source : Address}
+    (hD : DeployState s)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t)
+    (n : Nat) (hkeep : ¬ RecoveryFinalKey s.thisAddress (.slot n))
+    (hapr : n ≠ IdleCreditVault.unscaledApr.slot ∧ n ≠ IdleCreditVault.lastApr.slot) :
+    t.storageWords (.contractSlot (strategyOf s).toNat n) = s.storageWords (.contractSlot (strategyOf s).toNat n) := by
+  have hw := hD.deployment
+  have hwc := hw.cdo
+  have hI := deployment_cdoFrm hw (fun _ => True)
+  obtain ⟨a,d,z,bb,hA,hS,hskim,hdthis,hAC,hAU,hz,hT⟩ := finalizeDefault_success_hop href hI hwc h
+  have hAa : a.storageWords = s.storageWords := hA.sw
+  have hathis : a.thisAddress = s.thisAddress := by rw [hA]
+  have hdS : d.storageWords = (skimState a (tokenOf s)).storageWords := hS.sw
+  have hSn : (strategyOf s).toNat ≠ s.thisAddress.toNat := natne hwc.ne_strat.symm
+  have hSU : (strategyOf s).toNat ≠ (tokenOf s).toNat := natne hwc.strat_ne_tok
+  have hta : tokenOf a = tokenOf s := by
+    unfold tokenOf; simp [ContractState.readAddrSlot,ContractState.storageAddr,hAa]
+  have haTok : a.readAddrSlot Steps.tokenAddrSlot = tokenOf s := by rw [← hta]; rfl
+  have hane : a.thisAddress ≠ a.readAddrSlot Steps.tokenAddrSlot := by
+    rw [haTok, hathis]; exact hwc.ne_tok
+  have hdne : d.thisAddress ≠ strategyOf s := by rw [hdthis]; exact hwc.ne_strat
+  set e := d.enterHop d.thisAddress (strategyOf s)
+  have hrefE : RefinesPareto ctx (e.readAddrSlot 205) e.thisAddress (e.readAddrSlot 204) := by
+    rw [hAC, hAU, show e.thisAddress = strategyOf s from rfl, hdthis]; exact href
+  have hneE : e.thisAddress ≠ e.readAddrSlot 205 := by
+    rw [hAC, show e.thisAddress = strategyOf s from rfl, hdthis]; exact hwc.ne_strat.symm
+  have hSUE : e.thisAddress.toNat ≠ (e.readAddrSlot 204).toNat := by
+    rw [hAU]; exact hSU
+  have hzk := Steps.finalizeDefaultRecovery_frame hrefE hneE hSUE hz (.slot n) (Or.inl rfl)
+    (by rw [hAC, hdthis]; exact hkeep)
+  have hthis : (defaultEpochTail (forcedAccountingState
+      (defaultAccountingSeed (d.exitHop z d.thisAddress (strategyOf s)) (strategyOf s) bb)
+        (strategyOf s) (tokenOf s))).thisAddress = d.thisAddress := by
+    simp [defaultEpochTail,ContractState.writeSlot,forcedAccountingState_this,
+      defaultAccountingSeed,ContractState.exitHop]
+  rw [hT.sw, defaultAprState_keep _ (by rw [hthis]; exact hdne)
+      (by simp only [OwnAlias,hthis]; exact (natne hdne).symm)
+      (by simp [HopKey])
+      (by simp [toInner,hapr.1,hapr.2])]
+  rw [defaultEpochTail_contractSlot,forcedAccountingState_contractSlot,defaultAccountingSeed_contractSlot]
+  rw [ClaimCore.exitHop_contractSlot_callee d z d.thisAddress (strategyOf s) (natne hdne) n, hzk]
+  rw [ClaimCore.enterHop_slot, hdS,
+    skimState_keep a _ _ hane (by simp [OwnAlias,hathis,hSn])
+      (by simp [HopKey]) (by intro x m; simp [toInner,haTok,hSU])]
+  rw [hAa]
+
+/-- Task 2, clause (vi): `LossPriceEpochs` across public `finalizeDefault`. -/
+theorem cdo_finalizeDefault_preserves_LossPriceEpochs {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount : Uint256} {source : Address}
+    (hD : DeployState s) (hl : LossPriceEpochs s)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t) :
+    LossPriceEpochs t := by
+  have hRt := (finalizeDefault_frame (strategyOf s) (tokenOf s) ctx amount source
+    s () t (deployment_cdoFrm hD.deployment FinalizeCdoKeep) h).1
+  have hst : strategyOf t = strategyOf s := by unfold strategyOf; rw [hRt.addr_eq]
+  apply lossPriceEpochs_transport hl
+  · intro e
+    rw [hst]
+    exact cdo_finalizeDefault_strategy_frame hD href h (.mapUint 230 e) rfl
+      (by simp [RecoveryFinalKey])
+  · rw [hst, cdo_finalizeDefault_strategy_slot hD href h 216 (by simp [RecoveryFinalKey])
+      (by simp [IdleCreditVault.unscaledApr,IdleCreditVault.lastApr])]
+
 end ParetoCreditVault.Audit.Verity.Source.Invariant
 
 namespace ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeCollectedCE
