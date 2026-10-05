@@ -298,9 +298,10 @@
             "Strategy/CDO claim price-checkpoint and fee-bound composition using fresh tranche token-world frames; uncompiled",
             "Generated active and scoped strategy deposit StampCurrent preservation, using actual execution summaries and the existing checked epoch monotonicity theorem; compiled",
             "Live-keyring public request StampCurrent preservation for arbitrary allowed/revert view answers, no zero-keyring premise; compiled from KeyringBridge execution summary",
-            "Active phase-accounting frame and funded/recovery payment transport; actual generated post-default helper phase-accounting preservation; compiled. Remaining claim arms and full scoped assembly are still open."
+            "Active phase-accounting frame and funded/recovery payment transport; actual generated post-default helper phase-accounting preservation; compiled. Remaining claim arms and full scoped assembly are still open.",
+            "Historical-loss current-principal sum identity and phase-accounting preservation, including actual generated loss helper; uses ActiveLossPriceEpochs to exclude current principal clearing. Compiled; funded/defaulted arms and full assembly remain open."
           ],
-          "validation": "All current additions compiled via AxiomsTrack.InvClaims; 280 permitted axiom reports. Full iteration-2 build pending.",
+          "validation": "All current additions compiled via AxiomsTrack.InvClaims; 283 permitted axiom reports. Full iteration-2 build pending.",
           "source_commit": "ff08bee420dac1ad61ee2799aba3429960cfae75",
           "receipt": "audit/receipts/mission-I-b-iteration2-ff08bee-incomplete.json",
           "remaining": [

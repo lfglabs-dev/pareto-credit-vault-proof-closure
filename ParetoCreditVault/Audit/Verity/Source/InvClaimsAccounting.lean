@@ -68,4 +68,50 @@ theorem generated_postDefault_preserves_phaseAccounting {ctx : Contracts.Executa
     ActivePhaseAccounting t d :=
   postDefault_preserves_phaseAccounting d (_claimPostDefaultWithdrawRequest_success hSU h) hi
 
+/-- Historical loss clearing cannot consume current-epoch APR0 principal. -/
+theorem lossWords_openPrincipal {s m : ContractState} {user : Address}
+    (hm : ∀ k, m.storageWords k = lossBurnWords s user k)
+    (hl : ActiveLossPriceEpochs s) (u : Address) :
+    activeOpenPrincipal m u = activeOpenPrincipal s u := by
+  have he : m.readSlot 216 = s.readSlot 216 := by
+    simp [ContractState.readSlot,ContractState.storage,hm,lossBurnWords,clearedWords]
+  unfold activeOpenPrincipal
+  dsimp only [ContractState.readMapChain,ContractState.storageMapChain]
+  simp only [hm,he]
+  by_cases hz : lossPrice s user = 0
+  · simp [lossBurnWords,hz]
+  · have hhist := hl (lossEpoch s user) hz
+    have hne : lossEpoch s user ≠ s.readSlot 216 := by
+      intro h; rw [h] at hhist; omega
+    by_cases hu : u = user
+    · subst u
+      by_cases ha : apr0InEpoch s user (lossEpoch s user)
+      · have hp : s.readMapChain 219 [user.toNat] 1 ≠ s.readSlot 216 := by
+          intro h; exact hne (ha.2.symm.trans h)
+        simp [lossBurnWords,hz,clearedWords,ha,lossBasis,
+          ContractState.readMapChain,ContractState.storageMapChain] at hp ⊢
+        split_ifs <;> simp_all
+      · simp [lossBurnWords,hz,clearedWords,ha,lossBasis]
+    · have hn := natne hu
+      simp [lossBurnWords,hz,clearedWords,hu,hn]
+
+theorem loss_preserves_phaseAccounting {s t : ContractState}
+    {user : Address} {amount : Uint256} (d : Uint256)
+    (hf : LossAdjustedClaimPost s t user amount) (hl : ActiveLossPriceEpochs s)
+    (hi : ActivePhaseAccounting s d) : ActivePhaseAccounting t d := by
+  obtain ⟨_,m,hm,ha,hs,hp⟩ := hf
+  apply fundedPayment_preserves_phaseAccounting d hp
+  have ht : m.readSlot 218 = s.readSlot 218 := by
+    simp [ContractState.readSlot,ContractState.storage,hm,lossBurnWords,clearedWords]
+  unfold ActivePhaseAccounting ActiveAPR0Accounting at *
+  simpa only [ht,lossWords_openPrincipal hm hl] using hi
+
+theorem generated_loss_preserves_phaseAccounting {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {user : Address} {amount : Uint256} (d : Uint256)
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (hl : ActiveLossPriceEpochs s) (hi : ActivePhaseAccounting s d)
+    (h : IdleCreditVault._claimLossAdjustedWithdrawRequest ctx user s = .success amount t) :
+    ActivePhaseAccounting t d :=
+  loss_preserves_phaseAccounting d (_claimLossAdjustedWithdrawRequest_success hSU h) hl hi
+
 end ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting
