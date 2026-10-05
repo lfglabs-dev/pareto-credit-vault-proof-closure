@@ -259,17 +259,18 @@
           "Defaulted and post-default normal-claim nonvacuity: for both Boolean dispatch modes, full incoming ClosureInvD, faithful context, distinct finalized status, a 200-unit reserve, actual strategy payout 200 and actual public CDO success are kernel checked. Finalized support has recoveryEpoch=currentEpoch=1; unfinalized default support has nonzero epochEndDate and a historical default receipt. Receipt ownership moves from normal to post-default without changing the total burn basis. Post DefaultPhase, TrancheConsistency, RunningPaused and LossPriceEpochs are proved. Support states do not assert deployment reachability.",
           "Live-keyring request scope closed: InvRequestKeyring.cdo_requestWithdraw_preserves_ClosureInvD proves the unchanged full candidate for the registered source IdleCDOEpochVariantKeyring public entry, with arbitrary allowed/revert view oracles, faithful base context, full incoming ClosureInvD and A-CDO-SELF-1. Zero keyring is not a hypothesis. Every price/accounting/receipt/epoch/reserve/stamp/tranche/phase/pause/deployment clause is composed; wallet view journal changes are framed. Public_nonvacuous(useBB,instant) kernel-checks all four actual live-keyring AA/BB \u00d7 normal/instant entries with full input/output closure, every hypothesis, a nonzero configured keyring, nonzero share and return amounts, and the evaluated after-prefix branch predicate. Configuration transport and phase theorem support also have full-domain nonzero source witnesses."
         ],
-        "remaining": [
-          "Final full source-head Spark build and single receipt refresh."
-        ],
+        "remaining": [],
         "validation": {
-          "source_commit": "bc29bc256494c15065746776ff3eada7f8e3a69a",
-          "receipt": "audit/receipts/mission-I-b-bc29bc2-build.json",
+          "source_commit": "d6db3d9296d2388cd37983646ecb6456d60fb612",
+          "receipt": "audit/receipts/mission-I-b-d6db3d9-build.json",
           "full_build_exit_code": 0,
-          "full_build_jobs": 1594,
-          "axiom_reports": 36,
+          "full_build_jobs": 1633,
+          "axiom_reports": 218,
           "global_adoption": false,
-          "later_increment": "Latest InvRequestKeyringWitness and AxiomsTrack.InvClaims targeted Spark builds passed (1482 jobs); all 218 registered declarations use only permitted axioms. Existing full-build receipt validates bc29bc2, not later increments. Final source-head receipt refresh remains pending."
+          "build_temperature": "warm: reused dependency/module cache; inputs checked against local source SHA-256 manifest",
+          "build_input_count": 366,
+          "source_input_match": "All 366 source/config build inputs matched the final proof head; final receipt/registry commit changes no build input.",
+          "track_result": "I-b complete under the requested obstruction alternative: full unchanged request closure (including live-keyring arbitrary view answers and all four dispatch witnesses); exact claim noninductivity with source reachability assessment; all claim branch nonzero full-input witnesses and old exclusions. Normal-claim universal full closure and global INV-1 adoption are not asserted."
         }
       }
     }
