@@ -167,3 +167,8 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.cashAccounting_readSlot_frame
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_running_cash_accounting_tail_epoch_nat
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.collectFull_parked_scalar_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.collectHop_readSlot_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.cashFunding_readSlot_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_running_cash_funding_tail_epoch_nat
