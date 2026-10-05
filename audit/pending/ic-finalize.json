@@ -2,7 +2,7 @@
   "guarantees": {
     "INV-1": {
       "track": "I-c finalizeDefault / finalizeDefaultRecovery",
-      "status_note": "IN PROGRESS (draft). Allowance strengthening StrategySelfAllowanceZero (strategy's underlying self-allowance = 0) added as FinalizeInvD = ClosureInvD AND StrategySelfAllowanceZero; established by fresh deployment (Deployment.run_initialFinalizeInvD); FinalizeSelfRecoveryCE and FinalizeSelfRecoveryPausedCE excluded as not FinalizeInvD before. Full ClosureInvD preservation for finalizeDefault/finalizeDefaultRecovery: OPEN.",
+      "status_note": "PARTIAL. Proved (module build, see receipt): StrategySelfAllowanceZero strengthening, FinalizeInvD = ClosureInvD AND StrategySelfAllowanceZero, deployment establishment (Deployment.run_initialFinalizeInvD), FinalizeSelfRecoveryCE / FinalizeSelfRecoveryPausedCE excluded (not FinalizeInvD before), nonvacuity of the allowance clause on a real defaulted finalize; full finalizeDefault: RunningEndDate, DefaultPhase and PendingLedger (vacuous, defaulted != 0 forced by the generated guard and kept by the CDO frame). OPEN (owner: I-c follow-up): remaining ClosureInvD clauses across finalizeDefault/finalizeDefaultRecovery (TrancheInvD components incl. ReserveBound under recovery inflow), CollectedInstantReserveBacking preservation (collect/instant claims/finalize), joint non-vacuity of the full preservation theorem.",
       "theorems": [
         "Invariant.StrategySelfAllowanceZero",
         "Invariant.FinalizeInvD",
@@ -11,7 +11,10 @@
         "Invariant.FinalizeSelfRecoveryPausedCE.excluded_FinalizeInvD",
         "Invariant.selfAllowance_finalize_nonvacuous",
         "Deployment.run_self_allowance",
-        "Deployment.run_initialFinalizeInvD"
+        "Deployment.run_initialFinalizeInvD",
+        "Invariant.finalizeDefault_post_defaulted",
+        "Invariant.finalizeDefault_PendingLedger",
+        "Invariant.finalizeDefault_boundary_clauses"
       ]
     }
   },

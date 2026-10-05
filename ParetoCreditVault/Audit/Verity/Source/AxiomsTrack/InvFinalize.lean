@@ -1,4 +1,5 @@
 import ParetoCreditVault.Audit.Verity.Source.InvFinalizeAllowance
+import ParetoCreditVault.Audit.Verity.Source.InvFinalizeLedger
 
 /-!
 Axiom audit, track `InvFinalize` (INV-1 I-c). Every entry must list only
@@ -14,3 +15,6 @@ Axiom audit, track `InvFinalize` (INV-1 I-c). Every entry must list only
 #print axioms ParetoCreditVault.Audit.Verity.Source.InitializationAllowanceFrame.initialize_self_profile
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_self_allowance
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_initialFinalizeInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_post_defaulted
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_PendingLedger
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_boundary_clauses
