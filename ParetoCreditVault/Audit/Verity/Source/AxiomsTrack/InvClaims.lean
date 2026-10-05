@@ -1,4 +1,4 @@
-import ParetoCreditVault.Audit.Verity.Source.InvRequestTranches
+import ParetoCreditVault.Audit.Verity.Source.InvRequestPrice
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.excluded_ClosureInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.excluded_ClosureInvD
@@ -121,3 +121,10 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestTranches
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_trancheDomain
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_TrancheConsistency
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestTranchesWitness.public_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.request_trancheToUnderlyings_checked_floor
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.request_burn_checkpoint_arithmetic
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.request_conversion_checkpoint_bounds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPriceWitness.conversion_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPriceWitness.checked_floor_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPriceWitness.arithmetic_nonvacuous

@@ -115,7 +115,13 @@
         "ParetoCreditVault.Audit.Verity.Source.Invariant.reqInstant_preserves_trancheDomain",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_trancheDomain",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_TrancheConsistency",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestTranchesWitness.public_nonvacuous"
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestTranchesWitness.public_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.request_trancheToUnderlyings_checked_floor",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.request_burn_checkpoint_arithmetic",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.request_conversion_checkpoint_bounds",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPriceWitness.conversion_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPriceWitness.checked_floor_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPriceWitness.arithmetic_nonvacuous"
       ],
       "ib_claims": {
         "candidate": "ClosureInvD unchanged",
@@ -139,7 +145,8 @@
           "Complete public CDO request NoOrphanReceipts and CdoNoReceipts preservation under A-CDO-SELF-1 for AA/BB and both dispatches; source mint/burn checks supply recipient bounds, and no full intermediate closure premise is used. Nonzero public/hop witnesses include all main hypotheses.",
           "Complete public CDO request instant epoch-bucket accounting for all past/current epochs across both dispatches, using the actual checked instant addition. Nonzero normal/instant strategy-hop and public witnesses include every main hypothesis.",
           "Complete public CDO request RunningPaused and distinct-tranche preservation across both dispatches. Accounting shutdown may set the pause flag; the actual transaction preserves incoming nonzero pause. Public/pause witnesses include all main hypotheses and nonzero amount.",
-          "Complete public CDO request TrancheConsistency for AA/BB and both dispatches. The actual selected-tranche burn guard supplies the amount bound; the other tranche is framed. Prefix/strategy-hop/tail transport does not assume full intermediate ClosureInvD. Nonzero public and actual burn-tail witnesses include every main hypothesis."
+          "Complete public CDO request TrancheConsistency for AA/BB and both dispatches. The actual selected-tranche burn guard supplies the amount bound; the other tranche is framed. Prefix/strategy-hop/tail transport does not assume full intermediate ClosureInvD. Nonzero public and actual burn-tail witnesses include every main hypothesis.",
+          "Request price support: actual generated checked tranche-to-underlying conversion has an unwrapped natural floor; a bounded burn preserves the natural checkpoint and cannot underflow NAV. Full-closure nonzero conversion witnesses and a strictly positive fractional-rounding arithmetic witness include every premise. Public price clause composition remains open."
         ],
         "remaining": [
           "Full CDO request ClosureInvD AA/BB and both dispatches: remaining price and reserve preservation, then compose all proved clauses. APR0 accounting/closed-pool/stamps, receipt backing/CDO no-receipts, instant epoch-buckets, tranche consistency, running/paused and distinctness are now proved. Separate AA/BB public-dispatch nonzero witnesses remain.",
@@ -153,7 +160,7 @@
           "full_build_jobs": 1594,
           "axiom_reports": 36,
           "global_adoption": false,
-          "later_increment": "Latest InvRequestRunning, InvRequestTrancheBudget, InvRequestTranches and AxiomsTrack.InvClaims targeted Spark builds passed (1452 jobs); all 113 registered declarations use only permitted axioms. Existing full-build receipt validates bc29bc2, not later increments. Final full-head receipt refresh remains pending."
+          "later_increment": "Latest InvRequestPrice and AxiomsTrack.InvClaims targeted Spark builds passed (1455 jobs); all 119 registered declarations use only permitted axioms. Existing full-build receipt validates bc29bc2, not later increments. Final full-head receipt refresh remains pending."
         }
       }
     }
