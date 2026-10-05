@@ -175,7 +175,8 @@
         "witnesses": {
           "realized_share_nonvacuous": "G1Apr0Witness.PositiveLater.realized_share_nonvacuous + realized_share_deltas: joint kernel witness on generated PositiveLater; actual bucket/net = 50. Does not claim InvFacts at all PositiveLater boundaries.",
           "past_principal_InvFacts": "G1Apr0PastWitness.generated_principal_delta_nonvacuous: all 23 InvFacts, open principal50 stamped0 below epoch1, prior settled principal7, successful original generated _settleApr0 and exact principal delta50 jointly. Coherent support fixture patches the generated public request output; it is NOT a generated stop or deployment reachability proof.",
-          "main_theorem_all_hypotheses": "OPEN"
+          "main_theorem_all_hypotheses": "OPEN",
+          "direct_episode_operational": "G1Apr0JointWitness.operational_episode_nonvacuous: actual successful public stop/nondefault and immediate generated settlement, bucket/user principal1000000, current initial stamp, clearing and exact credited principal1000000. Fixture patches borrower funding/allowance, running/pause, timestamp/sender on generated positive request output. No full InvFacts/freshness witness or deployment reachability claimed. Underlying balance patch is not accompanied by a supply-consistency proof; therefore NOT a joint witness for the direct theorem or main theorem."
         },
         "historical_frames": {
           "generated_settlement_rate_frame": "Original helper, all slot220 keys",
