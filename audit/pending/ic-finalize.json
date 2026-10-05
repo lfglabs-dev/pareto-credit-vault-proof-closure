@@ -2,7 +2,7 @@
   "guarantees": {
     "INV-1": {
       "track": "I-c finalizeDefault / finalizeDefaultRecovery",
-      "status_note": "PARTIAL. Proved (module build, see receipt): StrategySelfAllowanceZero strengthening, FinalizeInvD = ClosureInvD AND StrategySelfAllowanceZero, deployment establishment (Deployment.run_initialFinalizeInvD), FinalizeSelfRecoveryCE / FinalizeSelfRecoveryPausedCE excluded (not FinalizeInvD before), nonvacuity of the allowance clause on a real defaulted finalize; full finalizeDefault: RunningEndDate, DefaultPhase and PendingLedger (vacuous, defaulted != 0 forced by the generated guard and kept by the CDO frame). OPEN (owner: I-c follow-up): remaining ClosureInvD clauses across finalizeDefault/finalizeDefaultRecovery (TrancheInvD components incl. ReserveBound under recovery inflow), CollectedInstantReserveBacking preservation (collect/instant claims/finalize), joint non-vacuity of the full preservation theorem.",
+      "status_note": "Iteration 3. PROVED (generated public finalizeDefault): Invariant.cdo_finalizeDefault_preserves_FinalizeInvD : FinalizeInvD s -> CollectedInstantReserveBacking s -> RefinesPareto ctx .. -> finalizeDefault .. s = success () t -> FinalizeInvD t AND EpochClosureInvD t (every ClosureInvD component incl. ReserveBound with recovery inflow, price checkpoints, TrancheConsistency, LossPriceEpochs, RunningEndDate, StrategySelfAllowanceZero), joint kernel non-vacuity FinalizeCollectedCE.finalizeInvD_preservation_nonvacuous. Task 1: kernel CE FinalizeCollectedCE.collected_backing_not_preserved (clause weakness, NOT a source finding); guarded form proved after finalization (cdo_finalizeDefault_guarded_collected). Task 3: selfTokenFrm replay gives the self-allowance frame for all IdleCreditVault entries reached through the CDO (strategy_entries_preserve_selfAllowance, selfAllowance_entry). OPEN: (a) guarded-clause preservation across the other public entries (collect/claim/request/start/stop) -- not attempted; (b) self-allowance frames for direct-call strategy scalar entries (approve/increaseAllowance on strategy shares, setters) and CDO-only entries not hopping into the strategy are not stated per entry in this PR (they do not hop into the underlying token, but the frame lemma is not written).",
       "theorems": [
         "Invariant.StrategySelfAllowanceZero",
         "Invariant.FinalizeInvD",
@@ -15,7 +15,30 @@
         "Invariant.finalizeDefault_post_defaulted",
         "Invariant.finalizeDefault_PendingLedger",
         "Invariant.finalizeDefault_boundary_clauses",
-        "Deployment.run_collectedInstantReserveBacking (existing on main, reused: deployment establishment of collected_backing)"
+        "Deployment.run_collectedInstantReserveBacking (existing on main, reused: deployment establishment of collected_backing)",
+        "Invariant.FinalizeCollectedCE.collected_backing_not_preserved",
+        "Invariant.FinalizeCollectedCE.before_ClosureInvD",
+        "Invariant.FinalizeCollectedCE.after_reserveBound",
+        "Recovery1Full.success_recovery_source_allowance",
+        "Recovery1Full.successful_reserve_bound",
+        "Recovery1Full.successful_self_allowance_zero",
+        "Recovery1Full.successful_finalized_word",
+        "Recovery1Full.FundedWitness.reserve_bound_nonvacuous",
+        "Invariant.cdo_finalizeDefault_preserves_FinalizeInvD",
+        "Invariant.cdo_finalizeDefault_closure_except_checkpoints",
+        "Invariant.cdo_finalizeDefault_preserves_checkpoints",
+        "Invariant.cdo_finalizeDefault_preserves_ReserveBound",
+        "Invariant.cdo_finalizeDefault_preserves_selfAllowance",
+        "Invariant.cdo_finalizeDefault_preserves_TrancheConsistency",
+        "Invariant.cdo_finalizeDefault_preserves_LossPriceEpochs",
+        "Invariant.cdo_finalizeDefault_preserves_NoOrphanReceipts",
+        "Invariant.cdo_finalizeDefault_preserves_bucket_fields",
+        "Invariant.cdo_finalizeDefault_guarded_collected",
+        "Invariant.FinalizeCollectedCE.finalizeInvD_preservation_nonvacuous",
+        "Invariant.FinalizeCollectedCE.cdo_finalize_reserve_nonvacuous",
+        "Invariant.strategy_entries_preserve_selfAllowance",
+        "Invariant.selfAllowance_entry",
+        "Invariant.FinalizeCollectedCE.selfAllowance_entry_nonvacuous"
       ]
     }
   },
@@ -28,10 +51,10 @@
   "obstructions": [
     {
       "id": "IC-COLLECTED-FINALIZE",
-      "status": "ANALYTIC, NOT YET KERNEL-CERTIFIED",
+      "status": "KERNEL-CERTIFIED (InvFinalizeCollectedCE.lean)",
       "statement": "finalizeDefaultRecovery (IdleCreditVault.sol L683-L693, L716-L723) sets defaultRecoveryReserve := recovered + prefunded + reserve with prefunded = 229[epoch] - 212 when 212 != 0, and leaves 212 and 229 unchanged; strategy balance rises by at most recovered. Post-state CollectedInstantReserveBacking then requires reserve + 2*(229-212) <= bal while the pre-state gives only reserve + (229-212) <= bal: the prefunded cash is counted twice.",
-      "reachability": "Requires a defaulted epoch with partially funded instant requests (0 < 212 < 229[epoch]) at finalization; plausible on reachable states, not yet witnessed.",
-      "proposed_strengthening": "Guard the collected clause by the unfinalized phase: (225 = 0) -> CollectedInstantReserveBacking; after finalization the prefunded cash is inside 222 and ReserveBound (field 15) is the correct backing fact. Controller decision (InvInterface frozen).",
+      "reachability": "Source-reachable shape: startEpoch with pendingInstant > CDO cash sends all cash and leaves 0 < 212 < 229[epoch] (IdleCDOEpochVariant.sol L280-L287); getInstantWithdrawFunds/stop failure then defaults (L572, L401); finalizeDefault books prefunded = 229-212 into 222 (IdleCreditVault.sol L686, L716-L723). This is NOT a protocol finding: no cash is double-counted in the contract. The prefunded cash already sits in the strategy; 222 now includes it once, and claims of the defaulted instant bucket pay from 222 via _transferDefaultRecovery, with 212 decremented as unfunded remainder (L849-L855). The double count exists only in the invariant clause, which keeps adding 229-212 after finalization.",
+      "proposed_strengthening": "Field 23 := GuardedCollectedBacking (strategy slot 225 = 0 -> CollectedInstantReserveBacking), defined in InvFinalizeCheckpoint.lean. After finalization ReserveBound (field 15) carries the backing; both proved after public finalizeDefault (cdo_finalizeDefault_guarded_collected). Controller decision; InvInterface unchanged.",
       "owner": "controller + I-c follow-up"
     }
   ]
