@@ -47,3 +47,6 @@ Axiom audit, track `InvFinalize` (INV-1 I-c). Every entry must list only
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recoveryFinalPost_other
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_other_world
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_preserves_TrancheConsistency
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recoveryFinalPost_frame_init
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_preserves_NoOrphanReceipts
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_preserves_bucket_fields

@@ -386,6 +386,20 @@ theorem cdo_finalizeDefault_strategy_frame {ctx : Contracts.ExecutableCallContex
       (by simp [HopKey,haTok,hSU,hk]) (by intro x n; simp [toInner,haTok,hSU])]
   rw [hAa]
 
+
+/-- On an initialized strategy, the recovery keeps every plain key outside
+the eight finalization outputs (211/218/214/231 included). -/
+theorem recoveryFinalPost_frame_init {s t : ContractState} {source : Address} {recovered nav : Uint256}
+    (hf : RecoveryFinalPost s t source recovered nav) (hinit : s.readSlot 231 ≠ 0)
+    (k : StorageKey) (hk : ClaimCore.IsPlain k)
+    (hkeep : k ≠ .slot 225 ∧ k ≠ .slot 222 ∧ k ≠ .slot 223 ∧ k ≠ .slot 224 ∧
+      k ≠ .slot 1225001 ∧ k ≠ .slot 103 ∧ k ≠ .map 101 (s.readAddrSlot 205)) :
+    t.storageWords k = s.storageWords k := by
+  rw [(recoveryFinalPost_accounting hf).2 k hk]
+  obtain ⟨h225,h222,h223,h224,hflag,h103,h101⟩ := hkeep
+  simp [finalRecoveryWords,recoverySnapshot,recoveryInitializedWords,hinit,
+    h225,h222,h223,h224,hflag,h103,h101]
+
 set_option maxHeartbeats 8000000 in
 /-- Strategy slot frame (non-recovery slots, e.g. 216 and 212). -/
 theorem cdo_finalizeDefault_strategy_slot {ctx : Contracts.ExecutableCallContext}
@@ -393,7 +407,7 @@ theorem cdo_finalizeDefault_strategy_slot {ctx : Contracts.ExecutableCallContext
     (hD : DeployState s)
     (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
     (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t)
-    (n : Nat) (hkeep : ¬ RecoveryFinalKey s.thisAddress (.slot n))
+    (n : Nat) (hkeep : n ≠ 225 ∧ n ≠ 222 ∧ n ≠ 223 ∧ n ≠ 224 ∧ n ≠ 1225001 ∧ n ≠ 103)
     (hapr : n ≠ IdleCreditVault.unscaledApr.slot ∧ n ≠ IdleCreditVault.lastApr.slot) :
     t.storageWords (.contractSlot (strategyOf s).toNat n) = s.storageWords (.contractSlot (strategyOf s).toNat n) := by
   have hw := hD.deployment
@@ -418,8 +432,15 @@ theorem cdo_finalizeDefault_strategy_slot {ctx : Contracts.ExecutableCallContext
     rw [hAC, show e.thisAddress = strategyOf s from rfl, hdthis]; exact hwc.ne_strat.symm
   have hSUE : e.thisAddress.toNat ≠ (e.readAddrSlot 204).toNat := by
     rw [hAU]; exact hSU
-  have hzk := Steps.finalizeDefaultRecovery_frame hrefE hneE hSUE hz (.slot n) (Or.inl rfl)
-    (by rw [hAC, hdthis]; exact hkeep)
+  have hinitE : e.readSlot 231 ≠ 0 := by
+    change e.storageWords (.slot 231) ≠ 0
+    rw [ClaimCore.enterHop_slot, hdS,
+      skimState_keep a _ _ hane (by simp [OwnAlias,hathis,hSn])
+        (by simp [HopKey]) (by intro x m; simp [toInner,haTok,hSU]), hAa]
+    exact hD.initialized
+  have hzk := recoveryFinalPost_frame_init (Steps.finalizeDefaultRecovery_success hrefE hneE hSUE hz)
+    hinitE (.slot n) (Or.inl rfl)
+    (by obtain ⟨a1,a2,a3,a4,a5,a6⟩ := hkeep; simp [a1,a2,a3,a4,a5,a6])
   have hthis : (defaultEpochTail (forcedAccountingState
       (defaultAccountingSeed (d.exitHop z d.thisAddress (strategyOf s)) (strategyOf s) bb)
         (strategyOf s) (tokenOf s))).thisAddress = d.thisAddress := by
@@ -451,7 +472,7 @@ theorem cdo_finalizeDefault_preserves_LossPriceEpochs {ctx : Contracts.Executabl
     rw [hst]
     exact cdo_finalizeDefault_strategy_frame hD href h (.mapUint 230 e) rfl
       (by simp [RecoveryFinalKey])
-  · rw [hst, cdo_finalizeDefault_strategy_slot hD href h 216 (by simp [RecoveryFinalKey])
+  · rw [hst, cdo_finalizeDefault_strategy_slot hD href h 216 (by decide)
       (by simp [IdleCreditVault.unscaledApr,IdleCreditVault.lastApr])]
 
 
@@ -571,6 +592,140 @@ theorem cdo_finalizeDefault_preserves_TrancheConsistency {ctx : Contracts.Execut
   constructor
   · rw [haa]; exact hc _ hw.cdo.ne_aa hw.tranche_fresh.2.1 hw.tranche_fresh.1 hi.2.aa
   · rw [hbb]; exact hc _ hw.cdo.ne_bb hw.tranche_fresh.2.2.2 hw.tranche_fresh.2.2.1 hi.2.bb
+
+
+section Fields
+variable {ctx : Contracts.ExecutableCallContext} {s t : ContractState} {amount : Uint256} {source : Address}
+
+theorem fd_strategy_eq (hD : DeployState s)
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t) :
+    strategyOf t = strategyOf s := by
+  have hRt := (finalizeDefault_frame (strategyOf s) (tokenOf s) ctx amount source
+    s () t (deployment_cdoFrm hD.deployment FinalizeCdoKeep) h).1
+  unfold strategyOf; rw [hRt.addr_eq]
+
+theorem fd_this_eq (hD : DeployState s)
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t) :
+    t.thisAddress = s.thisAddress :=
+  (finalizeDefault_frame (strategyOf s) (tokenOf s) ctx amount source
+    s () t (deployment_cdoFrm hD.deployment FinalizeCdoKeep) h).1.this_eq
+
+/-- Receipt words of every user are framed (not recovery keys). -/
+theorem fd_receipt_keep (hD : DeployState s)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t)
+    (k : StorageKey) (hk : k.isPlainNonSlot = true)
+    (hr : ∀ C, ¬ RecoveryFinalKey C k) :
+    t.storageWords (.scoped (strategyOf t).toNat k) = s.storageWords (.scoped (strategyOf s).toNat k) := by
+  rw [fd_strategy_eq hD h]
+  exact cdo_finalizeDefault_strategy_frame hD href h k hk (hr _)
+
+/-- Task 2 field: `NoOrphanReceipts`. Only the CDO's share balance (101[C])
+moves; the CDO has no receipt basis (`CdoNoReceipts`). -/
+theorem cdo_finalizeDefault_preserves_NoOrphanReceipts (hi : InvD s)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t) :
+    NoOrphanReceipts t ∧ CdoNoReceipts t := by
+  have hD := hi.1
+  have hbasis (u : Address) : receiptShareBasis t u = receiptShareBasis s u := by
+    unfold receiptShareBasis
+    rw [fd_receipt_keep hD href h _ rfl (by intro C; simp [RecoveryFinalKey]),
+      fd_receipt_keep hD href h _ rfl (by intro C; simp [RecoveryFinalKey]),
+      fd_receipt_keep hD href h _ rfl (by intro C; simp [RecoveryFinalKey]),
+      fd_receipt_keep hD href h _ rfl (by intro C; simp [RecoveryFinalKey]),
+      fd_receipt_keep hD href h _ rfl (by intro C; simp [RecoveryFinalKey])]
+  refine ⟨fun u => ?_, ?_⟩
+  · rw [hbasis]
+    by_cases hu : u = s.thisAddress
+    · subst hu
+      have hz := hi.2.cdo_no_receipts
+      unfold CdoNoReceipts at hz
+      rw [hz]; exact Nat.zero_le _
+    · rw [fd_strategy_eq hD h, cdo_finalizeDefault_strategy_frame hD href h _ rfl
+        (by simp [RecoveryFinalKey, ERC20Upgradeable._balances, hu])]
+      exact hi.2.no_orphans u
+  · unfold CdoNoReceipts
+    rw [fd_this_eq hD h, hbasis]; exact hi.2.cdo_no_receipts
+
+theorem fd_slot_keep (hD : DeployState s)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t)
+    (n : Nat) (hk : n ≠ 225 ∧ n ≠ 222 ∧ n ≠ 223 ∧ n ≠ 224 ∧ n ≠ 1225001 ∧ n ≠ 103) (h1 : n ≠ 217) (h2 : n ≠ 206) :
+    t.storageWords (.contractSlot (strategyOf t).toNat n) = s.storageWords (.contractSlot (strategyOf s).toNat n) := by
+  rw [fd_strategy_eq hD h]
+  exact cdo_finalizeDefault_strategy_slot hD href h n hk
+    ⟨by simpa [IdleCreditVault.unscaledApr] using h1, by simpa [IdleCreditVault.lastApr] using h2⟩
+
+theorem fd_defaulted (hD : DeployState s)
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t) :
+    t.readSlot IdleCDOEpochVariant.defaulted.slot = s.readSlot IdleCDOEpochVariant.defaulted.slot :=
+  (finalizeDefault_frame (strategyOf s) (tokenOf s) ctx amount source
+    s () t (deployment_cdoFrm hD.deployment FinalizeCdoKeep) h).1.keep_eq _ (by unfold FinalizeCdoKeep; decide)
+
+theorem fd_running (hD : DeployState s)
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t) :
+    t.readSlot IdleCDOEpochVariant.isEpochRunning.slot = s.readSlot IdleCDOEpochVariant.isEpochRunning.slot :=
+  (finalizeDefault_frame (strategyOf s) (tokenOf s) ctx amount source
+    s () t (deployment_cdoFrm hD.deployment FinalizeCdoKeep) h).1.keep_eq _ (by unfold FinalizeCdoKeep; decide)
+
+/-- Task 2 fields: instant bucket identity, APR0 stamps, APR0 default arm,
+closed pool (vacuous: default kept nonzero), fee bound (fee := 0),
+running-paused and distinct tranches. -/
+theorem cdo_finalizeDefault_preserves_bucket_fields (hi : InvD s) (hph : DefaultPhase s)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t) :
+    (∀ e : Uint256, (t.storageWords (.scoped (strategyOf t).toNat (.mapUint 229 e))).val =
+      instantEpochBucket t e) ∧
+    APR0StampRange t ∧ PhaseAPR0Accounting t ∧ ClosedPoolAPR0 t ∧ FeeBound t ∧
+    RunningPaused t ∧ aaOf t ≠ bbOf t := by
+  have hD := hi.1
+  have hw := hD.deployment
+  have hdef := finalizeDefault_requires_default hw href h
+  have hdefT : t.readSlot IdleCDOEpochVariant.defaulted.slot ≠ 0 := by rw [fd_defaulted hD h]; exact hdef
+  have hRt := (finalizeDefault_frame (strategyOf s) (tokenOf s) ctx amount source
+    s () t (deployment_cdoFrm hw FinalizeCdoKeep) h).1
+  have hk (k : StorageKey) (hk : k.isPlainNonSlot = true) (hr : ∀ C, ¬ RecoveryFinalKey C k) :=
+    fd_receipt_keep hD href h k hk hr
+  have h216 := fd_slot_keep hD href h 216 (by decide) (by decide) (by decide)
+  have h218 : (t.storageWords (.contractSlot (strategyOf t).toNat 218)).val ≤
+      (s.storageWords (.contractSlot (strategyOf s).toNat 218)).val := by
+    rw [fd_slot_keep hD href h 218 (by decide) (by decide) (by decide)]
+  refine ⟨?_,?_,?_,?_,?_,?_,?_⟩
+  · intro e
+    have hb : instantEpochBucket t e = instantEpochBucket s e := by
+      unfold instantEpochBucket instantReceipt
+      congr 1; funext u
+      rw [hk _ rfl (by intro C; simp [RecoveryFinalKey])]
+    rw [hb, hk _ rfl (by intro C; simp [RecoveryFinalKey])]
+    exact hi.2.instant_epochs e
+  · intro u
+    rw [hk _ rfl (by intro C; simp [RecoveryFinalKey]), h216,
+      hk _ rfl (by intro C; simp [RecoveryFinalKey])]
+    exact hi.2.stamp_range u
+  · refine ⟨fun hz => absurd hz hdefT, fun _ => ?_⟩
+    have hsum : (∑ u : Fin (2 ^ 160), openAPR0Principal t (Core.Address.ofNat u.val)) =
+        ∑ u : Fin (2 ^ 160), openAPR0Principal s (Core.Address.ofNat u.val) := by
+      congr 1; funext u
+      unfold openAPR0Principal
+      rw [hk _ rfl (by intro C; simp [RecoveryFinalKey]),
+        hk _ rfl (by intro C; simp [RecoveryFinalKey])]
+      have h216' : t.storageWords (.contractSlot (strategyOf t).toNat IdleCreditVault.epochNumber.slot) =
+          s.storageWords (.contractSlot (strategyOf s).toNat IdleCreditVault.epochNumber.slot) := h216
+      simp only [h216']
+    rw [hsum]
+    exact le_trans h218 (hi.2.apr0.2 hdef)
+  · intro _ hz; exact absurd hz hdefT
+  · unfold FeeBound
+    rw [(finalizeDefault_fees (deployment_cdoFrm hw (fun _ => True)) h).1]
+    decide
+  · intro hr
+    rw [fd_running hD h] at hr
+    exact absurd (hph.defaulted_stopped hdef) hr
+  · have haa : aaOf t = aaOf s := by unfold aaOf; rw [hRt.addr_eq]
+    have hbb : bbOf t = bbOf s := by unfold bbOf; rw [hRt.addr_eq]
+    rw [haa, hbb]; exact hi.2.tranches_distinct
+
+end Fields
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant
 
