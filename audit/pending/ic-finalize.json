@@ -1,0 +1,24 @@
+{
+  "guarantees": {
+    "INV-1": {
+      "track": "I-c finalizeDefault / finalizeDefaultRecovery",
+      "status_note": "IN PROGRESS (draft). Allowance strengthening StrategySelfAllowanceZero (strategy's underlying self-allowance = 0) added as FinalizeInvD = ClosureInvD AND StrategySelfAllowanceZero; established by fresh deployment (Deployment.run_initialFinalizeInvD); FinalizeSelfRecoveryCE and FinalizeSelfRecoveryPausedCE excluded as not FinalizeInvD before. Full ClosureInvD preservation for finalizeDefault/finalizeDefaultRecovery: OPEN.",
+      "theorems": [
+        "Invariant.StrategySelfAllowanceZero",
+        "Invariant.FinalizeInvD",
+        "Invariant.erc20_transferFrom_self_zero",
+        "Invariant.FinalizeSelfRecoveryCE.excluded_FinalizeInvD",
+        "Invariant.FinalizeSelfRecoveryPausedCE.excluded_FinalizeInvD",
+        "Invariant.selfAllowance_finalize_nonvacuous",
+        "Deployment.run_self_allowance",
+        "Deployment.run_initialFinalizeInvD"
+      ]
+    }
+  },
+  "assumptions": [
+    {
+      "id": "A-INV-COLLECTED-1",
+      "update": "Unchanged and still OPEN. Remains a named premise used only by finalizeDefault / finalizeDefaultRecovery. Not retired in this PR: see PR body for the exact reason (inductive proof requires the per-entry cash-ledger frame for every strategy-cash-moving entry: collectInstantWithdrawFunds, claimInstantWithdrawRequest, claimWithdrawRequest, sendInterestAndDeposits, epoch start/stop borrower transfers, instant-request bucket updates)."
+    }
+  ]
+}
