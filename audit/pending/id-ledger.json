@@ -1,0 +1,10 @@
+{
+  "guarantees": {},
+  "assumptions": [],
+  "notes": {
+    "track": "INV-1 I-d (pending_ledger)",
+    "deployment": "InvFactsDeploy.run_InvFacts (hypotheses of run_initialClosureInvD only) + Witness.after_InvFacts: A-INV-FACTS holds at every successful fresh generated deployment; pending_ledger is non-vacuous there (guard live, all words zero).",
+    "obstruction": "InvLedger.Witness.stop_boundary_obstruction: PendingLedger alone is not preserved by the stop transaction-boundary shape (211 cleared, epoch+1) when a future-epoch normal receipt exists. Such words are unreachable (requests write 226[u][epochNumber] only; epochNumber monotone). Proposed controller revision of field 22: PendingLedger s ∧ InvLedger.NoFutureNormalReceipts s.",
+    "no_new_assumptions": true
+  }
+}
