@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0ControlHistory
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StopSettlement
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StopAccounts
@@ -246,3 +247,17 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.tranche_token_consistency
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.beforeStop_facts
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.requested_rate_zero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.beforeStop_fresh
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.direct_episode_joint_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.finished_fresh
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_control_account_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_control_history_frames
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_control_history_fresh

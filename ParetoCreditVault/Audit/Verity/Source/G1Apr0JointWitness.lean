@@ -296,4 +296,90 @@ theorem beforeStop_facts : InvFacts beforeStop := by
     pending_ledger := ledger_support_facts.1
     collected_backing := hb }
 
+/-- Every rate key remains zero after the fixture's generated public request. -/
+theorem requested_rate_zero (e : Uint256) :
+    (strategyView G1Apr0Nonvacuity.requested).readMapUint 220 e = 0 := by
+  have hf := generated_public_strategy_request_history_frame G1Apr0Nonvacuity.before_facts
+    (by
+      have hc : G1Apr0Nonvacuity.before.thisAddress = Steps.Witness.cdo := by decide +kernel
+      have hs : strategyOf G1Apr0Nonvacuity.before = Steps.Witness.strat := by decide +kernel
+      have ht : tokenOf G1Apr0Nonvacuity.before = Steps.Witness.tok := by decide +kernel
+      rw [hc, hs, ht]; exact pareto_refines _ _ _)
+    (runStage_success G1Apr0Nonvacuity.request_check)
+  have hview : (strategyView G1Apr0Nonvacuity.requested).readMapUint 220 e =
+      G1Apr0Nonvacuity.requestOutput.readMapUint 220 e := by
+    rfl
+  rw [hview]
+  have hframe : G1Apr0Nonvacuity.requestOutput.readMapUint 220 e =
+      (strategyView G1Apr0Nonvacuity.before).readMapUint 220 e := hf.1 e
+  rw [hframe]
+  change G1Apr0Nonvacuity.before.storageWords (.scoped 3 (.mapUint 220 e)) = 0
+  simp [show (3 : Address).toNat = 3 from rfl, show (4 : Address).toNat = 4 from rfl,
+    show (7 : Address).toNat = 7 from rfl, show (1 : Address).toNat = 1 from rfl,
+    show (2 : Address).toNat = 2 from rfl, strategyView, G1Apr0Nonvacuity.before, G1Apr0Nonvacuity.requestInput,
+    DepositNonvacuity.before, CE4Deployed.before, CE4.before,
+    Steps.Witness.epochDD, Steps.Witness.epochBase, Steps.Witness.cdoBase,
+    Links.writeKey, Links.writeScopedAddr, ContractState.writeContractSlot,
+    ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
+    ContractState.readMapUint, ContractState.storageMapUint,
+    ContractState.enterHop, ContractState.switchSlotWorld, StorageKey.isPlainNonSlot,
+    strategyOf, ContractState.readAddrSlot, ContractState.storageAddr, Verity.defaultState,
+    Tokens.ERC20._totalSupply, Tokens.ERC20._allowances, ERC20Upgradeable._allowances,
+    IdleCreditVault.defaultRecoveryInitialized, Steps.Witness.strat, Steps.Witness.tok,
+    Steps.Witness.cdo, Steps.Witness.aa, Steps.Witness.bb, Steps.Witness.user, Steps.Witness.borrower,
+    IdleCreditVault.token, IdleCreditVault.lastApr, IdleCreditVault.unscaledApr]
+
+/-- Initial freshness holds on the same input as all frozen interface facts. -/
+theorem beforeStop_fresh : Apr0RateFresh beforeStop := by
+  intro _ e _
+  have hs : strategyOf beforeStop = (3 : Address) := by decide +kernel
+  have ho : strategyOf G1Apr0Nonvacuity.requested = (3 : Address) := by decide +kernel
+  have h := requested_rate_zero e
+  simpa only [strategyView, ContractState.readMapUint, ContractState.storageMapUint,
+    ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords,
+    StorageKey.isPlainNonSlot, hs, ho, show (3 : Address).toNat = 3 from rfl,
+    strategy_words] using h
+
+/-- Joint witness for every hypothesis of the immediate actual-stop theorem.
+The allocation is the actual preparation net over the original stop bucket;
+this is a support episode, not an arbitrary-history or deployment proof. -/
+theorem direct_episode_joint_nonvacuous :
+    InvFacts beforeStop ∧ Apr0RateFresh beforeStop ∧
+    IdleCDOEpochVariant.stopEpoch ctx 0 100 beforeStop = .success () finished ∧
+    IdleCreditVault._settleApr0 (8 : Address) (strategyView finished) = .success () settled ∧
+    ∃ (v z : ContractState),
+      Jrnl (skimState beforeStop (tokenOf beforeStop)) v ∧
+      IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx (strategyOf beforeStop) 100 v =
+        .success ((stopPrepareApr0HopValues v (strategyOf beforeStop) (tokenOf beforeStop) 100).2.2,
+          (stopPrepareApr0HopValues v (strategyOf beforeStop) (tokenOf beforeStop) 100).2.1) z ∧
+      ParetoCreditVault.Audit.Spec.Apr0PrincipalInterestOnce
+        (principal (strategyView beforeStop) 8).val
+        ((settledPrincipal settled 8).val - (settledPrincipal (strategyView finished) 8).val)
+        ((settledInterest settled 8).val - (settledInterest (strategyView finished) 8).val)
+        ((principal (strategyView beforeStop) 8).val *
+          (stopPrepareApr0HopValues v (strategyOf beforeStop) (tokenOf beforeStop) 100).1.val /
+          epochPrincipalSum (strategyView beforeStop) (epoch (strategyView beforeStop))) ∧
+      principal settled 8 = 0 ∧ requestEpoch settled 8 = 0 := by
+  have hstop := operational_episode_nonvacuous.1
+  have hsettle := operational_episode_nonvacuous.2.2.2.2.2.1
+  refine ⟨beforeStop_facts, beforeStop_fresh, hstop, hsettle, ?_⟩
+  apply public_stop_immediate_settlement_under_facts_fresh beforeStop_facts
+    (by decide +kernel) (by decide +kernel) beforeStop_fresh ?_
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) hstop hsettle
+  have hc : beforeStop.thisAddress = Steps.Witness.cdo := by decide +kernel
+  have hs : strategyOf beforeStop = Steps.Witness.strat := by decide +kernel
+  have ht : tokenOf beforeStop = Steps.Witness.tok := by decide +kernel
+  rw [hc, hs, ht]; exact pareto_refines _ _ _
+
+/-- Actual public stop preserves freshness on this same joint episode. -/
+theorem finished_fresh : Apr0RateFresh finished := by
+  apply public_override_nonempty_cash_preserves_Apr0RateFresh beforeStop_facts beforeStop_fresh
+    (by decide +kernel) (by decide +kernel) ?_ (by decide +kernel)
+    (by decide +kernel) operational_episode_nonvacuous.1
+  have hc : beforeStop.thisAddress = Steps.Witness.cdo := by decide +kernel
+  have hs : strategyOf beforeStop = Steps.Witness.strat := by decide +kernel
+  have ht : tokenOf beforeStop = Steps.Witness.tok := by decide +kernel
+  rw [hc, hs, ht]; exact pareto_refines _ _ _
+
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness
