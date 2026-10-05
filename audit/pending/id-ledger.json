@@ -4,7 +4,8 @@
   "notes": {
     "track": "INV-1 I-d (pending_ledger)",
     "deployment": "InvFactsDeploy.run_InvFacts (hypotheses of run_initialClosureInvD only) + Witness.after_InvFacts: A-INV-FACTS holds at every successful fresh generated deployment; pending_ledger is non-vacuous there (guard live, all words zero).",
-    "obstruction": "InvLedger.Witness.stop_boundary_obstruction: PendingLedger alone is not preserved by the stop transaction-boundary shape (211 cleared, epoch+1) when a future-epoch normal receipt exists. Such words are unreachable (requests write 226[u][epochNumber] only; epochNumber monotone). Proposed controller revision of field 22: PendingLedger s ∧ InvLedger.NoFutureNormalReceipts s.",
-    "no_new_assumptions": true
+    "obstruction": "InvLedger.Witness.stop_boundary_obstruction: on an ABSTRACT stop-boundary shape (211 cleared, epoch+1) and a DEGENERATE state (strategyOf = 0, violates DeploymentWiring; not an InvFacts state, not a generated run), PendingLedger is not self-inductive when a future-epoch normal receipt exists. Such words are unreachable (requests write 226[u][epochNumber] only; epochNumber monotone, checked add). Resolution (controller review): field 22 stays unchanged; INV-1 adds the internal supporting clause NoFutureNormalReceipts s := forall u e, 216 < e -> 226[u][e] = 0, i.e. INV-1's InvD = InvFacts /\\ NoFutureNormalReceipts.",
+    "no_new_assumptions": true,
+    "limits": "Only pause/unpause/emergencyShutdown/restoreOperations are proved on generated code; pendingLedger_of_delta, pendingLedger_transport, pendingLedger_of_cleared, normalReceipt_zero_of_noFuture and the vacuous lemmas are abstract shapes (frame hypotheses currently too strong for generated stopEpoch/setters). delta_nonvacuous exercises only a=0; normalReceipt_zero_of_noFuture has no witness; InvFacts_step is a case split whose stop obligations are stated InvFacts->InvFacts (not expected to hold without the supporting clause). Receipt 768e606 is a warm incremental build."
   }
 }
