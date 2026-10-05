@@ -1,4 +1,4 @@
-import ParetoCreditVault.Audit.Verity.Source.InvRequestClosure
+import ParetoCreditVault.Audit.Verity.Source.InvRequestBranchWitness
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.excluded_ClosureInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.excluded_ClosureInvD
@@ -183,3 +183,10 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestClosure
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestReserveWitness.cash_frame_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_ClosureInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestClosureWitness.public_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.phase4InvD_of_requestControlFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.closureInvD_of_requestControlFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.closureInvD_requestControl_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestBranchWitness.before_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestBranchWitness.aa_public_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestBranchWitness.control_transport_nonvacuous

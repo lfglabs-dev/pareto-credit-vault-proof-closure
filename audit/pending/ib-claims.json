@@ -170,7 +170,13 @@
         "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestReserveWitness.skim_nonvacuous",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestReserveWitness.cash_frame_nonvacuous",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_ClosureInvD",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestClosureWitness.public_nonvacuous"
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestClosureWitness.public_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.phase4InvD_of_requestControlFrame",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.closureInvD_of_requestControlFrame",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.closureInvD_requestControl_write",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestBranchWitness.before_ClosureInvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestBranchWitness.aa_public_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestBranchWitness.control_transport_nonvacuous"
       ],
       "ib_claims": {
         "candidate": "ClosureInvD unchanged",
@@ -202,10 +208,11 @@
           "Actual normal and instant CDO-to-strategy request calls frame the saved prices, NAVs, tranche addresses/supplies and empty-tranche oneToken fallback. The observation frame transports both checkpoints and the earlier checked conversion floor through journal/fee writes and dispatch. Nonzero normal/instant generated-hop witnesses and a nonzero checked conversion/journal/fee-write witness include all helper hypotheses. Full public price dispatch composition remains open.",
           "Complete actual public CDO request price preservation: both raw checkpoints and both EmptyOrCheckpoint clauses, across AA/BB, normal/instant dispatch and zero-amount whole-balance handling, from unchanged full ClosureInvD with faithful context and zero keyring. Actual skim/accounting, checked conversion, fee/strategy observation transport and actual burn are composed without full intermediate closure assumptions. Nonzero normal/instant dispatch-body, public entry and burn-composition kernel witnesses include every main hypothesis; journal witness also covers inverse journal transport.",
           "Complete actual public CDO request ReserveBound preservation: actual skim is cash-nondecreasing by incoming token conservation, while accounting, both strategy dispatches and the fresh-tranche burn frame strategy underlying cash; the reserve word is framed. Nonzero public, actual skim and cash-summary support witnesses include all hypotheses.",
-          "Full exact cdo_requestWithdraw_preserves_ClosureInvD is proved by composing every unchanged candidate clause, across AA/BB and normal/instant dispatch and whole-balance handling. Hypotheses are faithful RefinesPareto context, incoming ClosureInvD, A-CDO-SELF-1 and zero keyring. A nonzero actual public-entry witness satisfies all hypotheses and full post ClosureInvD. No intermediate full closure premise or new invariant clause was added."
+          "Full exact cdo_requestWithdraw_preserves_ClosureInvD is proved by composing every unchanged candidate clause, across AA/BB and normal/instant dispatch and whole-balance handling. Hypotheses are faithful RefinesPareto context, incoming ClosureInvD, A-CDO-SELF-1 and zero keyring. A nonzero actual public-entry witness satisfies all hypotheses and full post ClosureInvD. No intermediate full closure premise or new invariant clause was added.",
+          "Separate actual AA public normal and instant dispatch witnesses now satisfy unchanged full incoming ClosureInvD, faithful context, A-CDO-SELF-1, zero keyring, nonzero share amount, nonzero return, evaluated post-prefix branch predicate and full post ClosureInvD. Request dispatch control writes preserve the exact full candidate; all-hypothesis nonzero support witnesses cover the transport helpers."
         ],
         "remaining": [
-          "Full public CDO request ClosureInvD preservation is proved under faithful context, A-CDO-SELF-1 and zero keyring. Separate AA/BB \u00d7 normal/instant public-dispatch nonzero witnesses remain, followed by final full-head build/receipt refresh.",
+          "Full public CDO request ClosureInvD preservation is proved under faithful context, A-CDO-SELF-1 and zero keyring. AA normal/instant public-dispatch nonzero witnesses are proved. BB normal/instant public-dispatch nonzero witnesses remain, followed by final full-head build/receipt refresh.",
           "Claim no-orphan and APR0 accounting composition; exact candidate APR0 accounting is obstructed",
           "Loss/default/post-default nonzero incoming-ClosureInvD witnesses"
         ],
@@ -216,7 +223,7 @@
           "full_build_jobs": 1594,
           "axiom_reports": 36,
           "global_adoption": false,
-          "later_increment": "Latest InvRequestReserve, InvRequestClosure and AxiomsTrack.InvClaims targeted Spark builds passed (1463 jobs); all 168 registered declarations use only permitted axioms, including 2 axiom-free reports. Existing full-build receipt validates bc29bc2, not later increments. Final full-head receipt refresh remains pending."
+          "later_increment": "Latest InvRequestBranchWitness and AxiomsTrack.InvClaims targeted Spark builds passed (1468 jobs); all 174 registered declarations use only permitted axioms, including 2 axiom-free reports. Existing full-build receipt validates bc29bc2, not later increments. Final full-head receipt refresh remains pending."
         }
       }
     }
