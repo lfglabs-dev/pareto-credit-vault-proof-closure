@@ -113,4 +113,28 @@ theorem cleared_nonvacuous : ∃ t, InvFacts t ∧ NoFutureNormalReceipts t ∧ 
   exact ⟨before, before_facts, before_noFuture, before_guard, hp, hb, before_openSum_zero,
     pendingLedger_of_cleared hp hb before_openSum_zero⟩
 
+theorem bumped_219 (u : Nat) :
+    bumped.storageWords (.scoped (strategyOf before).toNat (.mapChain 219 [u] 1)) =
+      before.storageWords (.scoped (strategyOf before).toNat (.mapChain 219 [u] 1)) := by
+  simp [bumped]
+
+/-- `stopBoundary_preserves`: every premise jointly, source state the generated
+wired deployment witness (`InvFacts ∧ NoFutureNormalReceipts`, live guard),
+target the epoch-advanced state with a live guard. Abstract boundary target,
+not a generated `stopEpoch` result. -/
+theorem stopBoundary_nonvacuous : ∃ s t, InvFacts s ∧ NoFutureNormalReceipts s ∧
+    LedgerGuard s ∧ LedgerGuard t ∧ strategyOf t = strategyOf s ∧ pendingWord t = 0 ∧
+    (epochWord t).val = (epochWord s).val + 1 ∧
+    (∀ u e, normalReceipt t u e = normalReceipt s u e) ∧
+    (∀ u : Nat, t.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u] 1)) =
+      s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u] 1))) ∧
+    PendingLedger t ∧ NoFutureNormalReceipts t := by
+  have hp : pendingWord bumped = 0 := by decide +kernel
+  have hadv : (epochWord bumped).val = (epochWord before).val + 1 := by decide +kernel
+  have hg : LedgerGuard bumped := by constructor <;> decide +kernel
+  exact ⟨before, bumped, before_facts, before_noFuture, before_guard, hg, bumped_strategy, hp,
+    hadv, bumped_226, bumped_219,
+    stopBoundary_preserves before_facts.apr0_stamps before_noFuture bumped_strategy hp hadv
+      bumped_226 bumped_219⟩
+
 end ParetoCreditVault.Audit.Verity.Source.InvLedger.Witness

@@ -42,3 +42,6 @@ only `propext`, `Classical.choice` and `Quot.sound`.
 #print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.Witness.before_noFuture
 #print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.Witness.noFuture_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.Witness.before_LedgerInv
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.openAPR0Sum_zero_of_advance
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.stopBoundary_preserves
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.Witness.stopBoundary_nonvacuous

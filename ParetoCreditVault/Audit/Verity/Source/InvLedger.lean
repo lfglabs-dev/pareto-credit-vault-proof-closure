@@ -226,6 +226,43 @@ theorem normalReceipt_zero_of_noFuture {s t : ContractState} (hf : NoFutureNorma
   rw [h226]
   exact hf u (epochWord t) hadv
 
+/-- After a strict epoch advance with the 219 words framed, a state whose
+stamps satisfied `APR0StampRange` has no open APR0 principal. -/
+theorem openAPR0Sum_zero_of_advance {s t : ContractState} (hr : APR0StampRange s)
+    (hst : strategyOf t = strategyOf s)
+    (h1 : ∀ u : Nat, t.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u] 1)) =
+      s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u] 1)))
+    (hadv : (epochWord s).val < (epochWord t).val) : openAPR0Sum t = 0 := by
+  apply openAPR0Sum_zero
+  intro u
+  left
+  intro he
+  have hb := (hr u).1
+  rw [hst, h1] at he
+  have : (epochWord t).val ≤ (epochWord s).val := by
+    rw [← he]; exact hb
+  omega
+
+/-- Stop transaction boundary over targeted hypotheses: 211 cleared, epoch
+advanced by one, strategy address, 226 and 219/1 words framed, guard not
+opened. From `APR0StampRange ∧ NoFutureNormalReceipts` before, both
+`PendingLedger` and `NoFutureNormalReceipts` hold after. -/
+theorem stopBoundary_preserves {s t : ContractState}
+    (hr : APR0StampRange s) (hf : NoFutureNormalReceipts s)
+    (hst : strategyOf t = strategyOf s)
+    (hp : pendingWord t = 0)
+    (hadv : (epochWord t).val = (epochWord s).val + 1)
+    (h226 : ∀ (u : Address) (e : Uint256), normalReceipt t u e = normalReceipt s u e)
+    (h1 : ∀ u : Nat, t.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u] 1)) =
+      s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u] 1))) :
+    PendingLedger t ∧ NoFutureNormalReceipts t := by
+  have hlt : (epochWord s).val < (epochWord t).val := by omega
+  refine ⟨pendingLedger_of_cleared hp (normalReceipt_zero_of_noFuture hf h226 hlt)
+    (openAPR0Sum_zero_of_advance hr hst h1 hlt), ?_⟩
+  intro u e he
+  rw [h226]
+  exact hf u e (by omega)
+
 /-! ## Fresh deployment -/
 
 theorem noFuture_of_receiptsZero {s : ContractState} (hr : ReceiptWordsZero s) :
