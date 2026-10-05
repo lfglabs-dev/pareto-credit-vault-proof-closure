@@ -161,15 +161,16 @@
         "validation": {
           "host": "local mission host",
           "spark": "5 GiB available at final check; no Spark build started, vLLM untouched. Cache reused via cp -a and rsync.",
-          "module": "1506 jobs, exit0",
-          "full": "1614 jobs, exit0; warm incremental target; 1.636 seconds",
-          "axioms": "182/182 permitted-only track reports",
-          "receipt": "audit/receipts/mission-G1-2-5af1833-build.json"
+          "module": "1507 jobs, exit0",
+          "full": "1615 jobs, exit0; warm incremental target; 2.018 seconds",
+          "axioms": "188/188 permitted-only track reports",
+          "receipt": "audit/receipts/mission-G1-2-5af1833-build.json",
+          "proof_commit": "e3897560ef483b431d6d3cf953a7de4cdd1f3006"
         },
         "strongest_variant": {
           "theorem": "G1Apr0.public_stop_epoch_history_settlement_under_facts_fresh",
           "scope": "Actual nonempty nondefault cash override stop, then finite successful generated controls, other-user normal claims, instant claims, other-user public CDO requests under zero-keyring/refinement scope, and later nonempty nondefault cash override stops, then original helper settlement. Historical rate, tracked principal/stamp and epoch monotonicity are proved from generated bodies, with no transport premise. Actual original preparation net/original bucket; arbitrary prior settled words and deltas. Same-user requests/normal claims and nonzero-keyring requests, empty/minted/close/default stops and general public entries remain outside the included history. NOT APR0_1_under_facts_fresh; all-boundary main witness still OPEN.",
-          "validation": "Proof commit 0c146db25f3c49e0bde1c628623a5b2b2dcfe006; module1506/full1614 exit0; 182 permitted-only reports.",
+          "validation": "Proof commit e3897560ef483b431d6d3cf953a7de4cdd1f3006; module1507/full1615 exit0; 188 permitted-only reports.",
           "joint_witness": "G1Apr0JointWitness.epoch_history_joint_nonvacuous instantiates every hypothesis jointly on the checked direct episode, with reflexive intervening history. No nontrivial multi-stop or all-boundary InvFacts witness claimed."
         },
         "witnesses": {
