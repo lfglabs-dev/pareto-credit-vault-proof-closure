@@ -300,4 +300,37 @@ theorem reserve_preserves_bases {s t : ContractState} {amount : Uint256} {v : Un
     rw [hf _ (by simp),hf _ (by simp),hf _ (by simp),hf _ (by simp)]
   · exact hf _ (by simp)
 
+
+
+/-- Aggregate-to-user equalities at the actual strategy post-state. The normal
+boundary ledger is transported; the instant equality comes from field 14. -/
+theorem finalization_ledger_after {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {source : Address} {recovered nav : Uint256}
+    (hi : InvFacts s) (hl : DefaultReceiptLedger s)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source (strategyView s) = .success nav t) :
+    (t.readSlot 211).val = (∑ u : Fin (2 ^ 160),
+      (epochClaimBasis t (Core.Address.ofNat u.val) (t.readSlot 224)).val) ∧
+    ∀ e : Uint256, (t.readMapUint 229 e).val =
+      ∑ u : Fin (2 ^ 160), (t.readMapChain 228 [u.val,e.val] 0).val := by
+  obtain ⟨hc,ht,hne,hSU⟩ := strategy_wiring hi
+  have hr : RefinesPareto ctx ((strategyView s).readAddrSlot 205)
+      (strategyView s).thisAddress ((strategyView s).readAddrSlot 204) := by
+    simpa only [hc,ht] using href
+  have hp := recoveryFinalPost_accounting (finalizeDefaultRecovery_success hr hne hSU h)
+  have hnormal : t.readSlot 211 = (strategyView s).readSlot 211 := by
+    change t.storageWords (.slot 211) = _
+    rw [hp.2 _ (Or.inl rfl),snapshot_eq hi]
+    simp [finalRecoveryWords,ContractState.readSlot,ContractState.storage]
+  have he := (finalizeDefaultRecovery_channels hr hne hSU h).2.2.2.2.1
+  have hs := finalization_preserves_sums hi href h
+  constructor
+  · rw [he,hs.1,hnormal]
+    exact hl
+  · intro e
+    have hm : t.readMapUint 229 e = (strategyView s).readMapUint 229 e :=
+      finalizeDefaultRecovery_frame hr hne hSU h _ (Or.inr rfl) (by simp [RecoveryFinalKey])
+    rw [hm,hs.2 e]
+    exact hi.instant_bucket e
+
 end ParetoCreditVault.Audit.Verity.Source.G3Recovery

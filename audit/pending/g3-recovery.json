@@ -12,7 +12,35 @@
         "Full host build and sole receipt; independent acceptance and source differential review remain original obligations."
       ],
       "finding_retained": "CE-UPGRADE-1 remains a legacy-default finding.",
-      "variant_name": "RECOVERY-1-RECEIPTS-BACKED (under A-INV-FACTS, A-REFINES-PARETO, A-RECOVERY-DEFAULT-LEDGER, A-RECOVERY-EXTERNAL-SOURCE)"
+      "variant_name": "RECOVERY-1-RECEIPTS-BACKED (under A-INV-FACTS, A-REFINES-PARETO, A-RECOVERY-DEFAULT-LEDGER, A-RECOVERY-EXTERNAL-SOURCE)",
+      "candidate_theorems": {
+        "default_boundary_ledger": "G3Recovery.DefaultReceiptLedger (explicit candidate hypothesis; establishment remains open)",
+        "strategy_post_ledger": "G3Recovery.finalization_ledger_after",
+        "receipt_identified_predicates_and_cash_backing": "G3RecoveryClosure.recovery_receipts_backed",
+        "aggregate_rounding": "G3RecoveryClosure.finalization_rounding_residue",
+        "normal_and_eligible_instant_entitlements": [
+          "G3RecoveryClosure.finalized_normal_entitlement",
+          "G3RecoveryClosure.finalized_instant_entitlement"
+        ],
+        "public_strategy_claim_recovery_components": [
+          "G3RecoveryClaims.public_normal_under_facts",
+          "G3RecoveryClaims.public_instant_under_facts"
+        ],
+        "public_CDO_frames": [
+          "G3RecoveryPublic.finalizeDefault_receipt_sums",
+          "G3RecoveryPublic.finalizeDefault_claim_calculator",
+          "G3RecoveryPublic.finalizeDefault_fee_waiver"
+        ],
+        "joint_support_witnesses": [
+          "G3RecoveryWitness.joint_nonvacuity",
+          "G3RecoveryWitness.public_joint_nonvacuity",
+          "G3RecoveryClaimWitness.normal_joint_nonvacuity",
+          "G3RecoveryInstantWitness.joint_nonvacuity",
+          "G3RecoveryInstantFinalizationWitness.joint_nonvacuity"
+        ],
+        "interface_obstruction": "G3RecoveryBoundaryObstruction.ledger_not_implied (support-state interface countermodel; no deployment reachability claimed)"
+      },
+      "validation_status": "UNVERIFIED: interrupted queued command failed before cache copy/module build; shared cache build still running. All new theorem candidates require kernel verification."
     }
   },
   "assumptions": [

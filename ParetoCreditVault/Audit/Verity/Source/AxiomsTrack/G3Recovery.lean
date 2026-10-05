@@ -22,6 +22,7 @@ import ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.finalization_preserves_bases
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.finalization_preserves_sums
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.reserve_preserves_bases
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.finalization_ledger_after
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryBacking.held_and_prefunded
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryBacking.incoming_cash
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryBacking.finalization_backed
@@ -95,6 +96,7 @@ import ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryPublic.defaultAprState_mapUint
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryPublic.finalizeDefault_mapUint
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryPublic.finalizeDefault_claim_calculator
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryPublic.finalizeDefault_fee_waiver
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.wiring
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.address_injective
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.receipt_sum

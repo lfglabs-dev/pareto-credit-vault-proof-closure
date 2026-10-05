@@ -19,7 +19,7 @@ theorem normal_product_bound {s t : ContractState} {ctx : Contracts.ExecutableCa
   claims_run
   all_goals have hc := _clearWithdrawClaimForEpoch_success (h := by assumption)
   · have hz : defaultedBasis s user = 0 := by
-      simpa [hc.1,defaultedBasis,IdleCreditVault.defaultRecoveryEpoch] using (by assumption : _)
+      simp_all [defaultedBasis,IdleCreditVault.defaultRecoveryEpoch]
     simp [hz]
   · have hb := strategyBurn_success (h := by assumption)
     have hm := (safeMulU_some (by assumption)).2

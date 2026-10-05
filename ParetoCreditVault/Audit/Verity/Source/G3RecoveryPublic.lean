@@ -138,4 +138,17 @@ theorem finalizeDefault_claim_calculator {s t : ContractState}
   rw [finalizeDefault_chain hi href h,finalizeDefault_chain hi href h,
     finalizeDefault_chain hi href h,finalizeDefault_mapUint hi href h]
 
+
+
+/-- Fee waiver on the actual full CDO public entry under the frozen interface. -/
+theorem finalizeDefault_fee_waiver {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {source : Address} {amount : Uint256}
+    (hi : InvFacts s)
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t) :
+    t.readSlot IdleCDOEpochVariant.fee.slot = 0 ∧
+    t.readSlot IdleCDOEpochVariant.managementFee.slot = 0 ∧
+    t.readSlot IdleCDOEpochVariant.unclaimedFees.slot = 0 :=
+  Recovery1Full.public_finalization_fee_waiver
+    (deployment_cdoFrm hi.deployment (fun _ => True)) h
+
 end ParetoCreditVault.Audit.Verity.Source.G3RecoveryPublic
