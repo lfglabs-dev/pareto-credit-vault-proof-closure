@@ -190,10 +190,6 @@ theorem cdo_finalizeDefault_preserves_FinalizeInvD {ctx : Contracts.ExecutableCa
   exact ⟨⟨hC,hsa⟩,⟨hC,hre⟩⟩
 
 
-/-- Proposed guarded field 23. -/
-def GuardedCollectedBacking (s : ContractState) : Prop :=
-  s.storageWords (.contractSlot (strategyOf s).toNat 225) = 0 → CollectedInstantReserveBacking s
-
 /-- Task 1, guarded form across public `finalizeDefault`: holds afterwards
 (vacuously, the finalized word is 1) together with ReserveBound, which
 then carries the backing of the prefunded cash inside 222. -/
@@ -202,7 +198,7 @@ theorem cdo_finalizeDefault_guarded_collected {ctx : Contracts.ExecutableCallCon
     (hi : FinalizeInvD s) (hcol : CollectedInstantReserveBacking s)
     (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
     (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t) :
-    GuardedCollectedBacking t ∧ ReserveBound t := by
+    InvInterface.GuardedCollectedBacking t ∧ ReserveBound t := by
   have hp := finalizeDefault_phase_words hi.1.1.1.1.1.deployment href h
   exact ⟨fun hz => absurd (hp.1.symm.trans hz) (by decide),
     cdo_finalizeDefault_preserves_ReserveBound hi hcol href h⟩
