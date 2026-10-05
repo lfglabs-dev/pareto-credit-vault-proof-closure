@@ -326,6 +326,14 @@
           ],
           "scope": "Original complete wallet query journal frame covers zero/nonzero keyring without InvFacts/refinement premise, including actual external static credential call. Original complete withdrawal preview journal frame under CdoWired/refinement/tranche-distinct wiring. Derives all APR0 rate/receipt/epoch/default observations and freshness. Integrated PublicApr0FrameStep.walletQuery/preview extends mixed/epoch/repeated-request allocation histories.",
           "missing": "Self-address preview case, remaining public entries/stop modes, later-epoch same-user episode separation and main all-boundary witness remain OPEN."
+        },
+        "start_strategy_components": {
+          "theorems": [
+            "G1Apr0.generated_start_strategy_rate_frame",
+            "G1Apr0.generated_start_strategy_receipt_frame"
+          ],
+          "scope": "Original successful generated IdleCreditVault.sendInterestAndDeposits, collectInstantWithdrawFunds and reserveDefaultRecovery preserve every slot220 APR0 rate, every slot219 receipt word and epoch216 across own/parked worlds; token transfer/transferFrom hop frames derived from generated bodies. No operational or transport premises for these Hoare frames. These are the three strategy entry bodies used by generated startEpoch.",
+          "missing": "Full CDO start prefix/body and borrower try/catch composition not yet proved. startEpoch remains an unproved public freshness/history entry; main arbitrary public history/episode composition and all-boundary witness remain OPEN."
         }
       }
     }

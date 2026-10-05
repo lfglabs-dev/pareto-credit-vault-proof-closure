@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0StartReceiptFrames
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0StartRateFrames
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0RepeatedRequest
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0CdoRequestPrefix
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StrategyRequestCredit
@@ -392,3 +394,24 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_maxWithdrawable_journal
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_journal_apr0_frames
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_journal_preserves_Apr0RateFresh
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartRateWords_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartRateWords_map
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartRateWords_mapUint
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartRateWords_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartRateWords_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartRateWords_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartRateWords_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.token_transfer_apr0StartRateWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.token_transferFrom_apr0StartRateWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_start_strategy_rate_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartReceiptWords_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartReceiptWords_map
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartReceiptWords_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartReceiptWords_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartReceiptWords_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartReceiptWords_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.token_transfer_apr0StartReceiptWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.token_transferFrom_apr0StartReceiptWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_start_strategy_receipt_frame
