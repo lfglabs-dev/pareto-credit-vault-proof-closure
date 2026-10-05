@@ -1,4 +1,4 @@
-import ParetoCreditVault.Audit.Verity.Source.InvRequestPrefix
+import ParetoCreditVault.Audit.Verity.Source.InvRequestTail
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.excluded_ClosureInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.excluded_ClosureInvD
@@ -42,3 +42,6 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestPrefix
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochPrelude_preserves_stampRange
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPrefixWitness.nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.withdrawOps_preserves_stampRange
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestTailWitness.nonvacuous
