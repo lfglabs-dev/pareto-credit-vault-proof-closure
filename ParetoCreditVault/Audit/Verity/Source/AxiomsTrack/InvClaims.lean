@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvClaimsStamp
 import ParetoCreditVault.Audit.Verity.Source.InvRequestBBBranchWitness
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsLossWitness
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsDefaultWitness
@@ -241,3 +242,11 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestKeyringWitness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.cdo_requestWithdraw_preserves_TrancheConsistency
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.before_ClosureInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestKeyring.public_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stampCurrent_of_zero_principal
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStampCE.not_StampCurrent
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_StampCurrent
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_StampCurrent
