@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0PublicDeltas
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StopBucket
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StopSuffix
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StopAnchor
@@ -138,3 +139,9 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.skim_preparation_bucket_under_facts
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_preparation_bucket_and_final_rate
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.preparation_hop_rate_equation
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_actual_net_rate_under_facts_fresh
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_settlement_under_transport
