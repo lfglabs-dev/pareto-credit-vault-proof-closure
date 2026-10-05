@@ -1,4 +1,5 @@
 import ParetoCreditVault.Audit.Verity.Source.InvFinalizeCdoHop
+import ParetoCreditVault.Audit.Verity.Source.InvFinalizeLedger
 
 /-!
 INV-1 track I-c, iteration 3, part (2c): `ReserveBound` and
@@ -726,6 +727,36 @@ theorem cdo_finalizeDefault_preserves_bucket_fields (hi : InvD s) (hph : Default
     rw [haa, hbb]; exact hi.2.tranches_distinct
 
 end Fields
+
+
+/-- Task 2, assembled: every component of `ClosureInvD t ∧ RunningEndDate t`
+except the two price checkpoints (`Phase4Inv'.aa/.bb`), plus the
+finalization domain's allowance clause, across the generated public
+`finalizeDefault`. Premises: `FinalizeInvD s`, the collected clause, A2.
+OPEN: `EmptyOrCheckpoint t (aaOf t) ..` and `.. (bbOf t) ..`. -/
+theorem cdo_finalizeDefault_closure_except_checkpoints {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount : Uint256} {source : Address}
+    (hi : FinalizeInvD s) (hcol : CollectedInstantReserveBacking s)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t) :
+    DeployState t ∧ FeeBound t ∧ PhaseAPR0Accounting t ∧ NoOrphanReceipts t ∧
+    (∀ e : Uint256, (t.storageWords (.scoped (strategyOf t).toNat (.mapUint 229 e))).val =
+      instantEpochBucket t e) ∧
+    ReserveBound t ∧ CdoNoReceipts t ∧ APR0StampRange t ∧ ClosedPoolAPR0 t ∧
+    RunningPaused t ∧ aaOf t ≠ bbOf t ∧ TrancheConsistency t ∧ DefaultPhase t ∧
+    LossPriceEpochs t ∧ RunningEndDate t ∧ StrategySelfAllowanceZero t := by
+  have hc := hi.1
+  have hInv : InvD s := hc.1.1.1
+  have hD := hInv.1
+  obtain ⟨hb1,hb2,hb3,hb4,hb5,hb6,hb7⟩ :=
+    cdo_finalizeDefault_preserves_bucket_fields hInv hc.1.2 href h
+  have hno := cdo_finalizeDefault_preserves_NoOrphanReceipts hInv href h
+  have hbd := finalizeDefault_boundary_clauses hc href h
+  exact ⟨cdo_finalizeDefault_preserves_DeployState hD h, hb5, hb3, hno.1, hb1,
+    cdo_finalizeDefault_preserves_ReserveBound hi hcol href h, hno.2, hb2, hb4, hb6, hb7,
+    cdo_finalizeDefault_preserves_TrancheConsistency hc.1.1 href h, hbd.2.2,
+    cdo_finalizeDefault_preserves_LossPriceEpochs hD hc.2 href h, hbd.1,
+    cdo_finalizeDefault_preserves_selfAllowance hi href h⟩
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant
 

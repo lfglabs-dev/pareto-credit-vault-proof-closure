@@ -4,6 +4,7 @@ import ParetoCreditVault.Audit.Verity.Source.InvFinalizeCollectedCE
 import ParetoCreditVault.Audit.Verity.Source.InvFinalizeReserve
 import ParetoCreditVault.Audit.Verity.Source.InvFinalizeSelfFrame
 import ParetoCreditVault.Audit.Verity.Source.InvFinalizeCdoReserve
+import ParetoCreditVault.Audit.Verity.Source.InvFinalizeCheckpoint
 
 /-!
 Axiom audit, track `InvFinalize` (INV-1 I-c). Every entry must list only
@@ -50,3 +51,9 @@ Axiom audit, track `InvFinalize` (INV-1 I-c). Every entry must list only
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recoveryFinalPost_frame_init
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_preserves_NoOrphanReceipts
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_preserves_bucket_fields
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_closure_except_checkpoints
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.virtualPriceValue_checkpoint_skip
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.forcedAccounting_checkpoints
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_preserves_checkpoints
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_preserves_FinalizeInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeCollectedCE.finalizeInvD_preservation_nonvacuous
