@@ -240,4 +240,66 @@ theorem successful_self_allowance_zero {ctx : Contracts.ExecutableCallContext}
     exact absurd (Core.Uint256.ext (Nat.le_zero.mp (ha (by decide)))) hr
   · exact hself
 
+
+/-- Proposed guarded clause (task 1, strategy world): after any successful
+generated finalization the finalized word is 1, so
+`225 = 0 → CollectedInstantReserveBacking` is vacuous afterwards, and the
+reserve (which now contains the prefunded cash) is backed by
+`successful_reserve_bound`. -/
+theorem successful_finalized_word {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {source : Address} {recovered nav : Uint256}
+    (href : RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204))
+    (hne : s.thisAddress ≠ s.readAddrSlot 205)
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = .success nav t) :
+    t.readSlot 225 = 1 :=
+  (successful_shared_multiplier href hne hSU h).1
+
+namespace FundedWitness
+open TokenConsistencyStress
+
+set_option maxRecDepth 8192 in
+/-- Joint kernel non-vacuity of `successful_reserve_bound` and
+`successful_self_allowance_zero`: every hypothesis is discharged on the
+merged funded witness, with a nonzero recovery from a third-party source. -/
+theorem reserve_bound_nonvacuous : ∃ t : ContractState,
+    RefinesPareto (Links.paretoCtx cdo strategy token)
+      (before.readAddrSlot 205) before.thisAddress (before.readAddrSlot 204) ∧
+    before.thisAddress ≠ before.readAddrSlot 205 ∧
+    before.thisAddress.toNat ≠ (before.readAddrSlot 204).toNat ∧
+    TokenConsistent before (before.readAddrSlot 204) ∧
+    ClaimCore.uallow before (before.readAddrSlot 204) before.thisAddress before.thisAddress = 0 ∧
+    (before.readSlot 222).val ≤ (ClaimCore.ubal before (before.readAddrSlot 204) before.thisAddress).val ∧
+    (before.readSlot 212 ≠ 0 →
+      (before.readSlot 222).val + ((before.readMapUint 229 (before.readSlot 216)).val -
+        (before.readSlot 212).val) ≤
+        (ClaimCore.ubal before (before.readAddrSlot 204) before.thisAddress).val) ∧
+    (1 : Uint256) ≠ 0 ∧
+    IdleCreditVault.finalizeDefaultRecovery (Links.paretoCtx cdo strategy token)
+      1 recoverySource before = .success 0 t ∧
+    (t.readSlot 222).val ≤ (ClaimCore.ubal t (before.readAddrSlot 204) before.thisAddress).val ∧
+    ClaimCore.uallow t (before.readAddrSlot 204) before.thisAddress before.thisAddress = 0 ∧
+    t.readSlot 225 = 1 := by
+  obtain ⟨t,ht⟩ := generated_success
+  have href : RefinesPareto (Links.paretoCtx cdo strategy token)
+      (before.readAddrSlot 205) before.thisAddress (before.readAddrSlot 204) :=
+    pareto_refines cdo strategy token
+  have hne : before.thisAddress ≠ before.readAddrSlot 205 := by decide +kernel
+  have hSU : before.thisAddress.toNat ≠ (before.readAddrSlot 204).toNat := by decide +kernel
+  have hself : ClaimCore.uallow before (before.readAddrSlot 204) before.thisAddress before.thisAddress = 0 := by
+    decide +kernel
+  have hres : (before.readSlot 222).val ≤
+      (ClaimCore.ubal before (before.readAddrSlot 204) before.thisAddress).val := by decide +kernel
+  have hcol : before.readSlot 212 ≠ 0 →
+      (before.readSlot 222).val + ((before.readMapUint 229 (before.readSlot 216)).val -
+        (before.readSlot 212).val) ≤
+        (ClaimCore.ubal before (before.readAddrSlot 204) before.thisAddress).val := by
+    intro hz; exact absurd (by decide +kernel : before.readSlot 212 = 0) hz
+  exact ⟨t,href,hne,hSU,token_consistent,hself,hres,hcol,by decide,ht,
+    successful_reserve_bound href hne hSU token_consistent hself hres hcol ht,
+    successful_self_allowance_zero href hne hSU hself ht,
+    successful_finalized_word href hne hSU ht⟩
+
+end FundedWitness
+
 end ParetoCreditVault.Audit.Verity.Source.Recovery1Full
