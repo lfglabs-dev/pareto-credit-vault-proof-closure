@@ -1,4 +1,4 @@
-import ParetoCreditVault.Audit.Verity.Source.InvRequestHop
+import ParetoCreditVault.Audit.Verity.Source.InvRequestDispatch
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.excluded_ClosureInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.excluded_ClosureInvD
@@ -48,3 +48,10 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestHop
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyRequestWithdraw_preserves_scopedStampRange
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestHopWitness.nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.reqNormal_preserves_scopedStampRange
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.reqInstant_preserves_scopedStampRange
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_scopedStampRange
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_stampRange
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestDispatchWitness.normal_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestDispatchWitness.public_nonvacuous

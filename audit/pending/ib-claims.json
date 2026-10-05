@@ -46,7 +46,13 @@
         "ParetoCreditVault.Audit.Verity.Source.Invariant.withdrawOps_preserves_stampRange",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestTailWitness.nonvacuous",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.strategyRequestWithdraw_preserves_scopedStampRange",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestHopWitness.nonvacuous"
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestHopWitness.nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.reqNormal_preserves_scopedStampRange",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.reqInstant_preserves_scopedStampRange",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_scopedStampRange",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_stampRange",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestDispatchWitness.normal_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestDispatchWitness.public_nonvacuous"
       ],
       "ib_claims": {
         "candidate": "ClosureInvD unchanged",
@@ -64,10 +70,11 @@
           "All actual generated strategy request branches preserve ActiveStampRange without an intermediate APR0 accounting premise; nonzero witness includes all hypotheses",
           "Generated request accounting/skim prefix preserves APR0StampRange, with a nonzero actual CDO request support witness",
           "Request summary tranche burn/split tail preserves APR0StampRange with no intermediate accounting hypothesis",
-          "Actual generated normal CDO-to-strategy request hop preserves scoped APR0 stamp range without intermediate accounting; nonzero witness includes full ClosureInvD and every theorem hypothesis"
+          "Actual generated normal CDO-to-strategy request hop preserves scoped APR0 stamp range without intermediate accounting; nonzero witness includes full ClosureInvD and every theorem hypothesis",
+          "Complete actual public CDO request APR0StampRange preservation, including requester, AA/BB, zero-amount whole-balance handling and both dispatches, from unchanged incoming ClosureInvD; nonzero normal public witness includes every hypothesis and A-CDO-SELF-1"
         ],
         "remaining": [
-          "Full CDO request ClosureInvD AA/BB, both dispatches, requester stamp and all-hypothesis nonzero witnesses",
+          "Full CDO request ClosureInvD AA/BB and both dispatches (APR0StampRange, including requester, is now proved); remaining accounting/price/receipt/tranche/reserve composition and separate AA/BB dispatch nonzero witnesses",
           "Claim no-orphan and APR0 accounting composition; exact candidate APR0 accounting is obstructed",
           "Loss/default/post-default nonzero incoming-ClosureInvD witnesses"
         ],
@@ -78,7 +85,7 @@
           "full_build_jobs": 1594,
           "axiom_reports": 36,
           "global_adoption": false,
-          "later_increment": "InvRequestStampRange, InvRequestPrefix, InvRequestTail, InvRequestHop and AxiomsTrack.InvClaims targeted Spark builds passed (1440 jobs); 44 theorem registrations. The existing full-build receipt validates bc29bc2, not these later proof increments. Final full-head receipt refresh remains pending."
+          "later_increment": "InvRequestStampRange, InvRequestPrefix, InvRequestTail, InvRequestHop, InvRequestInstant, InvRequestDispatch and AxiomsTrack.InvClaims targeted Spark builds passed (1442 jobs); 50 theorem registrations. Existing full-build receipt validates bc29bc2, not later increments. Final full-head receipt refresh remains pending."
         }
       }
     }
