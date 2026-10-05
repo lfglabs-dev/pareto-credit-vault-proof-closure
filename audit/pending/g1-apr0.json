@@ -147,7 +147,15 @@
           "default": "Explicitly excluded from preparation_settlement_under_transport: its nondefault pre-state and past-epoch _settleApr0 success do not describe default current-epoch _withdrawClaimAmountsForEpoch/claimWithdrawRequest. Freshness is vacuous once defaulted; the default current-epoch rate must be tied to default-stop preparation separately.",
           "close": "Complete public close-stop trace explicitly excluded. The helper preparation/settlement theorem has no close-mode flag and cannot establish successful nonempty closing stop, collection or final historical frames."
         },
-        "validation": "Local module build passed (1474 jobs); final full build and single receipt pending. Spark still below 10 GiB available; no build started there.",
+        "validation": {
+          "host": "local mission host",
+          "spark": "5\u20136 GiB available; no build started; reused ~/work/g1-sol/.lake via cp -a and rsync",
+          "module": "1474 jobs, exit 0",
+          "full": "1600 jobs, exit 0; warm incremental target; 25.523 seconds",
+          "axioms": "58/58 permitted-only reports; no new proof escape hatches",
+          "receipt": "audit/receipts/mission-G1-2-22c33b2-build.json",
+          "proof_commit": "22c33b213f7a286d3ad8de648735593490c5467e"
+        },
         "strongest_variant": {
           "theorem": "G1Apr0.preparation_settlement_under_transport",
           "scope": "Actual successful generated preparation and settlement; pre InvFacts and Apr0RateFresh, nondefault and positive actual bucket, past nonzero principal. Prior settled words arbitrary. Net and denominator derived from preparation and InvFacts. Historical rate and user principal transport are explicit premises. Does not claim these follow from an arbitrary public trace.",
