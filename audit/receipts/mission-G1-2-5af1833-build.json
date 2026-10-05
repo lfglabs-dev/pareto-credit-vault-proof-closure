@@ -1,5 +1,5 @@
 {
-  "commit": "cdadd76486bd05b8b11d68b7b56c26a41880c0a7",
+  "commit": "452efe895c7d6219f113ba122a201bdf10668143",
   "host": "local mission host (Spark builds skipped: 5\u20136 GiB available)",
   "command": "lake build ParetoCreditVault",
   "build_kind": "warm cache reused from Spark ~/work/g1-sol via cp -a to ~/work/g1-2-sol then rsync to local host",
@@ -7,22 +7,22 @@
     {
       "command": "lake build ParetoCreditVault",
       "exit_code": 0,
-      "duration_s": 2.899,
-      "log_sha256": "7e2d3bee20177028f8f845049056c47380f89b890c9a9eee0a5beb1981277cad"
+      "duration_s": 2.149,
+      "log_sha256": "df8428cf8aa5ff5b794a68e617316855a6b08eec66ab0a560617175dacec3b9f"
     },
     {
       "command": "lake build ParetoCreditVault.Audit.Verity.Source.AxiomsTrack.G1Apr0",
       "exit_code": 0,
-      "log_sha256": "c98b0f97a107c2fa67af8e35339d8e67e6ead529665e1b2b64ac00f358a471fc"
+      "log_sha256": "478ebb22f00e916f95c9b417171163ce31d653c007babca2c5dd41fface0d2cb"
     }
   ],
   "exit_code": 0,
-  "duration_s": 2.899,
-  "jobs": 1620,
-  "final_line": "Build completed successfully (1620 jobs).",
+  "duration_s": 2.149,
+  "jobs": 1621,
+  "final_line": "Build completed successfully (1621 jobs).",
   "sorry_warnings": [],
   "error_lines": [],
-  "build_log_sha256": "7e2d3bee20177028f8f845049056c47380f89b890c9a9eee0a5beb1981277cad",
+  "build_log_sha256": "df8428cf8aa5ff5b794a68e617316855a6b08eec66ab0a560617175dacec3b9f",
   "axiom_lines": [
     {
       "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.evm_distribution_bound",
@@ -1757,13 +1757,44 @@
         "propext",
         "Quot.sound"
       ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.current_stamp_settlement_state",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_cdo_current_request_no_credit",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_current_history_settled_credit_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_request_current_history_credit",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
     }
   ],
   "module_command": "lake build ParetoCreditVault.Audit.Verity.Source.AxiomsTrack.G1Apr0",
   "module_exit_code": 0,
-  "module_jobs": 1512,
-  "module_log_sha256": "c98b0f97a107c2fa67af8e35339d8e67e6ead529665e1b2b64ac00f358a471fc",
-  "axiom_registration_count": 224,
+  "module_jobs": 1513,
+  "module_log_sha256": "478ebb22f00e916f95c9b417171163ce31d653c007babca2c5dd41fface0d2cb",
+  "axiom_registration_count": 228,
   "module_stack_limit_kib": 65536,
   "build_inputs_sha256": {
     "ParetoCreditVault/Audit/Common/Arithmetic.lean": "75b2a6dcc1c5d7e7302a4f605332773f1525e1aecffcd53e2bc3791a29f4dd5f",
@@ -1784,7 +1815,7 @@
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Apr0.lean": "47da0b531a4ec2410bf9ac82649138f7905ce4718c47a45c90a6fb98b86e1d84",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Claim.lean": "555999819d3938b22681b82a01f9a84e512a50e2df4dec2e01b71c73ecc060ac",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Findings.lean": "5815fabefd977aab61ab77e1fd7254ceee69aa1275edf105663469f3b99bd6c8",
-    "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G1Apr0.lean": "fd9219123d319c8143e20b82d12b9eeea460d9a6a96ed0fbdfaad1718a80cd9b",
+    "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G1Apr0.lean": "e02d2f51ccf0f40be77b3fd7d0f6b7f0ca69c8739c530e86e7ae300fb2067c64",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Interest.lean": "bb52091c32e855d1e578d973504d84068cb73398e5a425e74a2efa51f3aac311",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Inv.lean": "505e8425351eefa3dd70fb6d7b09cdd1e807ec6d7e2d4a3a73d49514defe39e3",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/InvInterface.lean": "97dea07fa83384405cb793b5819928118e2c70a805f460ab8dc0a7c25c74dd7c",
@@ -1828,6 +1859,7 @@
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0PublicDeltas.lean": "a3c110cbce56ea50c1fb7a80a4b0b275f6165f83f37465272671d9553b53ba4a",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0PublicHistory.lean": "57a7ffb8b48da1805e8c1de184396be21589a213f7fe8457586a870039f58a38",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0PublicRequest.lean": "6886ee4ee3c89372e6945098b20ae19749e3fa69beb46491786dfaeff6c18fc2",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0RepeatedRequest.lean": "c79d095f0d5995bca66a2dbacd9ea546afb30c44d2b3aa22643483f578d4e28f",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0RequestCredit.lean": "9977e6b436b54d770748acc873cecf3d0775788b97d0d3ff13fffc70105f255c",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0SettlementPrefix.lean": "d59a031b88e92fffde2afa781d96e6d276bc02e4933eff1bf9d57254325bda82",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0StopAccounts.lean": "062360eea41dbcda117e8fc128d82d2efd9ae3a661f045416f3ce34862eea748",
@@ -2113,7 +2145,7 @@
     "ParetoCreditVault/Audit/Verity/Source/Upgrade.lean": "e1eb1c8facf6cc85d4db48f2c81adeec7ac83732696b5280f74455dd6d1a6c71",
     "ParetoCreditVault/Audit/Verity/Source/UpgradeFinalize.lean": "09024c0013071e22acf722dfe404d4dc67b6db491a44a3e9539fd30475166143"
   },
-  "source_input_count": 346,
-  "scope": "Six actual public CDO administrative setter write footprints/APR0 frames/freshness preservation, integrated into finite public frame and epoch history allocation/freshness inductions. All existing downstream allocation and witness proofs rebuild. Arbitrary public-entry history, remaining stop modes and main all-boundary joint witness remain OPEN.",
+  "source_input_count": 347,
+  "scope": "Finite same-current-epoch successful public CDO repeated-request no-credit history; original-stop actual-net/bucket allocation at first public request remains valid through finite repetitions interleaved with included public frame steps. Current stamp, initialized/open/APR0/nonfinalized, zero keyring/refinement and nonzero computed net scope explicit. Arbitrary later-epoch episode composition and main all-boundary witness remain OPEN.",
   "recovery_note": "Interrupted command FAILED per verified native receipt; this receipt records new independent successful validation only."
 }
