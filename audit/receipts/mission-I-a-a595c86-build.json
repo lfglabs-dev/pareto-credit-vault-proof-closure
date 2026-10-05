@@ -1,0 +1,30 @@
+{
+  "commit": "a595c86caba5a72aaf012a8d974178e406fcfc85",
+  "command": "lake build ParetoCreditVault.Audit.Verity.Source.AxiomsTrack.InvStop",
+  "status": "NOT_STARTED_MEMORY_GATE",
+  "exit_code": null,
+  "duration_s": 0,
+  "jobs": 0,
+  "final_line": "Build not started: available memory below required 10 GiB.",
+  "sorry_warnings": null,
+  "error_lines": null,
+  "build_log_sha256": null,
+  "axiom_lines": [],
+  "axiom_status": "UNVERIFIED; no compiler output exists",
+  "memory_gate": {
+    "command": "free -g",
+    "host": "th0rgal@100.77.4.93",
+    "required_available_gib": 10,
+    "observed_available_gib": 6,
+    "log": "Mon Oct  5 11:41:27 UTC 2026\n               total        used        free      shared  buff/cache   available\nMem:             119         113           1           0           6           6\nSwap:            143          97          46\n",
+    "log_sha256": "54f646a0ae732f1ff4d09cd16b091d6a26d604dd2ee26e6f344e1ee42d0cbbd3"
+  },
+  "static_registration_check": {
+    "theorems": 33,
+    "axiom_reports": 33,
+    "missing_reports": []
+  },
+  "full_build": "NOT_STARTED; memory gate closed. No module build was run either.",
+  "cache_seed": "cp -a ~/work/id-sol/.lake ~/work/ia-cont/; shared files equal origin/main a6bee47",
+  "vllm_untouched": true
+}

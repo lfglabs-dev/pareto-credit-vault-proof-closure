@@ -141,9 +141,10 @@ theorem stopEpochWithDuration_phase_post (ctx : Contracts.ExecutableCallContext)
     stopEpochWithDuration_preserves_LossPriceEpochs ctx apr interest duration loss hw hi.1.2 href h,
     wired_duration_RunningEndDate ctx apr interest duration loss hw h⟩
 
-/-- Composition: full EpochClosureInvD after stop reduces exactly to the
-TrancheInvD (= InvD ∧ TrancheConsistency) post-state goal, which is the
-remaining open obligation of this track (B4); it is a goal, not an assumption. -/
+/-- Conditional composition, explicitly assuming the post-state TrancheInvD
+(= InvD ∧ TrancheConsistency). Proving that premise from the entry invariant
+and successful stop is the remaining B4 obligation; this theorem is not a
+full preservation law. -/
 theorem stopEpoch_EpochClosureInvD_of_tranche (ctx : Contracts.ExecutableCallContext)
     (apr interest : Uint256) {s t : ContractState} (hi : EpochClosureInvD s)
     (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))

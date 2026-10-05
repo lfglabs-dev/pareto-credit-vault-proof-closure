@@ -13,7 +13,7 @@
         "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpochWithDuration_EpochClosureInvD_of_tranche"
       ],
       "coverage": {
-        "stopEpoch / duration": "PARTIAL: DefaultPhase (all branches incl. default catch), LossPriceEpochs and RunningEndDate at the full transaction boundary on EpochClosureInvD; TrancheInvD (InvD + TrancheConsistency) post-state OPEN (B4). Bare ClosureInvD not inductive: StopZeroEndCE (unreachable, RunningEndDate inductive)."
+        "stopEpoch / duration": "OPEN: new DefaultPhase/phase composition proof text is UNCOMPILED. Inherited main LossPriceEpochs/RunningEndDate laws are available. TrancheInvD post-state is OPEN; both _of_tranche compositions explicitly assume post-TrancheInvD and do not establish full preservation. Bare ClosureInvD has the inherited StopZeroEndCE obstruction, excluded by RunningEndDate."
       },
       "build_status": "UNVERIFIED: continuation merged origin/main a6bee47; copied Spark ~/work/id-sol/.lake into ~/work/ia-cont. free -g initially showed 12 GiB available, then 5\u20137 GiB before build launch. Module build NOT STARTED because required available >=10 GiB gate failed. No compiler or axiom output exists for these modules; PR remains draft.",
       "continuation_status": {
@@ -27,7 +27,7 @@
           "Compile and fix all stop modules and check axiom output.",
           "Universal TrancheInvD preservation across accounting, fee mints, loss burn and every stop branch; of_tranche lemmas still require post-TrancheInvD.",
           "Full EpochClosureInvD all-hypothesis non-vacuity witnesses for cash, duration, loss, minted and default catch.",
-          "Final build or memory-gated build evidence and single receipt."
+          "Run the module build and check every axiom report; full build remains unperformed. Replace the single memory-gate receipt with actual build evidence when possible."
         ],
         "memory_gate": {
           "host": "th0rgal@100.77.4.93",
@@ -36,7 +36,8 @@
           "build_started": false,
           "vllm_untouched": true
         }
-      }
+      },
+      "receipt": "audit/receipts/mission-I-a-a595c86-build.json"
     }
   },
   "assumptions": []
