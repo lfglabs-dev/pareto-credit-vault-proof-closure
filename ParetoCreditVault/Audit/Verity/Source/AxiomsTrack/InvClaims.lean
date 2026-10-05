@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvClaimsAccountingDispatch
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsCheckedBasis
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsAccountingFunded
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsAccountingDefaulted
@@ -416,3 +417,14 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestKeyringWitness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.defaultedBasis_principal_bound
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.defaulted_current_zero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.loss_preserves_openPrincipal
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.defaulted_preserves_lossEpochs
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.finalized_claim_preserves_phaseAccounting
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.loss_preserves_cdoWord
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.loss_funded_preserves_phaseAccounting
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.unfinalized_claim_preserves_phaseAccounting

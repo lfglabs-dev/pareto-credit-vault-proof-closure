@@ -114,4 +114,19 @@ theorem generated_loss_preserves_phaseAccounting {ctx : Contracts.ExecutableCall
     ActivePhaseAccounting t d :=
   loss_preserves_phaseAccounting d (_claimLossAdjustedWithdrawRequest_success hSU h) hl hi
 
+theorem loss_preserves_openPrincipal {s t : ContractState}
+    {user : Address} {amount : Uint256}
+    (hf : LossAdjustedClaimPost s t user amount) (hl : ActiveLossPriceEpochs s) (u : Address) :
+    activeOpenPrincipal t u = activeOpenPrincipal s u := by
+  obtain ⟨_,m,hm,ha,hs,hp⟩ := hf
+  have ho := lossWords_openPrincipal hm hl u
+  rcases hp.1 with ⟨_,rfl⟩ | ⟨_,_,_,ht⟩
+  · exact ho
+  · have he : t.readSlot 216 = m.readSlot 216 := ht.hslot 216
+    unfold activeOpenPrincipal at ho ⊢
+    have h0 := ht.hplain (.mapChain 219 [u.toNat] 0) rfl
+    have h1 := ht.hplain (.mapChain 219 [u.toNat] 1) rfl
+    simp only [ContractState.readMapChain,ContractState.storageMapChain,h0,h1,he]
+    simpa only [ContractState.readMapChain,ContractState.storageMapChain] using ho
+
 end ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting
