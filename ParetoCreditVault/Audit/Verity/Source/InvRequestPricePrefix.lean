@@ -12,6 +12,11 @@ theorem request_checkpointPair_withJ {s : ContractState} e c r (hi : CheckpointP
   simpa only [CheckpointPair,aaOf,bbOf,withJ_readAddrSlot,withJ_readSlot,supplyAt,
     withJ_thisAddress,withJ_storageWords] using hi
 
+theorem request_checkpointPair_of_withJ {s : ContractState} e c r
+    (hi : CheckpointPair (withJ s e c r)) : CheckpointPair s := by
+  simpa only [CheckpointPair,aaOf,bbOf,withJ_readAddrSlot,withJ_readSlot,supplyAt,
+    withJ_thisAddress,withJ_storageWords] using hi
+
 /-- Donated underlying transfers leave the saved prices, NAVs and both tranche
 supplies intact, so the request skim prefix preserves both raw checkpoints. -/
 theorem request_skimState_preserves_checkpointPair {s : ContractState}
