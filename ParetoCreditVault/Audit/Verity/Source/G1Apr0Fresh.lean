@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochControlScope
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0
 import ParetoCreditVault.Audit.Verity.Source.Deployment
 
@@ -60,6 +61,37 @@ theorem setEpochParams_preserves_Apr0RateFresh {s t : ContractState}
     ContractState.storage, ContractState.writeSlot,
     Cdo.IdleCDOEpochVariant.epochDuration, Cdo.IdleCDOEpochVariant.bufferPeriod,
     Cdo.IdleCDOEpochVariant.defaulted, Cdo.IdleCDOEpochVariant.strategyToken] using hf
+
+/-- Merged generated control frames keep all strategy rate keys and epochs. -/
+theorem controlFrame_strategy_history {s t : ContractState}
+    (hf : ControlFrame s t) :
+    (∀ e : Uint256, (strategyView t).readMapUint 220 e = (strategyView s).readMapUint 220 e) ∧
+      epoch (strategyView t) = epoch (strategyView s) := by
+  have hs : strategyOf t = strategyOf s :=
+    congrArg wordToAddress (hf.addr.keys (.addr 212) trivial)
+  constructor
+  · intro e
+    simp only [strategyView, ContractState.enterHop_readMapUint]
+    rw [hs]
+    exact hf.maps _ _
+  · simp only [epoch, strategyView, ContractState.enterHop_readSlot]
+    rw [hs]
+    exact hf.slots _ _
+
+/-- Pause, unpause, emergency shutdown and restore preserve the requested
+freshness clause on their real generated public CDO bodies. -/
+theorem public_control_preserves_Apr0RateFresh (entry : EpochControlEntry)
+    {s t : ContractState} {v : Unit} (hf : Apr0RateFresh s)
+    (hcall : entry.body s = .success v t) : Apr0RateFresh t := by
+  have hc := (epoch_control_body_frame entry s v t trivial hcall).1
+  have hr := controlFrame_strategy_history hc
+  have hd : t.readSlot Cdo.IdleCDOEpochVariant.defaulted.slot =
+      s.readSlot Cdo.IdleCDOEpochVariant.defaulted.slot :=
+    hc.scalar _ (by decide +kernel)
+  intro hn e he
+  rw [hr.2] at he
+  rw [hr.1 e]
+  exact hf (hd.symm.trans hn) e he
 
 /-- Actual generated preparation rate in both positive and zero-net branches.
 The denominator is the stop's actual principal word; InvFacts identifies its

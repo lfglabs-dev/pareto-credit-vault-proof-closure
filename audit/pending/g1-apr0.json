@@ -72,9 +72,11 @@
             "G1Apr0Nonvacuity.requested_facts",
             "G1Apr0Nonvacuity.public_request_nonvacuous",
             "G1Apr0Nonvacuity.helper_steps_nonvacuous",
-            "G1Apr0Nonvacuity.allocation_nonvacuous"
+            "G1Apr0Nonvacuity.allocation_nonvacuous",
+            "G1Apr0PastWitness.before_facts",
+            "G1Apr0PastWitness.generated_principal_delta_nonvacuous"
           ],
-          "scope": "All 23 facts jointly satisfied on support states with real positive generated public strategy burn/mint request and successful positive generated preparation. Boundary/request/stamp/current-settlement premises covered together. Joint InvFacts witnesses with positive past principal for principal_delta, running, closed and default guards remain open. Independent proportional-settlement theorem historical-rate premises not jointly witnessed in this track. Support fixture is not derived from fresh deployment."
+          "scope": "All 23 frozen facts on support fixtures. Positive generated public strategy request and preparation jointly witnessed. Past-principal exact delta now jointly witnessed with open50 and prior settled7. PositiveLater actual bucket/net50 realized-share witness builds. Running/closed/default and full public trace main hypotheses remain OPEN; support fixtures are not fresh-deployment reachability proofs."
         },
         "foundational_trust": {
           "status": "PROVED for the 43 new theorem declarations",
@@ -116,13 +118,12 @@
           "definition": "G1Apr0.Apr0RateFresh",
           "ownership": "INV-1 obligation; not an operational assumption",
           "deployment": "G1Apr0.run_Apr0RateFresh + deployment_after_Apr0RateFresh (generated Deployment.Witness.after, no storage patch)",
-          "public_preservation": "G1Apr0.setEpochParams_preserves_Apr0RateFresh. All listed remaining entries are OPEN INV-1 obligations, not assumptions. Apr0RateFresh_of_default is a guard consequence, not a default-catch entry preservation theorem.",
+          "public_preservation": "setEpochParams plus public_control_preserves_Apr0RateFresh: generated pause, unpause, emergencyShutdown and restoreOperations. All remaining listed public entries remain INV-1 obligations, not assumptions. Default guard consequence is not a catch transition proof.",
           "unproved_public_entries": [
             "isWalletAllowed",
             "sendFundsToBorrower",
             "getFundsFromBorrower",
             "updateAccounting",
-            "restoreOperations",
             "setInstantWithdrawParams",
             "setKeyringParams",
             "setIsDepositDuringEpochDisabled",
@@ -139,7 +140,14 @@
             "writeOffDeposit",
             "claimWithdrawRequest",
             "claimInstantWithdrawRequest",
-            "inherited IdleCDO/Base owner, emergency, pause, deposit and administrative entries (not discharged)"
+            "inherited IdleCDO/Base owner, deposit and administrative entries (excluding the proved pause/unpause/emergencyShutdown controls)"
+          ],
+          "proved_public_entries": [
+            "setEpochParams",
+            "pause",
+            "unpause",
+            "emergencyShutdown",
+            "restoreOperations"
           ]
         },
         "main_episode": "OPEN: establish a generated public stop-to-settlement/claim trace relation; prove slot 220 historical frame for every public entry (only generated preparation frame here), epoch monotonicity and stop increment, principal/stamp history through public bodies (including implicit settlement on later requests and claim clearing), connect the helper preparation to the same public stop and endpoint deltas; instantiate every boundary InvFacts + Apr0RateFresh jointly. No APR0_1_under_facts_fresh claimed.",
@@ -148,23 +156,26 @@
           "close": "Complete public close-stop trace explicitly excluded. The helper preparation/settlement theorem has no close-mode flag and cannot establish successful nonempty closing stop, collection or final historical frames."
         },
         "validation": {
-          "host": "local mission host",
-          "spark": "5\u20136 GiB available; no build started; reused ~/work/g1-sol/.lake via cp -a and rsync",
-          "module": "1474 jobs, exit 0",
-          "full": "1600 jobs, exit 0; warm incremental target; 25.523 seconds",
-          "axioms": "58/58 permitted-only reports; no new proof escape hatches",
-          "receipt": "audit/receipts/mission-G1-2-22c33b2-build.json",
-          "proof_commit": "22c33b213f7a286d3ad8de648735593490c5467e"
+          "module": "1494 jobs, exit0; 72/72 permitted-only axiom reports",
+          "full": "Final refresh of the existing single receipt pending; earlier receipt remains evidence only for its earlier proof snapshot."
         },
         "strongest_variant": {
           "theorem": "G1Apr0.preparation_settlement_under_transport",
           "scope": "Actual successful generated preparation and settlement; pre InvFacts and Apr0RateFresh, nondefault and positive actual bucket, past nonzero principal. Prior settled words arbitrary. Net and denominator derived from preparation and InvFacts. Historical rate and user principal transport are explicit premises. Does not claim these follow from an arbitrary public trace.",
-          "validation": "Module build passed (1474 jobs); all 58 axiom registrations report only foundational permitted axioms."
+          "validation": "Module build passed (1494 jobs); 72 axiom registrations permitted-only. No public main trace claimed."
         },
         "witnesses": {
           "realized_share_nonvacuous": "G1Apr0Witness.PositiveLater.realized_share_nonvacuous + realized_share_deltas: joint kernel witness on generated PositiveLater; actual bucket/net = 50. Does not claim InvFacts at all PositiveLater boundaries.",
-          "past_principal_InvFacts": "OPEN",
+          "past_principal_InvFacts": "G1Apr0PastWitness.generated_principal_delta_nonvacuous: all 23 InvFacts, open principal50 stamped0 below epoch1, prior settled principal7, successful original generated _settleApr0 and exact principal delta50 jointly. Coherent support fixture patches the generated public request output; it is NOT a generated stop or deployment reachability proof.",
           "main_theorem_all_hypotheses": "OPEN"
+        },
+        "historical_frames": {
+          "generated_settlement_rate_frame": "Original helper, all slot220 keys",
+          "generated_request_rate_frame": "Original APR0 helper, including implicit settlement, all slot220 keys",
+          "generated_other_settlement_account_frame": "Different account settlement preserves every 219 receipt word",
+          "generated_public_strategy_request_history_frame": "Complete generated public strategy request: every slot220 key and epoch216 preserved, under InvFacts wiring and RefinesPareto",
+          "controlFrame_strategy_history": "Merged control frames preserve every strategy slot220 key and epoch216; generated CDO pause/unpause/emergency/restore covered",
+          "missing": "Full public CDO request/claims/deposit/start/stop historical transport and main generated-trace composition remain OPEN."
         }
       }
     }

@@ -1,3 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0History
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Deltas
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Fresh
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Allocation
@@ -72,3 +74,20 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.preparation_other_rate_frame
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.cleared_settlement_deltas_zero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.controlFrame_strategy_history
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_control_preserves_Apr0RateFresh
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_settlement_rate_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_request_rate_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_other_settlement_account_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_public_strategy_request_history_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.stamp_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.open_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.receipt_other
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.before_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.settle_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.generated_principal_delta_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.normal_zero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.ledger_zero_of_words
