@@ -31,4 +31,14 @@ only `propext`, `Classical.choice` and `Quot.sound`.
 #print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.Witness.transport_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.Witness.delta_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.Witness.cleared_nonvacuous
-#print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.Witness.stop_boundary_obstruction
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.Witness.degenerate_selfInductive_obstruction
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.noFuture_transport
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.ledgerFrame_of_controlFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.controlFrame_preserves_NoFuture
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.noFuture_of_receiptsZero
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.run_NoFutureNormalReceipts
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.run_InvFacts_noFuture
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.InvFacts_step_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.Witness.before_noFuture
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.Witness.noFuture_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvLedger.Witness.before_LedgerInv

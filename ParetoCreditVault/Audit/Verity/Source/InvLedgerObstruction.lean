@@ -1,6 +1,17 @@
 import ParetoCreditVault.Audit.Verity.Source.InvLedger
 
-/-! Stop-boundary obstruction for `PendingLedger` (track I-d). Abstract transition shape, not a generated `stopEpoch` run. -/
+/-!
+NON-SELF-INDUCTIVENESS of `PendingLedger` alone (track I-d), relabelled.
+
+This is NOT a reachable counterexample: `obsBefore` is a DEGENERATE state
+(`strategyOf = 0`, violates `DeploymentWiring`; not an `InvFacts` state, not
+a generated run) and `obsAfter` is an abstract stop-boundary shape (211
+cleared, 216 + 1), not a generated `stopEpoch` result. It only shows why INV-1
+carries `NoFutureNormalReceipts`: the before state violates it. On wired
+`InvFacts ∧ NoFutureNormalReceipts` states the bucket proviso is discharged by
+`normalReceipt_zero_of_noFuture` (witness `Witness.noFuture_nonvacuous`); the
+generated `cleared_nonvacuous` witness lives in `InvLedgerWitness`.
+-/
 
 namespace ParetoCreditVault.Audit.Verity.Source.InvLedger.Witness
 open _root_.Verity
@@ -53,12 +64,6 @@ theorem obsBefore_openSum_zero : openAPR0Sum obsBefore = 0 := by
   right
   simp [obsBefore, futureKey, obs_strategy.1]
 
-/-- `pendingLedger_of_cleared`: every premise with a live guard. -/
-theorem cleared_nonvacuous : ∃ t, LedgerGuard t ∧ pendingWord t = 0 ∧
-    (∀ u, normalReceipt t u (epochWord t) = 0) ∧ openAPR0Sum t = 0 ∧ PendingLedger t :=
-  ⟨obsBefore, by decide +kernel, by decide +kernel, obsBefore_receipts_zero,
-    obsBefore_openSum_zero, obsBefore_ledger⟩
-
 theorem obsAfter_not_ledger : ¬ PendingLedger obsAfter := by
   intro h
   have hl := h (by decide +kernel) (by decide +kernel)
@@ -69,11 +74,11 @@ theorem obsAfter_not_ledger : ¬ PendingLedger obsAfter := by
   rw [hp] at hl
   omega
 
-/-- Kernel obstruction: guard live on both sides, 211 cleared, epoch advanced
+/-- Degenerate-state (not reachable) obstruction: guard live on both sides, 211 cleared, epoch advanced
 by exactly one, strategy address and every strategy parked word kept, the
 ledger holds before and fails after; the before state violates
 `NoFutureNormalReceipts`. -/
-theorem stop_boundary_obstruction : ∃ s t,
+theorem degenerate_selfInductive_obstruction : ∃ s t,
     LedgerGuard s ∧ LedgerGuard t ∧ PendingLedger s ∧ ¬ NoFutureNormalReceipts s ∧
     pendingWord t = 0 ∧ (epochWord t).val = (epochWord s).val + 1 ∧
     strategyOf t = strategyOf s ∧

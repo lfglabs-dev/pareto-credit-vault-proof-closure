@@ -51,17 +51,44 @@ theorem control_nonvacuous : ∃ s t v, InvFacts s ∧ LedgerGuard s ∧
   exact ⟨before, paused, (), before_facts, before_guard, ControlWitness.pause_success, hf, hg,
     pause_preserves_PendingLedger before_facts.pending_ledger ControlWitness.pause_success⟩
 
-/-- `pendingLedger_transport`: every premise on the generated pause step. -/
+/-- `pendingLedger_transport`: every premise (targeted `LedgerFrame`) on the
+generated pause step, live guard on both sides. -/
 theorem transport_nonvacuous : ∃ s t, PendingLedger s ∧ LedgerGuard s ∧ LedgerGuard t ∧
-    (LedgerGuard t → LedgerGuard s) ∧ strategyOf t = strategyOf s ∧
-    (∀ n, t.storageWords (.contractSlot (strategyOf s).toNat n) =
-      s.storageWords (.contractSlot (strategyOf s).toNat n)) ∧
-    (∀ k, t.storageWords (.scoped (strategyOf s).toNat k) =
-      s.storageWords (.scoped (strategyOf s).toNat k)) ∧ PendingLedger t := by
+    (LedgerGuard t → LedgerGuard s) ∧ LedgerFrame s t ∧ PendingLedger t := by
   obtain ⟨s, t, v, hi, hg, hp, hf, hgt, hl⟩ := control_nonvacuous
-  exact ⟨s, t, hi.pending_ledger, hg, hgt, fun _ => hg,
-    congrArg wordToAddress (hf.addr.keys (.addr 212) trivial),
-    fun n => hf.slots _ n, fun k => hf.maps _ k, hl⟩
+  exact ⟨s, t, hi.pending_ledger, hg, hgt, fun _ => hg, ledgerFrame_of_controlFrame hf, hl⟩
+
+/-- INV-1 internal invariant at the generated deployment witness. -/
+theorem before_noFuture : NoFutureNormalReceipts before :=
+  noFuture_of_receiptsZero Deployment.Witness.after_receipts_zero
+
+theorem before_LedgerInv : InvFacts before ∧ NoFutureNormalReceipts before :=
+  ⟨before_facts, before_noFuture⟩
+
+/-- The generated witness with only the strategy epoch word 216 advanced to 1
+(the epoch advance of the stop boundary). -/
+def bumped : ContractState :=
+  before.withStorageWords fun k =>
+    if k = .contractSlot (strategyOf before).toNat IdleCreditVault.epochNumber.slot then 1
+    else before.storageWords k
+
+theorem bumped_strategy : strategyOf bumped = strategyOf before := by decide +kernel
+
+theorem bumped_226 (u : Address) (e : Uint256) :
+    normalReceipt bumped u e = normalReceipt before u e := by
+  unfold normalReceipt
+  rw [bumped_strategy]
+  simp [bumped]
+
+/-- `normalReceipt_zero_of_noFuture`: every premise jointly (`NoFuture` on the
+generated deployment witness, 226 frame, strict advance). -/
+theorem noFuture_nonvacuous : ∃ s t, NoFutureNormalReceipts s ∧
+    (∀ u e, normalReceipt t u e = normalReceipt s u e) ∧
+    (epochWord s).val < (epochWord t).val ∧
+    ∀ u, normalReceipt t u (epochWord t) = 0 := by
+  have hadv : (epochWord before).val < (epochWord bumped).val := by decide +kernel
+  exact ⟨before, bumped, before_noFuture, bumped_226, hadv,
+    normalReceipt_zero_of_noFuture before_noFuture bumped_226 hadv⟩
 
 /-- `pendingLedger_of_delta`: every premise (frame instance `a = 0`). -/
 theorem delta_nonvacuous : ∃ (s t : ContractState) (a : Nat), PendingLedger s ∧ LedgerGuard t ∧
@@ -72,6 +99,18 @@ theorem delta_nonvacuous : ∃ (s t : ContractState) (a : Nat), PendingLedger s 
   ⟨before, before, 0, before_facts.pending_ledger, before_guard, id, rfl, (Nat.add_zero _).symm, (Nat.add_zero _).symm,
     before_facts.pending_ledger⟩
 
--- `pendingLedger_of_cleared` witness: `InvLedgerObstruction.cleared_nonvacuous`.
+theorem before_openSum_zero : openAPR0Sum before = 0 :=
+  openAPR0Sum_zero fun u => Or.inr (Deployment.Witness.after_receipts_zero.1 u).2.2.2.1
+
+/-- `pendingLedger_of_cleared`: every premise jointly on the generated wired
+deployment witness (an `InvFacts ∧ NoFutureNormalReceipts` state), live guard. -/
+theorem cleared_nonvacuous : ∃ t, InvFacts t ∧ NoFutureNormalReceipts t ∧ LedgerGuard t ∧
+    pendingWord t = 0 ∧ (∀ u, normalReceipt t u (epochWord t) = 0) ∧ openAPR0Sum t = 0 ∧
+    PendingLedger t := by
+  have hp : pendingWord before = 0 := by decide +kernel
+  have hb : ∀ u, normalReceipt before u (epochWord before) = 0 :=
+    fun u => (Deployment.Witness.after_receipts_zero.2.1 u _).1
+  exact ⟨before, before_facts, before_noFuture, before_guard, hp, hb, before_openSum_zero,
+    pendingLedger_of_cleared hp hb before_openSum_zero⟩
 
 end ParetoCreditVault.Audit.Verity.Source.InvLedger.Witness
