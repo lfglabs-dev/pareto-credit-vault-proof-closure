@@ -1,3 +1,14 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0EpochAccounting
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0Epoch
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0PublicDeltas
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0StopBucket
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0StopSuffix
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0StopAnchor
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0Claims
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0History
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0Deltas
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0Fresh
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Allocation
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Witness
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0
@@ -46,3 +57,123 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.helper_steps_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.positive_prepare_check
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.allocation_nonvacuous
+
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.trace_bucket_projection
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.entry_bucket_projection
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.Apr0RateFresh_of_maps
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.run_Apr0RateFresh
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.deployment_after_Apr0RateFresh
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.Apr0RateFresh_of_default
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.evm_add_delta_le
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_settlement_realized_deltas
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.preparation_rate_under_facts_fresh
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.preparation_settlement_under_transport
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Witness.PositiveLater.realized_share_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Witness.PositiveLater.realized_share_deltas
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.setEpochParams_preserves_Apr0RateFresh
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.preparation_other_rate_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.cleared_settlement_deltas_zero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.controlFrame_strategy_history
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_control_preserves_Apr0RateFresh
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_settlement_rate_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_request_rate_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_other_settlement_account_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_public_strategy_request_history_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.stamp_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.open_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.receipt_other
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.before_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.settle_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.generated_principal_delta_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.normal_zero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.ledger_zero_of_words
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.withdrawClaimPost_key_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_claimWithdraw_history_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_claimWithdraw_preserves_Apr0RateFresh
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_other_claimWithdraw_account_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.instantClaimPost_key_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_claimInstant_history_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_claimInstant_preserves_Apr0RateFresh
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_claimInstant_apr0_account_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.stopS1_preparation_prefix
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_stop_preparation_prefix
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.stopS1_nonempty_cash_preparation_suffix
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_nonempty_cash_preparation_suffix
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.underlyingsFrom_strategy_rate_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_stop_pull_rate_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_funded_cash_stop_suffix_rate_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_cash_accrual_rate_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_nonprogrammable_default_handler_flag
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_nondefault_stop_funding_success
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_nondefault_cash_stop_suffix_rate_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_nondefault_prepared_stop_suffix_rate_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.stopS1_nonempty_cash_preparation_final_rate
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_nonempty_cash_preparation_final_rate
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.stopSkim_apr0_account_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.stopSkim_epochPrincipalSum_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.skim_preparation_bucket_under_facts
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_preparation_bucket_and_final_rate
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.preparation_hop_rate_equation
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_actual_net_rate_under_facts_fresh
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_settlement_under_transport
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.strategyDepositState_running_epoch
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_running_deposit_epoch
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.deposit_preMint_epoch_running_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_running_deposit_epoch_nat
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_running_strategy_deposit_hop_epoch_nat
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.cashFinish_epoch_after_deposit
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_running_cash_finish_epoch_nat
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_running_cash_stop_tail_epoch_nat
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.cashAccounting_readSlot_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_running_cash_accounting_tail_epoch_nat
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.collectFull_parked_scalar_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.collectHop_readSlot_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.cashFunding_readSlot_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_running_cash_funding_tail_epoch_nat
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.stopPull_readSlot_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_running_nondefault_cash_pull_tail_epoch_nat
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_running_nondefault_prepared_stop_epoch_nat

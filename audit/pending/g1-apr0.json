@@ -7,13 +7,13 @@
         "A-INV-FACTS"
       ],
       "original_statement": "Request retains principal once, receives only request epoch's realized-interest share. Repeated settlement/later requests/later epochs cannot credit twice. Rounded individual interest sums <= bucket allocation; identify residue. Separate request epochs, open/settled principal, stored rate and per-user rounding. APR0 can have positive realized interest. Claim basis distinct from receipt burn when interest never minted as receipts.",
-      "progress": "General positive generated preparation allocation bound under frozen InvFacts; full-domain EVM distribution and exact residue; proportional realized share conditional on the historical stored-rate equation; exact successful-settlement principal delta. Boundary accounting across arbitrary invariant-satisfying traces and entries, generated helper preservation and public strategy request APR0-domain preservation. Positive second generated epoch and generated old-principal restamp witnesses. No full APR0-1 episode theorem or deployment reachability claim.",
+      "progress": "Projection labels corrected. Fresh generated deployment establishes Apr0RateFresh; generated setEpochParams and pause/unpause/emergencyShutdown/restoreOperations preserve it. Generated nonempty preparation covers positive and zero net and frames other epoch keys. APR0 helper request/settlement and the full public strategy request frame rate keys; different-account settlement preserves all user receipt words. Successful settlement permits arbitrary prior settled principal/interest through Nat deltas. preparation_settlement_under_transport ties net to actual preparation and denominator to stop epochPrincipalSum, but assumes historical rate/principal transport. PositiveLater witnesses actual bucket = net = 50. Joint InvFacts past-principal support witness with open50/prior-settled7 now builds. Full public stop-to-settlement trace and main joint witness remain OPEN. Public ordinary and instant claim history/freshness frames now build. Successful public override stop now has a connected generated preparation-prefix extraction; stop suffix remains OPEN. Nonempty cash override preparation now connects its calculated return values and prepared state to the remaining stopS2 suffix in the same public transaction. Generated cash accrual and complete funded cash stop suffix rate frames now build; successful funding branch is explicit, without a default-interest claim. Nondefault final boundary now discharges funding success for the complete cash/no-loss prepared suffix; intermediate wiring is derived. Actual public nonempty cash override preparation is now connected to final stop rate at every key, without historical transport or funding-success premises. Actual public preparation bucket is now identified with the original boundary epochPrincipalSum, with preparation epoch and all-address skim/account frames proved. Public-stop actual-net stored-rate equation now covers positive and zero net. Strongest fallback now begins with the actual public stop and assumes transport only after its final boundary. Exact generated running-deposit epoch increment now builds for positive and zero amount; no strict Nat monotonicity or public stop epoch composition claimed. Successful checked addition in original running deposit now proves exact Nat epoch+1 for positive and zero amount, excluding wraparound without a new assumption. Strict epoch advancement now composes through the actual deposit hop, complete cash finish and generated stopS7 cash segment, conditional on running input. Exact running epoch+1 now composes through generated cash stopS6 accounting and final finish, deriving the intermediate running/wiring premises. Exact running epoch+1 now composes through generated stopS5 collection, fee funding, accounting and finish; collection/funding scalar and strategy epoch frames are derived. Exact running Nat epoch+1 now composes through actual stopS2 preparation continuation: accrual, derived nondefault funding success, collection, fees, accounting and finish. Public prefix running/epoch composition remains open.",
       "obligation_status": {
         "boundary_accounting": {
           "status": "PARTIAL: projections + generated helper/request preservation (under A-INV-FACTS)",
           "theorems": [
-            "G1Apr0.trace_bucket_under_facts",
-            "G1Apr0.entry_bucket_under_facts",
+            "G1Apr0.trace_bucket_projection",
+            "G1Apr0.entry_bucket_projection",
             "G1Apr0.generated_public_request_domain",
             "G1Apr0.generated_request_bucket_preserved",
             "G1Apr0.generated_settlement_bucket_preserved"
@@ -72,13 +72,15 @@
             "G1Apr0Nonvacuity.requested_facts",
             "G1Apr0Nonvacuity.public_request_nonvacuous",
             "G1Apr0Nonvacuity.helper_steps_nonvacuous",
-            "G1Apr0Nonvacuity.allocation_nonvacuous"
+            "G1Apr0Nonvacuity.allocation_nonvacuous",
+            "G1Apr0PastWitness.before_facts",
+            "G1Apr0PastWitness.generated_principal_delta_nonvacuous"
           ],
-          "scope": "All 23 facts jointly satisfied on support states with real positive generated public strategy burn/mint request and successful positive generated preparation. Boundary/request/stamp/current-settlement premises covered together. Joint InvFacts witnesses with positive past principal for principal_delta, running, closed and default guards remain open. Independent proportional-settlement theorem historical-rate premises not jointly witnessed in this track. Support fixture is not derived from fresh deployment."
+          "scope": "All 23 frozen facts on support fixtures. Positive generated public strategy request and preparation jointly witnessed. Past-principal exact delta now jointly witnessed with open50 and prior settled7. PositiveLater actual bucket/net50 realized-share witness builds. Running/closed/default and full public trace main hypotheses remain OPEN; support fixtures are not fresh-deployment reachability proofs."
         },
         "foundational_trust": {
-          "status": "PROVED for the 43 new theorem declarations",
-          "scope": "All 43 theorem declarations match the own AxiomsTrack registrations. Module-only checks pass and report only propext, Classical.choice, Quot.sound. Final full-build evidence is recorded in the single G-1 receipt."
+          "status": "PROVED for all registered owned theorem declarations",
+          "scope": "All owned theorem declarations have own AxiomsTrack registrations. All 118 reports are permitted-only (propext, Classical.choice, Quot.sound). Final warm full-build evidence is recorded in the single G-1 receipt."
         }
       },
       "preserved_original_open_obligations": [
@@ -95,7 +97,7 @@
         "Discharge A-INV-FACTS via INV-1; no new operational assumption introduced.",
         "General zero-allocation freshness and historical realized-share episode closure; full Spec.Apr0PrincipalInterestOnce remains OPEN.",
         "Nonempty APR0 override, close and loss merged summary compositions.",
-        "Joint frozen-interface nonvacuity for positive past settlement, running/closed/default branches and historical proportional-settlement premises; fresh deployment reachability of support witnesses.",
+        "Joint frozen-interface nonvacuity for running/closed/default branches and all main public-trace hypotheses; fresh deployment reachability of support witnesses. Positive past-principal InvFacts support witness is now proved, without a generated-stop reachability assertion.",
         "Independent full clause and exact-commit source/spec/proof review.",
         "Canonical execution and actual-source differential coverage."
       ],
@@ -106,7 +108,98 @@
         "Witness states in G1Apr0Nonvacuity are support fixtures built by storage patches, not reachability proofs.",
         "Missing INV-1 fact for the APR0 predicate (requested from INV-1, not an assumption): Apr0RateFresh s := defaulted = 0 -> forall e, epoch <= e -> apr0RateByEpoch[e] = 0 (per public entry; violated mid stop-transaction).",
         "Receipt c0d25d7 is a warm incremental full-target build (exit 0, 1591 jobs)."
-      ]
+      ],
+      "iteration_2": {
+        "base": "1d48509",
+        "branch": "g/apr0-2",
+        "status": "PARTIAL; APR0-1 remains OPEN; public-stop explicit-transport variant",
+        "variant_target": "APR0-1 (under A-INV-FACTS + Apr0RateFresh)",
+        "freshness": {
+          "definition": "G1Apr0.Apr0RateFresh",
+          "ownership": "INV-1 obligation; not an operational assumption",
+          "deployment": "G1Apr0.run_Apr0RateFresh + deployment_after_Apr0RateFresh (generated Deployment.Witness.after, no storage patch)",
+          "public_preservation": "setEpochParams plus public_control_preserves_Apr0RateFresh: generated pause, unpause, emergencyShutdown and restoreOperations. All remaining listed public entries remain INV-1 obligations, not assumptions. Default guard consequence is not a catch transition proof. Full generated claimWithdrawRequest and claimInstantWithdrawRequest now preserve freshness, all rate keys and strategy epoch, including default branches.",
+          "unproved_public_entries": [
+            "isWalletAllowed",
+            "sendFundsToBorrower",
+            "getFundsFromBorrower",
+            "updateAccounting",
+            "setInstantWithdrawParams",
+            "setKeyringParams",
+            "setIsDepositDuringEpochDisabled",
+            "setIsInterestMinted",
+            "setIsProgrammableBorrower",
+            "finalizeDefault",
+            "startEpoch",
+            "stopEpoch",
+            "stopEpochWithDuration",
+            "getInstantWithdrawFunds",
+            "depositDuringEpoch",
+            "requestWithdraw",
+            "maxWithdrawable",
+            "writeOffDeposit",
+            "inherited IdleCDO/Base owner, deposit and administrative entries (excluding the proved pause/unpause/emergencyShutdown controls)"
+          ],
+          "proved_public_entries": [
+            "setEpochParams",
+            "pause",
+            "unpause",
+            "emergencyShutdown",
+            "restoreOperations",
+            "claimWithdrawRequest",
+            "claimInstantWithdrawRequest"
+          ]
+        },
+        "main_episode": "OPEN: establish a generated public stop-to-settlement/claim trace relation; prove slot 220 historical frame for every public entry (only generated preparation frame here), epoch monotonicity and stop increment, principal/stamp history through public bodies (including implicit settlement on later requests and claim clearing), connect the now-composed public cash override preparation/final rate to final epoch/account history and post-stop generated public rate/principal history and endpoint settlement deltas; instantiate every boundary InvFacts + Apr0RateFresh jointly. No APR0_1_under_facts_fresh claimed.",
+        "default_and_close": {
+          "default": "Explicitly excluded from public_stop_settlement_under_transport: initial and final public stop boundaries are nondefault. Default claim reads current epoch rate; freshness is vacuous after default, so its allocation requires a separate proof. Generated default-handler flag and funding-branch results do not prove default interest.",
+          "close": "Complete nonempty close-stop trace excluded: public fallback fixes stopEpoch newApr=0 and override interest>1, yielding the generated non-closing cash branch. Close collection/funding and historical episode proof remain open."
+        },
+        "validation": {
+          "host": "local mission host",
+          "spark": "5 GiB available at final check; no Spark build started, vLLM untouched. Cache reused via cp -a and rsync.",
+          "module": "1501 jobs, exit0",
+          "full": "1609 jobs, exit0; warm incremental target; 3.251 seconds",
+          "axioms": "118/118 permitted-only reports; no new proof escape hatches",
+          "receipt": "audit/receipts/mission-G1-2-5af1833-build.json",
+          "proof_commit": "5af1833c6c6409104b404ec043b2ab2168b995b7"
+        },
+        "strongest_variant": {
+          "theorem": "G1Apr0.public_stop_settlement_under_transport",
+          "scope": "Actual successful public cash override stop (interest>1, nonempty bucket, initial nondefault InvFacts + Apr0RateFresh, refinement, final nondefault) and later successful past-principal generated settlement. Actual intermediate preparation supplies net; original stop boundary supplies epochPrincipalSum. Arbitrary prior settled words; Spec principal delta exact and interest delta bounded by share. Only final-stop-to-settlement rate/principal transport remains explicit. Not an arbitrary public trace theorem; default/close excluded.",
+          "validation": "Module build passed (1501 jobs); 118 axiom registrations permitted-only. No public main trace claimed."
+        },
+        "witnesses": {
+          "realized_share_nonvacuous": "G1Apr0Witness.PositiveLater.realized_share_nonvacuous + realized_share_deltas: joint kernel witness on generated PositiveLater; actual bucket/net = 50. Does not claim InvFacts at all PositiveLater boundaries.",
+          "past_principal_InvFacts": "G1Apr0PastWitness.generated_principal_delta_nonvacuous: all 23 InvFacts, open principal50 stamped0 below epoch1, prior settled principal7, successful original generated _settleApr0 and exact principal delta50 jointly. Coherent support fixture patches the generated public request output; it is NOT a generated stop or deployment reachability proof.",
+          "main_theorem_all_hypotheses": "OPEN"
+        },
+        "historical_frames": {
+          "generated_settlement_rate_frame": "Original helper, all slot220 keys",
+          "generated_request_rate_frame": "Original APR0 helper, including implicit settlement, all slot220 keys",
+          "generated_other_settlement_account_frame": "Different account settlement preserves every 219 receipt word",
+          "generated_public_strategy_request_history_frame": "Complete generated public strategy request: every slot220 key and epoch216 preserved, under InvFacts wiring and RefinesPareto",
+          "controlFrame_strategy_history": "Merged control frames preserve every strategy slot220 key and epoch216; generated CDO pause/unpause/emergency/restore covered",
+          "missing": "Public CDO request/deposit/start/stop suffix transport and main generated-trace composition remain OPEN.",
+          "public_claimWithdraw_history_frame": "Full public generated claim: all rate keys and epoch; different-account receipt words preserved.",
+          "public_claimInstant_history_frame": "Full public instant claim: all rate keys, epoch and every APR0 account word preserved.",
+          "generated_cash_accrual_rate_frame": "Actual stopS2 cash/no-loss segment reaches stopS3 preserving every strategy rate key.",
+          "generated_funded_cash_stop_suffix_rate_frame": "Complete stopS3 funded cash/no-loss suffix preserves every strategy rate key, including collection, fees, accounting, deposit and APR updates. Requires actual generated funding self-call success explicitly; default catch not covered.",
+          "generated_nondefault_prepared_stop_suffix_rate_frame": "Actual stopS2-to-final cash/no-loss suffix preserves every rate key when final defaulted=0. Intermediate wiring and successful funding are derived; no separate funding-success or rate-transport premise.",
+          "generated_nondefault_stop_funding_success": "Nonprogrammable generated default handler establishes flag1. Nondefault final stopS4 boundary rules out catch and derives actual funding self-call success.",
+          "public_override_nonempty_cash_preparation_final_rate": "Actual generated public nonempty cash override stop, interest>1, nondefault final state: actual intermediate preparation call and its calculated returned values are connected, and every preparation rate equals final stop rate. InvFacts supplies initial wiring; intermediate wiring and funding derived. No rate-transport or successful-funding premise.",
+          "public_override_preparation_bucket_and_final_rate": "Same actual public nonempty cash override stop: connected skim and original generated preparation, preparation bucket = original boundary epochPrincipalSum, preparation epoch = original boundary epoch, every prepared rate = final stop rate. Initial InvFacts only; no mid-call InvFacts, free bucket/net or rate transport.",
+          "stopSkim_epochPrincipalSum_frame": "Real skim effect preserves every APR0 account word and all-address epoch principal sum.",
+          "public_override_actual_net_rate_under_facts_fresh": "Complete actual public nonempty cash override stop final stored-rate equation at original epoch: actual intermediate preparation net / original bucket, positive and zero net. Original-boundary InvFacts + freshness; all intermediate frames/funding derived.",
+          "generated_running_deposit_epoch": "Original generated strategy deposit when CDO running: exact EVM.add oldEpoch 1; now strengthened by generated_running_deposit_epoch_nat to exact Nat+1 without an extra no-wrap assumption. Public stop composition remains open.",
+          "generated_running_deposit_epoch_nat": "Successful original generated strategy deposit when CDO running: resulting epoch.val = old epoch.val + 1. Runtime checked addition supplies no-wrap bound; positive and zero amounts both covered. Public stop running-at-deposit and full composition remain open.",
+          "generated_running_cash_stop_tail_epoch_nat": "Actual generated CDO-to-strategy deposit hop, complete cash finish and enclosing stopS7 cash segment: parked strategy epoch.val advances exactly once when input CDO running. Checked addition excludes wraparound; later APR/flag writes preserve advanced epoch. Deriving running and intermediate wiring from full public stop remains open.",
+          "generated_running_cash_accounting_tail_epoch_nat": "Actual stopS6 cash accounting through final stopS7/finish: parked strategy epoch.val increases exactly once from a running segment input. Running, borrower mode, strategy epoch and intermediate wiring after accounting/fees are derived, not supplied. Earlier collection/funding/public-entry composition remains open.",
+          "generated_running_cash_funding_tail_epoch_nat": "Actual generated stopS5 cash collection, fee funding, accounting and finish: exact Nat epoch+1 from running input; intermediate running/wiring and collection/funding epoch preservation derived. Full public entry composition remains open.",
+          "generated_running_nondefault_prepared_stop_epoch_nat": "Actual generated stopS2 preparation continuation in cash/no-loss mode with running input and nondefault final boundary: exact Nat epoch+1 through accrual, borrower funding, collection, fees, accounting and finish. Funding success and intermediate running/wiring/epoch frames derived. Public prefix composition remains open."
+        },
+        "stop_anchor": "public_override_stop_preparation_prefix extracts actual connected generated preparation from successful non-closing public override stop, including nonempty APR0. Does not establish preparation-to-exit transport or main trace. public_override_nonempty_cash_preparation_suffix now additionally summarizes the actual nonempty preparation state and values and passes those exact values to stopS2 in the same successful public override transaction (cash mode). StopInv wiring is derived from InvFacts; refinement, positive bucket, interest>1 and cash mode are explicit. No historical frame or allocation value is assumed. Complete suffix/endpoint frames remain OPEN. Cash accrual and complete funded stop suffix now preserve all APR0 rate keys separately. Still need composition from preparation to endpoint with derived wiring and funding success, epoch/account history, arbitrary public trace and main witness. Preparation-continuation stopS2-to-final rate frame now derives intermediate wiring and funding success from generated code plus nondefault final boundary (cash/no-loss). Full public prefix composition, epoch/account history and main witness remain open. Public-prefix-to-final rate composition now builds for nonempty cash override and nondefault final boundary. Missing original-boundary bucket/epoch/account transport, later public history and main witness. Original-boundary bucket and preparation epoch identification now build for the same public cash override stop. Missing actual-net final stored-rate equation under original freshness, final epoch/account history, later public trace and main witness. Final stored-rate equation now uses actual preparation net and original stop bucket, including zero net under original freshness. public_stop_settlement_under_transport replaces the earlier helper-only fallback; only post-stop rate/principal transport remains explicit."
+      }
     }
   },
   "assumptions": []
