@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0RepeatedRequest
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0CdoRequestPrefix
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StrategyRequestCredit
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0RequestCredit
@@ -365,3 +366,10 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_admin_storage_frame
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_admin_apr0_frames
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_admin_preserves_Apr0RateFresh
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.current_stamp_settlement_state
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_cdo_current_request_no_credit
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_current_history_settled_credit_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_request_current_history_credit

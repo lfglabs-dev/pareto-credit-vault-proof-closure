@@ -285,6 +285,16 @@
           ],
           "scope": "Original successful generated setter bodies, including actual owner/manager authorization and guards. Proves scalar/address write footprint, all strategy rates/receipts/epoch/defaulted frames and Apr0RateFresh preservation; no InvFacts or new operational assumptions. PublicApr0FrameStep.admin integrates these setters into all existing finite mixed/epoch history allocation and freshness inductions.",
           "missing": "Other public entries and remaining stop modes, same-user episode transitions/repeated credit composition, and main all-boundary joint witness remain OPEN."
+        },
+        "same_epoch_repeated_public_requests": {
+          "theorems": [
+            "G1Apr0.current_stamp_settlement_state",
+            "G1Apr0.public_cdo_current_request_no_credit",
+            "G1Apr0.public_current_history_settled_credit_frame",
+            "G1Apr0.public_stop_epoch_history_request_current_history_credit"
+          ],
+          "scope": "Actual complete successful same-user public noninstant CDO requests beginning with receipt stamp equal current epoch, initialized/open/APR0/nonfinalized boundary, zero keyring/refinement, nonzero computed reqNet. Such requests add no settled credit. PublicApr0CurrentHistory integrates finite repetitions with already included public frame steps. Original-stop actual-net/bucket independent allocation at first public request endpoint remains valid through that finite current-stamp history; no credit transport premise.",
+          "missing": "Derivation of current-stamp scope for arbitrary later-request sequences, later-epoch new-episode credit separation, remaining public entry/stop mode coverage and main all-boundary joint witness remain OPEN."
         }
       }
     }
