@@ -333,6 +333,15 @@
       "producer": "IdleCDOCreditVault._deployTranche uses new IdleCDOTranche at reference/solidity/contracts/IdleCDOCreditVault.sol:435",
       "status": "named scope assumption; established by run_fresh_distinct and kernel deployment witness",
       "model": "Invariant.DeploymentWiring.tranche_fresh; Deployment.run_deploymentWiring hfaddr"
+    },
+    {
+      "id": "A-INV-FACTS",
+      "title": "Frozen inductive-invariant interface (temporary)",
+      "statement": "InvInterface.InvFacts s holds at the transaction-boundary pre-state of every guarantee theorem stated as forall s, InvFacts s -> ... . Fields 1-20 are clauses of Invariant.ClosureInvD (projection lemmas closureInvD_*, assembled by closureInvD_facts_partial). Fields 21-23 (RunningEndDate, the new PendingLedger equality slot 211 = current-epoch normal bucket 226 + current-epoch open APR0 principal while open and non-defaulted, and CollectedInstantReserveBacking = A-INV-COLLECTED-1) are explicit INV-1 obligations. Map: audit/missions/INV-FACTS-MAP.md.",
+      "classification": "temporary named hypothesis (never a Lean axiom); to be discharged by INV-1",
+      "producer": "PAR-PLAN wave 0 (Source/InvInterface.lean, PR #31)",
+      "status": "OPEN: discharged when INV-1 proves ClosureInvD s -> RunningEndDate s /\\ PendingLedger s /\\ CollectedInstantReserveBacking s (or strengthens ClosureInvD with them), establishment at deployment and preservation by every public entry; a final corollary then removes A-INV-FACTS from every guarantee",
+      "discharged_by": "INV-1 tracks I-a, I-b, I-c, I-d"
     }
   ],
   "compiler_facts": {
