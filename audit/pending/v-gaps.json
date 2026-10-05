@@ -13,15 +13,16 @@
         "G14",
         "G2"
       ],
-      "head": "TBD"
+      "head": "9422010693c1280abfa95d50400219f18e90b188"
     },
     "G29": {
+      "url": "https://github.com/lfglabs-dev/verity/pull/2470",
       "branch": "fix/pareto-g29-ctor",
       "stacked_on": "fix/pareto-g28-g14-g2",
       "gaps": [
         "G29"
       ],
-      "head": "TBD"
+      "head": "a02b60fa69deaee87f8702fdfd6104c80e000139"
     }
   },
   "gaps": {
@@ -57,6 +58,52 @@
       "sound_today": "The deferred `ITrancheDeployment.deploy(kind)` responder runs generated tranche initialization at fresh environment-supplied addresses through `hopCall`; storage effects are generated bodies, not handwritten.",
       "closure_must_assume": "(1) Deployed tranche addresses are fresh and distinct from every existing contract address (CREATE address derivation keccak(rlp(sender, nonce)) is NOT modelled); (2) tranche/strategy name and symbol metadata are not modelled (String storage unsupported; `_concat` not transcribed) and no guarantee may depend on them; (3) new contract code at the address is the generated IdleCDOTranche (no CREATE failure / out-of-gas branch).",
       "proposed_gaps_row_status": "G29: executable constructor FIXED (Verity PR, pending merge); deployment address derivation and metadata strings remain explicit modelling assumptions (verity#2465)."
+    }
+  },
+  "repin_impact": {
+    "method": "grep only on v/gaps-notes (base closure pin 600014d5); NO Pareto build was run. Lists are what to expect to break or need review after repinning to the #2469/#2470 heads; the controller must confirm by building.",
+    "G28_int256_reads": {
+      "changed_semantics": "executable getStorage on Int256 field `interestForOverUnderPerformance : Int256 := slot 300` (the only Int256 storage field in the closure, Cdo/IdleCDOEpochVariant.lean L74) now binds `Int256.ofUint256 word`; addPanic/subPanic with it resolve to the signed checked instances.",
+      "source_change_needed": "none (Cdo/IdleCDOEpochVariant.lean unchanged; requestWithdraw L784 and _startEpoch L732-733 pick up the new elaboration)",
+      "expected_to_break_or_flip": [
+        "ParetoCreditVault/Audit/Verity/Source/Steps/EpochRequest.lean (request summaries spell unsigned addPanic over Int256.toUint256; re-prove over Core.Int256.safeAdd)",
+        "ParetoCreditVault/Audit/Verity/Source/Steps/Witnesses.lean (requestWithdraw_adjustment_wrap_finding flips; restate as fixed-gap witness)"
+      ],
+      "direct_readers_of_slot_300_to_review": [
+        "ParetoCreditVault/Audit/Verity/Source/Interest1.lean",
+        "ParetoCreditVault/Audit/Verity/Source/Interest1Start.lean",
+        "ParetoCreditVault/Audit/Verity/Source/Apr0Full.lean",
+        "ParetoCreditVault/Audit/Verity/Source/Steps/EpochOps.lean",
+        "ParetoCreditVault/Audit/Verity/Source/Steps/StopChannels.lean",
+        "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Keyring.lean"
+      ],
+      "transitive_requestWithdraw_users_review_if_they_unfold_body": "all other files matching `requestWithdraw|_startEpoch` (45 files, e.g. KeyringRequest, KeyringBridge*, InvariantTrancheRequests, Steps/WithdrawRequest, Steps/Apr0Request, Steps/RequestLinks, Gate1ParityEpoch*); files that only use the Steps summaries as black boxes should be unaffected once EpochRequest is re-proved."
+    },
+    "G14_hop_lemmas": {
+      "changed_semantics": "none (additive lemmas in Verity/Core.lean + smoke only)",
+      "affected_files": [],
+      "note": "no Pareto file references hopCall_success_of_ne / hopCall_scoped_callee / hopCallView_getMapping(2); Steps/Claims.lean uses enterHop_readMap which is unchanged. Additive; no breakage expected."
+    },
+    "G2_kernel_eval": {
+      "changed_semantics": "none (test-only)",
+      "affected_files": []
+    },
+    "G29_executable_constructor": {
+      "changed_semantics": "every ordinary verity_contract with a `constructor` now also defines `<Contract>.constructor : params -> Contract Unit` (best effort; dropped if not executable).",
+      "new_decls_in_pareto": [
+        "ParetoCreditVault/Audit/Verity/Source/Tokens/IdleCDOTranche.lean (gets Tokens.IdleCDOTranche.constructor)",
+        "audit/repros/MI/Deploy.lean",
+        "audit/repros/MI/ConstructorExecutable.lean (should now pass)"
+      ],
+      "name_clash_check": "no Pareto file defines `def constructor`/`«constructor»` in a contract namespace -> no redeclaration errors expected.",
+      "optional_migration": [
+        "ParetoCreditVault/Audit/Verity/Source/InitializationFrame.lean",
+        "ParetoCreditVault/Audit/Verity/Source/InitializationScalarFrame.lean",
+        "ParetoCreditVault/Audit/Verity/Source/InitializationWiring.lean",
+        "ParetoCreditVault/Audit/Verity/Source/InitializationAllowanceFrame.lean",
+        "ParetoCreditVault/Audit/Verity/Source/InitializationAddressFrame.lean"
+      ],
+      "optional_migration_note": "these use the extracted Tokens.IdleCDOTranche._constructor helper; it stays valid, migration to the generated constructor is optional."
     }
   }
 }
