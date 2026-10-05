@@ -195,7 +195,7 @@
           "full_build_jobs": 1594,
           "axiom_reports": 36,
           "global_adoption": false,
-          "later_increment": "Latest InvRequestPricePrefix, updated price-tail/pair support and AxiomsTrack.InvClaims targeted Spark builds passed (1458 jobs); all 139 registered declarations use only permitted axioms. Existing full-build receipt validates bc29bc2, not later increments. Final full-head receipt refresh remains pending."
+          "later_increment": "Latest InvRequestPriceHop and AxiomsTrack.InvClaims targeted Spark builds passed (1459 jobs); all 150 registered declarations use only permitted axioms (148 permitted nonempty reports and 2 axiom-free reports). Existing full-build receipt validates bc29bc2, not later increments. Final full-head receipt refresh remains pending."
         }
       }
     }
