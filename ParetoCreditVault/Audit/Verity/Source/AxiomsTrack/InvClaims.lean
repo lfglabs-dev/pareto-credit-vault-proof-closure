@@ -1,0 +1,5 @@
+import ParetoCreditVault.Audit.Verity.Source.InvClaimsExclusions
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.excluded_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.excluded_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultedClosedClaimCE.excluded_ClosureInvD
