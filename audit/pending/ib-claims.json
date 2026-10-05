@@ -52,7 +52,19 @@
         "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_scopedStampRange",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_stampRange",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestDispatchWitness.normal_nonvacuous",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestDispatchWitness.public_nonvacuous"
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestDispatchWitness.public_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestAPR0Domain_of_frame",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestAPR0Domain_of_closure",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.strategyRequestWithdraw_preserves_APR0Domain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epochPrelude_preserves_APR0Domain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.withdrawOps_preserves_APR0Domain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestAPR0Domain_to_clauses",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestAccountingWitness.hop_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.reqNormal_preserves_APR0Domain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.reqInstant_preserves_APR0Domain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_APR0Domain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_APR0Accounting",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestAccountingDispatchWitness.public_nonvacuous"
       ],
       "ib_claims": {
         "candidate": "ClosureInvD unchanged",
@@ -71,10 +83,11 @@
           "Generated request accounting/skim prefix preserves APR0StampRange, with a nonzero actual CDO request support witness",
           "Request summary tranche burn/split tail preserves APR0StampRange with no intermediate accounting hypothesis",
           "Actual generated normal CDO-to-strategy request hop preserves scoped APR0 stamp range without intermediate accounting; nonzero witness includes full ClosureInvD and every theorem hypothesis",
-          "Complete actual public CDO request APR0StampRange preservation, including requester, AA/BB, zero-amount whole-balance handling and both dispatches, from unchanged incoming ClosureInvD; nonzero normal public witness includes every hypothesis and A-CDO-SELF-1"
+          "Complete actual public CDO request APR0StampRange preservation, including requester, AA/BB, zero-amount whole-balance handling and both dispatches, from unchanged incoming ClosureInvD; nonzero normal public witness includes every hypothesis and A-CDO-SELF-1",
+          "Complete actual public CDO request PhaseAPR0Accounting and ClosedPoolAPR0 preservation across AA/BB and normal/instant dispatch, with unchanged ClosureInvD input and all-hypothesis nonzero public witness. Active strategy-domain transport composes accounting/skim, fee updates, actual strategy execution and burn tail without assuming full intermediate ClosureInvD."
         ],
         "remaining": [
-          "Full CDO request ClosureInvD AA/BB and both dispatches (APR0StampRange, including requester, is now proved); remaining accounting/price/receipt/tranche/reserve composition and separate AA/BB dispatch nonzero witnesses",
+          "Full CDO request ClosureInvD AA/BB and both dispatches: remaining price, receipt/instant-bucket, tranche, reserve and running/distinctness composition. APR0 accounting, closed-pool and requester stamp range are now proved. Separate AA/BB dispatch nonzero witnesses remain.",
           "Claim no-orphan and APR0 accounting composition; exact candidate APR0 accounting is obstructed",
           "Loss/default/post-default nonzero incoming-ClosureInvD witnesses"
         ],
@@ -85,7 +98,7 @@
           "full_build_jobs": 1594,
           "axiom_reports": 36,
           "global_adoption": false,
-          "later_increment": "InvRequestStampRange, InvRequestPrefix, InvRequestTail, InvRequestHop, InvRequestInstant, InvRequestDispatch and AxiomsTrack.InvClaims targeted Spark builds passed (1442 jobs); 50 theorem registrations. Existing full-build receipt validates bc29bc2, not later increments. Final full-head receipt refresh remains pending."
+          "later_increment": "Latest InvRequestAccounting, InvRequestAccountingDispatch and AxiomsTrack.InvClaims targeted Spark builds passed (1444 jobs); 62 theorem registrations. Existing full-build receipt validates bc29bc2, not later increments. Final full-head receipt refresh remains pending."
         }
       }
     }

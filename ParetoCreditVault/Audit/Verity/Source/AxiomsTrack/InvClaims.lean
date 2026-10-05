@@ -1,4 +1,4 @@
-import ParetoCreditVault.Audit.Verity.Source.InvRequestDispatch
+import ParetoCreditVault.Audit.Verity.Source.InvRequestAccountingDispatch
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.excluded_ClosureInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.excluded_ClosureInvD
@@ -55,3 +55,16 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestDispatch
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_stampRange
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestDispatchWitness.normal_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestDispatchWitness.public_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.requestAPR0Domain_of_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.requestAPR0Domain_of_closure
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyRequestWithdraw_preserves_APR0Domain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochPrelude_preserves_APR0Domain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.withdrawOps_preserves_APR0Domain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.requestAPR0Domain_to_clauses
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestAccountingWitness.hop_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.reqNormal_preserves_APR0Domain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.reqInstant_preserves_APR0Domain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_APR0Domain
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_APR0Accounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestAccountingDispatchWitness.public_nonvacuous
