@@ -1,5 +1,4 @@
-import ParetoCreditVault.Audit.Verity.Source.InvClaimsStampCE
-import ParetoCreditVault.Audit.Verity.Source.InvRequestPhase
+import ParetoCreditVault.Audit.Verity.Source.InvRequestStamp
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.excluded_ClosureInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.excluded_ClosureInvD
@@ -28,5 +27,12 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestPhase
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsWitness.strategy_phase_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsWitness.strategy_components_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsWitness.cdo_components_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsWitness.strategy_transport_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheRequestUnderflowCE.excluded_ClosureInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_phaseLoss
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.normalAPR0_request_stamps
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestStampWitness.request_repairs_obstruction_stamps
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestStampWitness.stamp_summary_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestWitness.before_TrancheInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestWitness.before_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestWitness.request_phaseLoss_nonvacuous

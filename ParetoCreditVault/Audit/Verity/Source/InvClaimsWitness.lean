@@ -21,7 +21,7 @@ theorem before_TrancheInvD : TrancheInvD before := by
         ContractState.withStorageWords,CE4Deployed.before,CE4.before,epochDD,epochBase,cdoBase,
         Links.writeScopedAddr,ContractState.writeAddrSlot,Verity.defaultState,
         show strat.toNat = 3 from by decide +kernel,
-        show tok.toNat = 4 from by decide +kernel, natne hct]
+        show tok.toNat = 4 from by decide +kernel]
     have hmaps (c : Address) (hct : c ≠ tok) (hcs : c ≠ strat) (u : Address) :
         before.storageWords (.scoped c.toNat (.map 0 u)) =
           DepositNonvacuity.before.storageWords (.scoped c.toNat (.map 0 u)) := by
@@ -132,5 +132,33 @@ theorem cdo_components_nonvacuous : ∃ s t q amount, ClosureInvD s ∧ amount �
     cdo_claimWithdrawRequest_preserves_TrancheConsistency before_ClosureInvD hr,
     cdo_claimWithdrawRequest_preserves_RunningPaused before_ClosureInvD hr,
     cdo_claimWithdrawRequest_preserves_lossPriceEpochs ⟨before_ClosureInvD.1.1.1,before_ClosureInvD.2⟩ hr⟩
+
+theorem strategy_transport_nonvacuous : ∃ s t amount, ClosureInvD s ∧ amount ≠ 0 ∧
+    IdleCreditVault.claimWithdrawRequest ctx user
+      (s.enterHop s.thisAddress (strategyOf s)) = .success amount t ∧
+    DeployState (s.exitHop t s.thisAddress (strategyOf s)) ∧
+    StrategyTokenFrame (strategyOf s) (tokenOf s)
+      (s.enterHop s.thisAddress (strategyOf s)) t ∧
+    t.readSlot 2 = (s.enterHop s.thisAddress (strategyOf s)).readSlot 2 ∧
+    (∀ u, t.storageWords (.map 0 u) =
+      (s.enterHop s.thisAddress (strategyOf s)).storageWords (.map 0 u)) ∧
+    TrancheConsistency (s.exitHop t s.thisAddress (strategyOf s)) := by
+  obtain ⟨s,t,amount,hi,hn,h,_,_⟩ := strategy_phase_nonvacuous
+  obtain ⟨hf,_⟩ := strategyTokenFrm_claimWithdrawRequest s.thisAddress (strategyOf s) (tokenOf s) ctx user
+    _ amount t (strategyTokenState_enter hi.1.1.1.1) h
+  have wi := strategyTokenState_enter hi.1.1.1.1
+  have hSU : (s.enterHop s.thisAddress (strategyOf s)).thisAddress.toNat ≠
+      ((s.enterHop s.thisAddress (strategyOf s)).readAddrSlot 204).toNat := by
+    rw [wi.this_eq,wi.underlying_eq]; exact wi.ne_token
+  have hs : t.readSlot 2 = (s.enterHop s.thisAddress (strategyOf s)).readSlot 2 := by
+    apply claimWithdrawRequest_frame hSU h (.slot 2) (Or.inl rfl)
+    all_goals simp [FundedKey,PostDefaultKey,DefaultedKey,LossAdjustedKey]
+  have hm (u : Address) : t.storageWords (.map 0 u) =
+      (s.enterHop s.thisAddress (strategyOf s)).storageWords (.map 0 u) := by
+    apply claimWithdrawRequest_frame hSU h (.map 0 u) (Or.inr rfl)
+    all_goals simp [FundedKey,PostDefaultKey,DefaultedKey,LossAdjustedKey]
+  have hd := strategy_claimWithdrawRequest_preserves_DeployState hi.1.1.1.1 h
+  exact ⟨s,t,amount,hi,hn,h,hd,hf,hs,hm,
+    trancheConsistency_of_claimTokenFrame hi.1.1 hd hf hs hm⟩
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsWitness

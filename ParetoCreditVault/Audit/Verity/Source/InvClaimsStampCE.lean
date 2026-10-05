@@ -185,8 +185,6 @@ theorem strategy_obstruction : ∃ s q amount, ClosureInvD s ∧
     IdleCreditVault.claimWithdrawRequest ctx s.sender
       (s.enterHop s.thisAddress (strategyOf s)) = .success amount q ∧
     ¬ ClosureInvD (s.exitHop q s.thisAddress (strategyOf s)) := by
-  obtain ⟨s,t,hi,href,hp,h,hn⟩ := obstruction
-  obtain ⟨amount,q,hq,he⟩ := cdo_claimWithdrawRequest_hop hi h
   -- Use the concrete public witness to check its returned strategy amount.
   obtain ⟨a,q0,hq0,he0⟩ := cdo_claimWithdrawRequest_hop before_ClosureInvD actual_success
   have hv : (match (IdleCreditVault.claimWithdrawRequest ctx before.sender).run
