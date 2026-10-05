@@ -201,4 +201,103 @@ theorem generated_running_deposit_epoch_nat {ctx : Contracts.ExecutableCallConte
     simpa [ContractState.readSlot,ContractState.storage,ContractState.writeSlot,
       IdleCreditVault.epochNumber] using hnx
 
+/-- The actual generated CDO-to-strategy deposit hop advances the parked
+strategy epoch by one in Nat, when the CDO is still running. -/
+theorem generated_running_strategy_deposit_hop_epoch_nat
+    {ctx : Contracts.ExecutableCallContext} {strat tok aa : Address}
+    {amount result : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (hrunning : s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0)
+    (h : IdleCDOEpochVariant._strategyDeposit ctx strat amount s = .success result t) :
+    (strategySlot t strat 216).val = (strategySlot s strat 216).val + 1 := by
+  unfold IdleCDOEpochVariant._strategyDeposit at h
+  peel value u hhop
+  obtain ⟨hv,hs⟩ := pure_success.mp h
+  subst u
+  obtain ⟨post,hpost,ht⟩ := (hopCall_success hI.base.this_ne_strat).mp hhop
+  have hcd : (s.enterHop s.thisAddress strat).readAddrSlot 205 = s.thisAddress := hC
+  have hut : (s.enterHop s.thisAddress strat).thisAddress ≠
+      (s.enterHop s.thisAddress strat).readAddrSlot 204 := hUT
+  have hr : (s.enterHop s.thisAddress strat).storageWords (.contractSlot s.thisAddress.toNat 286) ≠ 0 := by
+    simpa [ContractState.enterHop,ContractState.switchSlotWorld,ContractState.withStorageWords,
+      ContractState.readSlot,ContractState.storage,IdleCDOEpochVariant.isEpochRunning] using hrunning
+  have he := generated_running_deposit_epoch_nat href hcd hI.base.this_ne_strat.symm hut hr hpost
+  rw [ht]
+  change ((s.exitHop post s.thisAddress strat).storageWords (.contractSlot strat.toNat 216)).val = _
+  rw [ContractState.exitHop_contractSlot_callee]
+  exact he
+
+/-- APR and flag writes after deposit preserve the advanced strategy epoch. -/
+theorem cashFinish_epoch_after_deposit (s : ContractState) (strat : Address)
+    (apr net : Uint256) :
+    strategySlot (stopCashFinishState s strat apr net) strat 216 =
+      strategySlot (stopStrategyDepositState
+        (s.writeSlot IdleCDOEpochVariant.lastEpochInterest.slot net) strat net) strat 216 := by
+  unfold stopCashFinishState
+  rw [flags_strategySlot,setApr_other _ _ _ _ (by decide) (by decide),writeSlot_strategySlot]
+
+/-- Successful generated cash finish advances the strategy epoch exactly
+once while the CDO is running; its later flag clearing cannot undo deposit. -/
+theorem generated_running_cash_finish_epoch_nat
+    {ctx : Contracts.ExecutableCallContext} {strat tok aa : Address}
+    {apr expected borrowed totalFees netInterest : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (hrunning : s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0)
+    (hcall : stopCashFinish ctx apr strat expected borrowed totalFees netInterest s = .success () t) :
+    (strategySlot t strat 216).val = (strategySlot s strat 216).val + 1 := by
+  have hJ := stopCashFinish_success href hI hC hUT hcall
+  have h := hcall
+  unfold stopCashFinish at h
+  peel written s1 hw
+  obtain rfl := setStorage_inv hw
+  peel deposited u hd
+  have hi1 := (stop_writeSlot (strat := strat) (tok := tok) (aa := aa) (keep := stopKeep)
+    IdleCDOEpochVariant.lastEpochInterest.slot netInterest (by simp [stopKeep]) (by decide) s hI).2
+  have hc1 : stratTok (s.writeSlot IdleCDOEpochVariant.lastEpochInterest.slot netInterest)
+      strat IdleCreditVault.idleCDO.slot = s.thisAddress := by
+    simpa [stratTok,ContractState.writeSlot] using hC
+  have hut1 : strat ≠ stratTok (s.writeSlot IdleCDOEpochVariant.lastEpochInterest.slot netInterest)
+      strat IdleCreditVault.underlyingToken.slot := by
+    simpa [stratTok,ContractState.writeSlot] using hUT
+  have hr1 : (s.writeSlot IdleCDOEpochVariant.lastEpochInterest.slot netInterest).readSlot
+      IdleCDOEpochVariant.isEpochRunning.slot ≠ 0 := by
+    simpa [ContractState.readSlot,ContractState.storage,ContractState.writeSlot,
+      IdleCDOEpochVariant.lastEpochInterest,IdleCDOEpochVariant.isEpochRunning] using hrunning
+  have he := generated_running_strategy_deposit_hop_epoch_nat
+    (s := s.writeSlot IdleCDOEpochVariant.lastEpochInterest.slot netInterest) href hi1 hc1 hut1 hr1 hd
+  have hjd := (stopStrategyDeposit_success
+    (s := s.writeSlot IdleCDOEpochVariant.lastEpochInterest.slot netInterest) href hi1 hc1 hut1 hd).2
+  have hue : strategySlot u strat 216 = strategySlot
+      (stopStrategyDepositState (s.writeSlot IdleCDOEpochVariant.lastEpochInterest.slot netInterest)
+        strat netInterest) strat 216 := by
+    change u.storageWords _ = _
+    rw [hjd]
+    rfl
+  change (t.storageWords (.contractSlot strat.toNat 216)).val = _
+  rw [hJ]
+  change (strategySlot (stopCashFinishState s strat apr netInterest) strat 216).val = _
+  rw [cashFinish_epoch_after_deposit,← hue]
+  simpa only [writeSlot_strategySlot] using he
+
+/-- The generated cash S7 segment, including checked net computation and
+all final APR/flag writes, advances a running strategy epoch exactly once. -/
+theorem generated_running_cash_stop_tail_epoch_nat
+    {ctx : Contracts.ExecutableCallContext} {strat tok aa : Address}
+    {apr pendingFees expected borrowed gross fees : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (hrunning : s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0)
+    (h : stopS7 ctx apr false strat pendingFees expected borrowed gross false 0 fees s = .success () t) :
+    (strategySlot t strat 216).val = (strategySlot s strat 216).val + 1 := by
+  rw [stopS7_cash_factor] at h
+  peel result u hnet
+  obtain ⟨hvalues,rfl⟩ := stopCashNet_success hnet
+  exact generated_running_cash_finish_epoch_nat href hI hC hUT hrunning h
+
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0
+
