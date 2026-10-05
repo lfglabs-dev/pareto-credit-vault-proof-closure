@@ -5,6 +5,7 @@ import ParetoCreditVault.Audit.Verity.Source.InvFinalizeReserve
 import ParetoCreditVault.Audit.Verity.Source.InvFinalizeSelfFrame
 import ParetoCreditVault.Audit.Verity.Source.InvFinalizeCdoReserve
 import ParetoCreditVault.Audit.Verity.Source.InvFinalizeCheckpoint
+import ParetoCreditVault.Audit.Verity.Source.InvFinalizeSelfPublic
 
 /-!
 Axiom audit, track `InvFinalize` (INV-1 I-c). Every entry must list only
@@ -58,3 +59,10 @@ Axiom audit, track `InvFinalize` (INV-1 I-c). Every entry must list only
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_preserves_FinalizeInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeCollectedCE.finalizeInvD_preservation_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_guarded_collected
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.selfTokenFrm_finalizeDefaultRecovery
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.selfTokenFrm_collectWithdrawFunds
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.selfTokenState_enter
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.selfAllowance_exit
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.selfAllowance_entry
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_entries_preserve_selfAllowance
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeCollectedCE.selfAllowance_entry_nonvacuous
