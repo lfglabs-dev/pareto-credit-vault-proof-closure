@@ -41,15 +41,14 @@ theorem withdrawOps_selectedNav (s : ContractState) (tr : Address) (amount und :
 /-- A successful checked conversion and the actual withdrawal burn preserve
 its selected checkpoint. The empty-supply case follows from the burn guard,
 so no extra saved-price equality hypothesis is imposed. -/
-theorem withdrawOps_preserves_selectedCheckpoint {s t u : ContractState}
+theorem withdrawOps_preserves_selectedCheckpoint_of_floor {s t : ContractState}
     {ctx : Contracts.ExecutableCallContext} {tr : Address} {amount und : Uint256} {v : Unit}
     (hne : s.thisAddress ≠ tr) (hi : TokenConsistency s tr 0 2)
     (hcp : (selectedPrice s tr).val * (supplyAt s tr).val ≤ (selectedNav s tr).val * 10^18)
-    (hc : IdleCDOEpochVariant._trancheToUnderlyings amount tr s = .success und u)
+    (hf : und.val = amount.val * (tranchePriceValue s tr).val / 10^18)
     (h : IdleCDOEpochVariant._withdrawOps ctx amount und tr s = .success v t) :
     (selectedPrice t tr).val * (supplyAt t tr).val ≤ (selectedNav t tr).val * 10^18 := by
   have hb := withdrawOps_checked_amount_bound hne hi h
-  have hf := request_trancheToUnderlyings_checked_floor hc
   have hprod : amount.val * (tranchePriceValue s tr).val = amount.val * (selectedPrice s tr).val := by
     by_cases hz : supplyAt s tr = 0
     · have ha : amount.val = 0 := by rw [hz] at hb; change amount.val ≤ 0 at hb; omega
@@ -86,6 +85,16 @@ theorem withdrawOps_preserves_selectedCheckpoint {s t u : ContractState}
     exact Core.Uint256.subNoWrap hbounds.1
   rw [hprice,hsupply,hnav]
   exact hbounds.2
+theorem withdrawOps_preserves_selectedCheckpoint {s t u : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {tr : Address} {amount und : Uint256} {v : Unit}
+    (hne : s.thisAddress ≠ tr) (hi : TokenConsistency s tr 0 2)
+    (hcp : (selectedPrice s tr).val * (supplyAt s tr).val ≤ (selectedNav s tr).val * 10^18)
+    (hc : IdleCDOEpochVariant._trancheToUnderlyings amount tr s = .success und u)
+    (h : IdleCDOEpochVariant._withdrawOps ctx amount und tr s = .success v t) :
+    (selectedPrice t tr).val * (supplyAt t tr).val ≤ (selectedNav t tr).val * 10^18 :=
+  withdrawOps_preserves_selectedCheckpoint_of_floor hne hi hcp
+    (request_trancheToUnderlyings_checked_floor hc) h
+
 namespace InvRequestPriceTailWitness
 open Steps.Witness
 
@@ -141,5 +150,16 @@ theorem selected_nav_nonvacuous : ∃ s t v,
   obtain ⟨s,t,u,v,hi,hne,ht,hp,hn,hu,hc,h,hpost⟩ := selected_checkpoint_nonvacuous
   exact ⟨s,t,v,hi,hne,hn,hu,h,withdrawOps_selectedNav s aa 1000000000000000000 1000000 hne⟩
 
+theorem floor_nonvacuous : ∃ s t v,
+    ClosureInvD s ∧ s.thisAddress ≠ aa ∧ TokenConsistency s aa 0 2 ∧
+    (selectedPrice s aa).val * (supplyAt s aa).val ≤ (selectedNav s aa).val * 10^18 ∧
+    (1000000000000000000 : Uint256) ≠ 0 ∧ (1000000 : Uint256) ≠ 0 ∧
+    (1000000 : Uint256).val = (1000000000000000000 : Uint256).val * (tranchePriceValue s aa).val / 10^18 ∧
+    IdleCDOEpochVariant._withdrawOps ctx 1000000000000000000 1000000 aa s = .success v t ∧
+    (selectedPrice t aa).val * (supplyAt t aa).val ≤ (selectedNav t aa).val * 10^18 := by
+  obtain ⟨s,t,u,v,hi,hne,ht,hp,hn,hu,hc,h,hpost⟩ := selected_checkpoint_nonvacuous
+  have hf := request_trancheToUnderlyings_checked_floor hc
+  exact ⟨s,t,v,hi,hne,ht,hp,hn,hu,hf,h,
+    withdrawOps_preserves_selectedCheckpoint_of_floor hne ht hp hf h⟩
 end InvRequestPriceTailWitness
 end ParetoCreditVault.Audit.Verity.Source.Invariant

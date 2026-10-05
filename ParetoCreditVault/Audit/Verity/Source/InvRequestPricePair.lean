@@ -9,12 +9,12 @@ set_option maxHeartbeats 8000000
 
 /-- The actual checked conversion and withdrawal tail preserve both raw
 checkpoints, whether AA or BB is selected. -/
-theorem withdrawOps_preserves_checkpointPair {s t u : ContractState}
+theorem withdrawOps_preserves_checkpointPair_of_floor {s t : ContractState}
     {ctx : Contracts.ExecutableCallContext} {tr : Address} {amount und : Uint256} {v : Unit}
     (hna : s.thisAddress ≠ aaOf s) (hnb : s.thisAddress ≠ bbOf s)
     (ht : aaOf s ≠ bbOf s) (htr : tr = aaOf s ∨ tr = bbOf s)
     (hi : TrancheConsistency s) (hcp : CheckpointPair s)
-    (hc : IdleCDOEpochVariant._trancheToUnderlyings amount tr s = .success und u)
+    (hf : und.val = amount.val * (tranchePriceValue s tr).val / 10^18)
     (h : IdleCDOEpochVariant._withdrawOps ctx amount und tr s = .success v t) :
     CheckpointPair t := by
   have hne : s.thisAddress ≠ tr := by rcases htr with rfl | rfl <;> assumption
@@ -59,7 +59,7 @@ theorem withdrawOps_preserves_checkpointPair {s t u : ContractState}
   · have hselpre : (selectedPrice s (aaOf s)).val * (supplyAt s (aaOf s)).val ≤
         (selectedNav s (aaOf s)).val * 10^18 := by
       simpa [selectedPrice,selectedNav,aaOf,aaTrancheSlot,IdleCDOEpochVariant.AATranche,IdleCDOCreditVault.AATranche] using hcp.1
-    have hsel := withdrawOps_preserves_selectedCheckpoint hna hi.aa hselpre hc h
+    have hsel := withdrawOps_preserves_selectedCheckpoint_of_floor hna hi.aa hselpre hf h
     have hselpost : (t.readSlot priceAASlot).val * (supplyAt t (aaOf s)).val ≤
         (t.readSlot lastNAVAASlot).val * 10^18 := by
       have he : (aaOf s == t.readAddrSlot aaTrancheSlot) = true := by
@@ -77,7 +77,7 @@ theorem withdrawOps_preserves_checkpointPair {s t u : ContractState}
     have hselpre : (selectedPrice s (bbOf s)).val * (supplyAt s (bbOf s)).val ≤
         (selectedNav s (bbOf s)).val * 10^18 := by
       simpa [selectedPrice,selectedNav,show s.readAddrSlot aaTrancheSlot = aaOf s from rfl,hn] using hcp.2
-    have hsel := withdrawOps_preserves_selectedCheckpoint hnb hi.bb hselpre hc h
+    have hsel := withdrawOps_preserves_selectedCheckpoint_of_floor hnb hi.bb hselpre hf h
     have hselpost : (t.readSlot priceBBSlot).val * (supplyAt t (bbOf s)).val ≤
         (t.readSlot lastNAVBBSlot).val * 10^18 := by
       have hnt : bbOf s ≠ t.readAddrSlot aaTrancheSlot := by change bbOf s ≠ aaOf t; rw [ha]; exact hn
@@ -88,6 +88,17 @@ theorem withdrawOps_preserves_checkpointPair {s t u : ContractState}
     · rw [hp priceAASlot (Or.inl rfl),hs (aaOf s) hna ht,hnavA]
       simpa [hn] using hcp.1
     · exact hselpost
+theorem withdrawOps_preserves_checkpointPair {s t u : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {tr : Address} {amount und : Uint256} {v : Unit}
+    (hna : s.thisAddress ≠ aaOf s) (hnb : s.thisAddress ≠ bbOf s)
+    (ht : aaOf s ≠ bbOf s) (htr : tr = aaOf s ∨ tr = bbOf s)
+    (hi : TrancheConsistency s) (hcp : CheckpointPair s)
+    (hc : IdleCDOEpochVariant._trancheToUnderlyings amount tr s = .success und u)
+    (h : IdleCDOEpochVariant._withdrawOps ctx amount und tr s = .success v t) :
+    CheckpointPair t :=
+  withdrawOps_preserves_checkpointPair_of_floor hna hnb ht htr hi hcp
+    (request_trancheToUnderlyings_checked_floor hc) h
+
 namespace InvRequestPricePairWitness
 open Steps.Witness
 
@@ -121,5 +132,17 @@ theorem nonvacuous : ∃ s t u v,
   have h := run_success_iff.mp hb
   exact ⟨s,t,u,v,hi,hna,hnb,ht,Or.inl ha,hi.1.1.2,hcp,by decide +kernel,by decide +kernel,hc,h,
     withdrawOps_preserves_checkpointPair hna hnb ht (Or.inl ha) hi.1.1.2 hcp hc h⟩
+theorem floor_nonvacuous : ∃ s t v,
+    ClosureInvD s ∧ s.thisAddress ≠ aaOf s ∧ s.thisAddress ≠ bbOf s ∧
+    aaOf s ≠ bbOf s ∧ (aa = aaOf s ∨ aa = bbOf s) ∧
+    TrancheConsistency s ∧ CheckpointPair s ∧
+    (1000000000000000000 : Uint256) ≠ 0 ∧ (1000000 : Uint256) ≠ 0 ∧
+    (1000000 : Uint256).val = (1000000000000000000 : Uint256).val * (tranchePriceValue s aa).val / 10^18 ∧
+    IdleCDOEpochVariant._withdrawOps ctx 1000000000000000000 1000000 aa s = .success v t ∧
+    CheckpointPair t := by
+  obtain ⟨s,t,u,v,hi,hna,hnb,ht,htr,hb,hcp,hn,hu,hc,h,hpost⟩ := nonvacuous
+  have hf := request_trancheToUnderlyings_checked_floor hc
+  exact ⟨s,t,v,hi,hna,hnb,ht,htr,hb,hcp,hn,hu,hf,h,
+    withdrawOps_preserves_checkpointPair_of_floor hna hnb ht htr hb hcp hf h⟩
 end InvRequestPricePairWitness
 end ParetoCreditVault.Audit.Verity.Source.Invariant
