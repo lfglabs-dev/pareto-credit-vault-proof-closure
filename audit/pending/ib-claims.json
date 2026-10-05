@@ -235,9 +235,8 @@
           "Defaulted and post-default normal-claim nonvacuity: for both Boolean dispatch modes, full incoming ClosureInvD, faithful context, distinct finalized status, a 200-unit reserve, actual strategy payout 200 and actual public CDO success are kernel checked. Finalized support has recoveryEpoch=currentEpoch=1; unfinalized default support has nonzero epochEndDate and a historical default receipt. Receipt ownership moves from normal to post-default without changing the total burn basis. Post DefaultPhase, TrancheConsistency, RunningPaused and LossPriceEpochs are proved. Support states do not assert deployment reachability."
         ],
         "remaining": [
-          "Full public CDO request ClosureInvD preservation is proved under faithful context, A-CDO-SELF-1 and zero keyring. All AA/BB \u00d7 normal/instant public-dispatch nonzero witnesses are proved. Final full-head build/receipt refresh remains pending.",
-          "Claim no-orphan and APR0 accounting composition; exact candidate APR0 accounting is obstructed",
-          "Completion audit of request context scope and claim obstruction coverage; all funded/loss/default/post-default nonzero incoming-ClosureInvD witnesses are proved."
+          "Request scope audit/lift: the proved full public CDO theorem requires zero keyring in addition to faithful context and A-CDO-SELF-1. The separate IdleCDOEpochVariantKeyring model admits live oracle calls; full ClosureInvD preservation for that model has not been established by this PR. Do not read the current theorem as live-keyring coverage.",
+          "Final full-head build and single receipt refresh after the request scope audit/lift."
         ],
         "validation": {
           "source_commit": "bc29bc256494c15065746776ff3eada7f8e3a69a",
