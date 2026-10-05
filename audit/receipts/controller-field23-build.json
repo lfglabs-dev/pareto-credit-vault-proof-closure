@@ -1,0 +1,15 @@
+{
+  "mission": "controller iface/field23-guard",
+  "base_commit": "028e73e2",
+  "build": "nice lake build (full, local x86_64), exit 0",
+  "jobs": "1684",
+  "axiom_reports": 5285,
+  "forbidden_axioms": 0,
+  "sorry_warnings": 0,
+  "changed": [
+    "Source/InvInterface.lean (field 23 -> GuardedCollectedBacking, closureInvD_facts_guarded)",
+    "Source/InvFinalizeCheckpoint.lean (uses interface definition)",
+    "AxiomsTrack/InvInterface.lean"
+  ],
+  "note": "warm incremental build on top of the cached main build; all downstream modules of InvInterface recompiled"
+}
