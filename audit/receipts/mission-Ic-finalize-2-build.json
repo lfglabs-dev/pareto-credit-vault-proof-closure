@@ -1,0 +1,11 @@
+{
+  "mission": "INV-1 I-c finalize iteration 3",
+  "branch": "inv/ic-finalize-2",
+  "base_commit": "1201dda",
+  "built_commit": "4c35c50f26c004573406096ef92eb03b79618352",
+  "host": "local x86_64, 12 cores (Spark not used)",
+  "build": "FULL 'nice lake build' (default target), exit 0, last job [1676/1677]",
+  "axioms": "all 20 #print axioms entries in AxiomsTrack/InvFinalize.lean are subsets of [propext, Classical.choice, Quot.sound]",
+  "forbidden_scan": "no sorry/admit/axiom/native_decide in Source/InvFinalize*.lean or AxiomsTrack/InvFinalize.lean",
+  "new_modules": ["Source/InvFinalizeCollectedCE.lean", "Source/InvFinalizeReserve.lean"]
+}
