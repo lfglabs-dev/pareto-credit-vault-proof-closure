@@ -123,7 +123,6 @@
             "isWalletAllowed",
             "sendFundsToBorrower",
             "getFundsFromBorrower",
-            "updateAccounting",
             "finalizeDefault",
             "startEpoch",
             "stopEpoch",
@@ -146,7 +145,8 @@
             "setKeyringParams",
             "setIsDepositDuringEpochDisabled",
             "setIsInterestMinted",
-            "setIsProgrammableBorrower"
+            "setIsProgrammableBorrower",
+            "updateAccounting"
           ],
           "partial_public_entries": {
             "stopEpoch": "public_override_nonempty_cash_preserves_Apr0RateFresh: initial InvFacts + Apr0RateFresh + defaulted0, interest>1, newApr0, nonzero APR0 total principal, cash mode, refinement and generated public success. Default final guard covered. Empty bucket, other stop modes and duration wrapper remain INV-1 obligations.",
@@ -306,6 +306,16 @@
           ],
           "scope": "Derives actual complete public CDO request current-epoch receipt stamp from nonfuture boundary stamp. PublicApr0RequestHistory has no per-request stamp hypothesis; induction derives current stamps and no settled-credit duplication through actual same-user requests interleaved with included public frames. Original stop actual-net/bucket allocation composes through first public request and this finite history with arbitrary prior-credit deltas.",
           "missing": "Same-user later-stop/new-episode credit separation, remaining public entries/stop modes and main all-boundary joint witness remain OPEN."
+        },
+        "public_accounting_history": {
+          "theorems": [
+            "G1Apr0.generated_force_accounting_storage_frame",
+            "G1Apr0.public_updateAccounting_storage_frame",
+            "G1Apr0.public_updateAccounting_apr0_frames",
+            "G1Apr0.public_updateAccounting_preserves_Apr0RateFresh"
+          ],
+          "scope": "Actual complete public updateAccounting under InvFacts/refinement: original authorization, skim and forced accounting, including shutdown and skip-default-check restoration. Proves all APR0 rates/receipt words/strategy epoch/default flag preserved, hence boundary freshness. Integrated as PublicApr0FrameStep.accounting into included mixed, epoch and repeated-request history allocation/freshness proofs. No APR0 transport premise.",
+          "missing": "Remaining public entries/stop modes, later-epoch same-user episode separation and main all-boundary joint witness remain OPEN."
         }
       }
     }

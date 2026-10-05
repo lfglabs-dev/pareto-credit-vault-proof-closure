@@ -382,3 +382,8 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_request_history_current
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_repeated_request_credit
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_force_accounting_storage_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_updateAccounting_storage_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_updateAccounting_apr0_frames
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_updateAccounting_preserves_Apr0RateFresh
