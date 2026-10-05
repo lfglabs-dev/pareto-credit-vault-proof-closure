@@ -7,7 +7,7 @@
         "A-INV-FACTS"
       ],
       "original_statement": "Request retains principal once, receives only request epoch's realized-interest share. Repeated settlement/later requests/later epochs cannot credit twice. Rounded individual interest sums <= bucket allocation; identify residue. Separate request epochs, open/settled principal, stored rate and per-user rounding. APR0 can have positive realized interest. Claim basis distinct from receipt burn when interest never minted as receipts.",
-      "progress": "Projection labels corrected. Fresh generated deployment establishes Apr0RateFresh; generated setEpochParams preserves it. Generated nonempty preparation rate covers positive and zero net and frames other epoch keys. Successful settlement allows arbitrary prior settled principal/interest via Nat deltas. preparation_settlement_under_transport ties net to actual preparation and denominator to the stop epochPrincipalSum, but still requires historical rate/principal transport. PositiveLater jointly witnesses the proportional share premises with actual bucket = net = 50. Full generated public stop-to-settlement trace and past-principal InvFacts witness remain OPEN.",
+      "progress": "Projection labels corrected. Fresh generated deployment establishes Apr0RateFresh; generated setEpochParams and pause/unpause/emergencyShutdown/restoreOperations preserve it. Generated nonempty preparation covers positive and zero net and frames other epoch keys. APR0 helper request/settlement and the full public strategy request frame rate keys; different-account settlement preserves all user receipt words. Successful settlement permits arbitrary prior settled principal/interest through Nat deltas. preparation_settlement_under_transport ties net to actual preparation and denominator to stop epochPrincipalSum, but assumes historical rate/principal transport. PositiveLater witnesses actual bucket = net = 50. Joint InvFacts past-principal support witness with open50/prior-settled7 now builds. Full public stop-to-settlement trace and main joint witness remain OPEN.",
       "obligation_status": {
         "boundary_accounting": {
           "status": "PARTIAL: projections + generated helper/request preservation (under A-INV-FACTS)",
@@ -97,7 +97,7 @@
         "Discharge A-INV-FACTS via INV-1; no new operational assumption introduced.",
         "General zero-allocation freshness and historical realized-share episode closure; full Spec.Apr0PrincipalInterestOnce remains OPEN.",
         "Nonempty APR0 override, close and loss merged summary compositions.",
-        "Joint frozen-interface nonvacuity for positive past settlement, running/closed/default branches and historical proportional-settlement premises; fresh deployment reachability of support witnesses.",
+        "Joint frozen-interface nonvacuity for running/closed/default branches and all main public-trace hypotheses; fresh deployment reachability of support witnesses. Positive past-principal InvFacts support witness is now proved, without a generated-stop reachability assertion.",
         "Independent full clause and exact-commit source/spec/proof review.",
         "Canonical execution and actual-source differential coverage."
       ],
@@ -156,8 +156,13 @@
           "close": "Complete public close-stop trace explicitly excluded. The helper preparation/settlement theorem has no close-mode flag and cannot establish successful nonempty closing stop, collection or final historical frames."
         },
         "validation": {
-          "module": "1494 jobs, exit0; 72/72 permitted-only axiom reports",
-          "full": "Final refresh of the existing single receipt pending; earlier receipt remains evidence only for its earlier proof snapshot."
+          "host": "local mission host",
+          "spark": "5 GiB available at final check; no Spark build started, vLLM untouched. Cache reused via cp -a and rsync.",
+          "module": "1494 jobs, exit0",
+          "full": "1602 jobs, exit0; warm incremental target; 1.592 seconds",
+          "axioms": "72/72 permitted-only reports; no new proof escape hatches",
+          "receipt": "audit/receipts/mission-G1-2-6c07a28-build.json",
+          "proof_commit": "6c07a280d032571190fc181869fa530acbbb9e1b"
         },
         "strongest_variant": {
           "theorem": "G1Apr0.preparation_settlement_under_transport",

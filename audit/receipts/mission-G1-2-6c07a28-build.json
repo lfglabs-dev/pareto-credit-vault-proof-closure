@@ -1,5 +1,5 @@
 {
-  "commit": "22c33b213f7a286d3ad8de648735593490c5467e",
+  "commit": "6c07a280d032571190fc181869fa530acbbb9e1b",
   "host": "local mission host (Spark builds skipped: 5\u20136 GiB available)",
   "command": "lake exe cache get && lake build ParetoCreditVault",
   "build_kind": "warm cache reused from Spark ~/work/g1-sol via cp -a to ~/work/g1-2-sol then rsync to local host",
@@ -7,23 +7,23 @@
     {
       "command": "lake exe cache get",
       "exit_code": 0,
-      "duration_s": 32.996,
-      "log_sha256": "342921861ec4d2cc9abc6898385450512c8b7249839c7dec2bc8790111aa5852"
+      "duration_s": 8.319,
+      "log_sha256": "90900c8ece33c8f8a0eb6c3297c5b4b6ed5a3675502e80b0230b1ca6df723ef2"
     },
     {
       "command": "lake build ParetoCreditVault",
       "exit_code": 0,
-      "duration_s": 25.523,
-      "log_sha256": "c1342e2f988ac288c12de96309f690fe9b692003e052ddcc8fe9cb61aa5cfd72"
+      "duration_s": 1.592,
+      "log_sha256": "51014e0213e34937cf6d6b8a84426975b5f772eb2ccb25f1f68a02c072ad7948"
     }
   ],
   "exit_code": 0,
-  "duration_s": 58.519,
-  "jobs": 1600,
-  "final_line": "Build completed successfully (1600 jobs).",
+  "duration_s": 9.911,
+  "jobs": 1602,
+  "final_line": "Build completed successfully (1602 jobs).",
   "sorry_warnings": [],
   "error_lines": [],
-  "build_log_sha256": "c1342e2f988ac288c12de96309f690fe9b692003e052ddcc8fe9cb61aa5cfd72",
+  "build_log_sha256": "51014e0213e34937cf6d6b8a84426975b5f772eb2ccb25f1f68a02c072ad7948",
   "axiom_lines": [
     {
       "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.evm_distribution_bound",
@@ -479,12 +479,122 @@
         "Classical.choice",
         "Quot.sound"
       ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.controlFrame_strategy_history",
+      "axioms": [
+        "propext"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_control_preserves_Apr0RateFresh",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_settlement_rate_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_request_rate_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_other_settlement_account_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_public_strategy_request_history_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.stamp_zero",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.open_zero",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.receipt_other",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.before_facts",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.settle_check",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.generated_principal_delta_nonvacuous",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.normal_zero",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0PastWitness.ledger_zero_of_words",
+      "axioms": [
+        "propext"
+      ]
     }
   ],
   "module_command": "lake build ParetoCreditVault.Audit.Verity.Source.AxiomsTrack.G1Apr0",
   "module_exit_code": 0,
-  "module_jobs": 1474,
-  "module_log_sha256": "99fa60dcb32a72bc6bea4f8259a4f170c7f45fb7a3c798d51fa6d1bce6c38cb1",
+  "module_jobs": 1494,
+  "module_log_sha256": "b48aa13473a5cc22c96771f51098039d215ef75b4811c2a4af59cfc3e5a93128",
+  "axiom_registration_count": 72,
+  "module_stack_limit_kib": 65536,
+  "source_input_count": 328,
   "build_inputs_sha256": {
     "ParetoCreditVault/Audit/Common/Arithmetic.lean": "75b2a6dcc1c5d7e7302a4f605332773f1525e1aecffcd53e2bc3791a29f4dd5f",
     "ParetoCreditVault/Audit/Common/Calls.lean": "e7dbe9b3f0e3cf872b281641e2523faa48714cd24f79b017147ffc06459c1a84",
@@ -504,7 +614,7 @@
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Apr0.lean": "47da0b531a4ec2410bf9ac82649138f7905ce4718c47a45c90a6fb98b86e1d84",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Claim.lean": "555999819d3938b22681b82a01f9a84e512a50e2df4dec2e01b71c73ecc060ac",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Findings.lean": "5815fabefd977aab61ab77e1fd7254ceee69aa1275edf105663469f3b99bd6c8",
-    "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G1Apr0.lean": "10728cdb90dda05f81aace223ef8270aa5e1db19d8ded88c2d80fc1293fe3bad",
+    "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G1Apr0.lean": "5c6275455a52fff13f83f63fef2a10cebeec2a4f92e36572135774f5305ad097",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Interest.lean": "bb52091c32e855d1e578d973504d84068cb73398e5a425e74a2efa51f3aac311",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Inv.lean": "505e8425351eefa3dd70fb6d7b09cdd1e807ec6d7e2d4a3a73d49514defe39e3",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/InvInterface.lean": "97dea07fa83384405cb793b5819928118e2c70a805f460ab8dc0a7c25c74dd7c",
@@ -534,8 +644,10 @@
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0.lean": "f70a21d3a740975e51fec69c041068c9d6027160f4a48464570ada324c3205d0",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0Allocation.lean": "04c3b26ec195008729246452fef0d644f95d3d2642b2e899883975b90a204da8",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0Deltas.lean": "acfc24a9d704463e09c51ddb264d1d69ba5a699d88eb46c915b825df3ed236a3",
-    "ParetoCreditVault/Audit/Verity/Source/G1Apr0Fresh.lean": "5065bfa916bb938b780845fbf122d34835f1eee705f1fb5d839f3c7a085e94ec",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0Fresh.lean": "267c2b2f8330717ec87098e192533adbb76cf32d2fed5a4e946474d95f34e3d4",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0History.lean": "082af68b6ba14d2fe8f04151ad89f3ad0abadba42d17313b807b7cd61c1dc333",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0Nonvacuity.lean": "34d30c378ab139103f83a96772ef07ab4d30e318ede6ef79f10e37b20a5e2fff",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0PastWitness.lean": "a112e91bf244197ecdaf922e701c823f6c3f42df802c5dd8f2667b7e1271b3f6",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0Witness.lean": "767c04a756b945022f6d3e6b3c7f4af12b9598510892f3f26626d698c4119028",
     "ParetoCreditVault/Audit/Verity/Source/Gate1Parity.lean": "6f145511cf84a59916e9096182df80bb19c430f610d4857a813c7994857521d4",
     "ParetoCreditVault/Audit/Verity/Source/Gate1ParityCdo.lean": "7065be41eb658178bde50df4a55483227dde3fae75e3e954d9a2cd4a05cc9f57",
@@ -813,7 +925,5 @@
     "ParetoCreditVault/Audit/Verity/Source/Upgrade.lean": "e1eb1c8facf6cc85d4db48f2c81adeec7ac83732696b5280f74455dd6d1a6c71",
     "ParetoCreditVault/Audit/Verity/Source/UpgradeFinalize.lean": "09024c0013071e22acf722dfe404d4dc67b6db491a44a3e9539fd30475166143"
   },
-  "source_input_count": 326,
-  "axiom_registration_count": 58,
-  "scope": "APR0-1 OPEN. Kernel checks for explicit-transport helper variant only; no complete generated public-trace theorem or main witness."
+  "scope": "APR0-1 OPEN. Explicit-transport helper variant, deployment/control freshness, historical helper/strategy frames and past-principal InvFacts witness checked. No complete public generated-trace main theorem or main witness."
 }
