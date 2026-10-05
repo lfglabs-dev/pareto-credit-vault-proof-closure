@@ -2,7 +2,7 @@
   "guarantees": {
     "INV-1": {
       "track": "I-c finalizeDefault / finalizeDefaultRecovery",
-      "status_note": "PARTIAL. Proved (module build, see receipt): StrategySelfAllowanceZero strengthening, FinalizeInvD = ClosureInvD AND StrategySelfAllowanceZero, deployment establishment (Deployment.run_initialFinalizeInvD), FinalizeSelfRecoveryCE / FinalizeSelfRecoveryPausedCE excluded (not FinalizeInvD before), nonvacuity of the allowance clause on a real defaulted finalize; full finalizeDefault: RunningEndDate, DefaultPhase and PendingLedger (vacuous, defaulted != 0 forced by the generated guard and kept by the CDO frame). OPEN (owner: I-c follow-up): remaining ClosureInvD clauses across finalizeDefault/finalizeDefaultRecovery (TrancheInvD components incl. ReserveBound under recovery inflow), CollectedInstantReserveBacking preservation (collect/instant claims/finalize), joint non-vacuity of the full preservation theorem.",
+      "status_note": "PARTIAL (iteration 3). New: (1) KERNEL CE IC-COLLECTED-FINALIZE: FinalizeCollectedCE.collected_backing_not_preserved \u2014 a FinalizeInvD+RunningEndDate+PendingLedger+CollectedInstantReserveBacking state with 229[216]=200 > 212=40, generated public finalizeDefault succeeds, ReserveBound holds after, CollectedInstantReserveBacking fails after (222: 200 -> 360, cash 400, clause demands 520). Classified as a CLAUSE WEAKNESS, not a source finding: the strategy cash is not double-spent; ReserveBound holds; the clause re-adds 229-212 although that cash is now inside 222. (2) Strategy-level finalizeDefaultRecovery: ReserveBound preserved given the pre-state collected premise + A-TOK-1 + StrategySelfAllowanceZero (Recovery1Full.successful_reserve_bound); self-allowance preserved (successful_self_allowance_zero); finalized word = 1 so the proposed guarded clause is vacuous after (successful_finalized_word); recovery pull bounded by source allowance (success_recovery_source_allowance); joint kernel non-vacuity (FundedWitness.reserve_bound_nonvacuous, nonzero third-party recovery). OPEN: lift of ReserveBound/self-allowance to the public CDO finalizeDefault (skim/tail frames on token words), remaining TrancheInvD components of ClosureInvD / EpochClosureInvD across finalizeDefault, StrategySelfAllowanceZero frame for all other public entries, guarded-clause preservation across collect/claim entries.",
       "theorems": [
         "Invariant.StrategySelfAllowanceZero",
         "Invariant.FinalizeInvD",
@@ -15,7 +15,15 @@
         "Invariant.finalizeDefault_post_defaulted",
         "Invariant.finalizeDefault_PendingLedger",
         "Invariant.finalizeDefault_boundary_clauses",
-        "Deployment.run_collectedInstantReserveBacking (existing on main, reused: deployment establishment of collected_backing)"
+        "Deployment.run_collectedInstantReserveBacking (existing on main, reused: deployment establishment of collected_backing)",
+        "Invariant.FinalizeCollectedCE.collected_backing_not_preserved",
+        "Invariant.FinalizeCollectedCE.before_ClosureInvD",
+        "Invariant.FinalizeCollectedCE.after_reserveBound",
+        "Recovery1Full.success_recovery_source_allowance",
+        "Recovery1Full.successful_reserve_bound",
+        "Recovery1Full.successful_self_allowance_zero",
+        "Recovery1Full.successful_finalized_word",
+        "Recovery1Full.FundedWitness.reserve_bound_nonvacuous"
       ]
     }
   },
@@ -28,10 +36,10 @@
   "obstructions": [
     {
       "id": "IC-COLLECTED-FINALIZE",
-      "status": "ANALYTIC, NOT YET KERNEL-CERTIFIED",
+      "status": "KERNEL-CERTIFIED (InvFinalizeCollectedCE.lean)",
       "statement": "finalizeDefaultRecovery (IdleCreditVault.sol L683-L693, L716-L723) sets defaultRecoveryReserve := recovered + prefunded + reserve with prefunded = 229[epoch] - 212 when 212 != 0, and leaves 212 and 229 unchanged; strategy balance rises by at most recovered. Post-state CollectedInstantReserveBacking then requires reserve + 2*(229-212) <= bal while the pre-state gives only reserve + (229-212) <= bal: the prefunded cash is counted twice.",
-      "reachability": "Requires a defaulted epoch with partially funded instant requests (0 < 212 < 229[epoch]) at finalization; plausible on reachable states, not yet witnessed.",
-      "proposed_strengthening": "Guard the collected clause by the unfinalized phase: (225 = 0) -> CollectedInstantReserveBacking; after finalization the prefunded cash is inside 222 and ReserveBound (field 15) is the correct backing fact. Controller decision (InvInterface frozen).",
+      "reachability": "Source-reachable shape: startEpoch with pendingInstant > CDO cash sends all cash and leaves 0 < 212 < 229[epoch] (IdleCDOEpochVariant.sol L280-L287); getInstantWithdrawFunds/stop failure then defaults (L572, L401); finalizeDefault books prefunded = 229-212 into 222 (IdleCreditVault.sol L686, L716-L723). This is NOT a protocol finding: no cash is double-counted in the contract. The prefunded cash already sits in the strategy; 222 now includes it once, and claims of the defaulted instant bucket pay from 222 via _transferDefaultRecovery, with 212 decremented as unfunded remainder (L849-L855). The double count exists only in the invariant clause, which keeps adding 229-212 after finalization.",
+      "proposed_strengthening": "Replace field 23 by the guarded form: (strategy 225 low byte = 0) -> CollectedInstantReserveBacking. After finalization ReserveBound (field 15) is the backing fact; successful_reserve_bound shows it is preserved by finalizeDefaultRecovery from the pre-state collected clause. Controller decision (InvInterface frozen, unchanged here).",
       "owner": "controller + I-c follow-up"
     }
   ]

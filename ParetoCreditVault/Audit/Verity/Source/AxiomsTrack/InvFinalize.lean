@@ -1,5 +1,7 @@
 import ParetoCreditVault.Audit.Verity.Source.InvFinalizeAllowance
 import ParetoCreditVault.Audit.Verity.Source.InvFinalizeLedger
+import ParetoCreditVault.Audit.Verity.Source.InvFinalizeCollectedCE
+import ParetoCreditVault.Audit.Verity.Source.InvFinalizeReserve
 
 /-!
 Axiom audit, track `InvFinalize` (INV-1 I-c). Every entry must list only
@@ -18,3 +20,11 @@ Axiom audit, track `InvFinalize` (INV-1 I-c). Every entry must list only
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_post_defaulted
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_PendingLedger
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_boundary_clauses
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeCollectedCE.collected_backing_not_preserved
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeCollectedCE.before_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeCollectedCE.after_reserveBound
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.success_recovery_source_allowance
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_reserve_bound
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_self_allowance_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.successful_finalized_word
+#print axioms ParetoCreditVault.Audit.Verity.Source.Recovery1Full.FundedWitness.reserve_bound_nonvacuous
