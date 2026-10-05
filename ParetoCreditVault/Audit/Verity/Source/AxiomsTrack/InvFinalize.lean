@@ -57,3 +57,4 @@ Axiom audit, track `InvFinalize` (INV-1 I-c). Every entry must list only
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_preserves_checkpoints
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_preserves_FinalizeInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeCollectedCE.finalizeInvD_preservation_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_guarded_collected
