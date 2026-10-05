@@ -294,7 +294,18 @@
             "G1Apr0.public_stop_epoch_history_request_current_history_credit"
           ],
           "scope": "Actual complete successful same-user public noninstant CDO requests beginning with receipt stamp equal current epoch, initialized/open/APR0/nonfinalized boundary, zero keyring/refinement, nonzero computed reqNet. Such requests add no settled credit. PublicApr0CurrentHistory integrates finite repetitions with already included public frame steps. Original-stop actual-net/bucket independent allocation at first public request endpoint remains valid through that finite current-stamp history; no credit transport premise.",
-          "missing": "Derivation of current-stamp scope for arbitrary later-request sequences, later-epoch new-episode credit separation, remaining public entry/stop mode coverage and main all-boundary joint witness remain OPEN."
+          "missing": "Per-request stamp premises now eliminated in derived_repeated_request_stamps. Later-epoch new-episode separation, remaining public history/stop modes and main all-boundary witness remain OPEN."
+        },
+        "derived_repeated_request_stamps": {
+          "theorems": [
+            "G1Apr0.strategy_withdraw_state_request_stamp",
+            "G1Apr0.cdo_normal_request_stamp",
+            "G1Apr0.public_cdo_apr0_request_stamp",
+            "G1Apr0.public_request_history_current",
+            "G1Apr0.public_stop_epoch_history_repeated_request_credit"
+          ],
+          "scope": "Derives actual complete public CDO request current-epoch receipt stamp from nonfuture boundary stamp. PublicApr0RequestHistory has no per-request stamp hypothesis; induction derives current stamps and no settled-credit duplication through actual same-user requests interleaved with included public frames. Original stop actual-net/bucket allocation composes through first public request and this finite history with arbitrary prior-credit deltas.",
+          "missing": "Same-user later-stop/new-episode credit separation, remaining public entries/stop modes and main all-boundary joint witness remain OPEN."
         }
       }
     }
