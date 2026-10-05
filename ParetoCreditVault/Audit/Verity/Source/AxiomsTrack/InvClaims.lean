@@ -1,4 +1,4 @@
-import ParetoCreditVault.Audit.Verity.Source.InvRequestPricePrefix
+import ParetoCreditVault.Audit.Verity.Source.InvRequestPriceHop
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.excluded_ClosureInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.excluded_ClosureInvD
@@ -151,3 +151,15 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestPricePrefix
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPricePrefixWitness.journal_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPricePrefixWitness.actual_skim_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPricePrefixWitness.accounting_prefix_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.requestPriceFrame_trans
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.requestPriceFrame_withJ
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyRequestWithdraw_priceFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyRequestInstantWithdraw_priceFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.requestPriceFrame_writeSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.requestPriceFrame_conversionPrice
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.requestPriceFrame_checkedFloor
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.requestPriceFrame_preserves_checkpointPair
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPriceHopWitness.normal_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPriceHopWitness.instant_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPriceHopWitness.transport_nonvacuous

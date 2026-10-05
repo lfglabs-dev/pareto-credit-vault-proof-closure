@@ -141,7 +141,18 @@
         "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPricePrefixWitness.skim_nonvacuous",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPricePrefixWitness.journal_nonvacuous",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPricePrefixWitness.actual_skim_nonvacuous",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPricePrefixWitness.accounting_prefix_nonvacuous"
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPricePrefixWitness.accounting_prefix_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestPriceFrame_trans",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestPriceFrame_withJ",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.strategyRequestWithdraw_priceFrame",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.strategyRequestInstantWithdraw_priceFrame",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestPriceFrame_writeSlot",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestPriceFrame_conversionPrice",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestPriceFrame_checkedFloor",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestPriceFrame_preserves_checkpointPair",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPriceHopWitness.normal_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPriceHopWitness.instant_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPriceHopWitness.transport_nonvacuous"
       ],
       "ib_claims": {
         "candidate": "ClosureInvD unchanged",
@@ -169,7 +180,8 @@
           "Request price support: actual generated checked tranche-to-underlying conversion has an unwrapped natural floor; a bounded burn preserves the natural checkpoint and cannot underflow NAV. Full-closure nonzero conversion witnesses and a strictly positive fractional-rounding arithmetic witness include every premise. Public price clause composition remains open.",
           "Actual generated withdrawal tail preserves the selected raw checkpoint when paired with the successful checked conversion from the same state. The burn guard and tranche token consistency derive the amount-to-supply bound; empty supply is handled without an extra saved-price equality assumption. Full-ClosureInvD nonzero conversion/burn witnesses satisfy every theorem hypothesis. Other-tranche and full-public price composition remain open.",
           "Actual successful checked conversion and withdrawal burn/split tail preserve both raw price checkpoints for either AA or BB selection. The selected checkpoint uses the burn bound and floor argument; the other tranche supply, price and NAV are framed. A nonzero kernel witness includes full incoming ClosureInvD and every theorem hypothesis. Full-public prefix/dispatch price composition remains open.",
-          "Actual generated request skim-and-accounting prefix preserves both raw checkpoints from unchanged full incoming ClosureInvD. Skim frames saved prices/NAVs and tranche supplies; accounting uses the existing generated checked checkpoint theorem. Nonzero public support and actual prefix witnesses include every hypothesis. Tail preservation now also accepts the natural floor relation derived from checked conversion, enabling transport through fee writes and strategy dispatch. Full public dispatch price composition remains open."
+          "Actual generated request skim-and-accounting prefix preserves both raw checkpoints from unchanged full incoming ClosureInvD. Skim frames saved prices/NAVs and tranche supplies; accounting uses the existing generated checked checkpoint theorem. Nonzero public support and actual prefix witnesses include every hypothesis. Tail preservation now also accepts the natural floor relation derived from checked conversion, enabling transport through fee writes and strategy dispatch. Full public dispatch price composition remains open.",
+          "Actual normal and instant CDO-to-strategy request calls frame the saved prices, NAVs, tranche addresses/supplies and empty-tranche oneToken fallback. The observation frame transports both checkpoints and the earlier checked conversion floor through journal/fee writes and dispatch. Nonzero normal/instant generated-hop witnesses and a nonzero checked conversion/journal/fee-write witness include all helper hypotheses. Full public price dispatch composition remains open."
         ],
         "remaining": [
           "Full CDO request ClosureInvD AA/BB and both dispatches: remaining price and reserve preservation, then compose all proved clauses. APR0 accounting/closed-pool/stamps, receipt backing/CDO no-receipts, instant epoch-buckets, tranche consistency, running/paused and distinctness are now proved. Separate AA/BB public-dispatch nonzero witnesses remain.",
