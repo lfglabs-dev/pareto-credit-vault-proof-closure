@@ -1,4 +1,4 @@
-import ParetoCreditVault.Audit.Verity.Source.InvRequestPriceTail
+import ParetoCreditVault.Audit.Verity.Source.InvRequestPricePair
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.excluded_ClosureInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.excluded_ClosureInvD
@@ -135,3 +135,6 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestPriceTail
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPriceTailWitness.selected_checkpoint_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPriceTailWitness.amount_bound_nonvacuous
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPriceTailWitness.selected_nav_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.withdrawOps_preserves_checkpointPair
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPricePairWitness.nonvacuous
