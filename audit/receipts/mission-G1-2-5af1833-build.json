@@ -1,29 +1,23 @@
 {
-  "commit": "5af1833c6c6409104b404ec043b2ab2168b995b7",
+  "commit": "56dc5bc07e0f8726a23e91aa8b3817bccad6832e",
   "host": "local mission host (Spark builds skipped: 5\u20136 GiB available)",
-  "command": "lake exe cache get && lake build ParetoCreditVault",
+  "command": "lake build ParetoCreditVault",
   "build_kind": "warm cache reused from Spark ~/work/g1-sol via cp -a to ~/work/g1-2-sol then rsync to local host",
   "checks": [
     {
-      "command": "lake exe cache get",
-      "exit_code": 0,
-      "duration_s": 8.833,
-      "log_sha256": "90900c8ece33c8f8a0eb6c3297c5b4b6ed5a3675502e80b0230b1ca6df723ef2"
-    },
-    {
       "command": "lake build ParetoCreditVault",
       "exit_code": 0,
-      "duration_s": 3.251,
-      "log_sha256": "dfeaf8650bc541816b47a9aa8f72455739231a686ae8e41fe646ff95c8350019"
+      "duration_s": null,
+      "log_sha256": "c28e3a2fa8ea75877506ce67948d5dd81723e2d70276b2be1c4df06cc7576212"
     }
   ],
   "exit_code": 0,
-  "duration_s": 12.084,
+  "duration_s": null,
   "jobs": 1609,
   "final_line": "Build completed successfully (1609 jobs).",
   "sorry_warnings": [],
   "error_lines": [],
-  "build_log_sha256": "dfeaf8650bc541816b47a9aa8f72455739231a686ae8e41fe646ff95c8350019",
+  "build_log_sha256": "c28e3a2fa8ea75877506ce67948d5dd81723e2d70276b2be1c4df06cc7576212",
   "axiom_lines": [
     {
       "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.evm_distribution_bound",
@@ -941,13 +935,45 @@
         "Classical.choice",
         "Quot.sound"
       ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.stopS0_override_running_success",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_stop_running",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.stopS1_running_nonempty_cash_epoch_nat",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_nonempty_cash_epoch_nat",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
     }
   ],
   "module_command": "lake build ParetoCreditVault.Audit.Verity.Source.AxiomsTrack.G1Apr0",
   "module_exit_code": 0,
   "module_jobs": 1501,
-  "module_log_sha256": "1499d510f70e6bc7258156602f28befab3ea2a9991aab67a0325b24f8d99dac7",
-  "axiom_registration_count": 118,
+  "module_log_sha256": "f6673bb2023e4c1472bb4c93c59fe4d636fd0a5ee93e9ca6f2d41fb2fdb39b6a",
+  "axiom_registration_count": 122,
   "module_stack_limit_kib": 65536,
   "build_inputs_sha256": {
     "ParetoCreditVault/Audit/Common/Arithmetic.lean": "75b2a6dcc1c5d7e7302a4f605332773f1525e1aecffcd53e2bc3791a29f4dd5f",
@@ -968,7 +994,7 @@
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Apr0.lean": "47da0b531a4ec2410bf9ac82649138f7905ce4718c47a45c90a6fb98b86e1d84",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Claim.lean": "555999819d3938b22681b82a01f9a84e512a50e2df4dec2e01b71c73ecc060ac",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Findings.lean": "5815fabefd977aab61ab77e1fd7254ceee69aa1275edf105663469f3b99bd6c8",
-    "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G1Apr0.lean": "80738b7ce655c6c574a91ce38c71efb8f6187b889e7f1be3cfdb02651e544819",
+    "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G1Apr0.lean": "871322bbf5002c43fa60efe5fbf0cf4ad4bc170df640b7925b2187d5f12b15a4",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Interest.lean": "bb52091c32e855d1e578d973504d84068cb73398e5a425e74a2efa51f3aac311",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Inv.lean": "505e8425351eefa3dd70fb6d7b09cdd1e807ec6d7e2d4a3a73d49514defe39e3",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/InvInterface.lean": "97dea07fa83384405cb793b5819928118e2c70a805f460ab8dc0a7c25c74dd7c",
@@ -1000,13 +1026,13 @@
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0Claims.lean": "885235efa016cfb74c2d234ab457643446b29e24d838ce62dbd577ed35699d9d",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0Deltas.lean": "acfc24a9d704463e09c51ddb264d1d69ba5a699d88eb46c915b825df3ed236a3",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0Epoch.lean": "1349263e9489fd1fd9ac984223adeaba6d35c6c4f228a61e972fe3bb60780834",
-    "ParetoCreditVault/Audit/Verity/Source/G1Apr0EpochAccounting.lean": "2b0894680e6fd676d174333fb5888f4af24470053d9b356d314bde532edcbebc",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0EpochAccounting.lean": "a32ebfd0547ff2762a023ceba303b20c99a413d9a4be62250e0ab0d44deca5b1",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0Fresh.lean": "267c2b2f8330717ec87098e192533adbb76cf32d2fed5a4e946474d95f34e3d4",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0History.lean": "082af68b6ba14d2fe8f04151ad89f3ad0abadba42d17313b807b7cd61c1dc333",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0Nonvacuity.lean": "34d30c378ab139103f83a96772ef07ab4d30e318ede6ef79f10e37b20a5e2fff",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0PastWitness.lean": "a112e91bf244197ecdaf922e701c823f6c3f42df802c5dd8f2667b7e1271b3f6",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0PublicDeltas.lean": "a3c110cbce56ea50c1fb7a80a4b0b275f6165f83f37465272671d9553b53ba4a",
-    "ParetoCreditVault/Audit/Verity/Source/G1Apr0StopAnchor.lean": "9db5587a2df3d8b221c105d77025c9ff7e497215ed318c99cbf0dade0e752f33",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0StopAnchor.lean": "939f9024a6666a11b5c82d1b4cd791abdf6bc3291b43529671fbb3e1507418dc",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0StopBucket.lean": "a36abad01641dd07189f64cb866d364a880d9168cc6d0bc8689fd1042c7c7507",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0StopSuffix.lean": "ec0401c83bc015a82b9e70ffdf27cbd142f3c9a09203209f88a63db40f95ddb3",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0Witness.lean": "767c04a756b945022f6d3e6b3c7f4af12b9598510892f3f26626d698c4119028",
@@ -1287,5 +1313,5 @@
     "ParetoCreditVault/Audit/Verity/Source/UpgradeFinalize.lean": "09024c0013071e22acf722dfe404d4dc67b6db491a44a3e9539fd30475166143"
   },
   "source_input_count": 335,
-  "scope": "Warm full target build; all current Lean source inputs hashed. Main APR0 theorem and its joint witness remain OPEN."
+  "scope": "Warm full target build after public nonempty cash stop exact Nat epoch increment. All 335 Lean inputs hashed. Main APR0 theorem and its joint witness remain OPEN. Elapsed duration was not instrumented for this recovery increment."
 }

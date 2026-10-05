@@ -80,7 +80,7 @@
         },
         "foundational_trust": {
           "status": "PROVED for all registered owned theorem declarations",
-          "scope": "All owned theorem declarations have own AxiomsTrack registrations. All 118 reports are permitted-only (propext, Classical.choice, Quot.sound). Final warm full-build evidence is recorded in the single G-1 receipt."
+          "scope": "All owned theorem declarations have AxiomsTrack registrations. All 122 reports are permitted-only (propext, Classical.choice, Quot.sound). Warm full-build evidence on proof commit 56dc5bc is recorded in the single G-1 receipt."
         }
       },
       "preserved_original_open_obligations": [
