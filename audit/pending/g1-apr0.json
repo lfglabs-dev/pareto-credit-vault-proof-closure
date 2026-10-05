@@ -158,16 +158,16 @@
         "validation": {
           "host": "local mission host",
           "spark": "5 GiB available at final check; no Spark build started, vLLM untouched. Cache reused via cp -a and rsync.",
-          "module": "1494 jobs, exit0",
-          "full": "1602 jobs, exit0; warm incremental target; 1.592 seconds",
-          "axioms": "72/72 permitted-only reports; no new proof escape hatches",
-          "receipt": "audit/receipts/mission-G1-2-6c07a28-build.json",
-          "proof_commit": "6c07a280d032571190fc181869fa530acbbb9e1b"
+          "module": "1496 jobs, exit0",
+          "full": "1604 jobs, exit0; warm incremental target; 1.687 seconds",
+          "axioms": "82/82 permitted-only reports; no new proof escape hatches",
+          "receipt": "audit/receipts/mission-G1-2-a33ff72-build.json",
+          "proof_commit": "a33ff72bf6c59bc0d04d44e88d492d14c5498f7d"
         },
         "strongest_variant": {
           "theorem": "G1Apr0.preparation_settlement_under_transport",
           "scope": "Actual successful generated preparation and settlement; pre InvFacts and Apr0RateFresh, nondefault and positive actual bucket, past nonzero principal. Prior settled words arbitrary. Net and denominator derived from preparation and InvFacts. Historical rate and user principal transport are explicit premises. Does not claim these follow from an arbitrary public trace.",
-          "validation": "Module build passed (1494 jobs); 72 axiom registrations permitted-only. No public main trace claimed."
+          "validation": "Module build passed (1496 jobs); 82 axiom registrations permitted-only. No public main trace claimed."
         },
         "witnesses": {
           "realized_share_nonvacuous": "G1Apr0Witness.PositiveLater.realized_share_nonvacuous + realized_share_deltas: joint kernel witness on generated PositiveLater; actual bucket/net = 50. Does not claim InvFacts at all PositiveLater boundaries.",
