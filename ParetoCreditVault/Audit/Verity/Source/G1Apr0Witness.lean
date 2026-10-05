@@ -69,9 +69,13 @@ theorem second_positive_trace :
 
 theorem second_positive_observations :
     epoch beforeSettle = 3 ∧ requestEpoch (requested.enterHop cdoAddr stratAddr) 10 = 2 ∧
-    settledPrincipal settled 10 = 50 ∧ settledInterest settled 10 ≠ 0 ∧
+    settledPrincipal settled 10 = 50 ∧ settledInterest settled 10 = 50 ∧
     settledPrincipal settled 9 = 50 ∧ settledInterest settled 9 = 50 ∧
     settled.readMapUint 220 1 = 1000000000000000000 ∧
-    settled.readMapUint 220 2 ≠ 0 := by decide +kernel
+    settled.readMapUint 220 2 = 1000000000000000000 := by decide +kernel
+theorem realized_allocation :
+    (apr0PreparationValues (beforeStop.enterHop cdoAddr stratAddr)
+      cdoAddr stratAddr tokAddr 100).1 = 50 := by decide +kernel
+
 end PositiveLater
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0Witness
