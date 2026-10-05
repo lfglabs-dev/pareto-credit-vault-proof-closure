@@ -117,3 +117,11 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_funded_cash_stop_suffix_rate_frame
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_cash_accrual_rate_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_nonprogrammable_default_handler_flag
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_nondefault_stop_funding_success
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_nondefault_cash_stop_suffix_rate_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_nondefault_prepared_stop_suffix_rate_frame
