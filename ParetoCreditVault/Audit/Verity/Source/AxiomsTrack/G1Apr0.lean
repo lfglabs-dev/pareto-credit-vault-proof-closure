@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0StopSuffix
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StopAnchor
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Claims
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0History
@@ -108,3 +109,11 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.stopS1_nonempty_cash_preparation_suffix
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_nonempty_cash_preparation_suffix
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.underlyingsFrom_strategy_rate_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_stop_pull_rate_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_funded_cash_stop_suffix_rate_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_cash_accrual_rate_frame
