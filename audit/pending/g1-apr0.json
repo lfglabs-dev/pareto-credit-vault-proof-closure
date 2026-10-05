@@ -162,9 +162,10 @@
           "host": "local mission host",
           "spark": "5 GiB available at final check; no Spark build started, vLLM untouched. Cache reused via cp -a and rsync.",
           "module": "1505 jobs, exit0; immediate theorem joint witness and finite public control-history frames",
-          "full": "1612 jobs, exit0; warm incremental target; 26.096 seconds",
+          "full": "1613 jobs, exit0; warm incremental target; 2.084 seconds",
           "axioms": "174/174 permitted-only track reports",
-          "receipt": "audit/receipts/mission-G1-2-5af1833-build.json"
+          "receipt": "audit/receipts/mission-G1-2-5af1833-build.json",
+          "proof_commit": "cd28503f74b304804949869e0da1eaabaaa4e129"
         },
         "strongest_variant": {
           "theorem": "G1Apr0.public_stop_settlement_under_transport",
