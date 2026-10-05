@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.InvRequestCurrentDispatch
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsJointWitness
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsStampClosure
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsInterface
@@ -332,3 +333,21 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestKeyringWitness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsJointWitness.funded_principal_zero
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsJointWitness.funded_joint
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.scoped_current_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.scoped_current_enter
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.scoped_current_hop
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.scoped_current_withdrawOps
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.reqNormal_preserves_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.instant_preserves_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.reqInstant_preserves_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.prelude_preserves_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.cdo_request_preserves_StampCurrent
