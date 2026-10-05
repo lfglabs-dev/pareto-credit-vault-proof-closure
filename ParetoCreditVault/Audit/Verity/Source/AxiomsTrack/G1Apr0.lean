@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0Deltas
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Fresh
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Allocation
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Witness
@@ -55,3 +56,19 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.run_Apr0RateFresh
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.deployment_after_Apr0RateFresh
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.Apr0RateFresh_of_default
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.evm_add_delta_le
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_settlement_realized_deltas
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.preparation_rate_under_facts_fresh
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.preparation_settlement_under_transport
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Witness.PositiveLater.realized_share_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Witness.PositiveLater.realized_share_deltas
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.setEpochParams_preserves_Apr0RateFresh
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.preparation_other_rate_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.cleared_settlement_deltas_zero

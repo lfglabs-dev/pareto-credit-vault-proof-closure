@@ -45,4 +45,100 @@ theorem Apr0RateFresh_of_default {s : ContractState}
   intro hn
   exact False.elim (h hn)
 
+/-- A generated public CDO parameter update preserves freshness; it changes
+only the duration/buffer scalar slots and authorization returndata. -/
+theorem setEpochParams_preserves_Apr0RateFresh {s t : ContractState}
+    {duration buffer : Uint256} (hf : Apr0RateFresh s)
+    (hcall : Cdo.IdleCDOEpochVariant.setEpochParams duration buffer s = .success () t) :
+    Apr0RateFresh t := by
+  obtain ⟨rd, rfl⟩ := Steps.stopEpoch_setEpochParams_success _ _ _ _ hcall
+  simp only [Apr0RateFresh, strategyView, epoch,
+    ContractState.enterHop_readSlot, ContractState.enterHop_readMapUint] at hf ⊢
+  simpa [strategyOf,
+    ContractState.enterHop_readSlot, ContractState.enterHop_readMapUint,
+    ContractState.readAddrSlot, ContractState.storageAddr, ContractState.readSlot,
+    ContractState.storage, ContractState.writeSlot,
+    Cdo.IdleCDOEpochVariant.epochDuration, Cdo.IdleCDOEpochVariant.bufferPeriod,
+    Cdo.IdleCDOEpochVariant.defaulted, Cdo.IdleCDOEpochVariant.strategyToken] using hf
+
+/-- Actual generated preparation rate in both positive and zero-net branches.
+The denominator is the stop's actual principal word; InvFacts identifies its
+value with the full epochPrincipalSum, rather than a free supplied bucket. -/
+theorem preparation_rate_under_facts_fresh {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {interestArg : Uint256}
+    {result : Uint256 × Uint256}
+    (hi : InvInterface.InvFacts s)
+    (hn : s.readSlot Cdo.IdleCDOEpochVariant.defaulted.slot = 0)
+    (hf : Apr0RateFresh s)
+    (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hP : (strategyView s).readSlot 218 ≠ 0)
+    (hcall : Strategy.IdleCreditVault.prepareStopEpochWithApr0 ctx interestArg
+      (strategyView s) = .success result t) :
+    ((strategyView s).readSlot 218).val =
+      epochPrincipalSum (strategyView s) (epoch (strategyView s)) ∧
+    t.readMapUint 220 (epoch (strategyView s)) =
+      EVM.Uint256.div (EVM.Uint256.mul
+        (Steps.apr0PreparationValues (strategyView s) s.thisAddress
+          (strategyOf s) (tokenOf s) interestArg).1 1000000000000000000)
+        ((strategyView s).readSlot 218) := by
+  have hw := hi.deployment.cdo
+  have hj := (Steps.apr0Prepare_principal_success (s := strategyView s) href hw.ne_strat.symm hw.strat_cdo hP
+    hw.ne_strat hw.ne_tok hw.strat_ne_tok
+    ((Steps.stopHop_back_readAddrSlot s (strategyOf s) _).trans hw.stratTok_eq)
+    ((Steps.stopHop_back_readAddrSlot s (strategyOf s) _).trans hw.tok_eq) hcall).2
+  obtain ⟨e,c,r,rfl⟩ := hj.exists'
+  refine ⟨bucket_under_facts hi hn, ?_⟩
+  change (Steps.apr0CommitState (strategyView s) ((strategyView s).readSlot 218)
+    (Steps.apr0PreparationValues (strategyView s) s.thisAddress
+      (strategyOf s) (tokenOf s) interestArg).1).readMapUint 220 _ = _
+  have hr := Steps.apr0CommitState_rate (strategyView s) ((strategyView s).readSlot 218)
+    (Steps.apr0PreparationValues (strategyView s) s.thisAddress
+      (strategyOf s) (tokenOf s) interestArg).1
+  change (Steps.apr0CommitState (strategyView s) ((strategyView s).readSlot 218)
+    (Steps.apr0PreparationValues (strategyView s) s.thisAddress
+      (strategyOf s) (tokenOf s) interestArg).1).readMapUint 220 (epoch (strategyView s)) =
+    (if (Steps.apr0PreparationValues (strategyView s) s.thisAddress
+      (strategyOf s) (tokenOf s) interestArg).1 != 0 then
+      EVM.Uint256.div (EVM.Uint256.mul
+        (Steps.apr0PreparationValues (strategyView s) s.thisAddress
+          (strategyOf s) (tokenOf s) interestArg).1 1000000000000000000)
+        ((strategyView s).readSlot 218)
+    else (strategyView s).readMapUint 220 (epoch (strategyView s))) at hr
+  rw [hr]
+  split
+  · rfl
+  · rename_i hz
+    have hz0 : (Steps.apr0PreparationValues (strategyView s) s.thisAddress
+      (strategyOf s) (tokenOf s) interestArg).1 = 0 := by simpa using hz
+    rw [hf hn _ (Nat.le_refl _), hz0]
+    exact (Core.Uint256.zero_div _).symm
+
+/-- Generated preparation writes slot 220 only at its current epoch key.
+In particular every key below the current epoch is framed. -/
+theorem preparation_other_rate_frame {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {interestArg e : Uint256}
+    {result : Uint256 × Uint256}
+    (hi : InvInterface.InvFacts s)
+    (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hP : (strategyView s).readSlot 218 ≠ 0)
+    (he : e ≠ epoch (strategyView s))
+    (hcall : Strategy.IdleCreditVault.prepareStopEpochWithApr0 ctx interestArg
+      (strategyView s) = .success result t) :
+    t.readMapUint 220 e = (strategyView s).readMapUint 220 e := by
+  have hw := hi.deployment.cdo
+  have hj := (Steps.apr0Prepare_principal_success (s := strategyView s) href hw.ne_strat.symm hw.strat_cdo hP
+    hw.ne_strat hw.ne_tok hw.strat_ne_tok
+    ((Steps.stopHop_back_readAddrSlot s (strategyOf s) _).trans hw.stratTok_eq)
+    ((Steps.stopHop_back_readAddrSlot s (strategyOf s) _).trans hw.tok_eq) hcall).2
+  obtain ⟨logs,c,r,rfl⟩ := hj.exists'
+  change (Steps.apr0CommitState (strategyView s) ((strategyView s).readSlot 218)
+    (Steps.apr0PreparationValues (strategyView s) s.thisAddress
+      (strategyOf s) (tokenOf s) interestArg).1).readMapUint 220 e = _
+  unfold Steps.apr0CommitState
+  split <;> simp [ContractState.readMapUint, ContractState.writeSlot,
+    ContractState.writeMapUint, ContractState.storageMapUint,
+    Strategy.IdleCreditVault.apr0TotalPrincipal, Strategy.IdleCreditVault.pendingWithdraws,
+    Strategy.IdleCreditVault.epochNumber, Strategy.IdleCreditVault.apr0RateByEpoch, epoch] at he ⊢
+  all_goals aesop
+
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0

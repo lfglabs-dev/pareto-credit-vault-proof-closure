@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0Deltas
 import ParetoCreditVault.Audit.Verity.Source.Apr0Full
 set_option autoImplicit false
 namespace ParetoCreditVault.Audit.Verity.Source.G1Apr0Witness
@@ -76,6 +77,40 @@ theorem second_positive_observations :
 theorem realized_allocation :
     (apr0PreparationValues (beforeStop.enterHop cdoAddr stratAddr)
       cdoAddr stratAddr tokAddr 100).1 = 50 := by decide +kernel
+
+/-- Joint witness for every original realized-share lemma premise. Both bucket
+and net are 50, with net independently computed by generated preparation. -/
+theorem realized_share_nonvacuous :
+    let bucket := (beforeStop.enterHop cdoAddr stratAddr).readSlot 218
+    let net := (apr0PreparationValues (beforeStop.enterHop cdoAddr stratAddr)
+      cdoAddr stratAddr tokAddr 100).1
+    bucket = 50 ∧ net = 50 ∧ 0 < bucket.val ∧
+    IdleCreditVault._settleApr0 (10 : Address) beforeSettle = .success () settled ∧
+    principal beforeSettle 10 ≠ 0 ∧
+    ¬ requestEpoch beforeSettle 10 ≥ epoch beforeSettle ∧
+    settledPrincipal beforeSettle 10 = 0 ∧ settledInterest beforeSettle 10 = 0 ∧
+    beforeSettle.readMapUint 220 (requestEpoch beforeSettle 10) =
+      EVM.Uint256.div (EVM.Uint256.mul net 1000000000000000000) bucket := by
+  dsimp only
+  refine ⟨by decide +kernel, by decide +kernel, by decide +kernel,
+    runStage_success settle_check, ?_⟩
+  decide +kernel
+
+/-- The generalized delta lemma instantiated with the actual positive episode
+allocation, rather than freely chosen net/bucket variables. -/
+theorem realized_share_deltas :
+    ParetoCreditVault.Audit.Spec.Apr0PrincipalInterestOnce
+      (principal beforeSettle 10).val
+      ((settledPrincipal settled 10).val - (settledPrincipal beforeSettle 10).val)
+      ((settledInterest settled 10).val - (settledInterest beforeSettle 10).val)
+      ((principal beforeSettle 10).val *
+        (apr0PreparationValues (beforeStop.enterHop cdoAddr stratAddr)
+          cdoAddr stratAddr tokAddr 100).1.val /
+        ((beforeStop.enterHop cdoAddr stratAddr).readSlot 218).val) ∧
+      principal settled 10 = 0 ∧ requestEpoch settled 10 = 0 := by
+  have h := realized_share_nonvacuous
+  exact G1Apr0.generated_settlement_realized_deltas _ _ h.2.2.1
+    h.2.2.2.1 h.2.2.2.2.1 h.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2
 
 end PositiveLater
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0Witness

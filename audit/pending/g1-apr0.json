@@ -7,7 +7,7 @@
         "A-INV-FACTS"
       ],
       "original_statement": "Request retains principal once, receives only request epoch's realized-interest share. Repeated settlement/later requests/later epochs cannot credit twice. Rounded individual interest sums <= bucket allocation; identify residue. Separate request epochs, open/settled principal, stored rate and per-user rounding. APR0 can have positive realized interest. Claim basis distinct from receipt burn when interest never minted as receipts.",
-      "progress": "General positive generated preparation allocation bound under frozen InvFacts; full-domain EVM distribution and exact residue; proportional realized share conditional on the historical stored-rate equation; exact successful-settlement principal delta. Boundary accounting across arbitrary invariant-satisfying traces and entries, generated helper preservation and public strategy request APR0-domain preservation. Positive second generated epoch and generated old-principal restamp witnesses. No full APR0-1 episode theorem or deployment reachability claim.",
+      "progress": "Projection labels corrected. Fresh generated deployment establishes Apr0RateFresh; generated setEpochParams preserves it. Generated nonempty preparation rate covers positive and zero net and frames other epoch keys. Successful settlement allows arbitrary prior settled principal/interest via Nat deltas. preparation_settlement_under_transport ties net to actual preparation and denominator to the stop epochPrincipalSum, but still requires historical rate/principal transport. PositiveLater jointly witnesses the proportional share premises with actual bucket = net = 50. Full generated public stop-to-settlement trace and past-principal InvFacts witness remain OPEN.",
       "obligation_status": {
         "boundary_accounting": {
           "status": "PARTIAL: projections + generated helper/request preservation (under A-INV-FACTS)",
@@ -110,17 +110,54 @@
       "iteration_2": {
         "base": "1d48509",
         "branch": "g/apr0-2",
-        "status": "IN PROGRESS; APR0-1 remains OPEN",
+        "status": "PARTIAL; APR0-1 remains OPEN; strongest explicit-transport variant only",
         "variant_target": "APR0-1 (under A-INV-FACTS + Apr0RateFresh)",
         "freshness": {
           "definition": "G1Apr0.Apr0RateFresh",
           "ownership": "INV-1 obligation; not an operational assumption",
-          "deployment": "proof added; build pending",
-          "public_preservation": "OPEN for every public CDO entry; no entry is claimed proved by the default-guard lemma"
+          "deployment": "G1Apr0.run_Apr0RateFresh + deployment_after_Apr0RateFresh (generated Deployment.Witness.after, no storage patch)",
+          "public_preservation": "G1Apr0.setEpochParams_preserves_Apr0RateFresh. All listed remaining entries are OPEN INV-1 obligations, not assumptions. Apr0RateFresh_of_default is a guard consequence, not a default-catch entry preservation theorem.",
+          "unproved_public_entries": [
+            "isWalletAllowed",
+            "sendFundsToBorrower",
+            "getFundsFromBorrower",
+            "updateAccounting",
+            "restoreOperations",
+            "setInstantWithdrawParams",
+            "setKeyringParams",
+            "setIsDepositDuringEpochDisabled",
+            "setIsInterestMinted",
+            "setIsProgrammableBorrower",
+            "finalizeDefault",
+            "startEpoch",
+            "stopEpoch",
+            "stopEpochWithDuration",
+            "getInstantWithdrawFunds",
+            "depositDuringEpoch",
+            "requestWithdraw",
+            "maxWithdrawable",
+            "writeOffDeposit",
+            "claimWithdrawRequest",
+            "claimInstantWithdrawRequest",
+            "inherited IdleCDO/Base owner, emergency, pause, deposit and administrative entries (not discharged)"
+          ]
         },
-        "main_episode": "OPEN: generated stop-to-settlement trace, historical rate/principal frames, actual preparation net and stop bucket must be connected; delta interest and main joint witness pending",
-        "default_and_close": "OPEN; default claim reads the current epoch rate and cannot be inferred from past-epoch settlement; complete nonempty close stop summary pending",
-        "validation": "Pending local module check; Spark available memory below 10 GiB, no Spark build started"
+        "main_episode": "OPEN: establish a generated public stop-to-settlement/claim trace relation; prove slot 220 historical frame for every public entry (only generated preparation frame here), epoch monotonicity and stop increment, principal/stamp history through public bodies (including implicit settlement on later requests and claim clearing), connect the helper preparation to the same public stop and endpoint deltas; instantiate every boundary InvFacts + Apr0RateFresh jointly. No APR0_1_under_facts_fresh claimed.",
+        "default_and_close": {
+          "default": "Explicitly excluded from preparation_settlement_under_transport: its nondefault pre-state and past-epoch _settleApr0 success do not describe default current-epoch _withdrawClaimAmountsForEpoch/claimWithdrawRequest. Freshness is vacuous once defaulted; the default current-epoch rate must be tied to default-stop preparation separately.",
+          "close": "Complete public close-stop trace explicitly excluded. The helper preparation/settlement theorem has no close-mode flag and cannot establish successful nonempty closing stop, collection or final historical frames."
+        },
+        "validation": "Local module build passed (1474 jobs); final full build and single receipt pending. Spark still below 10 GiB available; no build started there.",
+        "strongest_variant": {
+          "theorem": "G1Apr0.preparation_settlement_under_transport",
+          "scope": "Actual successful generated preparation and settlement; pre InvFacts and Apr0RateFresh, nondefault and positive actual bucket, past nonzero principal. Prior settled words arbitrary. Net and denominator derived from preparation and InvFacts. Historical rate and user principal transport are explicit premises. Does not claim these follow from an arbitrary public trace.",
+          "validation": "Module build passed (1474 jobs); all 59 axiom registrations report only foundational permitted axioms."
+        },
+        "witnesses": {
+          "realized_share_nonvacuous": "G1Apr0Witness.PositiveLater.realized_share_nonvacuous + realized_share_deltas: joint kernel witness on generated PositiveLater; actual bucket/net = 50. Does not claim InvFacts at all PositiveLater boundaries.",
+          "past_principal_InvFacts": "OPEN",
+          "main_theorem_all_hypotheses": "OPEN"
+        }
       }
     }
   },
