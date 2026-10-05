@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0StopAccounts
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0EpochAccounting
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Epoch
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0PublicDeltas
@@ -187,3 +188,26 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.preparation_hop_other_rate_frame
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_nonempty_cash_other_rate_frame
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_nonempty_cash_preserves_Apr0RateFresh
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.hop_strategyAccountWord
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.writeSlot_strategyAccountWord
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.flags_strategyAccountWord
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.setApr_account
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.deposit_account
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.finish_account
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.underlying_strategyAccountWord
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.transferFee_strategyAccountWord
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.accounting_strategyAccountWord
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.cashAccounting_strategyAccountWord
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.collectFull_account
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.collectHop_account
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.cashTail_account_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.underlyingsFrom_strategy_account_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_stop_pull_account_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_funded_cash_stop_suffix_account_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_nondefault_cash_stop_suffix_account_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_nondefault_prepared_stop_suffix_account_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.stopS1_nonempty_cash_preparation_final_account
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_nonempty_cash_preparation_final_account
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.preparation_hop_account_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_nonempty_cash_account_frame
