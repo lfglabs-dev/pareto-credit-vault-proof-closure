@@ -1,0 +1,16 @@
+{
+  "guarantees": {
+    "LOSS-1": {
+      "status": "OPEN",
+      "track": "G-2",
+      "variant": "LOSS-1 (under A-INV-FACTS; zero override; zero APR0 principal)",
+      "remaining_obligations": [
+        "Kernel-build ledger identification and generated public-stop predicate instantiations.",
+        "Nonzero APR0 principal and fixed-APR override composition or kernel obstruction.",
+        "Joint InvFacts positive-loss nonempty-receipt witness.",
+        "BB-first linkage, old funded prices, complete-stop rejection cases remain explicit original obligations."
+      ]
+    }
+  },
+  "assumptions": []
+}
