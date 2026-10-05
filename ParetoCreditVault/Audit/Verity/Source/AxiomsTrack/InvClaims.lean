@@ -1,3 +1,6 @@
+import ParetoCreditVault.Audit.Verity.Source.InvClaimsJointWitness
+import ParetoCreditVault.Audit.Verity.Source.InvClaimsStampClosure
+import ParetoCreditVault.Audit.Verity.Source.InvClaimsInterface
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsComponents
 import ParetoCreditVault.Audit.Verity.Source.InvRequestStampCurrent
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsStampSteps
@@ -301,3 +304,31 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestKeyringWitness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.funded_caller_principal_zero
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.funded_generated_preserves_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsInterface.cdo_claim_runningEndDate
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsInterface.strategy_claim_runningEndDate
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsInterface.request_runningEndDate
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsInterface.keyring_request_runningEndDate
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.current_enter
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.current_exit
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.strategy_claim_preserves_StampCurrent
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.cdo_claim_preserves_StampCurrent
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.claimWithdrawRequest_preserves_current
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsJointWitness.joint_of_execution
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsJointWitness.loss_joint
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsJointWitness.default_joint
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsJointWitness.funded_principal_zero
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsJointWitness.funded_joint

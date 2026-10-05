@@ -240,4 +240,37 @@ theorem funded_generated_preserves_current {ctx : Contracts.ExecutableCallContex
     rw [hl,he]
     exact hi u hp hs
 
+/-- All actual generated normal-claim branches preserve the current marker
+relation. Funded clearing uses its checked addition from the original call. -/
+theorem claimWithdrawRequest_preserves_current {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {user : Address} {amount : Uint256}
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (hi : ActiveStampCurrent s)
+    (h : IdleCreditVault.claimWithdrawRequest ctx user s = .success amount t) :
+    ActiveStampCurrent t := by
+  simp only [IdleCreditVault.claimWithdrawRequest,bind_assoc_c,pure_bind_c] at h
+  claims_run
+  all_goals
+    have ho := _onlyIdleCDO_success (h := by assumption)
+    obtain ⟨_,rfl⟩ := ho
+  · have hp := _claimPostDefaultWithdrawRequest_success hSU (h := by assumption)
+    exact postDefault_preserves_current hp hi
+  · have hp := _claimPostDefaultWithdrawRequest_success hSU (h := by assumption)
+    have hp0 := postDefaultClaimPost_zero_branch hp (by assumption)
+    obtain ⟨rfl,_⟩ := hp0
+    have hd := _claimDefaultedWithdrawRequest_success hSU (h := by assumption)
+    have wd := defaultedClaimPost_wiring hd
+    have hl0 := _claimLossAdjustedWithdrawRequest_success (h := by assumption)
+    have hl := hl0 (by simpa [wd.1,wd.2.2 204] using hSU)
+    have wl := lossAdjustedClaimPost_wiring hl
+    apply funded_generated_preserves_current
+      (by simpa [wl.1,wl.2.2 204,wd.1,wd.2.2 204] using hSU)
+      (loss_preserves_current hl (defaulted_preserves_current hd hi))
+      (h := by assumption)
+  · have hl := _claimLossAdjustedWithdrawRequest_success hSU (h := by assumption)
+    have wl := lossAdjustedClaimPost_wiring hl
+    apply funded_generated_preserves_current
+      (by simpa [wl.1,wl.2.2 204] using hSU)
+      (loss_preserves_current hl hi) (h := by assumption)
+
 end ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp
