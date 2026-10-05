@@ -105,3 +105,6 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.stopS1_preparation_prefix
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_stop_preparation_prefix
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.stopS1_nonempty_cash_preparation_suffix
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_nonempty_cash_preparation_suffix

@@ -1,5 +1,6 @@
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0History
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopOverrideEntry
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Hop
 
 set_option autoImplicit false
 set_option maxRecDepth 30000
@@ -8,7 +9,7 @@ set_option Elab.async false
 namespace ParetoCreditVault.Audit.Verity.Source.G1Apr0
 open _root_.Verity
 open ParetoCreditVault.Audit.Verity.Source
-open Steps Cdo Strategy Invariant
+open Steps StepsCdo Cdo Strategy Invariant
 open ParetoCreditVault.Audit.Common.Exec
 
 /-- Extract the real preparation prefix of the generated non-closing stop
@@ -52,5 +53,105 @@ theorem public_override_stop_preparation_prefix {ctx : Contracts.ExecutableCallC
   obtain ⟨u,hju,h1⟩ := stopS0_override_success hInterest hI h
   obtain ⟨v,w,z,resolved,prepared,hskim,hresolve,hprepare⟩ := stopS1_preparation_prefix h1
   exact ⟨u,v,w,z,resolved,prepared,hju,hskim,hresolve,hprepare⟩
+
+/-- Nonempty APR0 preparation in the actual cash-stop segment, connected to
+its remaining generated suffix. The returned values are calculated by the
+original preparation, rather than independent allocation parameters. -/
+theorem stopS1_nonempty_cash_preparation_suffix {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {interest : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0)
+    (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
+    (h : stopS1 ctx 0 interest 0 false strat s = .success () t) :
+    ∃ (v z u : ContractState) (pending : Uint256),
+      Jrnl (skimState s tok) v ∧
+      Jrnl (stopPrepareApr0HopState v strat tok interest) z ∧
+      IdleCDOEpochVariant._strategyPendingWithdraws strat z = .success pending u ∧
+      stopS2 ctx 0 0 false strat interest
+        (stopPrepareApr0HopValues v strat tok interest).2.1
+        (stopPrepareApr0HopValues v strat tok interest).2.2 0
+        (stopPrepareApr0HopValues v strat tok interest).2.2 false
+        (stopPrepareApr0HopValues v strat tok interest).2.2 pending PUnit.unit u =
+        .success () t := by
+  simp only [stopS1, IdleCDOEpochVariant._beforeStopEpoch, pure_bind_c] at h
+  peel ignored v hskim
+  have hj := stopSkim_success href hI hskim
+  have hf := stop_skim_frame (strat := strat) (tok := tok) (aa := aa) ctx s ignored v hI hskim
+  have hk := (keep_stopSkim hI).of_jrnl hj
+  have hc : stratTok v strat IdleCreditVault.idleCDO.slot = v.thisAddress := by
+    unfold stratTok
+    rw [hk.keys (.scoped strat.toNat (.addr IdleCreditVault.idleCDO.slot))
+      (show strat.toNat ≠ s.thisAddress.toNat from natne hI.base.this_ne_strat.symm), hk.this_eq]
+    exact hC
+  have hp : v.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0 := by
+    obtain ⟨e,c,r,hv⟩ := hj.exists'
+    rw [hv, withJ_storageWords, stopSkim_stratSlot hI]
+    exact hP
+  have hst : v.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat := by
+    unfold ContractState.readAddrSlot ContractState.storageAddr
+    rw [hk.keys (.addr IdleCDOEpochVariant.strategyToken.slot) trivial]
+    exact hST
+  have hvread (n : Nat) : v.readSlot n = s.readSlot n :=
+    (stopJrnl_readSlot hj n).trans (stopSkim_readSlot hI n)
+  peel resolved w hresolve
+  rw [stopEpoch_resolveInterest_success interest v hf.2.base.pb0] at hresolve
+  cases hresolve
+  peel result z hprepare
+  obtain ⟨hr,hjp⟩ := stopPrepareApr0Hop_success (href_of_keep href hk) hf.2 hc hst hp hprepare
+  have hfp := stop_prepare_frame ctx interest strat ⟨v,hf.2,hf.2.base.strat_eq.symm⟩ v result z hf.2 hprepare
+  rw [hr] at h
+  peel pending u hpending
+  obtain ⟨hvpend,hju⟩ := stopPendingWithdraws_value hfp.2.base.this_ne_strat hpending
+  simp only [Bool.false_eq_true, if_false] at h
+  peel minted u1 hminted
+  obtain ⟨hmv,hu1⟩ := getStorage_inv hminted
+  subst u1
+  have hzread (n : Nat) : z.readSlot n = s.readSlot n :=
+    ((stopJrnl_readSlot hjp n).trans (stopPrepareApr0Hop_readSlot interest hf.2.base.this_ne_strat n)).trans (hvread n)
+  have hm0 : minted = 0 :=
+    hmv.trans ((stopJrnl_readSlot hju _).trans ((hzread _).trans hM))
+  rw [hm0] at h
+  simp only [bne_self_eq_false, Bool.false_and, Bool.false_eq_true, if_false] at h
+  exact ⟨v,z,u,pending,hj,hjp,hpending,h⟩
+
+/-- Public non-closing override entry with nonempty APR0: the actual prepared
+state and values feed the remaining stop suffix in the same transaction. -/
+theorem public_override_nonempty_cash_preparation_suffix
+    {ctx : Contracts.ExecutableCallContext} {interest : Uint256} {s t : ContractState}
+    (hi : InvInterface.InvFacts s) (hInterest : interest > 1)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hP : s.storageWords (.contractSlot (strategyOf s).toNat IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0)
+    (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
+    (hcall : IdleCDOEpochVariant.stopEpoch ctx 0 interest s = .success () t) :
+    ∃ (x v z u : ContractState) (pending : Uint256),
+      Jrnl s x ∧ Jrnl (skimState x (tokenOf s)) v ∧
+      Jrnl (stopPrepareApr0HopState v (strategyOf s) (tokenOf s) interest) z ∧
+      IdleCDOEpochVariant._strategyPendingWithdraws (strategyOf s) z = .success pending u ∧
+      stopS2 ctx 0 0 false (strategyOf s) interest
+        (stopPrepareApr0HopValues v (strategyOf s) (tokenOf s) interest).2.1
+        (stopPrepareApr0HopValues v (strategyOf s) (tokenOf s) interest).2.2 0
+        (stopPrepareApr0HopValues v (strategyOf s) (tokenOf s) interest).2.2 false
+        (stopPrepareApr0HopValues v (strategyOf s) (tokenOf s) interest).2.2
+        pending PUnit.unit u = .success () t := by
+  have hI : StopInv (strategyOf s) (tokenOf s) (aaOf s) s :=
+    ⟨deployment_cdoFrm hi.deployment (fun _ => True), hi.deployment.cdo.aa_eq,
+      hi.deployment.cdo.ne_aa, hi.deployment.tranche_fresh.2.1⟩
+  have h : IdleCDOEpochVariant._stopEpoch ctx 0 interest 0 s = .success () t := by
+    simpa only [IdleCDOEpochVariant.stopEpoch] using hcall
+  rw [stopEpoch_segments] at h
+  obtain ⟨x,hjx,h1⟩ := stopS0_override_success hInterest hI h
+  obtain ⟨e,c,r,hx⟩ := hjx.exists'
+  subst x
+  have hix := stopInv_of_keep hI (keep_withJ s e c r) hI.base.pb0
+  have hC : stratTok s (strategyOf s) IdleCreditVault.idleCDO.slot = s.thisAddress :=
+    hi.deployment.cdo.strat_cdo
+  have hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strategyOf s :=
+    hi.deployment.cdo.stratTok_eq
+  obtain ⟨v,z,u,pending,hjv,hjz,hpending,hsuffix⟩ :=
+    stopS1_nonempty_cash_preparation_suffix
+      (href_of_keep href (keep_withJ s e c r)) hix hC hST hP hM h1
+  exact ⟨withJ s e c r,v,z,u,pending,hjx,hjv,hjz,hpending,hsuffix⟩
 
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0
