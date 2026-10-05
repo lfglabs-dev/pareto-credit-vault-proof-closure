@@ -80,7 +80,7 @@
         },
         "foundational_trust": {
           "status": "PROVED for all registered owned theorem declarations",
-          "scope": "All owned theorem declarations have own AxiomsTrack registrations. All 98 reports are permitted-only (propext, Classical.choice, Quot.sound). Final warm full-build evidence is recorded in the single G-1 receipt."
+          "scope": "All owned theorem declarations have own AxiomsTrack registrations. All 101 reports are permitted-only (propext, Classical.choice, Quot.sound). Final warm full-build evidence is recorded in the single G-1 receipt."
         }
       },
       "preserved_original_open_obligations": [
@@ -152,22 +152,22 @@
         },
         "main_episode": "OPEN: establish a generated public stop-to-settlement/claim trace relation; prove slot 220 historical frame for every public entry (only generated preparation frame here), epoch monotonicity and stop increment, principal/stamp history through public bodies (including implicit settlement on later requests and claim clearing), connect the now-composed public cash override preparation/final rate to final epoch/account history and post-stop generated public rate/principal history and endpoint settlement deltas; instantiate every boundary InvFacts + Apr0RateFresh jointly. No APR0_1_under_facts_fresh claimed.",
         "default_and_close": {
-          "default": "Explicitly excluded from preparation_settlement_under_transport: its nondefault pre-state and past-epoch _settleApr0 success do not describe default current-epoch _withdrawClaimAmountsForEpoch/claimWithdrawRequest. Freshness is vacuous once defaulted; the default current-epoch rate must be tied to default-stop preparation separately.",
-          "close": "Complete public close-stop trace explicitly excluded. The helper preparation/settlement theorem has no close-mode flag and cannot establish successful nonempty closing stop, collection or final historical frames."
+          "default": "Explicitly excluded from public_stop_settlement_under_transport: initial and final public stop boundaries are nondefault. Default claim reads current epoch rate; freshness is vacuous after default, so its allocation requires a separate proof. Generated default-handler flag and funding-branch results do not prove default interest.",
+          "close": "Complete nonempty close-stop trace excluded: public fallback fixes stopEpoch newApr=0 and override interest>1, yielding the generated non-closing cash branch. Close collection/funding and historical episode proof remain open."
         },
         "validation": {
           "host": "local mission host",
           "spark": "5 GiB available at final check; no Spark build started, vLLM untouched. Cache reused via cp -a and rsync.",
-          "module": "1498 jobs, exit0",
-          "full": "1606 jobs, exit0; warm incremental target; 2.769 seconds",
-          "axioms": "98/98 permitted-only reports; no new proof escape hatches",
-          "receipt": "audit/receipts/mission-G1-2-f91c3e0-build.json",
-          "proof_commit": "f91c3e039ca9648bcc8d441112d614bcad36ec29"
+          "module": "1499 jobs, exit0",
+          "full": "1607 jobs, exit0; warm incremental target; 3.399 seconds",
+          "axioms": "101/101 permitted-only reports; no new proof escape hatches",
+          "receipt": "audit/receipts/mission-G1-2-f8b2cb4-build.json",
+          "proof_commit": "f8b2cb43235c289c2c0ad3eb7d69d5dbe356b0f3"
         },
         "strongest_variant": {
           "theorem": "G1Apr0.public_stop_settlement_under_transport",
           "scope": "Actual successful public cash override stop (interest>1, nonempty bucket, initial nondefault InvFacts + Apr0RateFresh, refinement, final nondefault) and later successful past-principal generated settlement. Actual intermediate preparation supplies net; original stop boundary supplies epochPrincipalSum. Arbitrary prior settled words; Spec principal delta exact and interest delta bounded by share. Only final-stop-to-settlement rate/principal transport remains explicit. Not an arbitrary public trace theorem; default/close excluded.",
-          "validation": "Module build passed (1498 jobs); 98 axiom registrations permitted-only. No public main trace claimed."
+          "validation": "Module build passed (1499 jobs); 101 axiom registrations permitted-only. No public main trace claimed."
         },
         "witnesses": {
           "realized_share_nonvacuous": "G1Apr0Witness.PositiveLater.realized_share_nonvacuous + realized_share_deltas: joint kernel witness on generated PositiveLater; actual bucket/net = 50. Does not claim InvFacts at all PositiveLater boundaries.",
