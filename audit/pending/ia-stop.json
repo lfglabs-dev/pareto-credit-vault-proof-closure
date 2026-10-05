@@ -1,0 +1,22 @@
+{
+ "guarantees": {
+  "INV-1": {
+   "add_theorems": [
+    "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_stopWords",
+    "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_de_post",
+    "ParetoCreditVault.Audit.Verity.Source.Invariant.full_stopEpoch_preserves_DefaultPhase",
+    "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_preserves_DefaultPhase",
+    "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpochWithDuration_preserves_DefaultPhase",
+    "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_phase_post",
+    "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpochWithDuration_phase_post",
+    "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_EpochClosureInvD_of_tranche",
+    "ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpochWithDuration_EpochClosureInvD_of_tranche"
+   ],
+   "coverage": {
+    "stopEpoch / duration": "PARTIAL: DefaultPhase (all branches incl. default catch), LossPriceEpochs and RunningEndDate at the full transaction boundary on EpochClosureInvD; TrancheInvD (InvD + TrancheConsistency) post-state OPEN (B4). Bare ClosureInvD not inductive: StopZeroEndCE (unreachable, RunningEndDate inductive)."
+   },
+   "build_status": "UNVERIFIED at time box: modules not yet compiled (dependency rebuild of Invariant.lean in progress)"
+  }
+ },
+ "assumptions": []
+}
