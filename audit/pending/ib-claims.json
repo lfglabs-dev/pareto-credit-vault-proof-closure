@@ -40,7 +40,9 @@
         "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestWitness.before_ClosureInvD",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestWitness.request_phaseLoss_nonvacuous",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.requestWithdraw_preserves_activeStampRange",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestStampRangeWitness.nonvacuous"
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestStampRangeWitness.nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epochPrelude_preserves_stampRange",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestPrefixWitness.nonvacuous"
       ],
       "ib_claims": {
         "candidate": "ClosureInvD unchanged",
@@ -55,7 +57,8 @@
           "APR0 normal request summary stamps principalEpoch and lastWithdrawRequest together",
           "Nonzero generated strategy request repairs the obstruction stamps and preserves ClosureInvD",
           "AA CDO request phase/loss witness has full incoming ClosureInvD, faithful context, zero keyring, A-CDO-SELF-1 and nonzero amount",
-          "All actual generated strategy request branches preserve ActiveStampRange without an intermediate APR0 accounting premise; nonzero witness includes all hypotheses"
+          "All actual generated strategy request branches preserve ActiveStampRange without an intermediate APR0 accounting premise; nonzero witness includes all hypotheses",
+          "Generated request accounting/skim prefix preserves APR0StampRange, with a nonzero actual CDO request support witness"
         ],
         "remaining": [
           "Full CDO request ClosureInvD AA/BB, both dispatches, requester stamp and all-hypothesis nonzero witnesses",
@@ -69,7 +72,7 @@
           "full_build_jobs": 1594,
           "axiom_reports": 36,
           "global_adoption": false,
-          "later_increment": "InvRequestStampRange and AxiomsTrack.InvClaims targeted Spark build passed (1437 jobs); 38 theorem registrations. The existing full-build receipt validates bc29bc2, not this later proof increment. Final full-head receipt refresh remains pending."
+          "later_increment": "InvRequestStampRange, InvRequestPrefix and AxiomsTrack.InvClaims targeted Spark builds passed (1438 jobs); 40 theorem registrations. The existing full-build receipt validates bc29bc2, not these later proof increments. Final full-head receipt refresh remains pending."
         }
       }
     }
