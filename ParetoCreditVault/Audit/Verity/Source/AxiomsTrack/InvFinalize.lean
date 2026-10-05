@@ -3,6 +3,7 @@ import ParetoCreditVault.Audit.Verity.Source.InvFinalizeLedger
 import ParetoCreditVault.Audit.Verity.Source.InvFinalizeCollectedCE
 import ParetoCreditVault.Audit.Verity.Source.InvFinalizeReserve
 import ParetoCreditVault.Audit.Verity.Source.InvFinalizeSelfFrame
+import ParetoCreditVault.Audit.Verity.Source.InvFinalizeCdoReserve
 
 /-!
 Axiom audit, track `InvFinalize` (INV-1 I-c). Every entry must list only
@@ -34,3 +35,9 @@ Axiom audit, track `InvFinalize` (INV-1 I-c). Every entry must list only
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.selfAllowance_cdo_safeTransfer
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.selfAllowance_cdo_safeTransferFrom
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.selfAllowance_deployment_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Steps.finalizeDefault_success_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalize_tail_word
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.skimState_keep
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_preserves_ReserveBound
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalizeDefault_preserves_selfAllowance
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeCollectedCE.cdo_finalize_reserve_nonvacuous

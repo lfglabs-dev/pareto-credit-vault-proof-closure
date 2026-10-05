@@ -213,4 +213,149 @@ theorem cdo_finalizeDefault_preserves_ReserveBound {ctx : Contracts.ExecutableCa
   rw [hst, htk, ht222, htcash]
   exact hR
 
+set_option maxHeartbeats 8000000 in
+/-- Task 3, finalization entry, CDO world: the strategy self-allowance row
+stays zero across the generated public `finalizeDefault`. -/
+theorem cdo_finalizeDefault_preserves_selfAllowance {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount : Uint256} {source : Address}
+    (hi : FinalizeInvD s)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (h : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t) :
+    StrategySelfAllowanceZero t := by
+  have hD : DeployState s := hi.1.1.1.1.1
+  have hw := hD.deployment
+  have hI := deployment_cdoFrm hw (fun _ => True)
+  obtain ⟨a,d,z,bb,hA,hS,hskim,hdthis,hAC,hAU,hz,hT⟩ := finalizeDefault_success_hop href hI hw.cdo h
+  have hRt := (finalizeDefault_frame (strategyOf s) (tokenOf s) ctx amount source
+    s () t (deployment_cdoFrm hw FinalizeCdoKeep) h).1
+  have hst : strategyOf t = strategyOf s := by unfold strategyOf; rw [hRt.addr_eq]
+  have htk : tokenOf t = tokenOf s := by unfold tokenOf; rw [hRt.addr_eq]
+  have hAa : a.storageWords = s.storageWords := hA.sw
+  have hathis : a.thisAddress = s.thisAddress := by rw [hA]
+  -- skim: generated cash frame on the actual call (a ⊢ d)
+  have hta : tokenOf a = tokenOf s := by
+    unfold tokenOf; simp [ContractState.readAddrSlot,ContractState.storageAddr,hAa]
+  have hsa : strategyOf a = strategyOf s := by
+    unfold strategyOf; simp [ContractState.readAddrSlot,ContractState.storageAddr,hAa]
+  have hDa : DeployState a := by
+    have hk : AddrKeep s a := ⟨hathis, by rw [hA], fun k _ => by rw [hAa]⟩
+    refine ⟨deployment_of_keep hw hk (by simp [ContractState.readSlot,ContractState.storage,hAa]),
+      ?_,?_,?_,?_⟩
+    · rw [hta]; constructor
+      · simpa only [ContractState.readMap,ContractState.storageMap,ContractState.readSlot,
+          ContractState.storage,hAa] using hD.underlying.balances_le_supply
+      · exact (a.storageWords _).isLt
+    · rw [hsa]; constructor
+      · simpa only [ContractState.readMap,ContractState.storageMap,ContractState.readSlot,
+          ContractState.storage,hAa] using hD.strategy.balances_le_supply
+      · exact (a.storageWords _).isLt
+    · unfold RecoveryInitialized; rw [hsa, hAa]; exact hD.initialized
+    · obtain ⟨x1,x2,x3⟩ := hD.allowances
+      exact ⟨by rw [hta,hsa,hAa,hathis]; exact x1, by rw [hsa,hAa,hathis]; exact x2,
+        by rw [hta,hsa,hAa,hathis]; exact x3⟩
+  have hc := cashFrm_epoch_skimDonatedAssets (tokenOf s) (strategyOf s) ctx a () d ⟨hDa,hta,hsa⟩ hskim
+  have hdS : d.storageWords = (skimState a (tokenOf s)).storageWords := hS.sw
+  have hwc := hw.cdo
+  have hSn : (strategyOf s).toNat ≠ s.thisAddress.toNat := natne hwc.ne_strat.symm
+  have hUn : (tokenOf s).toNat ≠ s.thisAddress.toNat := natne hwc.ne_tok.symm
+  have hSU : (strategyOf s).toNat ≠ (tokenOf s).toNat := natne hwc.strat_ne_tok
+  have haTok : a.readAddrSlot Steps.tokenAddrSlot = tokenOf s := by
+    rw [← hta]; rfl
+  have hane : a.thisAddress ≠ a.readAddrSlot Steps.tokenAddrSlot := by
+    rw [haTok, hathis]; exact hwc.ne_tok
+  -- d-side words
+  have hd222 : d.storageWords (.contractSlot (strategyOf s).toNat 222) =
+      s.storageWords (.contractSlot (strategyOf s).toNat 222) := by
+    rw [hdS, skimState_keep a _ _ hane (by simp [OwnAlias,hathis,hSn])
+      (by simp [HopKey]) (by intro x n; simp [toInner,haTok,hSU])]
+    rw [hAa]
+  have hdKey (k : StorageKey) : d.storageWords (.scoped (strategyOf s).toNat k) =
+      s.storageWords (.scoped (strategyOf s).toNat k) := by
+    rw [hdS, skimState_keep a _ _ hane (by simp [OwnAlias,hathis,hSn])
+      (by simp [HopKey,haTok,hSU]) (by intro x n; simp [toInner,haTok,hSU])]
+    rw [hAa]
+  have hdTotal : d.storageWords (.contractSlot (tokenOf s).toNat 2) =
+      s.storageWords (.contractSlot (tokenOf s).toNat 2) := by
+    rw [hdS, skimState_keep a _ _ hane (by simp [OwnAlias,hathis,hUn])
+      (by simp [HopKey]) (by intro x n; simp [toInner,haTok])]
+    rw [hAa]
+  have hdcash : (s.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val ≤
+      (d.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val := by
+    have := hc.1.2
+    simpa [cashOf,ClaimCore.ubal,hAa] using this
+  -- strategy hop
+  set e := d.enterHop d.thisAddress (strategyOf s)
+  have heThis : e.thisAddress = strategyOf s := rfl
+  have hdne : d.thisAddress ≠ strategyOf s := by rw [hdthis]; exact hwc.ne_strat
+  have hrefE : RefinesPareto ctx (e.readAddrSlot 205) e.thisAddress (e.readAddrSlot 204) := by
+    rw [hAC, hAU, heThis, hdthis]; exact href
+  have hneE : e.thisAddress ≠ e.readAddrSlot 205 := by rw [hAC, heThis, hdthis]; exact hwc.ne_strat.symm
+  have hSUE : e.thisAddress.toNat ≠ (e.readAddrSlot 204).toNat := by rw [hAU, heThis]; exact hSU
+  have eTok (k : StorageKey) : e.storageWords (.scoped (tokenOf s).toNat k) =
+      d.storageWords (.scoped (tokenOf s).toNat k) := by
+    simp [e,ContractState.enterHop,ContractState.switchSlotWorld,ContractState.withStorageWords,
+      (natne hdne), hdthis, hUn]
+  have eSlot (n : Nat) : e.readSlot n = d.storageWords (.contractSlot (strategyOf s).toNat n) := by
+    simp [e,ContractState.readSlot,ContractState.storage,ContractState.enterHop,
+      ContractState.switchSlotWorld,ContractState.withStorageWords]
+  have ePlain (k : StorageKey) (hk : k.isPlainNonSlot = true) :
+      e.storageWords k = d.storageWords (.scoped (strategyOf s).toNat k) :=
+    ClaimCore.enterHop_plainNonSlot d _ _ k hk
+  have hTokE : Recovery1Full.TokenConsistent e (e.readAddrSlot 204) := by
+    rw [hAU]; constructor
+    · simp only [ContractState.readMap,ContractState.storageMap,ContractState.readSlot,
+        ContractState.storage,Tokens.ERC20._balances,Tokens.ERC20._totalSupply]
+      have hDd := hc.2.1
+      have hdt : tokenOf d = tokenOf s := hc.2.2.1
+      have hb := hDd.underlying.balances_le_supply
+      rw [hdt] at hb
+      have eSup : e.storageWords (.contractSlot (tokenOf s).toNat 2) =
+          d.storageWords (.contractSlot (tokenOf s).toNat 2) := by
+        simp [e,ContractState.enterHop,ContractState.switchSlotWorld,ContractState.withStorageWords, hSU.symm]
+        intro hx; exact absurd (hx.trans hdthis) hwc.ne_tok.symm
+      simp_rw [eTok]
+      rw [eSup]
+      simpa only [ContractState.readMap,ContractState.storageMap,ContractState.readSlot,
+        ContractState.storage,Tokens.ERC20._balances,Tokens.ERC20._totalSupply] using hb
+    · exact (e.storageWords _).isLt
+  have hselfE : ClaimCore.uallow e (e.readAddrSlot 204) e.thisAddress e.thisAddress = 0 := by
+    rw [hAU, heThis]
+    change e.storageWords (.scoped (tokenOf s).toNat (.map2 1 (strategyOf s) (strategyOf s))) = 0
+    rw [eTok, hdS, skimState_keep a _ _ hane (by simp [OwnAlias,hathis,hUn])
+      (by simp [HopKey,haTok,StorageKey.isPlainNonSlot]) (by intro x n; simp [toInner,haTok])]
+    rw [hAa]; exact hi.2
+  have hA2 := Recovery1Full.successful_self_allowance_zero hrefE hneE hSUE hselfE hz
+  rw [hAU, heThis] at hA2
+  unfold StrategySelfAllowanceZero
+  rw [hst, htk, finalize_tail_word hdne hT _ (Or.inr ⟨_,_,rfl,hSU.symm,by rw [hdthis]; exact hUn⟩)]
+  simpa [ClaimCore.uallow,ContractState.exitHop,ContractState.switchSlotWorld,
+    ContractState.withStorageWords,hSU.symm,Tokens.ERC20._allowances] using hA2
+
+
 end ParetoCreditVault.Audit.Verity.Source.Invariant
+
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeCollectedCE
+open _root_.Verity
+open ParetoCreditVault.Audit.Verity.Source
+open Cdo Steps Steps.Witness
+
+/-- Joint kernel non-vacuity for `cdo_finalizeDefault_preserves_ReserveBound`
+and `cdo_finalizeDefault_preserves_selfAllowance`: all hypotheses hold on one
+state with partially funded instant requests (prefunded cash 160 enters the
+reserve), and the generated public step succeeds. -/
+theorem cdo_finalize_reserve_nonvacuous : ∃ s t,
+    FinalizeInvD s ∧ CollectedInstantReserveBacking s ∧
+    RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
+    IdleCDOEpochVariant.finalizeDefault ctx 0 user s = .success () t ∧
+    s.storageWords (.contractSlot (strategyOf s).toNat 212) ≠ 0 ∧
+    ReserveBound t ∧ StrategySelfAllowanceZero t := by
+  have href : RefinesPareto ctx before.thisAddress (strategyOf before) (tokenOf before) := by
+    rw [before_strategy, before_token, show before.thisAddress = cdo by decide +kernel]
+    exact pareto_refines _ _ _
+  have hi : FinalizeInvD before := ⟨before_ClosureInvD, before_selfAllowance⟩
+  exact ⟨before, after, hi, before_collected, href, actual_success,
+    by rw [before_strategy, words.1]; decide,
+    cdo_finalizeDefault_preserves_ReserveBound hi before_collected href actual_success,
+    cdo_finalizeDefault_preserves_selfAllowance hi href actual_success⟩
+
+end ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizeCollectedCE
