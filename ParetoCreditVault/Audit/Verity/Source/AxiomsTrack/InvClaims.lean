@@ -250,3 +250,9 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestKeyringWitness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_StampCurrent
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_StampCurrent
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stampCurrent_of_epoch_advance
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stampCurrent_of_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.funded_open_principal_not_current

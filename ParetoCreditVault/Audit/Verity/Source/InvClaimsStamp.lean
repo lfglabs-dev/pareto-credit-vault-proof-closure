@@ -1,6 +1,9 @@
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsStampCE
 import ParetoCreditVault.Audit.Verity.Source.InvariantClosureDeployment
 
+set_option maxRecDepth 20000
+set_option maxHeartbeats 8000000
+
 namespace ParetoCreditVault.Audit.Verity.Source.Invariant
 open _root_.Verity
 open ParetoCreditVault.Audit.Verity.Source
@@ -21,6 +24,40 @@ theorem stampCurrent_of_zero_principal {s : ContractState}
   intro u hn _
   exact False.elim (hn (hz u))
 
+/-- Strict epoch advancement makes every framed old stamp non-current.
+APR0StampRange supplies the upper bound; no marker ordering is assumed. -/
+theorem stampCurrent_of_epoch_advance {s t : ContractState}
+    (hr : APR0StampRange s)
+    (he : (s.storageWords (.contractSlot (strategyOf s).toNat 216)).val <
+      (t.storageWords (.contractSlot (strategyOf t).toNat 216)).val)
+    (hf : ∀ u : Address,
+      t.storageWords (.scoped (strategyOf t).toNat (.mapChain 219 [u.toNat] 1)) =
+      s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] 1))) :
+    StampCurrent t := by
+  intro u _ hc
+  have hb := (hr u).1
+  have hv := congrArg Core.Uint256.val ((hf u).symm.trans hc)
+  omega
+
+theorem stampCurrent_of_frame {s t : ContractState} (hi : StampCurrent s)
+    (he : t.storageWords (.contractSlot (strategyOf t).toNat 216) =
+      s.storageWords (.contractSlot (strategyOf s).toNat 216))
+    (hp : ∀ u : Address,
+      t.storageWords (.scoped (strategyOf t).toNat (.mapChain 219 [u.toNat] 0)) =
+      s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] 0)))
+    (hs : ∀ u : Address,
+      t.storageWords (.scoped (strategyOf t).toNat (.mapChain 219 [u.toNat] 1)) =
+      s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] 1)))
+    (hl : ∀ u : Address,
+      t.storageWords (.scoped (strategyOf t).toNat (.map 215 u)) =
+      s.storageWords (.scoped (strategyOf s).toNat (.map 215 u))) :
+    StampCurrent t := by
+  intro u hn hc
+  rw [hp u] at hn
+  rw [hs u, he] at hc
+  rw [hl u, he]
+  exact hi u hn hc
+
 /-- The old claim obstruction is excluded by the additional supporting clause.
 This does not assert that every deployment trace satisfies the clause. -/
 theorem InvClaimsStampCE.not_StampCurrent : ¬ StampCurrent InvClaimsStampCE.before := by
@@ -33,6 +70,39 @@ theorem InvClaimsStampCE.not_StampCurrent : ¬ StampCurrent InvClaimsStampCE.bef
   exact hn h
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant
+
+namespace ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp
+open _root_.Verity
+open ParetoCreditVault.Audit.Verity.Source
+open Strategy Steps
+
+/-- The same clause in active strategy coordinates, for generated call summaries. -/
+def ActiveStampCurrent (s : ContractState) : Prop := ∀ u : Address,
+  s.readMapChain 219 [u.toNat] 0 ≠ 0 →
+  s.readMapChain 219 [u.toNat] 1 = s.readSlot 216 →
+  s.readMap 215 u = s.readSlot 216
+
+/-- Solidity L326 rules out consuming live current-epoch principal in an open
+pool. This is the missing step in the old candidate-weakness certificate. -/
+theorem funded_open_principal_not_current
+    {ctx : Contracts.ExecutableCallContext} {s t : ContractState}
+    {user : Address} {amount : Uint256}
+    (hf : FundedPost ctx s t user amount) (hi : ActiveStampCurrent s)
+    (href : RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204))
+    (hne : s.thisAddress ≠ s.readAddrSlot 205)
+    (hopen : s.storageWords (.contractSlot (s.readAddrSlot 205).toNat
+      Cdo.IdleCDOEpochVariant.epochEndDate.slot) ≠ 0)
+    (hp : s.readMapChain 219 [user.toNat] 0 ≠ 0) :
+    s.readMapChain 219 [user.toNat] 1 ≠ s.readSlot 216 := by
+  intro hc
+  have hl := hi user hp hc
+  rcases hf.2 href hne with hz | ht
+  · exact hopen hz
+  · change s.readMap 215 user < s.readSlot 216 at ht
+    rw [hl] at ht
+    exact (lt_irrefl _) ht
+
+end ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp
 
 namespace ParetoCreditVault.Audit.Verity.Source.Deployment
 open _root_.Verity
