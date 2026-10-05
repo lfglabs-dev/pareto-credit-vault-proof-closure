@@ -281,7 +281,7 @@
           "base_commit": "275a4ee",
           "branch": "inv/ib-claims-2",
           "pr": 41,
-          "status": "IN_PROGRESS_AFTER_RESUME; foundational and claim-stamp modules compiled",
+          "status": "PARTIAL_PROOFS_COMPILED; FULL_OBJECTIVE_INCOMPLETE",
           "added_source": [
             "Exact StampCurrent equality definition; zero-principal establishment; generated fresh-deployment establishment and existing deployment witness",
             "InvClaimsStampCE exclusion by StampCurrent",
@@ -297,7 +297,7 @@
             "Complete legacy public CDO current-stamp summary composition through prefix, normal/instant hop and burn; uncompiled",
             "Strategy/CDO claim price-checkpoint and fee-bound composition using fresh tranche token-world frames; uncompiled"
           ],
-          "validation": "Prerequisite host build ended EXIT 0; cache copied. InvClaimsStamp, Components, Interface, Prices, StampSteps, StampClosure, JointWitness and InvRequestStampCurrent compiled. Public request dispatch and emitted axiom track remain pending; no full iteration-2 build yet.",
+          "validation": "All current iteration-2 source compiled via AxiomsTrack.InvClaims; 271 emitted axiom reports, all permitted. Full iteration-2 build not yet launched.",
           "source_commit": "ff08bee420dac1ad61ee2799aba3429960cfae75",
           "receipt": "audit/receipts/mission-I-b-iteration2-ff08bee-incomplete.json",
           "remaining": [
@@ -306,7 +306,6 @@
             "Normal-claim PhaseAPR0Accounting, NoOrphanReceipts and CdoNoReceipts preservation; full strategy/CDO ClosureInvD assembly",
             "Request and normal-claim PendingLedger preservation using InvLedger",
             "Joint witnesses with full post ClosureInvD",
-            "Compilation of all iteration-2 source and emitted axiom validation",
             "Final full host build"
           ]
         }

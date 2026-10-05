@@ -358,3 +358,5 @@ import ParetoCreditVault.Audit.Verity.Source.InvRequestKeyringWitness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsComponents.strategy_claim_prices
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsComponents.cdo_claim_prices
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp.requestState_preserves_current

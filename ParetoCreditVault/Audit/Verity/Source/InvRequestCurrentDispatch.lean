@@ -36,11 +36,11 @@ theorem scoped_current_enter {s : ContractState} {strat : Address} (hi : ScopedC
   intro u hp hs
   change (s.enterHop s.thisAddress strat).storageWords (.mapChain 219 [u.toNat] 0) ≠ 0 at hp
   change (s.enterHop s.thisAddress strat).storageWords (.mapChain 219 [u.toNat] 1) =
-    (s.enterHop s.thisAddress strat).readSlot 216 at hs
+    (s.enterHop s.thisAddress strat).storageWords (.slot 216) at hs
   rw [ClaimCore.enterHop_plainNonSlot s _ _ _ rfl] at hp
   rw [ClaimCore.enterHop_plainNonSlot s _ _ _ rfl,ClaimCore.enterHop_slot] at hs
   change (s.enterHop s.thisAddress strat).storageWords (.map 215 u) =
-    (s.enterHop s.thisAddress strat).readSlot 216
+    (s.enterHop s.thisAddress strat).storageWords (.slot 216)
   rw [ClaimCore.enterHop_plainNonSlot s _ _ _ rfl,ClaimCore.enterHop_slot]
   exact hi u hp hs
 
@@ -117,8 +117,20 @@ theorem prelude_preserves_current {s : ContractState}
       hf _ (by simp [OwnAlias,hn]) (by simp [WfKey,StorageKey.isPlainNonSlot]) (by simp [AccW]) (by simp [SkimW]),
       hf _ (by simp [OwnAlias,hn]) (by simp [WfKey,StorageKey.isPlainNonSlot]) (by simp [AccW]) (by simp [SkimW])⟩
 
-/-- Complete actual legacy public request, universal over tranche, amount,
-whole-balance handling and normal/instant dispatch. -/
+theorem requestState_preserves_current {s : ContractState} {tr : Address} {amount : Uint256}
+    (hw : DeploymentWiring s) (hi : StampCurrent s) :
+    ScopedCurrent (requestWithdrawState s (strategyOf s) (tokenOf s) tr amount) (strategyOf s) := by
+  have hp := prelude_preserves_current hw hi
+  have hn : (epochPrelude s (strategyOf s) (tokenOf s)).thisAddress ≠ strategyOf s := by
+    rw [(epochPrelude_keep hw.cdo).this_eq]
+    exact hw.cdo.ne_strat
+  unfold requestWithdrawState
+  dsimp only
+  split
+  · exact reqInstant_preserves_current _ _ _ _ _ hn hp
+  · exact reqNormal_preserves_current _ _ _ _ _ hn hp
+
+/-- Complete actual legacy public request, universal over both tranches and dispatches. -/
 theorem cdo_request_preserves_StampCurrent {ctx : Contracts.ExecutableCallContext}
     {s t : ContractState} {amount v : Uint256} {tr : Address}
     (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
@@ -127,23 +139,16 @@ theorem cdo_request_preserves_StampCurrent {ctx : Contracts.ExecutableCallContex
     (h : IdleCDOEpochVariant.requestWithdraw ctx amount tr s = .success v t) : StampCurrent t := by
   have hw := hi.1.1.1.1.deployment.cdo
   have hj := (cdo_requestWithdraw_success href hw hkey h).2.2.2.1
-  have hp := prelude_preserves_current hi.1.1.1.1.deployment hstamp
-  have hn : (epochPrelude s (strategyOf s) (tokenOf s)).thisAddress ≠ strategyOf s := by
-    rw [(epochPrelude_keep hw).this_eq]
-    exact hw.ne_strat
+  have hp := requestState_preserves_current (tr := tr) (amount := amount)
+    hi.1.1.1.1.deployment hstamp
   have hs : strategyOf t = strategyOf s := by
     have hf := cdo_requestWithdraw_frame href hw hkey h
     have ha := addrKey_request_frame s (strategyOf s) (tokenOf s) tr (.addr 212) trivial
     exact congrArg wordToAddress (hf _ ha.1 ha.2.1 ha.2.2)
   unfold StampCurrent
   rw [hs]
-  change ScopedCurrent t (strategyOf s)
-  obtain ⟨e,c,r,rfl⟩ := hj.exists'
-  change ScopedCurrent (requestWithdrawState s (strategyOf s) (tokenOf s) tr amount) (strategyOf s)
-  unfold requestWithdrawState
-  dsimp only
-  split
-  · exact reqInstant_preserves_current _ _ _ _ _ hn hp
-  · exact reqNormal_preserves_current _ _ _ _ _ hn hp
+  intro u hn hc
+  rw [hj.sw] at hn hc ⊢
+  exact hp u hn hc
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStamp
