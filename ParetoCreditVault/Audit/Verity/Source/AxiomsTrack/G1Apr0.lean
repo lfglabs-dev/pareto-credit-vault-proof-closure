@@ -361,3 +361,7 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_cdo_apr0_request_credit_word
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_public_cdo_request_credit
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_admin_storage_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_admin_apr0_frames
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_admin_preserves_Apr0RateFresh

@@ -124,11 +124,6 @@
             "sendFundsToBorrower",
             "getFundsFromBorrower",
             "updateAccounting",
-            "setInstantWithdrawParams",
-            "setKeyringParams",
-            "setIsDepositDuringEpochDisabled",
-            "setIsInterestMinted",
-            "setIsProgrammableBorrower",
             "finalizeDefault",
             "startEpoch",
             "stopEpoch",
@@ -146,7 +141,12 @@
             "emergencyShutdown",
             "restoreOperations",
             "claimWithdrawRequest",
-            "claimInstantWithdrawRequest"
+            "claimInstantWithdrawRequest",
+            "setInstantWithdrawParams",
+            "setKeyringParams",
+            "setIsDepositDuringEpochDisabled",
+            "setIsInterestMinted",
+            "setIsProgrammableBorrower"
           ],
           "partial_public_entries": {
             "stopEpoch": "public_override_nonempty_cash_preserves_Apr0RateFresh: initial InvFacts + Apr0RateFresh + defaulted0, interest>1, newApr0, nonzero APR0 total principal, cash mode, refinement and generated public success. Default final guard covered. Empty bucket, other stop modes and duration wrapper remain INV-1 obligations.",
@@ -268,6 +268,23 @@
           ],
           "scope": "Original complete successful public noninstant CDO request, zero keyring/refinement, initialized/open/APR0/nonfinalized boundary and nonzero computed reqNet. Derives final settled-credit words through actual strategy hop, tranche burn and split update. Original public nonempty nondefault cash override stop plus included history: Spec allocation at final public CDO endpoint uses actual preparation net and original bucket, arbitrary prior-credit Nat deltas. No supplied receipt/rate/credit transport premises.",
           "missing": "Arbitrary public history and other stop modes; main APR0_1_under_facts_fresh and all-boundary joint witness remain OPEN."
+        },
+        "public_admin_history": {
+          "theorems": [
+            "G1Apr0.public_admin_storage_frame",
+            "G1Apr0.public_admin_apr0_frames",
+            "G1Apr0.public_admin_preserves_Apr0RateFresh"
+          ],
+          "entries": [
+            "setEpochParams",
+            "setInstantWithdrawParams",
+            "setKeyringParams",
+            "setIsDepositDuringEpochDisabled",
+            "setIsInterestMinted",
+            "setIsProgrammableBorrower"
+          ],
+          "scope": "Original successful generated setter bodies, including actual owner/manager authorization and guards. Proves scalar/address write footprint, all strategy rates/receipts/epoch/defaulted frames and Apr0RateFresh preservation; no InvFacts or new operational assumptions. PublicApr0FrameStep.admin integrates these setters into all existing finite mixed/epoch history allocation and freshness inductions.",
+          "missing": "Other public entries and remaining stop modes, same-user episode transitions/repeated credit composition, and main all-boundary joint witness remain OPEN."
         }
       }
     }

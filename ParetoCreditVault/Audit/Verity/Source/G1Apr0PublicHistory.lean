@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0AdminFrames
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0PublicRequest
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0ControlHistory
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Claims
@@ -14,6 +15,8 @@ open ParetoCreditVault.Audit.Common.Exec
 receipt untouched. Same-user requests/normal claims and further stops are
 not included yet; this is not the complete public-entry history. -/
 inductive PublicApr0FrameStep (u : Address) : ContractState → ContractState → Prop where
+  | admin {s t} (entry : Apr0AdminEntry) (call : entry.body s = .success () t) :
+      PublicApr0FrameStep u s t
   | control {s t} (entry : EpochControlEntry)
       (call : entry.body s = .success () t) : PublicApr0FrameStep u s t
   | otherClaim {s t} (ctx : Contracts.ExecutableCallContext)
@@ -40,6 +43,9 @@ theorem public_apr0_step_frames {u : Address} {s t : ContractState}
       (strategyView s).readMapChain 219 [u.toNat] offset) ∧
     epoch (strategyView t) = epoch (strategyView s) := by
   cases h with
+  | admin entry call =>
+    have hf := public_admin_apr0_frames entry call
+    exact ⟨hf.1, hf.2.1 u, hf.2.2.1⟩
   | control entry call =>
     have hf := controlFrame_strategy_history (epoch_control_body_frame entry _ () _ trivial call).1
     exact ⟨hf.1, public_control_account_frame entry call u, hf.2⟩
@@ -332,6 +338,7 @@ theorem public_stop_epoch_history_settlement_under_facts_fresh
 theorem public_apr0_step_fresh {u : Address} {s t : ContractState}
     (h : PublicApr0FrameStep u s t) (hf : Apr0RateFresh s) : Apr0RateFresh t := by
   cases h with
+  | admin entry call => exact public_admin_preserves_Apr0RateFresh entry hf call
   | control entry call => exact public_control_preserves_Apr0RateFresh entry hf call
   | otherClaim ctx facts other call => exact public_claimWithdraw_preserves_Apr0RateFresh facts hf call
   | instantClaim ctx facts call => exact public_claimInstant_preserves_Apr0RateFresh facts hf call
