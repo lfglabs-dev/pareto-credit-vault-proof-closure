@@ -64,7 +64,38 @@
         "ParetoCreditVault.Audit.Verity.Source.Invariant.reqInstant_preserves_APR0Domain",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_APR0Domain",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_APR0Accounting",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestAccountingDispatchWitness.public_nonvacuous"
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestAccountingDispatchWitness.public_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestReceiptDomain_of_frame",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestReceiptDomain_withJ",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestReceiptDomain_withJ_caller",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestReceiptDomain_of_closure",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestReceiptDomain_of_active_exit",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.strategyRequestWithdraw_preserves_receiptDomain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.strategyRequestInstantWithdraw_preserves_receiptDomain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epochPrelude_preserves_receiptDomain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.withdrawOps_preserves_receiptDomain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestReceiptDomain_to_clauses",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestReceiptsWitness.hop_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.reqNormal_preserves_receiptDomain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.reqInstant_preserves_receiptDomain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_receiptDomain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_NoOrphanReceipts",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestReceiptsDispatchWitness.public_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestInstantDomain_of_frame",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestInstantDomain_of_closure",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestInstantDomain_of_active_exit",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.strategyRequestWithdraw_preserves_instantDomain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.strategyRequestInstantWithdraw_preserves_instantDomain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.epochPrelude_preserves_instantDomain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.withdrawOps_preserves_instantDomain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.requestInstantDomain_to_clause",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestInstantAccountingWitness.normal_hop_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestInstantAccountingWitness.instant_hop_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.reqNormal_preserves_instantDomain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.reqInstant_preserves_instantDomain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_instantDomain",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_instantEpochs",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvRequestInstantAccountingDispatchWitness.public_nonvacuous"
       ],
       "ib_claims": {
         "candidate": "ClosureInvD unchanged",
@@ -84,10 +115,12 @@
           "Request summary tranche burn/split tail preserves APR0StampRange with no intermediate accounting hypothesis",
           "Actual generated normal CDO-to-strategy request hop preserves scoped APR0 stamp range without intermediate accounting; nonzero witness includes full ClosureInvD and every theorem hypothesis",
           "Complete actual public CDO request APR0StampRange preservation, including requester, AA/BB, zero-amount whole-balance handling and both dispatches, from unchanged incoming ClosureInvD; nonzero normal public witness includes every hypothesis and A-CDO-SELF-1",
-          "Complete actual public CDO request PhaseAPR0Accounting and ClosedPoolAPR0 preservation across AA/BB and normal/instant dispatch, with unchanged ClosureInvD input and all-hypothesis nonzero public witness. Active strategy-domain transport composes accounting/skim, fee updates, actual strategy execution and burn tail without assuming full intermediate ClosureInvD."
+          "Complete actual public CDO request PhaseAPR0Accounting and ClosedPoolAPR0 preservation across AA/BB and normal/instant dispatch, with unchanged ClosureInvD input and all-hypothesis nonzero public witness. Active strategy-domain transport composes accounting/skim, fee updates, actual strategy execution and burn tail without assuming full intermediate ClosureInvD.",
+          "Complete public CDO request NoOrphanReceipts and CdoNoReceipts preservation under A-CDO-SELF-1 for AA/BB and both dispatches; source mint/burn checks supply recipient bounds, and no full intermediate closure premise is used. Nonzero public/hop witnesses include all main hypotheses.",
+          "Complete public CDO request instant epoch-bucket accounting for all past/current epochs across both dispatches, using the actual checked instant addition. Nonzero normal/instant strategy-hop and public witnesses include every main hypothesis."
         ],
         "remaining": [
-          "Full CDO request ClosureInvD AA/BB and both dispatches: remaining price, receipt/instant-bucket, tranche, reserve and running/distinctness composition. APR0 accounting, closed-pool and requester stamp range are now proved. Separate AA/BB dispatch nonzero witnesses remain.",
+          "Full CDO request ClosureInvD AA/BB and both dispatches: remaining price, tranche, reserve and running/distinctness composition. APR0 accounting/closed-pool/requester stamps, receipt backing/CDO no-receipts and instant epoch-bucket accounting are now proved. Separate AA/BB public-dispatch nonzero witnesses remain.",
           "Claim no-orphan and APR0 accounting composition; exact candidate APR0 accounting is obstructed",
           "Loss/default/post-default nonzero incoming-ClosureInvD witnesses"
         ],
@@ -98,7 +131,7 @@
           "full_build_jobs": 1594,
           "axiom_reports": 36,
           "global_adoption": false,
-          "later_increment": "Latest InvRequestAccounting, InvRequestAccountingDispatch and AxiomsTrack.InvClaims targeted Spark builds passed (1444 jobs); 62 theorem registrations. Existing full-build receipt validates bc29bc2, not later increments. Final full-head receipt refresh remains pending."
+          "later_increment": "Latest InvRequestReceipts, InvRequestReceiptsDispatch, InvRequestInstantAccounting, InvRequestInstantAccountingDispatch and AxiomsTrack.InvClaims targeted Spark builds passed (1448 jobs); all 93 theorem registrations use only permitted axioms. Existing full-build receipt validates bc29bc2, not later increments. Final full-head receipt refresh remains pending."
         }
       }
     }
