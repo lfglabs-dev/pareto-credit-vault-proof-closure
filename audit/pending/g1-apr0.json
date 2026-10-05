@@ -10,7 +10,7 @@
       "progress": "General positive generated preparation allocation bound under frozen InvFacts; full-domain EVM distribution and exact residue; proportional realized share conditional on the historical stored-rate equation; exact successful-settlement principal delta. Boundary accounting across arbitrary invariant-satisfying traces and entries, generated helper preservation and public strategy request APR0-domain preservation. Positive second generated epoch and generated old-principal restamp witnesses. No full APR0-1 episode theorem or deployment reachability claim.",
       "obligation_status": {
         "boundary_accounting": {
-          "status": "PROVED under A-INV-FACTS",
+          "status": "PARTIAL: projections + generated helper/request preservation (under A-INV-FACTS)",
           "theorems": [
             "G1Apr0.trace_bucket_under_facts",
             "G1Apr0.entry_bucket_under_facts",
@@ -18,7 +18,8 @@
             "G1Apr0.generated_request_bucket_preserved",
             "G1Apr0.generated_settlement_bucket_preserved"
           ],
-          "scope": "InvFacts at every CDO transaction boundary, including final boundary. Nondefault equality; default only frozen inequality. Generic entry result assumes pre and post InvFacts; does not establish INV-1 preservation."
+          "scope": "InvFacts at every CDO transaction boundary, including final boundary. Nondefault equality; default only frozen inequality. Generic entry result assumes pre and post InvFacts; does not establish INV-1 preservation.",
+          "controller_note": "trace_bucket_under_facts / entry_bucket_under_facts are pure projections of InvFacts.apr0_accounting (trace = list of states without transitions; entry hypothesis unused; InvFacts assumed at the post-state). They are NOT preservation across public entries; that is INV-1's obligation. Only generated_public_request_domain / generated_request_bucket_preserved / generated_settlement_bucket_preserved are step results on generated code."
         },
         "positive_allocation": {
           "status": "PROVED under A-INV-FACTS",
@@ -98,7 +99,14 @@
         "Independent full clause and exact-commit source/spec/proof review.",
         "Canonical execution and actual-source differential coverage."
       ],
-      "counterexamples": []
+      "counterexamples": [],
+      "controller_review": [
+        "generated_settlement_with_realized_share: bucket and net are free variables tied only by hrate; it does not yet tie the share to the historical epochPrincipalSum and the actual preparation net, and assumes zero prior settled words (hsp/hsi = 0). Not counted as progress on the independent predicate.",
+        "Unwitnessed: generated_settlement_with_realized_share (no joint witness); generated_principal_delta (no InvFacts witness with past principal); helper_steps_nonvacuous covers only current-epoch settlement.",
+        "Witness states in G1Apr0Nonvacuity are support fixtures built by storage patches, not reachability proofs.",
+        "Missing INV-1 fact for the APR0 predicate (requested from INV-1, not an assumption): Apr0RateFresh s := defaulted = 0 -> forall e, epoch <= e -> apr0RateByEpoch[e] = 0 (per public entry; violated mid stop-transaction).",
+        "Receipt c0d25d7 is a warm incremental full-target build (exit 0, 1591 jobs)."
+      ]
     }
   },
   "assumptions": []
