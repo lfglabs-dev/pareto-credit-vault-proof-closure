@@ -1,0 +1,57 @@
+{
+  "guarantees": {
+    "INV-1": {
+      "status": "OPEN",
+      "theorems_add": [
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.excluded_ClosureInvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimPausedCE.excluded_ClosureInvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultedClosedClaimCE.excluded_ClosureInvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.trancheConsistency_of_claimTokenFrame",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_claimWithdrawRequest_preserves_TrancheConsistency",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_claimWithdrawRequest_preserves_RunningPaused",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_claimWithdrawRequest_hop",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_claimWithdrawRequest_preserves_TrancheConsistency",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_claimWithdrawRequest_preserves_RunningPaused",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_claimWithdrawRequest_defaultPhaseFrame",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_claimWithdrawRequest_preserves_DefaultPhase",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_claimWithdrawRequest_preserves_DefaultPhase",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStampCE.before_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStampCE.before_ClosureInvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStampCE.succeeds",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStampCE.actual_success",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStampCE.fields",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStampCE.principal_other_zero",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStampCE.after_open_principal_zero",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStampCE.broken_ClosureInvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStampCE.obstruction",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsStampCE.strategy_obstruction",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsWitness.before_TrancheInvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsWitness.before_ClosureInvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsWitness.strategy_phase_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsWitness.strategy_components_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsWitness.cdo_components_nonvacuous",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheRequestUnderflowCE.excluded_ClosureInvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_requestWithdraw_preserves_phaseLoss"
+      ],
+      "ib_claims": {
+        "candidate": "ClosureInvD unchanged",
+        "normal_claims": "NONINDUCTIVE on exact candidate: InvClaimsStampCE.obstruction and strategy_obstruction",
+        "source_reachability": "Not established. Support state has current APR0 principalEpoch=1 and lastWithdrawRequest=0. Solidity requestWithdraw L282 and _requestWithdrawApr0 L572 stamp both fields; _settleApr0 L548-565 and _clearWithdrawClaimForEpoch L808-838 clear principal and stamp together in the corresponding epoch. Expected excluded by a missing stamp relation, but complete trace induction is not proved. No reachable-source REFUTED status claimed.",
+        "proved_components": [
+          "DefaultPhaseFrame and DefaultPhase for all normal claim branches",
+          "TrancheConsistency and RunningPaused for strategy/CDO claims",
+          "ClosureInvD exclusions of CurrentLossClaimCE, CurrentLossClaimPausedCE and DefaultedClosedClaimCE",
+          "CDO request phase and loss-price frame across both dispatches",
+          "ClosureInvD exclusion of TrancheRequestUnderflowCE"
+        ],
+        "remaining": [
+          "Full CDO request ClosureInvD AA/BB, both dispatches, requester stamp and all-hypothesis nonzero witnesses",
+          "Claim no-orphan and APR0 accounting composition; exact candidate APR0 accounting is obstructed",
+          "Loss/default/post-default nonzero incoming-ClosureInvD witnesses",
+          "Full Spark build and single receipt"
+        ]
+      }
+    }
+  },
+  "assumptions": []
+}
