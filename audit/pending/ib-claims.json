@@ -301,9 +301,10 @@
             "Active phase-accounting frame and funded/recovery payment transport; actual generated post-default helper phase-accounting preservation; compiled. Remaining claim arms and full scoped assembly are still open.",
             "Historical-loss current-principal sum identity and phase-accounting preservation, including actual generated loss helper; uses ActiveLossPriceEpochs to exclude current principal clearing. Compiled; funded/defaulted arms and full assembly remain open.",
             "Defaulted-helper phase accounting inequality preservation with full-address single-receipt sum identity, generated saturating aggregate clearing and recovery payment; actual helper wrapper compiled for defaulted phase. Funded arm and full public accounting composition remain open.",
-            "Generated funded helper phase-accounting preservation when caller current principal is zero; L326 plus StampCurrent derives zero for an open pool; ClosedPoolAPR0 derives zero for nondefault closed pool. Compiled. Finalized default zero derivation and full public assembly remain open."
+            "Generated funded helper phase-accounting preservation when caller current principal is zero; L326 plus StampCurrent derives zero for an open pool; ClosedPoolAPR0 derives zero for nondefault closed pool. Compiled. Finalized default zero derivation and full public assembly remain open.",
+            "Checked actual epoch amount/clearing/defaulted helper principal-to-basis bounds; actual defaulted helper establishes zero caller current principal when recovery epoch equals current epoch. Compiled. Full public accounting composition remains open."
           ],
-          "validation": "All current additions compiled via AxiomsTrack.InvClaims; 292 permitted axiom reports. Full iteration-2 build pending.",
+          "validation": "All current additions compiled via AxiomsTrack.InvClaims; 296 permitted axiom reports. Full iteration-2 build pending.",
           "source_commit": "ff08bee420dac1ad61ee2799aba3429960cfae75",
           "receipt": "audit/receipts/mission-I-b-iteration2-ff08bee-incomplete.json",
           "remaining": [

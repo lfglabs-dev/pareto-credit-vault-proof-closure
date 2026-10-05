@@ -16,7 +16,7 @@
     "exit_0_observed": true,
     "log_snapshot_sha256": "28c51cd3615ced2b33f9b0b413941355bf9c2aa1a55351a6ce399515d1fe986d"
   },
-  "kernel_validation": "All current additions including funded helper accounting for open and nondefault closed pool cases compiled via AxiomsTrack.InvClaims; all emitted axiom lists permitted",
+  "kernel_validation": "All current additions including checked epoch basis bounds and finalized-default caller current-principal clearing compiled via AxiomsTrack.InvClaims; all emitted axiom lists permitted",
   "static_check": "Allowed source paths only; no sorry/admit/added axiom/native_decide/unsafe in new source; every new theorem registered for #print axioms (not yet emitted)",
   "remaining": [
     "Public CDO stop/deposit transaction lift of the generated strategy deposit stamp theorem",
@@ -39,7 +39,7 @@
       "status": "passed after repairs"
     }
   ],
-  "axiom_report_count": 292,
+  "axiom_report_count": 296,
   "axiom_reports": [
     {
       "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.excluded_ClosureInvD",
@@ -2299,8 +2299,37 @@
         "Classical.choice",
         "Quot.sound"
       ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.epochBasis_principal_bound",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.clearBasis_principal_bound",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.defaultedBasis_principal_bound",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Invariant.InvClaimsAccounting.defaulted_current_zero",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
     }
   ],
-  "track_build_log_sha256": "a7ea64fb97ac10d3072c1d8daa048d38c773a6da49aa313303fe3f0e2cbaa32f",
+  "track_build_log_sha256": "349e37a2c16d4c2f4a8472050277b50425f4f8c1773aa43fee8987e972c6a16c",
   "full_iteration_2_build_launched": false
 }
