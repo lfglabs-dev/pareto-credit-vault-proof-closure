@@ -46,6 +46,7 @@ theorem config_deployment {s : ContractState} (h : DeploymentWiring s) : Deploym
   · simpa [parkedAddr] using h.aa_minter
   · simpa [parkedAddr] using h.bb_minter
   · simpa [IdleCDOEpochVariant.isProgrammableBorrower, IdleCDOEpochVariantKeyring.keyringPolicyId] using h.programmable_zero
+  · simpa only [config_aa,config_bb,config_token,config_strategy] using h.tranche_fresh
 theorem config_deployState {s : ContractState} (h : DeployState s) : DeployState (withKeyring s) := by
   refine ⟨config_deployment h.deployment, ?_, ?_, ?_, ?_⟩
   · constructor

@@ -312,7 +312,7 @@ a 1,000,000,000-share success. Both witnesses also establish the new frames.
 `request_transport_nonvacuous` checks every hypothesis of the frame transport.
 
 
-M4-10 building increment: candidate `TrancheInvD` lifts now also cover strategy
+M4-9 building increment: candidate `TrancheInvD` lifts now also cover strategy
 `collectWithdrawFunds`, `collectInstantWithdrawFunds`, and strategy/CDO
 `claimInstantWithdrawRequest`. `trancheConsistency_of_strategyTokenFrame` handles
 tranches aliasing the underlying token using the post-state underlying budget,
@@ -323,22 +323,17 @@ successes are included in kernel witnesses. Historical deposit lifts and global
 tranche user entry laws remain pending; items 3–7 remain open.
 
 
-M4-10 kernel domain obstruction: `TrancheAliasApproveCE.obstruction` starts from
-an actual successful generated deployment with AA = underlying token and full
-`TrancheInvD`. A generated tranche `approve(strategy, 0)` hop with caller CDO
-clears the mandatory underlying allowance, so the post-state fails `InvD`.
-`deployment_success`, `before_TrancheInvD`, `approve_success`, and
-`broken_allowance` check every component. No new assumption is introduced.
-Reachability: the pre-state is reached by the generated initialization context
-from globally fresh storage. This context supplies deployment addresses and
-permits the alias. Real source `_deployTranche` creates a new `IdleCDOTranche`
-(`reference/solidity/contracts/IdleCDOCreditVault.sol:435`); this witness does not
-establish a reachable Solidity CREATE collision or a CDO-originating external
-approval path. Thus unrestricted model-domain full tranche-approve closure is
-REFUTED, while active tranche TokenConsistency remains PROVED. The obstruction
-is in the existing deployment-allowance conjunct, not the added budget clause.
+M4-9 historical kernel domain obstruction (superseded by M4-12 freshness):
+`TrancheAliasApproveCE.deployment_success` still executes a generated deployment
+with AA = underlying; `approve_success` and `broken_allowance` still check the
+actual generated approval and broken mandatory allowance. M4-12 strengthens
+`DeploymentWiring` with the source CREATE freshness fact A-DEPLOY-FRESH-ADDR.
+`before_excluded`, `obstruction`, and `alias_excluded` now show the probe is
+outside the admitted invariant domain. Solidity `_deployTranche` creates a new
+`IdleCDOTranche` (`reference/solidity/contracts/IdleCDOCreditVault.sol:435`),
+so this is an exclusion, with no reachable Solidity exploit asserted.
 
-M4-10 DefaultPhase increment: `DefaultPhase` records low-byte finalization,
+M4-9 DefaultPhase increment: `DefaultPhase` records low-byte finalization,
 finalized recovery epoch equality and default status, stopped default epochs,
 and an open end date for unfinalized defaults. `Deployment.run_defaultPhase`
 establishes it universally from globally fresh generated deployment;
@@ -352,7 +347,7 @@ Transport across public entries and global adoption remain pending. Open APR0
 stamp ordering has not been added: no necessity has yet been established.
 
 
-M4-10 request closure: `ClosureInvD` is exactly current InvD plus
+M4-9 request closure: `ClosureInvD` is exactly current InvD plus
 LossPriceEpochs, TrancheConsistency and DefaultPhase. Both strategy request
 entries preserve it, with nonzero all-hypothesis kernel witnesses.
 `PhaseRequestFrame` protects epoch216/recoveryEpoch224/finalized225 and the
@@ -361,21 +356,21 @@ was added. Global naming/adoption, historical deposit lifts, and remaining
 public-entry transports are still pending.
 
 
-M4-10 share closure: strategy mintStrategyTokens/burnStrategyTokens now preserve
+M4-9 share closure: strategy mintStrategyTokens/burnStrategyTokens now preserve
 exact `ClosureInvD`, with one-unit all-hypothesis kernel witnesses.
 `closureInvD_of_cdoShareFrame` and its full-frame witness transport all four
 clauses through share-only changes. This remains an explicit candidate while
 deposit and remaining entry lifts are completed; no global adoption is claimed.
 
 
-M4-10 instant closure: strategy/CDO claimInstantWithdrawRequest and strategy
+M4-9 instant closure: strategy/CDO claimInstantWithdrawRequest and strategy
 collectInstantWithdrawFunds preserve exact `ClosureInvD`. Kernel witnesses
 execute the 200-unit instant receipt and one-unit collection from pre-states
 satisfying every clause and premise. Normal loss collection is still a separate
 transaction-boundary issue; no full strategy normal collection claim is made.
 
 
-M4-10 global tranche budgets: both parked-world TokenConsistency clauses are
+M4-9 global tranche budgets: both parked-world TokenConsistency clauses are
 preserved by actual generated CDO-to-tranche mint/burn/transfer/transferFrom/
 approve hops. The laws retain existing distinct-tranche wiring and add no
 tranche/strategy/token separation premise. All-hypothesis kernel witnesses
@@ -387,7 +382,7 @@ These are budget-clause laws, not claims of full InvD preservation by arbitrary
 tranche hops (the approve allowance obstruction remains recorded).
 
 
-M4-10 loss collection boundary obstruction: `LossCollectionBoundaryCE.obstruction`
+M4-9 loss collection boundary obstruction: `LossCollectionBoundaryCE.obstruction`
 starts from full exact `ClosureInvD` and executes generated strategy
 collectWithdrawFunds with amount 1 and pending basis 2. It records a nonzero
 loss price at current epoch 0, hence the post-state fails LossPriceEpochs.
@@ -398,3 +393,575 @@ The CDO stop must advance the strategy epoch before returning, as item 6
 requires. Reachability: this witness adjusts a pending word in a checked
 funding state; no complete deployment-to-pre-state execution is proved and no
 reachable Solidity exploit is claimed. No invariant clause was weakened.
+
+## Part 8: public request underflow exclusion
+
+`TrancheRequestUnderflowCE.obstruction` executes the actual generated public
+CDO `requestWithdraw` on the reconstructed balance = supply+1 pre-state and
+proves that the tranche supply becomes MAX_UINT256. The pre-state is
+kernel-excluded by TrancheConsistency; this is an arbitrary malformed state,
+not evidence of a reachable Solidity exploit. The witness is not a preservation
+law and adds no assumption. Spark Inv axiom track: 1440 jobs, success, only
+permitted axioms. Full AA/BB ClosureInvD request preservation remains open.
+
+## Part 8: complete control closure and deployment
+
+`Deployment.run_initialClosureInvD` establishes the exact four-clause candidate
+after generated fresh deployment with the initial-InvD wiring hypotheses.
+M4-12 adds source CREATE freshness as A-DEPLOY-FRESH-ADDR. The replacement
+`Deployment.Witness.deployment_closure_nonvacuous` includes every hypothesis
+and an actual successful distinct-address deployment. The old alias
+`before_ClosureInvD` / `closure_obstruction` statements are superseded by
+`TrancheAliasApproveCE.before_excluded` and `alias_excluded`. Control support
+witnesses now use the distinct-address deployment, preserving their successful
+execution and full pre-invariant requirements.
+
+`epoch_pause_preserves_ClosureInvD`, `epoch_unpause_preserves_ClosureInvD`,
+`epoch_emergencyShutdown_preserves_ClosureInvD`, and
+`epoch_restoreOperations_preserves_ClosureInvD` quantify over every full
+ClosureInvD pre-state and every successful generated public execution. They
+add no scope or semantic assumptions. Successful kernel witnesses include
+the entire pre-invariant; frame support witnesses include all their premises.
+The common control frame permits only paused, skipDefaultCheck and AA/BB
+withdraw permission root writes. It protects all price/accounting/phase
+observations and parked token worlds; running/paused preservation follows
+from each actual generated path. Inv track: 1443 jobs, permitted axioms only.
+INV-1 remains OPEN; start/funding/finalization and items 2/4/5/6 remain pending.
+
+
+## M4-12 items 0–2: CREATE freshness and direct tranche callers
+
+Main is merged. `DeploymentWiring.tranche_fresh` records AA/BB distinctness
+from the underlying token and strategy; CDO separation already follows from
+CdoWired. A-DEPLOY-FRESH-ADDR names the source CREATE scope fact: the generated
+initialization context supplies constructor addresses, so it cannot derive
+freshness. `run_deploymentWiring` / `run_initialClosureInvD` establish the
+strengthened domain under explicit freshness hypotheses; `run_fresh_distinct`
+derives them from its existing pairwise premise. Every concrete and universal
+wiring witness has been repaired without weakening any accounting clause.
+
+`tranche_approve_preserves_TrancheInvD` and its generated-hop version preserve
+the entire candidate, including deployed MAX/MAX/zero allowances. The old
+AA/token alias is excluded, rather than a reachable public-entry refutation.
+`tranche_approve_preserves_ClosureInvD`, `tranche_transfer_preserves_ClosureInvD`,
+and `tranche_transferFrom_preserves_ClosureInvD` quantify over every full
+ClosureInvD pre-state and every successful generated body. `trancheEntryState`
+loads the tranche world while assigning the actual public caller as sender;
+no CDO-sender restriction is imposed. Nonzero user approval/transfer witnesses
+have user != CDO; transferFrom uses a distinct external spender and an actual
+preceding generated approval. The common frame permits tranche balance and
+allowance writes and proves that every CDO/strategy/underlying accounting,
+price, phase and supply observation is retained. All support-premise witnesses
+and all 23 new theorems are registered in the Inv axiom track.
+
+Warm Spark full-library increment: 1526 jobs, exit 0, no error/sorry lines;
+all Inv axiom reports use only propext/Classical.choice/Quot.sound. Verity pin
+and Predicates.lean are unchanged. INV-1 remains OPEN; ordered items 3–6 and
+all remaining MISSING/OBSTRUCTED public entries still require closure. Final
+single receipt will be recorded on the time-boxed final head.
+
+## M4-12 item 3: running end-date clause and salvaged probe
+
+`InvariantEpochEnd` introduces the separate `EpochClosureInvD := ClosureInvD ∧
+RunningEndDate`, where running implies a nonzero end date. Fresh generated
+initialization establishes it. `startEpoch_nonzero_endDate` proves the actual
+complete generated start result has a nonzero end date: the checked addition
+uses the guarded nonzero duration, writes before the borrower try, and both
+normal and catch tails preserve it. Tranche entries and control frames transport
+the clause. Kernel witnesses include every establishment/transport hypothesis.
+
+The bd063d9 salvage was not a checked public counterexample: its funding state
+had pending instant withdrawals and the stop guard reverted. The repaired
+`StopZeroEndCE` uses the checked ordinary-deposit state, pauses it, sets only the
+owner execution sender and the running/zero-end words, and executes a successful
+public stop with nonzero requested interest. Its result breaks DefaultPhase.
+This remains an arbitrary-state kernel obstruction, not REFUTED source closure.
+`excluded_RunningEndDate` and `excluded_EpochClosureInvD` exclude its pre-state;
+`not_after_start` rules out reaching it as an immediate successful start result.
+
+Source assessment: start is the only reference writer of running=1 and writes a
+checked positive end date before its borrower try (L266). Stop clears running
+before its close-date reset; finalization requires default, and write-off does
+not write the running or end-date words. Thus the
+probe is not an intended lifecycle state. Formal induction over *every* public
+entry is still pending: the full stop/duration branches and remaining public entries must preserve
+the new clause before claiming a complete deployment-to-entry reachability
+exclusion. Item 3 is partial; items 4–6 remain pending in the ordered plan.
+
+### M4-12 epoch-boundary follow-up (item 3 remains partial)
+
+`InvariantEpochStopBoundary` proves RunningEndDate at a full successful normal
+cash public stop under its existing StopInv/refinement/borrower-readiness scope,
+with every hypothesis witnessed on the actual start/deposit/stop episode. It
+proves write-off protects running/end date and hence preserves RunningEndDate;
+a nonzero actual generated write-off witnesses all hypotheses. These are clause
+results, not full ClosureInvD preservation laws.
+
+Full CDO finalization preserves RunningEndDate from DeploymentWiring and
+DefaultPhase under RefinesPareto. `finalizeDefault_requires_default` derives the
+pre-default flag from the actual linked strategy guard; it is not assumed in the
+public clause law. A nonzero recovery witness has defaulted=1 before and after,
+is unfinalized before and finalized after, and satisfies DefaultPhase in both
+states. This witness does not prove universal DefaultPhase or full accounting
+closure for finalization.
+
+The generated default handler clears running on every successful path. In the
+nonprogrammable domain it also preserves end date and protected world keys,
+sets defaulted=1, and preserves DefaultPhase when the pre-end date is nonzero.
+Every helper premise has a simultaneous actual-call witness after start.
+Full start/stop catch composition remains pending.
+
+Exact next ordered goal: full stop/duration RunningEndDate preservation on every
+branch, then complete the remaining public-entry lifecycle induction. Full
+transaction LossPriceEpochs/DefaultPhase, universal finalization DefaultPhase,
+CDO request/normal claims/deposit lifts and global adoption (items 4–6) remain
+OPEN. The strict transaction-boundary LossPriceEpochs clause is unchanged.
+
+### M4-12 previous time-boxed handoff
+
+Final source `106db3f` passes `lake exe cache get && lake build ParetoCreditVault`
+on Spark with a warm cache: exit 0, 1,529 jobs, 10.119 seconds, no sorry/errors.
+Explicit Inv/Keyring checks both exit 0. All 5,195 full-build reports and 3,180
+explicit reports use only propext/Classical.choice/Quot.sound or no axioms.
+The receipt at that handoff was `audit/receipts/mission-M4-106db3f-build.json`.
+It identifies the verified source commit and complete proof-tree hash; receipt
+and documentation are attached afterward without changing that tree.
+
+Items 0–2 are complete; item 3 remains partial as specified above. Ordered
+items 4–6 and all remaining MISSING public-entry obligations remain OPEN.
+The PR is ready for review of the building increment, not a claim of complete
+INV-1 closure or global candidate adoption.
+
+### M4-12 full stop running/end-date composition
+
+`InvariantEpochStopFull` composes a successful-postcondition proof over the
+checked generated stop segments. The final segment clears running and keeps
+that scalar through close flags, strategy burn and accounting. Prefix frames
+carry StopInv through fees, collection, minting and the self-call attempt;
+the catch continuation invokes the generated handler which also stops.
+Nonprogrammable scope is inherited from DeploymentWiring and StopInv. Both
+full public stop and duration wrapper establish RunningEndDate with no
+pre-running/end-date assumption. DeploymentWiring derives the complete stop
+scope; actual public executions witness every hypothesis of both wrappers.
+
+This closes the all-branch stop/duration RunningEndDate composition in item 3.
+Remaining public-entry lifecycle induction is still required before calling
+the salvaged state's source reachability formally excluded. Strict full-stop
+LossPriceEpochs and transaction DefaultPhase remain open, as do items 5–6.
+
+### M4-12 scalar and claim lifecycle support
+
+`InvariantEpochScalarEntries` covers 21 generated public setter/view bodies:
+limit, epoch/instant/keyring parameters, deposit/minted/programmable/BB/AYS
+flags, guardian/minimum APR split, ownership transfer/renunciation, owner,
+paused, tranche price, contract value, wallet allowlist, fees, AA ratio and APR.
+Every parameter value and successful input state is covered, with original
+return types; neither wiring nor authorization success is assumed by the frame.
+The two epoch lifecycle words are kept and RunningEndDate is preserved. A
+finite kernel-checked list supplies a successful call for every constructor.
+This is clause coverage only; changing parameters can affect other clauses.
+
+`InvariantEpochClaims` transports RunningEndDate through the existing complete
+CDO normal/instant claim frames under DeploymentWiring. Both actual nonzero
+claim witnesses satisfy all hypotheses. Historical claim support had running=1
+with end date=0; the new support explicitly clears running before replay. This
+is a non-vacuity construction, not a source reachability claim. Full claim
+ClosureInvD and the remaining lifecycle induction are still open.
+
+### M4-12 deposit/request epoch-word frames
+
+`InvariantEpochFinancialEntries` reuses the complete generated deposit/request
+write-set frames to protect running and end date on full depositAA, depositBB,
+depositDuringEpoch and requestWithdraw. It preserves RunningEndDate in the
+inherited RefinesPareto and zero-keyring scope, with all hypotheses witnessed
+on nonzero actual public executions. The during-epoch support follows the
+checked start witness, with the token wiring fixed. Arbitrary-keyring lifts
+and the final public-entry lifecycle induction remain open. CE-4 price
+refutation and all full ClosureInvD obligations retain their prior status.
+
+### M4-12 previous verified handoff (e9e2955)
+
+Source `e9e2955` passes cache fetch and the full Spark build with a warm cache:
+exit 0, 1,533 jobs, 3.22 seconds, no sorry/errors. Explicit Inv and
+Keyring checks both exit 0. All 5,276 full-build reports and
+3,261 explicit reports use only propext/Classical.choice/Quot.sound
+or no axioms. The sole M4 receipt is `audit/receipts/mission-M4-e9e2955-build.json`; the bookkeeping commit
+keeps the complete verified proof tree unchanged.
+
+Items 0–2 are complete. Item 3 still requires remaining CDO, arbitrary-keyring
+financial, strategy/tranche and final trace induction. Items 4–6 remain open:
+strict full-transaction LossPriceEpochs, DefaultPhase public composition,
+full request/normal-claim/deposit lifts, remaining public entries and adoption.
+The funds-composition experiment is outside the committed proof tree. INV-1
+is OPEN; this handoff records a building increment.
+
+### M4-12 borrower-funds lifecycle frames
+
+`InvariantEpochFunds` proves full generated getFundsFromBorrower and
+sendFundsToBorrower keep running/end date and preserve RunningEndDate under
+DeploymentWiring. The direct-call sender guard executes in the body. Both
+nonzero actual-call witnesses satisfy wiring and the pre-clause; the getting
+support follows the checked start episode, which funds and approves the
+borrower. These remain clause results, with full candidate closure pending.
+
+### M4-12 accounting and instant-funding composition
+
+Full generated updateAccounting keeps both epoch words, including its token
+sweep and force-accounting shutdown paths. The complete getInstantWithdrawFunds
+transaction preserves RunningEndDate normally and establishes stopped in its
+default catch, under DeploymentWiring and the pre-clause. Both actual branches
+have kernel witnesses with pending instant funds = 1; the normal branch enables
+instant withdrawals and the catch sets defaulted = 1 and running = 0. All public
+preservation hypotheses are satisfied simultaneously. Full ClosureInvD laws
+and the remaining public-entry/trace induction are still open.
+
+### M4-12 remaining CDO price/withdrawal views
+
+The scalar-body family now includes virtualPrice and maxWithdrawable, for 23
+original generated public bodies. Their complete helper chains keep both epoch
+words for all parameters and successful states; each new constructor has an
+actual successful kernel witness in the same finite support list.
+
+### M4-12 keyring-aware financial lifecycle clauses
+
+`InvariantEpochKeyring` proves both epoch-word frames and RunningEndDate
+preservation for depositAA, depositBB, depositDuringEpoch and requestWithdraw
+on the generated IdleCDOEpochVariantKeyring bodies. The registered opaque
+keyring boundary uses arbitrary Boolean answers and arbitrary revert choices;
+no zero-keyring premise remains. Scope is DeploymentWiring plus the existing
+RefinesPareto wiring/callee hypothesis. Four nonzero actual financial executions
+with a nonzero keyring satisfy every hypothesis and the pre-clause. These laws
+cover the existing KR2 generated variant; they do not add a raw-state erasure
+claim or globally adopt the stronger invariant. Full financial clause lifts
+and the remaining public-entry/trace induction remain open.
+
+### M4-12 direct strategy-call lifecycle transport
+
+`InvariantEpochStrategy` enters the generated strategy world with the actual
+caller, and restores the CDO world after successful execution. Existing complete
+strategy frames protect both CDO epoch words for all callers and parameters of
+sendInterestAndDeposits, instant/normal collection, reserveDefaultRecovery,
+strategy mint/burn, deposit, setAprsWithBuffer and prepareStopEpochWithApr0.
+Original return types are retained. Nine actual kernel calls satisfy wiring,
+pre-clause, strategy frame scope, the complete body frame and success together.
+Mint/burn/reserve/APR use nonzero values; the other finite support calls use zero.
+The normal collection law is a CDO lifecycle frame, not a LossPriceEpochs claim
+at that internal stop boundary. Full candidate closure and remaining strategy
+entries/trace induction remain open.
+
+### M4-12 strategy scalar/token/view lifecycle frames
+
+`InvariantEpochStrategyScalar` covers 26 original generated strategy bodies:
+approval/allowance/balance/decimals, allowance adjustments, ownership, transfer
+and transferFrom, price/APR, manager/borrower/max-APR/APR setters, transfer flag,
+whitelisted CDO, strategy token, redeem stubs, default pending basis and loss
+preview. Original return types and all parameter/caller values are retained.
+Every body has a complete parked-world frame and preserves the CDO lifecycle
+clause after exit. Each indexed constructor has an actual successful kernel
+execution satisfying every hypothesis, including frame scope and frame proof.
+The support sets strategy owner to user and manager to CDO explicitly; it is
+a non-vacuity construction, not an assertion of source reachability.
+Full strategy candidate closure and the remaining public trace remain open.
+
+### M4-12 strategy request/claim/recovery lifecycle frames
+
+Both strategy requests, normal/instant claims and recovery finalization now
+have complete parked-CDO frames and RunningEndDate transport, for every actual
+caller and parameter with original return types. Nonzero kernel executions
+cover request amount/principal = 1, instant amount = 1, both 200-receipt claims
+and recovery = 1,000,000. All public hypotheses and the full frame proof are
+satisfied together. This expands strategy lifecycle coverage to 40 bodies;
+full DefaultPhase/LossPriceEpochs and candidate lifts remain separate.
+
+### M4-12 complete AA/BB token lifecycle surface
+
+`InvariantEpochTrancheEntries` proves complete body frames for all 11 explicit
+tranche public functions: allowance, balance, decimals, supply, approval,
+transfer, transferFrom, allowance adjustments, mint and burn. With any actual
+caller and parameters, successful calls preserve both parked CDO epoch words
+and RunningEndDate after returning to the CDO world. Original return types
+are retained. The finite support has 22 actual calls, covering each constructor
+on both AA and BB; every token operation uses amount 1. It explicitly funds
+balances/allowances in the support state and satisfies wiring and the pre-clause.
+This is kernel non-vacuity evidence, not a source reachability assertion.
+Full ClosureInvD for the previously MISSING tranche rows remains open.
+
+### M4-12 strategy deployment-wiring transport
+
+`InvariantEpochStrategyScope` extends all 40 generated strategy lifecycle laws
+to preserve DeploymentWiring and RunningEndDate together after exit to the CDO.
+The proof preserves the strategy token/underlying pointers, its CDO address,
+and both tranche minters using the explicit deployment freshness hypothesis.
+For `setWhitelistedCDO`, the address parameter must equal the deployed CDO;
+this records the existing A4 episode restriction on CDO wiring changes.
+Other indexed calls have no added wiring-change premise. Simultaneous kernel
+success witnesses cover every indexed constructor, including this address
+condition, both frame invariants, every frame proof and the post-wiring result.
+This supports trace induction but does not establish the complete source trace:
+CDF/tranche wiring transport, initialization/rescue scope and the full reachable
+closure remain open. The DefaultPhase and LossPriceEpochs clauses are unchanged.
+
+### M4-12 tranche deployment-wiring transport
+
+All 11 original generated tranche bodies preserve the complete address world,
+including their own minter, and DeploymentWiring after exit to the CDO. The
+combined public law preserves wiring and RunningEndDate with actual callers
+and original return types. The 22 nonzero AA/BB support executions satisfy
+all hypotheses, the complete frame and both postconditions together. This
+closes tranche scope transport for lifecycle induction; CDO scope transport
+and the full source trace remain open, as do full candidate lifts for MISSING
+tranche entries. No source reachability is inferred from funded support states.
+
+### M4-12 CDO scalar deployment-wiring transport
+
+All 23 original scalar/view bodies preserve DeploymentWiring, RunningEndDate
+and the initialized-version word together. `EpochScalarEntry.WiringScope`
+requires the programmable setter's value to be false, as required by the
+existing non-programmable episode scope; other constructors need no extra
+condition. The separate RunningEndDate law still covers either setter value.
+Address frames protect only the five deployment pointers, allowing ordinary
+owner/guardian/keyring/fee-receiver changes in this proof. Every constructor
+has one actual kernel success satisfying scope, wiring, pre-clause, frame
+invariant, full frame proof and all three postconditions simultaneously.
+CDF financial/lifecycle wiring transport and complete trace induction remain
+open. None of these laws upgrades a MISSING full-candidate coverage row.
+
+### M4-12 initialized checkpoint exclusions
+
+The original generated CDO and strategy initializer guards prohibit every
+successful reinitialization whenever the executing initialized-version word
+is nonzero, for arbitrary context and initializer parameters. Kernel support
+runs the actual generated fresh deployment successfully, checks both version
+words equal one and its deployment wiring, and applies both universal
+exclusions at that deployed state. These are exclusion laws, not vacuous
+successful-call preservation laws. They establish initialized-checkpoint
+exclusion only: version transport through every later public call and the
+full lifecycle trace must still be completed before the public initializer
+coverage rows can be marked EXCLUDED for the entire episode.
+
+### M4-12 strategy initializer-word transport
+
+All 40 original strategy bodies preserve their own initialized-version word
+and the parked CDO version word after returning to the CDO. The laws retain
+original caller/parameter/return types; every indexed constructor has an
+actual successful kernel witness satisfying wiring, both frame proofs and
+frame invariants simultaneously. The proofs do not require a particular
+version value. Together with the initialized-guard exclusions this supports
+later episode induction, but remaining CDO/tranche version transport and
+complete public trace closure are still open.
+
+### M4-12 KR2 financial scope and initializer transport
+
+The four generated KR2 deposit/request bodies preserve DeploymentWiring,
+RunningEndDate, the CDO initialized word and the strategy initialized word
+together, for arbitrary allowed answers/reverts and original parameters.
+The proofs reuse existing arbitrary-keyring wiring summaries and discharge
+actual generated write-set frames for both version words and the strategy
+pointer. No zero-keyring premise or raw-state erasure law is introduced.
+The four existing nonzero-keyring, nonzero-amount kernel support executions
+satisfy every public premise and all postconditions simultaneously. Full
+candidate accounting lifts and remaining CDO lifecycle transport stay open.
+
+### M4-12 tranche and CDO scalar initializer transport
+
+All 11 AA/BB tranche bodies and all 23 CDO scalar/view bodies preserve both
+CDO and strategy initialized words. Tranche transport uses deployment freshness
+to exclude overlap with the strategy; scalar transport retains WiringScope.
+All 22 tranche and 23 scalar actual kernel support calls satisfy every premise
+and complete frame together. These laws make no reachability assertion for
+the funded support states. Remaining CDO lifecycle methods still need both
+scope/version transport before complete public episode induction is available.
+
+### M4-12 public control scope and initializer transport
+
+Full generated pause/unpause/emergencyShutdown/restoreOperations bodies
+preserve DeploymentWiring, RunningEndDate and both initialized-version words
+together, using the existing complete ControlFrame and its exact four-word
+write set. Every constructor has a simultaneous successful kernel witness
+at fresh generated deployment or its actual public-pause result. No new
+semantic context hypothesis or role-change exclusion is added. Remaining CDO
+funds/accounting/claim/start/stop/default/write-off scope/version transports,
+rescue scope and the complete source trace still keep item 3 open.
+
+### M4-12 previous verified handoff (fa75ae1)
+
+Source `fa75ae18480d8aca0b05328ed957d00a286dbd2d` passed SHA-256 input comparison (282 build inputs),
+cache fetch and the full Spark library build with a **warm** cache: exit 0,
+1,549 jobs, 3.182 seconds, no sorry/errors. Explicit Inv and
+Keyring checks both exit 0. All 5,423 build reports and
+3,399 explicit reports use only propext/Classical.choice/Quot.sound
+or no axioms; all 2,091 Inv registrations are accounted for.
+The receipt at that previous handoff was `audit/receipts/mission-M4-fa75ae1-build.json`. Its verified proof tree is
+`a46946bbb69d3a056132486204bbf9fcc60bc826`; subsequent receipt/INV-1/brief bookkeeping
+leaves every proof and build-input byte unchanged. Verity pin, Predicates.lean
+and generated source models are unchanged.
+
+This turn added complete funds/accounting/instant-funding lifecycle laws,
+23 scalar/view bodies, four arbitrary-oracle KR2 financial laws, 40 strategy
+bodies and all 11 AA/BB bodies, with simultaneous actual kernel witnesses.
+Wiring and initializer transport now cover the scalar, strategy, tranche,
+KR2 financial and four public control surfaces. Initialized-guard exclusions
+are supported at an actual successful generated deployment checkpoint.
+
+Items 0–2 are complete. Item 3 still requires scope/version transport for the
+remaining CDO funds/accounting/claim/start/stop/default/write-off bodies,
+explicit rescue scope and complete public source trace induction. The zero-end
+probe stays an arbitrary-state obstruction excluded on EpochClosureInvD;
+source reachability is not asserted. Items 4–6 remain open: strict whole-stop
+LossPriceEpochs, full DefaultPhase composition, full request/normal-claim/deposit
+candidate lifts, remaining public entries and global adoption. INV-1 stays OPEN.
+
+### M4-12 borrower-funds scope and version transport
+
+`InvariantEpochAddressVersions` proves a composable address/initializer frame
+for actual Contract.hopCall bodies, including same-address calls. The complete
+generated standard-token transfer/transferFrom bodies preserve the frame.
+Full generated CDO borrower get/send preserve DeploymentWiring, RunningEndDate
+and both initializer words together; no new context or numeric premise is
+added. Existing amount=1 public kernel executions satisfy wiring, pre-clause,
+both frame invariants, both complete frame proofs and actual success together.
+A nonzero actual token-hop witness also satisfies the generic hop law's frame
+proof and entry invariant. This closes funds scope transport within item 3;
+accounting/claim/start/stop/default/write-off transport, rescue scope and the
+complete public trace are still open.
+
+### M4-12 composable strategy and tranche callee frames
+
+Complete generated strategy financial/request/claim/recovery bodies, its
+setApr body and all 11 tranche bodies preserve the address/version frame
+before hop exit. Unlike parked-CDO-only frames this protects all own address
+words, the executing initialized word and every foreign initialized word.
+The nine financial and five request-family indexed constructors, setApr=1
+and both AA/BB for all 11 tranche constructors have actual successful kernel
+witnesses satisfying the complete callee frame and its entry invariant.
+These are composition leaves for the remaining CDO calls; complete public
+trace closure and full candidate accounting remain separate obligations.
+
+### M4-12 complete accounting scope transport
+
+The generated inner, forced and public accounting bodies preserve the full
+address/version frame for every context. Public updateAccounting preserves
+DeploymentWiring, RunningEndDate and both initializer words together, including
+its actual token sweep and accounting shutdown branches. Kernel executions
+cover all three original return types and satisfy wiring, lifecycle, both
+frame invariants, both complete frame proofs and successful actual calls.
+Full candidate accounting and complete public trace closure remain open.
+
+Full generated CDO normal and instant claim transactions now preserve deployment wiring, the running/end-date clause, and both initializer words. Each law has a simultaneous kernel witness for its complete frame premises and an actual successful claim. This extends item 3 scope transport; whole-source trace induction remains open.
+
+Actual strategy financial/request/setApr, tranche, and ERC20 transfer bodies now preserve slots 0 and the programmable-borrower slot in each contract world. The generic hop frame covers self and foreign calls; indexed kernel witnesses cover all financial/request/tranche entries and both tranches. This is supporting item 3 infrastructure, not a whole-trace invariant certificate.
+
+Full generated start, stop, duration-stop, default-handler, instant-funding, finalization and write-off now transport deployment wiring and both initializer words. The non-programmable scope is carried through every continuation and self-call; no numeric parameter restriction is introduced. Seven indexed actual successful-call kernel witnesses simultaneously inhabit the wiring, scope frame and postconditions, including defaulted finalization and nonzero write-off. Item 3 still needs explicit rescue scope and actual source trace induction, including the defaulted-stopped auxiliary needed by finalization.
+
+The necessary DefaultStopped auxiliary (defaulted != 0 implies stopped) is now established by full stop/duration-stop and the generated default handler, and preserved by full finalization. The complete finalization scope/lifecycle law uses this necessary clause and faithful linked execution instead of assuming all of DefaultPhase. Simultaneous kernel witnesses include defaulted=1 before/after, unfinalized/finalized recovery, every frame/refinement premise and successful generated execution. Start/catch, instant-catch and other-entry auxiliary transport and actual trace induction remain open. The full DefaultPhase candidate and InvD are unchanged.
+
+The full generated strategy transferToken owner rescue now preserves deployment wiring, RunningEndDate, DefaultStopped and both initializer words on restoration to the CDO root, for arbitrary rescue token/recipient/caller and amount. Its mutable generated ERC20 hop protects all numeric words in every contract world, including self-alias calls. A simultaneous kernel witness executes an actual nonzero owner rescue with all frame, wiring and auxiliary premises. Full ClosureInvD preservation is not claimed; the CDO deferred rescue remains open.
+
+The full generated CDO transferToken deferred owner rescue now preserves wiring, RunningEndDate, DefaultStopped and both initializer words when its target is the deployment underlying token and the existing RefinesPareto condition holds. Its actual nonzero public-call witness and typed external-call witness simultaneously inhabit the faithful responder, registered link, full body frames and mutable-transition premises. Other rescue targets remain outside this proved scope; no full ClosureInvD rescue claim is made. A successful original startEpoch also formally requires prestate defaulted=0, with an actual successful-start kernel witness.
+
+Full generated startEpoch now establishes DefaultStopped on normal and catch paths, deriving prestate defaulted=0 from its own successful source guard. Full getInstantWithdrawFunds preserves DefaultStopped, deriving prestate running!=0 from its successful guard and then defaulted=0 from the necessary auxiliary. Neither public law adds a numeric argument restriction or zero-default precondition. Each has simultaneous kernel witnesses for both actual branches, including nonzero strategy-to-CDO funding, borrower-transfer failure into defaulted=1, stopped poststate, every frame/postcondition premise, and original public success. DefaultPhase and InvD stay unchanged; other-entry auxiliary transport and whole-source trace induction remain open.
+
+DefaultStopped transport now covers all 40 strategy bodies, every AA/BB body, all four controls, both complete CDO claims, complete borrower funds, inner/forced/public accounting, and nonzero write-off. Indexed kernel witnesses exercise every constructor and both tranches; CDO witnesses jointly include each frame/wiring/refinement premise and original successful transaction. Remaining item 3 auxiliary work is CDO scalar/view and arbitrary-keyring financial transport, rescue-target episode scope and explicit complete public trace induction from fresh generated deployment. Ordered items 4–6 remain open.
+
+### M4-12 previous verified handoff (2026-10-02, ac9651e)
+
+Historical checkpoint: the following open item 3 and coverage qualifications are superseded by the current verified handoff below. The referenced prior receipt is retired.
+
+Source `ac9651e8e9b24951fedc2ac2b62016f6d3c67f27` passed SHA-256 comparison of all 296 build inputs,
+warm cache fetch and the full Spark library build: exit 0, 1,563 jobs,
+3.213 seconds, no sorry/errors. Explicit Inv and Keyring checks
+both exit 0. All 5,597 build and 3,573 explicit reports
+use only propext/Classical.choice/Quot.sound or no axioms; every one of the
+2,265 Inv registrations is accounted for. The receipt at this previous checkpoint was `audit/receipts/mission-M4-ac9651e-build.json`. Verified proof tree:
+`e3145830ee1d0672e5d6376fdf8f708eff532cd9`. Subsequent receipt/INV-1/brief bookkeeping
+leaves every proof and build-input byte unchanged. Verity pin, Predicates.lean
+and generated source bodies are unchanged.
+
+This turn added 174 registered theorems across 14 supporting proof modules.
+Complete CDO borrower-funds, inner/forced/public accounting, normal/instant claims and all seven lifecycle bodies now transport deployment wiring and both initializer words. Actual strategy/tranche/ERC20 callee frames protect addresses and scope words across self/foreign hops. The necessary DefaultStopped auxiliary is established by full start, stop, duration-stop and default handler, and preserved by full instant-funding, finalization, write-off, funds/accounting/claims, all 40 strategy bodies, every AA/BB body and controls. Full start/instant normal and catch witnesses include actual nonzero execution and defaulted=1/stopped poststates. Finalization has simultaneous defaulted=1, unfinalized/finalized, frame/refinement witnesses. Strategy owner rescue has an arbitrary-target scope law; CDO deferred owner rescue has a faithful underlying-token scope law. These are supporting lifecycle/scope clauses, not full candidate lifts; DefaultPhase and InvD are unchanged.
+
+Items 0–2 are complete. M4-12 item 3 remains OPEN: DefaultStopped transport for CDO scalar/view and arbitrary-keyring financial entries; explicit permitted/excluded rescue-target episode scope; simultaneous source-trace induction from actual fresh generated deployment through every permitted public entry, carrying wiring, running/end-date, the necessary auxiliary and initializer versions. The salvaged zero-end probe is an arbitrary-state obstruction excluded on EpochClosureInvD; no reachable source REFUTED claim is made.
+Items 4–6 remain open in order: strict complete-stop LossPriceEpochs, full
+DefaultPhase composition, full request/normal-claim/deposit candidate lifts
+and global adoption after every public entry is PROVED/EXCLUDED.
+The bookkeeping increment is complete; INV-1 stays OPEN and the goal remains active.
+
+Historical coverage qualification (superseded below): inherited `Strategy.totalSupply` is outside the 40 indexed strategy entries. Its explicit lifecycle/wiring/version/DefaultStopped certificate remains part of item 3; the PR table does not claim an indexed witness for that getter. The verified proof tree and sole warm receipt are unchanged.
+
+### M4-12 previous verified handoff (2026-10-02, 5265fed)
+
+Historical checkpoint: item 4 open status below is superseded by the current verified handoff. Its prior receipt is retired.
+
+Source `5265fed4f86c8a5a3d2d8cd4170ffd2468d93a6b` passed SHA-256 comparison of all 309 build inputs,
+warm cache fetch and full Spark library build: exit 0, 1,576 jobs,
+3.196 seconds, no sorry/errors. Explicit Inv and Keyring checks both
+exit 0. All 5,691 build and 3,667 explicit reports use only
+propext/Classical.choice/Quot.sound or no axioms. Every one of the
+2,359 Inv registrations is accounted for. The receipt at this previous checkpoint was `audit/receipts/mission-M4-5265fed-build.json`. Verified proof tree:
+`3245c0ec5187a1ed0e6729ecccb84c80cac4381e`. Receipt/INV-1/brief bookkeeping leaves every
+proof and build-input byte unchanged. Verity pin, Predicates.lean and generated
+source bodies are unchanged.
+
+This turn added 94 registered theorems across 13 supporting proof modules.
+Items 0–3 are complete in the named A2/A4 generated-source scope. EpochEpisode has simultaneous induction from actual fresh generated deployment through every permitted original public-entry family and the KR2 oracle-aware financial plane, deriving deployment wiring, RunningEndDate, DefaultStopped and both initialized version words from the prior state; caller/time/block context changes preserve storage. The original inherited strategy totalSupply getter and all CDO scalar/view and financial bodies have the required certificates. Original financial laws do not require zero keyring and have nonzero-keyring successful witnesses; KR2 answers/reverts remain arbitrary. A4 excludes both owner rescues, upgrades and owner/manager/guardian/borrower/CDO-wiring changes; programmable borrowing remains outside deployment scope. Reinitialization is excluded by carried version=1 guards. A simultaneous kernel witness executes fresh generated deployment and full original startEpoch, reaches running=1 with nonzero epochEndDate and retains both version words. StopZeroEndCE.excluded_EpochEpisode excludes the salvaged before-state on this trace. No reachable source REFUTED claim or global candidate adoption is made.
+
+Item 4 support: complete generated strategy collectWithdrawFunds preserves the relaxed intermediate e<=epochNumber bound. Complete generated strategy deposit preserves loss maps, cannot wrap the epoch counter on successful execution, and derives strict advance from its refined running CDO view. The two complete generated calls compose to restore the strict clause, deriving deposit address/running hypotheses from the initial collection state. Simultaneous kernel executions include partial-loss collection of 19 against pending 20, a nonzero price at the current epoch, and the succeeding deposit restoring strictness. This is support execution, without a fresh-deployment reachability claim; full CDO stop/duration/default composition remains open.
+
+Exact remaining work, in order:
+
+4. M4-12 item 4 remains OPEN: strict LossPriceEpochs at complete stopEpoch and stopEpochWithDuration transaction boundaries, every normal/loss/closing/minted/default branch. Compose the checked collection/deposit mechanism through the full CDO source prefix, intervening calls and final flags; retain the strict boundary claim.
+5. Full DefaultPhase preservation for start/catch, stop/default and finalizeDefault; defaulted=1 unfinalized/finalized witnesses.
+6. Full CDO requestWithdraw under A-CDO-SELF-1, strategy/CDO normal-claim and historical deposit lifts to ClosureInvD, remaining full public-entry obligations and finalization ledger/allowance closure. Global adoption only if every entry is PROVED/EXCLUDED.
+
+Item 7 bookkeeping is refreshed for this building head. Full-candidate coverage
+statuses are retained in PR #30; item 3 supporting-clause closure does not
+promote MISSING rows. INV-1 stays OPEN and the goal remains active.
+
+### M4-12 current verified handoff (2026-10-02, 839bd1d)
+
+Source `839bd1d1fb58312698662587b736c02e60fa8b44` passed SHA-256 comparison of all 317 build inputs,
+warm cache fetch and full Spark library build: exit 0, 1,584 jobs,
+3.218 seconds, no sorry/errors. Explicit Inv and Keyring checks both
+exit 0. All 5,814 build and 3,790 explicit reports use only
+propext/Classical.choice/Quot.sound or no axioms. Every one of the
+2,482 Inv registrations is accounted for. The sole current M4
+receipt is `audit/receipts/mission-M4-839bd1d-build.json`. Verified proof tree:
+`8169aef380eb4e12bd2e024a140aa5eb0277d47e`. Receipt/INV-1/brief bookkeeping leaves every
+proof and build-input byte unchanged. Verity pin, Predicates.lean and generated
+source bodies are unchanged.
+
+This turn added 123 registered theorems across 8 supporting proof modules.
+Items 0–3 remain complete in the named A2/A4 generated-source scope. Item 4 strict LossPriceEpochs is now proved at complete original public stopEpoch and stopEpochWithDuration transaction boundaries for all normal/loss/closing/minted/default branches. The checked phased composition carries e<=epochNumber after collection, derives non-wrapping strict advance from the successful generated deposit while the refined CDO view is running, restores e<epochNumber before final flag writes, and preserves that clause through the duration/APR update tail. Both public laws have simultaneous kernel witnesses including DeploymentWiring, incoming loss-price validity, executable-context refinement and successful original public execution. Every one of the eight stop segments also has a joint kernel witness with all entry-invariant, refinement and address-equality premises. No fresh-deployment reachability claim is made for these support executions.
+
+Item 5 progress: complete original public startEpoch preserves DefaultPhase through normal and catch continuations under DeploymentWiring and incoming DefaultPhase. A carried strategy recovery-finalized-word frame combines the actual source default guard with the checked nonzero end-date and DefaultStopped laws. Joint kernel witnesses execute both branches; catch returns defaulted=1, unfinalized with nonzero end date. Complete original public finalizeDefault now preserves DefaultPhase under wiring, incoming phase and executable-context refinement, deriving finalized=1 and recoveryEpoch=epochNumber from the actual generated recovery body and carrying these words through the complete CDO accounting/APR tail. Its nonzero 1000000 recovery witness has defaulted=1 both before and after, and unfinalized/finalized phases in the same execution. Complete original stop/duration recovery-word frames and a successful-stop unfinalized-postcondition law are also proved, with simultaneous actual-entry and explicit hop/self-call witnesses. Full stop/default DefaultPhase composition remains open; these supporting clauses do not constitute full candidate adoption.
+
+Exact remaining work, in order:
+
+5. M4-12 item 5 remains OPEN: full DefaultPhase preservation for complete stopEpoch and stopEpochWithDuration, including the default catch path. Compose the nonzero end date carried from the prior RunningEndDate/EpochEpisode state through the full pre-catch prefix; prove defaulted-and-unfinalized implies nonzero end date at both public boundaries, accounting for normal closing end-date clears only on nondefault continuations. Start/catch and finalizeDefault phase laws and defaulted=1 unfinalized/finalized witnesses are complete.
+6. Full CDO requestWithdraw under A-CDO-SELF-1, strategy/CDO normal-claim and historical deposit lifts to ClosureInvD, remaining full public-entry obligations and finalization ledger/allowance closure. Global adoption only if every entry is PROVED/EXCLUDED.
+
+Item 7 bookkeeping is refreshed for this building head. Full-candidate coverage
+statuses are qualified in PR #30; supporting-clause closure does not promote
+MISSING rows. INV-1 stays OPEN and the goal remains active.
+
+Coverage correction at this handoff: all 98 body-family rows use the permitted statuses. Strategy.collectWithdrawFunds replaces its prior N/A label with EXCLUDED as an independent transaction boundary in the named deployed CDO scope (generated _onlyIdleCDO_success and reference CDO L410); its isolated-hop obstruction is retained without a reachable-public REFUTED claim. CDO depositAA/depositBB are MISSING for full ClosureInvD: their merged current InvD proofs and supporting clauses remain established, but item 6 candidate lifts are still pending. Current full-candidate counts: 14 PROVED, 1 EXCLUDED, 82 MISSING, 1 REFUTED; no global adoption.
+
+
+## Controller review notes (PR #30, 2026-10-05)
+
+- Stop-path LossPriceEpochs (item 4): proved for every successful execution of non-programmable
+  vaults (`DeploymentWiring.programmable_zero` excludes the programmable-borrower `onStopEpoch`
+  default). Kernel witnesses run only the normal cash branch with zero loss; the loss / closing /
+  minted / default branches are covered by the universal theorems, not by per-branch witnesses.
+- `Strategy.collectWithdrawFunds` EXCLUDED rests on assumption A4 (the strategy's `idleCDO` is the
+  deployed CDO; `setWhitelistedCDO` re-pointing is out of scope), not on a Lean theorem.
+- The `EpochEpisode` trace root is one concrete fresh deployment (`Deployment.Witness.after`); the step
+  certificate is universal, the episode theorem is not quantified over deployments.
+- `RefinesPareto` is not A2 (A2 = standard ERC-20 underlying); it is registered as A-REFINES-PARETO.
+- Tranche ClosureInvD witnesses run on AA only (theorems cover AA and BB); strategy rows fix
+  sender = CDO (`_onlyIdleCDO`) and require `user != CDO` for requests.
+- `depositDuringEpoch` price: the CE-4 witness starts from InvD on a hand-built pre-state; label it
+  EXCLUDED-price (CE-4 finding), not a reachable REFUTED of ClosureInvD.
+- PROVED rows prove ClosureInvD; RunningEndDate is transported by separate theorems. Final adoption
+  must use EpochClosureInvD-level combined theorems (StopZeroEndCE).
+- `StopZeroEndCE.excluded_EpochEpisode` belongs in INV-1 `excluded_witnesses`.

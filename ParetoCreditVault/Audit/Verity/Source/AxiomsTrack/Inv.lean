@@ -1,3 +1,64 @@
+import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopStageWitness
+import ParetoCreditVault.Audit.Verity.Source.InvariantStopRecoveryFrames
+import ParetoCreditVault.Audit.Verity.Source.InvariantFinalizePhase
+import ParetoCreditVault.Audit.Verity.Source.InvariantRecoveryFrames
+import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopFull
+import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopTransitions
+import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopScope
+import ParetoCreditVault.Audit.Verity.Source.InvariantLossStopWords
+import ParetoCreditVault.Audit.Verity.Source.InvariantLossEpochCycle
+import ParetoCreditVault.Audit.Verity.Source.InvariantLossEpochAdvance
+import ParetoCreditVault.Audit.Verity.Source.InvariantLossEpochCollection
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochFreshRunning
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLegacyStatic
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLegacyDeposit
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLegacyDuring
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLegacyRequest
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLegacyScope
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochPublicTrace
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochKeyringAuxiliary
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategySupply
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochScalarAuxiliary
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochCdoAuxiliary
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochAuxiliaryEntries
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStartDefaultStopped
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochDefaultZeroFrame
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStartDefaultGuard
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochCdoRescueScope
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochRescueScope
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochDefaultStopped
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLifecycleScope
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochScopeWords
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochClaimScope
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochAccountingScope
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochAddressLeaves
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochAddressVersions
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochControlScope
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochCdoScalarVersions
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochTrancheVersions
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochKeyringScope
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyVersions
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochInitializationScope
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochCdoScalarScope
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochTrancheScope
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyScope
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochTrancheEntries
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyRequests
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategyScalar
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategy
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochKeyring
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochInstantFunds
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochFunds
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochFinancialEntries
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochClaims
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochScalarEntries
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStopFull
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStopBoundary
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochEnd
+import ParetoCreditVault.Audit.Verity.Source.InvariantStopZeroEndCE
+import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheUser
+import ParetoCreditVault.Audit.Verity.Source.InvariantClosureControlFrame
+import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheRequestUnderflowCE
 import ParetoCreditVault.Audit.Verity.Source.InvariantLossCollectionBoundary
 import ParetoCreditVault.Audit.Verity.Source.InvariantTrancheGlobal
 import ParetoCreditVault.Audit.Verity.Source.InvariantClosureCollection
@@ -1962,7 +2023,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheWitness.cdoInstantClaim_nonvacuous
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.deployment_success
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.before_TrancheInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.before_excluded
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.approve_success
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.broken_allowance
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.obstruction
@@ -2065,3 +2126,873 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossCollectionBoundaryCE.actual_success
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossCollectionBoundaryCE.broken_lossPriceEpochs
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossCollectionBoundaryCE.obstruction
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheRequestUnderflowCE.succeeds
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheRequestUnderflowCE.actual_success
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheRequestUnderflowCE.wrapped_supply
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheRequestUnderflowCE.obstruction
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_initialClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.deployment_closure_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE.alias_excluded
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.closureInvD_of_words
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.closureInvD_pause_write
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_ownerGuardian_check_state
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_publicPause_effect
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_pause_preserves_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_pause_closure_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.phase4InvD_of_controlFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.closureInvD_of_controlFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_unpause_controlFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_unpause_preserves_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_pause_controlFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_emergencyShutdown_controlFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_emergencyShutdown_preserves_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_restoreOperations_controlFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_owner_check_state
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_restoreOperations_runningPaused
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_restoreOperations_preserves_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ControlWitness.pause_success
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ControlWitness.paused_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ControlWitness.unpause_closure_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ControlWitness.emergency_closure_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ControlWitness.controlFrame_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ControlWitness.words_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ControlWitness.restore_closure_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deployState_of_trancheUserFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.phase4InvD_of_trancheUserFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.invD_of_trancheUserFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.closureInvD_of_trancheUserFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_approve_userLocalFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_transfer_userLocalFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_transferFrom_userLocalFrame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_user_exit_frame
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_user_exit_consistency
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_user_preserves_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_approve_preserves_TrancheInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_approve_hop_preserves_TrancheInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_approve_preserves_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_transfer_preserves_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_transferFrom_preserves_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheUserWitness.approve_success
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheUserWitness.approved_ClosureInvD
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheUserWitness.approve_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheUserWitness.approve_trancheInvD_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheUserWitness.approve_hop_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheUserWitness.transfer_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheUserWitness.transferFrom_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheUserWitness.frame_nonvacuous
+
+-- M4-12: source nonzero end-date establishment, transports and salvaged probe exclusion.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.startEpoch_nonzero_endDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.RunningEndDate.of_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.RunningEndDate.transport
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.startEpoch_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_user_preserves_EpochClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.controlFrame_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.run_initialEpochClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEndWitness.before_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEndWitness.start_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEndWitness.start_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEndWitness.transport_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEndWitness.deployment_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.deployment_epoch_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEndWitness.control_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEndWitness.tranche_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.support_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.before_Phase4InvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.before_ClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.actual_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.broken_DefaultPhase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.obstruction
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.excluded_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.excluded_EpochClosureInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.not_after_start
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochClosureInvD_of_controlFrame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEndWitness.control_epoch_nonvacuous
+
+-- M4-12: scoped full normal stop, generated default handler, finalization and write-off epoch boundary.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopCashFlags_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.normal_cash_stop_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.normal_cash_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.handleBorrowerDefault_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.handler_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.finalizing_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.finalizing_DefaultPhase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.finalize_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.finalized_DefaultPhase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.finalize_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.writeOffDeposit_epochWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.writeOffDeposit_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.writeoff_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.writeoff_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_requires_default
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.finalize_guard_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.handleBorrowerDefault_endDate_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.handler_endDate_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.handleBorrowerDefault_world_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.handleBorrowerDefault_defaulted
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.handleBorrowerDefault_preserves_DefaultPhase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStopWitness.handler_phase_nonvacuous
+
+-- Full generated stop: stopped postcondition, public wrappers and kernel witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.bind
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.branch
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.jp1
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.jp2
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.jp3
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.jp4
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.jp5
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.bindAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.attempt
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.clearRunning
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stop_burn_running_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stop_force_running_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stop_unpause_running_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stop_post_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stop_default_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS7_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS7_post_address
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS6_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS5_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS4_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS3_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS2_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS1_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS0_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deployment_stopInv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.full_stopEpoch_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpochWithDuration_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.wired_stopEpoch_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.wired_duration_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.tail_inv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.tail_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.tail_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.stop_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.duration_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.duration_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.wired_before
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.wired_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.wired_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.wired_duration_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FullStopWitness.wired_duration_nonvacuous
+
+-- Epoch lifecycle scalar entries and full CDO claims.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochWords_writeSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochWords_writeAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochWords_setStorageAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochWords_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochWords_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochWords_withCallsRd
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochWords_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochScalarEntry.run_eq_forget
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpochEntries_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpochEntries_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpochEntries_body_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpochEntries_body_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ScalarEpochWitness.before_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ScalarEpochWitness.entries_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ScalarEpochWitness.scalar_entries_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ScalarEpochWitness.scalar_bodies_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFrame_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_claimWithdrawRequest_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_claimInstantWithdrawRequest_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimWitness.before_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimWitness.before_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimWitness.normal_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimWitness.instant_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimWitness.normal_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimWitness.instant_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimWitness.nonzero_claim_effects
+
+-- Deposit/request epoch lifecycle clause, with inherited zero-keyring/refinement scope.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositAA_epochWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositAA_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositBB_epochWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositBB_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositDuringEpoch_epochWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.depositDuringEpoch_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.requestWithdraw_epochWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.requestWithdraw_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFinancialWitness.deposit_before_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFinancialWitness.depositAA_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFinancialWitness.depositBB_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFinancialWitness.during_before_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFinancialWitness.during_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFinancialWitness.request_nonvacuous
+
+-- Full borrower-funds lifecycle frames and actual-call support.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_funds_get_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_funds_send_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.getFundsFromBorrower_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.sendFundsToBorrower_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsWitness.getting_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsWitness.sending_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsWitness.get_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsWitness.send_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_inner_accounting_epoch_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_force_accounting_epoch_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_updateAccounting_epoch_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.updateAccounting_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsWitness.accounting_nonvacuous
+
+-- Complete instant-funding lifecycle composition and both actual branches.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_step
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_lift
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_selfCall
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_collect_instant
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_setStorage
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_default_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_pending_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_notallowed_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.getInstantWithdrawFunds_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInstantFundsWitness.normal_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInstantFundsWitness.default_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInstantFundsWitness.normal_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInstantFundsWitness.default_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInstantFundsWitness.normal_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInstantFundsWitness.default_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInstantFundsWitness.branch_effects
+
+-- Keyring-aware generated financial lifecycle clauses, arbitrary oracle answers/reverts.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositAA_epochWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositAA_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositBB_epochWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositBB_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositDuringEpoch_epochWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositDuringEpoch_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.requestWithdraw_epochWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.requestWithdraw_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_refines
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_clause
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_preserves
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entries_nonvacuous
+
+-- Actual strategy public callers protect the parked CDO lifecycle words.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_entry_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_entry_epoch_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_epoch_body_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_epoch_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStrategyWitness.entries_nonvacuous
+
+-- Complete strategy scalar/token/view bodies with actual callers.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strat_epoch_setStorageAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strat_epoch_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_body_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStrategyScalarWitness.before_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStrategyScalarWitness.entries_nonvacuous
+
+-- Full strategy requests, claims and recovery lifecycle frames.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_requests_epoch_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_body_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStrategyRequestWitness.before_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStrategyRequestWitness.before_clause
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochStrategyRequestWitness.entries_nonvacuous
+
+-- All AA/BB generated public token bodies protect the CDO epoch words.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_epoch_body_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_epoch_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_epoch_preserves_RunningEndDate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochTrancheWitness.before_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochTrancheWitness.tranche_choice
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochTrancheWitness.entries_nonvacuous
+
+-- Strategy deployment and lifecycle scope transport, with simultaneous success witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyCdo_step
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyCdo_setAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyCdo_setWord
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyCdo_tokenHop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_cdo_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_cdo_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_cdo_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_entry_cdo_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_entry_foreign_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_exit_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_epoch_scope_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_epoch_scope_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_epoch_scope_nonvacuous
+
+-- Complete AA/BB token surface transports deployment wiring and lifecycle.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_wiring_body_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_exit_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_epoch_scope_nonvacuous
+
+-- CDO scalar wiring/lifecycle transport in the non-programmable episode scope.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoScalarWiring_step
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoScalarWiring_writeSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoScalarWiring_setAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoScalarWiring_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoScalarWiring_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoScalarWiring_withCallsRd
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpochWiring_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpochWiring_body_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoScalarWiring_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpoch_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpoch_scope_nonvacuous
+
+-- Initializer guard exclusions with an actual generated deployment witness.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_initialized_excludes_initialize
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_initialized_excludes_initialize
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInitializationScopeWitness.deployment_versions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochInitializationScopeWitness.deployment_initialize_exclusions
+
+-- All strategy body families preserve both CDO and strategy initializer words.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyVersion_setWord
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyVersion_setAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategyVersion_tokenHop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_version_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_version_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_version_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_exit_initialized_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_preserves_initialized_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_version_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_preserves_initialized_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_version_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_preserves_initialized_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_version_nonvacuous
+
+-- KR2 arbitrary-oracle financial bodies preserve wiring, lifecycle and initializer words.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositAA_initializer_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositAA_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositBB_initializer_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositBB_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositDuringEpoch_initializer_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositDuringEpoch_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.requestWithdraw_initializer_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.requestWithdraw_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.scope_entries_nonvacuous
+
+-- Initializer words remain unchanged across tranche and CDO scalar calls.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_preserves_initialized_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_versions_nonvacuous
+
+-- Initializer words remain unchanged across tranche and CDO scalar calls.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpoch_preserves_initialized_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalarEpoch_versions_nonvacuous
+
+-- Public control scope/lifecycle/initializer transport.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.controlFrame_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_control_body_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_control_preserves_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochControlScopeWitness.before_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochControlScopeWitness.before_clause
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochControlScopeWitness.entries_nonvacuous
+
+-- Composable actual-hop address/version frame and full borrower-funds scope.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.addressVersions_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.addressVersions_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.addressVersions_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.addressVersions_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.addressVersions_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transfer_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transferFrom_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_get_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_send_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.addressVersions_preserves_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.getFundsFromBorrower_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.sendFundsToBorrower_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsScopeWitness.get_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsScopeWitness.send_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFundsScopeWitness.token_hop_nonvacuous
+
+-- Actual strategy/tranche callee address/version frames and all-hypothesis witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_addressVersions_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_addressVersions_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_addressVersions_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_addressVersions_nonvacuous
+
+-- Complete inner/forced/public accounting scope and simultaneous actual-call witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_inner_accounting_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_force_accounting_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_public_accounting_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.updateAccounting_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochAccountingScope.part_address_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochAccountingScope.part_cdo_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochAccountingScope.part_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochAccountingScope.parts_nonvacuous
+
+-- Full normal/instant claim scope with simultaneous actual-call witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_normal_claim_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_instant_claim_addressVersions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_normal_claim_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_instant_claim_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimScopeWitness.normal_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochClaimScopeWitness.instant_nonvacuous
+
+-- Actual callee protected-word frames and simultaneous complete-premise witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.wordScope_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.wordScope_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.wordScope_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.wordScope_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.wordScope_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transfer_wordScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transferFrom_wordScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_wordScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_wordScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_wordScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_wordScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_wordScope_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_wordScope_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_wordScope_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_wordScope_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_wordScope_hop_nonvacuous
+
+-- Full CDO lifecycle wiring/version transport and simultaneous successful witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_step
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_lift
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_bind_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_selfCall
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_start_lifecycleScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_stop_lifecycleScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_duration_lifecycleScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_handler_lifecycleScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_instant_lifecycleScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_finalize_lifecycleScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_writeOff_lifecycleScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deployment_lifecycleScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycleScope_preserves_wiring_versions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_entry_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lifecycle_entry_preserves_wiring_versions
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LifecycleScopeWitness.entries_nonvacuous
+
+-- Necessary defaulted-stopped auxiliary: full stops, handler, and finalization.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStopped.of_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStopped.transport
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultPhase.defaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_establishes_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpochWithDuration_stopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpochWithDuration_establishes_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.handleBorrowerDefault_establishes_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_preserves_epoch_aux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStoppedWitness.stops_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStoppedWitness.handler_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStoppedWitness.finalize_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStoppedWitness.transport_nonvacuous
+
+-- Strategy owner rescue: full generated body and simultaneous nonzero witness.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueWords_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueWords_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueWords_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueWords_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transfer_rescueWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueScope_lift
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueScope_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueScope_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueScope_token_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_transferToken_rescue_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueScope_exitHop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_transferToken_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.RescueScopeWitness.strategy_nonvacuous
+
+-- InvariantEpochCdoRescueScope: original source entry and complete-premise successful witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.rescueScope_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transfer_rescueScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transfer_link_rescueScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.linked_rescueScope_transition
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.external_call_rescueScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_rescue_owner_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_transferToken_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CdoRescueScopeWitness.underlying_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CdoRescueScopeWitness.external_nonvacuous
+
+-- InvariantEpochStartDefaultGuard: original source entry and complete-premise successful witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.startEpoch_requires_defaulted_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.start_default_guard_nonvacuous
+
+-- InvariantEpochDefaultZeroFrame: full start/instant auxiliary composition and indexed actual branch witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultWords_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultWords_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultWords_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultWords_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultWords_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transfer_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transferFrom_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_defaultWords_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_defaultWords_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_defaultWords_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_defaultWords_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_step
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_bind_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_selfCall
+
+-- InvariantEpochStartDefaultStopped: full start/instant auxiliary composition and indexed actual branch witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_handler_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultZero_post_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.startEpoch_defaultZero_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.startEpoch_establishes_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.getInstantWithdrawFunds_requires_running
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.instantFunds_defaultZero_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.getInstantWithdrawFunds_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StartDefaultStoppedWitness.branches_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.InstantDefaultStoppedWitness.branches_nonvacuous
+
+-- Auxiliary transport across all indexed strategy/tranche/control/claim bodies.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_scalar_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_request_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.control_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFrame_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.normalClaim_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.instantClaim_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStoppedEntriesWitness.strategy_financial_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStoppedEntriesWitness.strategy_scalar_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStoppedEntriesWitness.strategy_request_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStoppedEntriesWitness.tranche_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStoppedEntriesWitness.control_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DefaultStoppedEntriesWitness.claims_nonvacuous
+
+-- Full CDO funds/accounting/write-off auxiliary transport and complete-premise witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_funds_get_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_funds_send_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_accounting_inner_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_accounting_forced_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_accounting_public_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_writeOff_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdo_aux_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.getFunds_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.sendFunds_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.accounting_part_defaultWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.accounting_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.writeOff_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CdoDefaultStoppedWitness.accounting_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CdoDefaultStoppedWitness.get_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CdoDefaultStoppedWitness.send_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.CdoDefaultStoppedWitness.writeOff_nonvacuous
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_totalSupply_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_totalSupply_preserves_epoch_scope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_totalSupply_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalar_defaultWords_setAddr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalar_defaultWords_run_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalar_defaultWords_body_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalar_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.scalar_aux_nonvacuous
+
+-- Arbitrary-keyring financial auxiliary transport.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositAA_auxWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositAA_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositBB_auxWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositBB_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositDuringEpoch_auxWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.depositDuringEpoch_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.requestWithdraw_auxWord_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.requestWithdraw_preserves_DefaultStopped
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_aux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entry_preserves_aux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochKeyring.entries_aux_nonvacuous
+
+-- Original-source financial frames and simultaneous A2/A4 episode induction.
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.credential_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.wallet_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.epochDeposit_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.epochDepositAA_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.epochDepositBB_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.epochDeposit_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.epochDepositAA_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.epochDepositBB_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.depositDuringEpoch_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.depositDuringEpoch_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.cdo_requestWithdraw_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.LegacyKeyring.cdo_requestWithdraw_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.epochDepositAA_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.epochDepositBB_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositDuringEpoch_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.cdo_requestWithdraw_preserves_deployment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositAA_protected_word
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositAA_strategy_version
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositBB_protected_word
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositBB_strategy_version
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositDuringEpoch_protected_word
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositDuringEpoch_strategy_version
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.requestWithdraw_protected_word
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.requestWithdraw_strategy_version
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositAA_scope_aux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositBB_scope_aux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.depositDuringEpoch_scope_aux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.requestWithdraw_scope_aux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.entry_scope_aux
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.source_entries_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LegacyFinancial.static_source_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochScalarEntry.episode_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StrategyScalarEntry.episode_cdo
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochPublicStep.certificate
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochTraceInv.callState
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_fresh_trace_inv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEpisode.invariant
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEpisode.excludes_running_zero_end
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEpisode.excludes_cdo_reinitialization
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochEpisode.excludes_strategy_reinitialization
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epoch_context_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochTraceWitness.step_and_induction_nonvacuous
+
+-- Actual fresh-running trace and the salvaged probe reachability exclusion.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFreshRunningWitness.start_ok
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFreshRunningWitness.start_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFreshRunningWitness.started_running
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.EpochFreshRunningWitness.running_trace_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.excluded_EpochEpisode
+
+-- Intermediate collection bound and checked deposit epoch progression.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ActiveLossPriceEpochs.relaxed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ActiveLossPriceEpochsRelaxed.transport
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossCollectBasis_relaxed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossTransfer_lossMap
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossCollect_preserves_relaxed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochLoss_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochLoss_map
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochLoss_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochLoss_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochLoss_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochLoss_tokenHop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.epochLoss_increment
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deposit_epochLoss_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ActiveLossPriceEpochsRelaxed.strict_after_advance
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossEpochCollectionWitness.before_loss
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossEpochCollectionWitness.simultaneous_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossEpochCollectionWitness.strict_advance_nonvacuous
+
+-- Strict loss epoch restoration at the successful generated running deposit.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossDepositBasis_counter
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossDepositBasis_running
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossDepositState_counter_running
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.uint_increment_strict_of_monotone
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deposit_running_advances
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.deposit_running_restores_strict
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossEpochAdvanceWitness.simultaneous_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossEpochAdvanceWitness.partial_loss_cycle_nonvacuous
+
+-- Complete generated strategy loss collection/deposit composition.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossCollectState_running
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossCollect_deposit_restores_strict
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossEpochCycleWitness.simultaneous_nonvacuous
+
+-- Stop-support frames for loss prices/counters in every contract world.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossWords_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossWords_map
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossWords_mapUint
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossWords_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossWords_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossWords_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossWords_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transfer_lossWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transferFrom_lossWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_lossWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_lossWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_mint_lossWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopWordsWitness.token_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopWordsWitness.strategy_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopWordsWitness.setApr_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopWordsWitness.tranche_mint_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopWordsWitness.hop_nonvacuous
+
+-- Loss-bound and running-prefix frame for the complete stop source.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_step
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ParkedLoss.transport
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_lift
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_selfCall
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_read_stop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_get
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_accounting
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_forced
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_skim
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopScopeWitness.before_inv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopScopeWitness.simultaneous_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopScopeWitness.hop_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopScopeWitness.self_nonvacuous
+
+-- Source-bound stop collection/deposit phase changes and default arm.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_strategy_address
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ParkedLoss.relaxed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ParkedLoss.enter_relaxed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ParkedLoss.exit_relaxed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.ParkedLoss.exit_strict
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_collect
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_deposit
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_handler_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopTransitionsWitness.before_inv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopTransitionsWitness.simultaneous_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopTransitionsWitness.handler_nonvacuous
+
+-- Complete original stop/duration loss-price boundary proofs.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.crossBind
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopPost.jp1Between
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_deposit_bind
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_collect_bind
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_price_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_post_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS7_loss_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS6_loss_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_address_relaxed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS5_loss_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS4_loss_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS3_loss_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS2_loss_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS1_loss_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopS0_loss_post
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.full_stopEpoch_preserves_LossPriceEpochs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpoch_preserves_LossPriceEpochs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_internal_lifecycleScope
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.lossStop_setScaledApr
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.stopEpochWithDuration_preserves_LossPriceEpochs
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.price
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.runEntry_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.runPreparation_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.runAccrual_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.runPull_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.runSettlement_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.runNet_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.runFinish_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.runAccrual_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.before_normal_run
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.public_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.duration_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopFullWitness.duration_nonvacuous
+
+-- Recovery flag frame and complete original start/catch DefaultPhase.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recoveryWords_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recoveryWords_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recoveryWords_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recoveryWords_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recoveryWords_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transfer_recoveryWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.token_transferFrom_recoveryWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_recoveryWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_recoveryWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_recoveryWords
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_financial_recoveryWords_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.strategy_setApr_recoveryWords_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.tranche_recoveryWords_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recovery_step
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recovery_write
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recovery_view
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recovery_calls
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recovery_event
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recovery_hop
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recovery_bind_pb0
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recovery_selfCall
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.startEpoch_recovery_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.startEpoch_preserves_DefaultPhase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StartDefaultPhaseWitness.before_phase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StartDefaultPhaseWitness.branches_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StartDefaultPhaseWitness.token_nonvacuous
+
+-- Complete original public finalization DefaultPhase and recovery words.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultAprState_phase_word
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.forcedAccountingState_contractSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultAccountingSeed_contractSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.defaultEpochTail_contractSlot
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_phase_words
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.finalizeDefault_preserves_DefaultPhase
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.FinalizePhaseWitness.simultaneous_nonvacuous
+
+-- Complete stop/duration recovery-flag frames and joint support witnesses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.internal_stop_recovery_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.duration_recovery_frame
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.recovery_get
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.full_stopEpoch_unfinalized
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopRecoveryWitness.hop_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopRecoveryWitness.self_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.StopRecoveryWitness.public_nonvacuous
+
+-- Every stop segment has simultaneous source success and all hypotheses.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopStageWitness.before_inv
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.LossStopStageWitness.stages_nonvacuous

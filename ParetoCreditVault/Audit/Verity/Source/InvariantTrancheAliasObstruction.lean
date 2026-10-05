@@ -29,16 +29,10 @@ attribute [local irreducible] deployed
 
 def before : ContractState := deployed.enterHop owner cdo
 
-theorem before_TrancheInvD : TrancheInvD before := by
-  have hi := Deployment.run_initialInvD cdo strategy underlying underlying bb owner manager borrower fund
-    6 0 0 100000 "Borrower" (s := fresh) (fun _ => rfl)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) deployment_success
-  have ht := Deployment.run_trancheConsistency cdo strategy underlying underlying bb owner manager borrower fund
-    6 0 0 100000 "Borrower" (s := fresh) (fun _ => rfl) deployment_success
-  exact ⟨hi,ht⟩
+/-- The old alias probe is outside A-DEPLOY-FRESH-ADDR. -/
+theorem before_excluded : ¬ DeploymentWiring before := by
+  intro hw
+  exact hw.tranche_fresh.1 (by decide +kernel)
 
 def entry := Contract.hopCall underlying (Tokens.IdleCDOTranche.approve strategy 0)
 def after : ContractState := match entry before with
@@ -67,14 +61,10 @@ theorem broken_allowance : ¬ InvD after := by
   rw [hz] at ha
   exact (by decide +kernel : (0 : Uint256) ≠ Tokens.ERC20.MAX_UINT256) ha
 
-/-- All premises of unrestricted public tranche-approve closure, including the
-strengthened pre-state and an actual generated success, hold in this witness. -/
-theorem obstruction : ∃ s t, TrancheInvD s ∧ aaOf s = tokenOf s ∧
-    Contract.hopCall (aaOf s) (Tokens.IdleCDOTranche.approve (strategyOf s) 0) s = .success true t ∧
-    ¬ InvD t := by
-  have haa : aaOf before = underlying := by decide +kernel
-  have ht : tokenOf before = underlying := by decide +kernel
-  have hs : strategyOf before = strategy := by decide +kernel
-  exact ⟨before,after,before_TrancheInvD,haa.trans ht.symm,
-    by simpa only [haa,hs,entry] using approve_success,broken_allowance⟩
+/-- The malformed generated deployment cannot be a counterexample to InvD. -/
+theorem obstruction : ¬ TrancheInvD before := fun h => before_excluded h.1.1.deployment
+
+/-- Every admitted AA/token alias is excluded, independently of execution. -/
+theorem alias_excluded {s : ContractState} (h : DeploymentWiring s) : aaOf s ≠ tokenOf s :=
+  h.tranche_fresh.1
 end ParetoCreditVault.Audit.Verity.Source.Invariant.TrancheAliasApproveCE
