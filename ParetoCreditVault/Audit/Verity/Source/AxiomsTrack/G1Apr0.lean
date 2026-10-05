@@ -1,5 +1,7 @@
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Allocation
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Witness
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.evm_distribution_bound
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.evm_proportional_share
@@ -15,3 +17,27 @@ import ParetoCreditVault.Audit.Verity.Source.G1Apr0Witness
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Witness.PositiveLater.second_positive_trace
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Witness.PositiveLater.second_positive_observations
 #print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Witness.PositiveLater.realized_allocation
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.bucket_under_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.nonfuture_under_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.trace_bucket_under_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.closed_under_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.pending_covers_apr0
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.default_bucket_under_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.running_ledger_under_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_request_stamp_under_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_public_request_domain
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_request_bucket_preserved
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_settlement_bucket_preserved
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_principal_delta
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_positive_allocation_bound
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.allocation_under_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0.entry_bucket_under_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.before_closure
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.request_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.requested_closure
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.request_summary
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.normal_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.normal_bucket_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.requested_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.positive_prepare_check
+#print axioms ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity.allocation_nonvacuous
