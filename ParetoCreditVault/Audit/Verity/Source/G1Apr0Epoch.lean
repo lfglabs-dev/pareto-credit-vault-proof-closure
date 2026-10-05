@@ -300,4 +300,3 @@ theorem generated_running_cash_stop_tail_epoch_nat
   exact generated_running_cash_finish_epoch_nat href hI hC hUT hrunning h
 
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0
-
