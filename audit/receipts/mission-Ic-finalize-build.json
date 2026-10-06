@@ -1,0 +1,10 @@
+{
+  "mission": "INV-1 I-c finalize (continuation)",
+  "branch": "inv/ic-finalize",
+  "base_commit": "4c2ec4a7d535cfd7885cedd1c2de63399f94b9f0",
+  "host": "local x86_64 (Spark available memory 4-7 GiB < 10 GiB threshold; not used)",
+  "build": "MODULE targets only (not full lake build): ParetoCreditVault.Audit.Verity.Source.InvFinalizeLedger, ParetoCreditVault.Audit.Verity.Source.AxiomsTrack.InvFinalize (transitively InvFinalizeAllowance); 1524/1524 + axioms track OK, exit 0",
+  "axioms": "all 12 #print axioms entries subset of [propext, Classical.choice, Quot.sound]",
+  "forbidden_scan": "no sorry/admit/axiom/native_decide in Source/InvFinalize*.lean",
+  "full_build": "NOT RUN (time box exceeded)"
+}

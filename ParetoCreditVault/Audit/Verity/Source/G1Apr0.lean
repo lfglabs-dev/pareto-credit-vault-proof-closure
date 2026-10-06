@@ -28,10 +28,10 @@ theorem nonfuture_under_facts {s : ContractState} (hi : InvFacts s) (u : Address
   hi.apr0_stamps u
 
 /-- A-INV-FACTS is imposed at every transaction boundary, including the final
-one. This transfers accounting over any public-entry trace; it does not prove
+one. This projects accounting from each supplied boundary; it does not prove
 preservation of InvFacts (INV-1 owns that obligation). Default boundaries have
 only the frozen inequality, never an equality silently added here. -/
-theorem trace_bucket_under_facts (states : List ContractState)
+theorem trace_bucket_projection (states : List ContractState)
     (hi : ∀ s ∈ states, InvFacts s) :
     ∀ s ∈ states, s.readSlot IdleCDOEpochVariant.defaulted.slot = 0 →
       ((strategyView s).readSlot 218).val =
@@ -204,10 +204,9 @@ theorem allocation_under_facts {s t : ContractState}
     ((stopHop_back_readAddrSlot s (strategyOf s) _).trans hw.stratTok_eq)
     ((stopHop_back_readAddrSlot s (strategyOf s) _).trans hw.tok_eq) hnet hcall
 
-/-- Universal successful-step transfer, hence applicable to every generated
-public body and return type. The post-boundary InvFacts premise is the next
-pre-state fact in an invariant-satisfying trace, owned by INV-1. -/
-theorem entry_bucket_under_facts {α : Type} {s t : ContractState} {v : α}
+/-- Projection from the supplied pre/post interface facts. The generated entry
+and its success premise supply no preservation proof. INV-1 owns preservation. -/
+theorem entry_bucket_projection {α : Type} {s t : ContractState} {v : α}
     (entry : Contract α) (hi : InvFacts s) (ht : InvFacts t)
     (_hcall : entry s = .success v t)
     (hn : s.readSlot IdleCDOEpochVariant.defaulted.slot = 0)
@@ -215,5 +214,11 @@ theorem entry_bucket_under_facts {α : Type} {s t : ContractState} {v : α}
     ((strategyView s).readSlot 218).val = epochPrincipalSum (strategyView s) (epoch (strategyView s)) ∧
     ((strategyView t).readSlot 218).val = epochPrincipalSum (strategyView t) (epoch (strategyView t)) :=
   ⟨bucket_under_facts hi hn, bucket_under_facts ht hm⟩
+
+/-- Compatibility alias; this is a projection, not a transition theorem. -/
+abbrev trace_bucket_under_facts := trace_bucket_projection
+
+/-- Compatibility alias; this is a projection, not a transition theorem. -/
+abbrev entry_bucket_under_facts := @entry_bucket_projection
 
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0

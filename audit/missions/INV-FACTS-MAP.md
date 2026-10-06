@@ -34,7 +34,7 @@ INV-1 must supply the last three arguments (or fold them into ClosureInvD).
 | 20 | `loss_price_epochs` | `LossPriceEpochs` | LOSS-1 "transport old funded recovery prices; open vs funded buckets", CLAIM-1 loss claims | PROVED (`closureInvD_loss_price_epochs`) |
 | 21 | `running_end_date` | `RunningEndDate` | INTEREST-1 (stop duration), LOSS-1/APR0-1 stop paths | **INV-1 track I-a** (already in `EpochClosureInvD`; preservation by full stop/stopWithDuration open) |
 | 22 | `pending_ledger` | `PendingLedger` (NEW): open ∧ ¬defaulted ⇒ 211 = Σ_u 226[u][epoch] + Σ_u open APR0 principal | LOSS-1 "establish and preserve open normal/APR0 receipt ledger" (actual Q = slot 211); RECOVERY-1 "aggregate pending buckets = per-user eligible receipts"; APR0-1 "APR0 combined with loss" | **INV-1 tracks I-a (stop/collect), I-b (CDO requestWithdraw, normal claims), I-d (deposits, frames)**; deployment establishment: all words zero |
-| 23 | `collected_backing` | `CollectedInstantReserveBacking` (= A-INV-COLLECTED-1) | RECOVERY-1 finalization, CLAIM-1 reserve conservation | **INV-1 track I-c** (finalizeDefault / finalizeDefaultRecovery; FinalizeSelfRecoveryCE excluded) |
+| 23 | `collected_backing` | `GuardedCollectedBacking` (slot 225 = 0 → `CollectedInstantReserveBacking`, = A-INV-COLLECTED-1; amended after PR #43 CE) | RECOVERY-1 finalization, CLAIM-1 reserve conservation | **INV-1 track I-c** (finalizeDefault / finalizeDefaultRecovery; FinalizeSelfRecoveryCE excluded) |
 
 Per-guarantee field sets:
 - APR0-1: 1, 10, 11, 12, 21, 22.
