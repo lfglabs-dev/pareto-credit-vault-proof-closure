@@ -26,6 +26,7 @@ only `propext`, `Classical.choice` and `Quot.sound`.
 #print axioms ParetoCreditVault.Audit.Verity.Source.InvInterface.closureInvD_default_phase
 #print axioms ParetoCreditVault.Audit.Verity.Source.InvInterface.closureInvD_loss_price_epochs
 #print axioms ParetoCreditVault.Audit.Verity.Source.InvInterface.closureInvD_facts_partial
+#print axioms ParetoCreditVault.Audit.Verity.Source.InvInterface.closureInvD_facts_guarded
 #print axioms ParetoCreditVault.Audit.Verity.Source.InvInterface.epochClosureInvD_facts_partial
 #print axioms ParetoCreditVault.Audit.Verity.Source.InvInterface.InvFacts.closureInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.InvInterface.InvFacts.epochClosureInvD
