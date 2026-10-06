@@ -88,6 +88,23 @@ theorem startPremises_of_facts {s : ContractState} (hi : InvFacts s) : StartPrem
       exact hc.ne_tok (Core.Address.ext_iff.mpr heq.symm)
 
 
+/-- Stop-side wiring premises of the merged settlement composition, derived from InvFacts field 1. -/
+structure StopPremises (s : ContractState) : Prop where
+  stopInv : StopInv (strategyOf s) (tokenOf s) (aaOf s) s
+  st_eq : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strategyOf s
+  cdo_eq : stratTok s (strategyOf s) IdleCreditVault.idleCDO.slot = s.thisAddress
+  ut_ne : strategyOf s ≠ stratTok s (strategyOf s) IdleCreditVault.underlyingToken.slot
+
+theorem stopPremises_of_facts {s : ContractState} (hi : InvFacts s) : StopPremises s := by
+  have hc := hi.deployment.cdo
+  have hI : StopInv (strategyOf s) (tokenOf s) (aaOf s) s :=
+    ⟨deployment_cdoFrm hi.deployment (fun _ => True), hc.aa_eq,
+      hc.ne_aa, hi.deployment.tranche_fresh.2.1⟩
+  refine ⟨hI, hc.stratTok_eq, hc.strat_cdo, ?_⟩
+  change strategyOf s ≠ wordToAddress (s.storageWords (.scoped (strategyOf s).toNat (.addr 204)))
+  rw [hc.strat_tok]
+  exact hc.strat_ne_tok
+
 /-- INTEREST-1-EPISODE (under A-INV-FACTS): start-side commitment of the merged
 composition with every start premise derived from `InvFacts`. -/
 theorem interest1_episode_commitment {startCtx : Contracts.ExecutableCallContext}
@@ -103,6 +120,68 @@ theorem interest1_episode_commitment {startCtx : Contracts.ExecutableCallContext
       Interest1.adjustmentOf started = 0 := by
   have hp := startPremises_of_facts hi
   exact start_trace_correctEpochInterest hp.ne_s hp.ne_t hp.ts hp.pb hp.wired hstart htrace
+
+/-- INTEREST-1-EPISODE cash settlement (under A-INV-FACTS, A-REFINES-PARETO, A-M3b2):
+full start → trace → normal cash `_stopEpoch` settlement with both start-side and
+stop-side wiring premises derived from `InvFacts`. -/
+theorem interest1_episode_cash_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}
+    {bb : Address} {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
+    (hiStart : InvFacts s) (hiStop : InvFacts stopping)
+    (hstart : IdleCDOEpochVariant.startEpoch startCtx s = .success () started)
+    (htrace : InterestTrace (strategyOf stopping) (tokenOf stopping) (aaOf stopping) bb started stopping delta)
+    (href : RefinesPareto stopCtx stopping.thisAddress (strategyOf stopping) (tokenOf stopping))
+    (hP : stopping.storageWords (.contractSlot (strategyOf stopping).toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
+    (hM : stopping.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
+    (hReady : StopNormalCashPullReady stopCtx stopping (strategyOf stopping) (tokenOf stopping))
+    (hstop : IdleCDOEpochVariant._stopEpoch stopCtx apr 0 0 stopping = .success () settled) :
+    ∃ u nav u', Interest1Start.StartNavState s u ∧
+      IdleCDOEpochVariant.getContractValue startCtx u = .success nav u' ∧
+      Interest1StopSpec.CorrectEpochSettlement
+        (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val nav.val (Interest1.strategyApr s).val
+        (s.readSlot epochDurationSlot).val (Interest1.adjustmentOf s)
+        (started.readSlot expectedEpochInterestSlot).val
+        (settled.readSlot IdleCDOEpochVariant.lastEpochInterest.slot).val
+        (Interest1.adjustmentOf started) delta
+        (cashChargedFees (stopPullState (stopNormalCashPrefixState stopping (strategyOf stopping) (tokenOf stopping))
+          (strategyOf stopping) (EVM.Uint256.add (stopping.readSlot expectedEpochInterestSlot)
+            (stopping.storageWords (.contractSlot (strategyOf stopping).toNat IdleCreditVault.pendingWithdraws.slot))))
+          (strategyOf stopping) (tokenOf stopping) (stopping.readSlot expectedEpochInterestSlot)
+          (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) := by
+  have hp := startPremises_of_facts hiStart
+  have hq := stopPremises_of_facts hiStop
+  exact start_trace_cash_settlement hp.ne_s hp.ne_t hp.ts hp.pb hp.wired hstart htrace
+    href hq.stopInv hq.st_eq hq.cdo_eq hq.ut_ne hP hM hReady hstop
+
+/-- INTEREST-1-EPISODE minted settlement (under A-INV-FACTS, A-REFINES-PARETO, A-M3b2):
+full start → trace → normal minted `_stopEpoch` settlement with both start-side and
+stop-side wiring premises derived from `InvFacts`. -/
+theorem interest1_episode_minted_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}
+    {bb : Address} {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
+    (hiStart : InvFacts s) (hiStop : InvFacts stopping)
+    (hstart : IdleCDOEpochVariant.startEpoch startCtx s = .success () started)
+    (htrace : InterestTrace (strategyOf stopping) (tokenOf stopping) (aaOf stopping) bb started stopping delta)
+    (href : RefinesPareto stopCtx stopping.thisAddress (strategyOf stopping) (tokenOf stopping))
+    (hP : stopping.storageWords (.contractSlot (strategyOf stopping).toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
+    (hM : stopping.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0)
+    (hReady : StopNormalMintPullReady stopCtx stopping (strategyOf stopping) (tokenOf stopping))
+    (hstop : IdleCDOEpochVariant._stopEpoch stopCtx apr 0 0 stopping = .success () settled) :
+    ∃ u nav u', Interest1Start.StartNavState s u ∧
+      IdleCDOEpochVariant.getContractValue startCtx u = .success nav u' ∧
+      Interest1StopSpec.CorrectEpochSettlement
+        (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val nav.val (Interest1.strategyApr s).val
+        (s.readSlot epochDurationSlot).val (Interest1.adjustmentOf s)
+        (started.readSlot expectedEpochInterestSlot).val
+        (settled.readSlot IdleCDOEpochVariant.lastEpochInterest.slot).val
+        (Interest1.adjustmentOf started) delta
+        (mintChargedFees (stopPullState (stopNormalCashPrefixState stopping (strategyOf stopping) (tokenOf stopping))
+          (strategyOf stopping) (EVM.Uint256.add 0
+            (stopping.storageWords (.contractSlot (strategyOf stopping).toNat IdleCreditVault.pendingWithdraws.slot))))
+          (strategyOf stopping) (tokenOf stopping) (stopping.readSlot expectedEpochInterestSlot)
+          (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) := by
+  have hp := startPremises_of_facts hiStart
+  have hq := stopPremises_of_facts hiStop
+  exact start_trace_minted_settlement hp.ne_s hp.ne_t hp.ts hp.pb hp.wired hstart htrace
+    href hq.stopInv hq.st_eq hq.cdo_eq hq.ut_ne hP hM hReady hstop
 
 /-- Joint witness: actual fresh generated deployment (InvFacts proved), actual
 generated `startEpoch`, empty trace; every hypothesis discharged. -/
