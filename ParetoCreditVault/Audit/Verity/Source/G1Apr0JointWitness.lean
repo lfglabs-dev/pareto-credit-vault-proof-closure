@@ -295,7 +295,7 @@ theorem beforeStop_facts : InvFacts beforeStop := by
     loss_price_epochs := loss_price_support
     running_end_date := he
     pending_ledger := ledger_support_facts.1
-    collected_backing := hb }
+    collected_backing := fun _ => hb }
 
 /-- Every rate key remains zero after the fixture's generated public request. -/
 theorem requested_rate_zero (e : Uint256) :
@@ -317,14 +317,12 @@ theorem requested_rate_zero (e : Uint256) :
   change G1Apr0Nonvacuity.before.storageWords (.scoped 3 (.mapUint 220 e)) = 0
   simp [show (3 : Address).toNat = 3 from rfl, show (4 : Address).toNat = 4 from rfl,
     show (7 : Address).toNat = 7 from rfl, show (1 : Address).toNat = 1 from rfl,
-    show (2 : Address).toNat = 2 from rfl, strategyView, G1Apr0Nonvacuity.before, G1Apr0Nonvacuity.requestInput,
+    show (2 : Address).toNat = 2 from rfl, G1Apr0Nonvacuity.before,
     DepositNonvacuity.before, CE4Deployed.before, CE4.before,
     Steps.Witness.epochDD, Steps.Witness.epochBase, Steps.Witness.cdoBase,
     Links.writeKey, Links.writeScopedAddr, ContractState.writeContractSlot,
     ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
-    ContractState.readMapUint, ContractState.storageMapUint,
-    ContractState.enterHop, ContractState.switchSlotWorld, StorageKey.isPlainNonSlot,
-    strategyOf, ContractState.readAddrSlot, ContractState.storageAddr, Verity.defaultState,
+    Verity.defaultState,
     Tokens.ERC20._totalSupply, Tokens.ERC20._allowances, ERC20Upgradeable._allowances,
     IdleCreditVault.defaultRecoveryInitialized, Steps.Witness.strat, Steps.Witness.tok,
     Steps.Witness.cdo, Steps.Witness.aa, Steps.Witness.bb, Steps.Witness.user, Steps.Witness.borrower,
