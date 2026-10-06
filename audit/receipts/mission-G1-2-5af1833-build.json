@@ -1,29 +1,27 @@
 {
-  "commit": "5af1833c6c6409104b404ec043b2ab2168b995b7",
+  "commit": "e9b44a967204dcee4c720504cfcf504ffbcdc879",
   "host": "local mission host (Spark builds skipped: 5\u20136 GiB available)",
-  "command": "lake exe cache get && lake build ParetoCreditVault",
+  "command": "lake build ParetoCreditVault",
   "build_kind": "warm cache reused from Spark ~/work/g1-sol via cp -a to ~/work/g1-2-sol then rsync to local host",
   "checks": [
     {
-      "command": "lake exe cache get",
-      "exit_code": 0,
-      "duration_s": 8.833,
-      "log_sha256": "90900c8ece33c8f8a0eb6c3297c5b4b6ed5a3675502e80b0230b1ca6df723ef2"
-    },
-    {
       "command": "lake build ParetoCreditVault",
       "exit_code": 0,
-      "duration_s": 3.251,
-      "log_sha256": "dfeaf8650bc541816b47a9aa8f72455739231a686ae8e41fe646ff95c8350019"
+      "duration_s": 3.715,
+      "log_sha256": "7182ff1bc730dc55658486a81dc3e0d388b6dfa7f5dcf2035809f6eac1e09ec3"
+    },
+    {
+      "command": "lake build ParetoCreditVault.Audit.Verity.Source.AxiomsTrack.G1Apr0",
+      "exit_code": 0,
+      "log_sha256": "92683bac88378ece1aae9e60a477ea0c707f8a075a428c4b6ba28395a629386f"
     }
   ],
   "exit_code": 0,
-  "duration_s": 12.084,
-  "jobs": 1609,
-  "final_line": "Build completed successfully (1609 jobs).",
+  "jobs": 1627,
+  "final_line": "Build completed successfully (1627 jobs).",
   "sorry_warnings": [],
   "error_lines": [],
-  "build_log_sha256": "dfeaf8650bc541816b47a9aa8f72455739231a686ae8e41fe646ff95c8350019",
+  "build_log_sha256": "7182ff1bc730dc55658486a81dc3e0d388b6dfa7f5dcf2035809f6eac1e09ec3",
   "axiom_lines": [
     {
       "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.evm_distribution_bound",
@@ -941,13 +939,1208 @@
         "Classical.choice",
         "Quot.sound"
       ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.stopS0_override_running_success",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_stop_running",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.stopS1_running_nonempty_cash_epoch_nat",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_nonempty_cash_epoch_nat",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.preparation_hop_other_rate_frame",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_nonempty_cash_other_rate_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_nonempty_cash_preserves_Apr0RateFresh",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.hop_strategyAccountWord",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.writeSlot_strategyAccountWord",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.flags_strategyAccountWord",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.setApr_account",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.deposit_account",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.finish_account",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.underlying_strategyAccountWord",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.transferFee_strategyAccountWord",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.accounting_strategyAccountWord",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.cashAccounting_strategyAccountWord",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.collectFull_account",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.collectHop_account",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.cashTail_account_frame",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.underlyingsFrom_strategy_account_frame",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_stop_pull_account_frame",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_funded_cash_stop_suffix_account_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_nondefault_cash_stop_suffix_account_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_nondefault_prepared_stop_suffix_account_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.stopS1_nonempty_cash_preparation_final_account",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_nonempty_cash_preparation_final_account",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.preparation_hop_account_frame",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_override_nonempty_cash_account_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_immediate_settlement_under_facts_fresh",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.operational_episode_nonvacuous",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.single_balance_patch_bound",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.underlying_token_consistency",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.strategy_words",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.strategy_slots",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.apr0_support_facts",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.deployment_wiring",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.no_orphan_receipts",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.ledger_of_strategy_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.instant_bucket_of_strategy_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.ledger_support_facts",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.control_support_facts",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.token_consistency_of_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.strategy_token_consistency",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.closed_pool_support",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.loss_price_support",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.tranche_world_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.tranche_token_consistency",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.beforeStop_facts",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.requested_rate_zero",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.beforeStop_fresh",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.direct_episode_joint_nonvacuous",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.finished_fresh",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_control_account_frame",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_control_history_frames",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_control_history_fresh",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_apr0_step_frames",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_apr0_history_frames",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_mixed_history_settlement_under_facts_fresh",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_later_cash_stop_history_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_apr0_epoch_step_frames",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_apr0_epoch_history_frames",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_settlement_under_facts_fresh",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.epoch_history_joint_nonvacuous",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_requestWithdraw_history_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_other_requestWithdraw_account_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_requestWithdraw_preserves_Apr0RateFresh",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_apr0_step_fresh",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_apr0_epoch_step_fresh",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_apr0_epoch_history_fresh",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_apr0_request_settlement_prefix",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_funded_claim_settlement_prefix",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_journal_settlement",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_funded_claim_settlement",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_apr0_request_settlement",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_regular_claim_funded_prefix",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_regular_claim_funded_prefix",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_public_regular_claim_settlement",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_request_settled_words",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_apr0_request_credit_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_apr0_request_credit",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_past_apr0_request_reopens",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_past_apr0_request_principal_delta",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.past_apr0_request_credit_nonvacuous",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.moved_request_settlement_credit",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_strategy_apr0_request_credit_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.settlement_credit_of_words",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_strategy_apr0_settlement_prefix",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_word_settlement",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_strategy_request_credit",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_cdo_normal_request_strategy_prefix",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_public_cdo_request_strategy_prefix",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_public_cdo_request_strategy_body",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.cdo_request_prefix_apr0_inputs",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.cdo_request_prefix_strategy_slot",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_public_cdo_request_strategy_inputs",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.cdo_request_prefix_endDate",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_public_cdo_apr0_settlement_prefix",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_public_cdo_request_settlement",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.strategy_withdraw_state_apr0_credit",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.cdo_normal_request_settled_word",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_cdo_apr0_request_credit_word",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_public_cdo_request_credit",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_admin_storage_frame",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_admin_apr0_frames",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_admin_preserves_Apr0RateFresh",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.current_stamp_settlement_state",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_cdo_current_request_no_credit",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_current_history_settled_credit_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_request_current_history_credit",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.strategy_withdraw_state_request_stamp",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.cdo_normal_request_stamp",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_cdo_apr0_request_stamp",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_request_history_current",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_stop_epoch_history_repeated_request_credit",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_force_accounting_storage_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_updateAccounting_storage_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_updateAccounting_apr0_frames",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_updateAccounting_preserves_Apr0RateFresh",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_isWalletAllowed_journal",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_maxWithdrawable_journal",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_journal_apr0_frames",
+      "axioms": [
+        "propext"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_journal_preserves_Apr0RateFresh",
+      "axioms": [
+        "propext"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartRateWords_write",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartRateWords_map",
+      "axioms": [
+        "propext"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartRateWords_mapUint",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartRateWords_hop",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.token_transfer_apr0StartRateWords",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.token_transferFrom_apr0StartRateWords",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_start_strategy_rate_frame",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartReceiptWords_write",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartReceiptWords_map",
+      "axioms": [
+        "propext"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartReceiptWords_hop",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.token_transfer_apr0StartReceiptWords",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.token_transferFrom_apr0StartReceiptWords",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.generated_start_strategy_receipt_frame",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_start_step",
+      "axioms": [
+        "propext"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_start_write",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_start_view",
+      "axioms": [
+        "propext"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_start_calls",
+      "axioms": [
+        "propext"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_start_event",
+      "axioms": [
+        "propext"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_start_hop",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_start_bind_pb0",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0_start_selfCall",
+      "axioms": [
+        "propext"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_startEpoch_apr0_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_startEpoch_apr0_frames",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_startEpoch_preserves_Apr0RateFresh",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_funds_apr0_frame",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_funds_default_frame",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_funds_apr0_frames",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_funds_preserves_Apr0RateFresh",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_instant_funds_apr0_frame",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_instant_funds_apr0_frames",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.public_instant_funds_preserves_Apr0RateFresh",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0JointWitness.finished_control_support_facts",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartRateWords_view",
+      "axioms": []
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartRateWords_calls",
+      "axioms": []
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartRateWords_event",
+      "axioms": []
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartReceiptWords_view",
+      "axioms": []
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartReceiptWords_calls",
+      "axioms": []
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G1Apr0.apr0StartReceiptWords_event",
+      "axioms": []
     }
   ],
   "module_command": "lake build ParetoCreditVault.Audit.Verity.Source.AxiomsTrack.G1Apr0",
   "module_exit_code": 0,
-  "module_jobs": 1501,
-  "module_log_sha256": "1499d510f70e6bc7258156602f28befab3ea2a9991aab67a0325b24f8d99dac7",
-  "axiom_registration_count": 118,
+  "module_jobs": 1558,
+  "module_log_sha256": "92683bac88378ece1aae9e60a477ea0c707f8a075a428c4b6ba28395a629386f",
+  "axiom_registration_count": 279,
   "module_stack_limit_kib": 65536,
   "build_inputs_sha256": {
     "ParetoCreditVault/Audit/Common/Arithmetic.lean": "75b2a6dcc1c5d7e7302a4f605332773f1525e1aecffcd53e2bc3791a29f4dd5f",
@@ -968,7 +2161,7 @@
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Apr0.lean": "47da0b531a4ec2410bf9ac82649138f7905ce4718c47a45c90a6fb98b86e1d84",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Claim.lean": "555999819d3938b22681b82a01f9a84e512a50e2df4dec2e01b71c73ecc060ac",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Findings.lean": "5815fabefd977aab61ab77e1fd7254ceee69aa1275edf105663469f3b99bd6c8",
-    "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G1Apr0.lean": "80738b7ce655c6c574a91ce38c71efb8f6187b889e7f1be3cfdb02651e544819",
+    "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G1Apr0.lean": "e9199756f3cf3d2ded77fad0d0e38a255888d0b3f36086669599d2af757db282",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Interest.lean": "bb52091c32e855d1e578d973504d84068cb73398e5a425e74a2efa51f3aac311",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Inv.lean": "505e8425351eefa3dd70fb6d7b09cdd1e807ec6d7e2d4a3a73d49514defe39e3",
     "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/InvInterface.lean": "97dea07fa83384405cb793b5819928118e2c70a805f460ab8dc0a7c25c74dd7c",
@@ -996,19 +2189,37 @@
     "ParetoCreditVault/Audit/Verity/Source/DepositAliasCE.lean": "7b1941d4fa0a4ad94495100963aafead2094d332d77465760b8101876ab23024",
     "ParetoCreditVault/Audit/Verity/Source/Fidelity.lean": "988a39b695038f72d2756708724b39486bcf95a3d8dc31f4b8f2f6292701e632",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0.lean": "f70a21d3a740975e51fec69c041068c9d6027160f4a48464570ada324c3205d0",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0AccountingFrame.lean": "f27919302187432f159a438d792e7097d5a6c5a66508adabfcbaabdb698edaee",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0AdminFrames.lean": "5c6391167ce011d797478c647935cf9c896b28140a7a9ed4034ddec626c1c42f",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0Allocation.lean": "04c3b26ec195008729246452fef0d644f95d3d2642b2e899883975b90a204da8",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0CdoRequestPrefix.lean": "15caa17ed8c74b97f40335e9d9ad8138d8ee8ac41602e46eb38780f868157fd8",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0Claims.lean": "885235efa016cfb74c2d234ab457643446b29e24d838ce62dbd577ed35699d9d",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0ControlHistory.lean": "88648126b68af5be772764790d3c000639731642748c5e5817a2bcdb4a77cc30",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0Deltas.lean": "acfc24a9d704463e09c51ddb264d1d69ba5a699d88eb46c915b825df3ed236a3",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0Epoch.lean": "1349263e9489fd1fd9ac984223adeaba6d35c6c4f228a61e972fe3bb60780834",
-    "ParetoCreditVault/Audit/Verity/Source/G1Apr0EpochAccounting.lean": "2b0894680e6fd676d174333fb5888f4af24470053d9b356d314bde532edcbebc",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0EpochAccounting.lean": "8f590e0cef51717086835dce4887b6f449e08e37cb789afe720078479c9215b1",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0Fresh.lean": "267c2b2f8330717ec87098e192533adbb76cf32d2fed5a4e946474d95f34e3d4",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0FundsFrames.lean": "f15684d8f1f9c866b5c8da6b2e7e120381fc38f72b18488997d1359c3ae05db8",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0History.lean": "082af68b6ba14d2fe8f04151ad89f3ad0abadba42d17313b807b7cd61c1dc333",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0JointWitness.lean": "36d172b61e88d6717b4ef76973407b5bb5f89024835e85653b6213f5d4a1611e",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0Nonvacuity.lean": "34d30c378ab139103f83a96772ef07ab4d30e318ede6ef79f10e37b20a5e2fff",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0PastWitness.lean": "a112e91bf244197ecdaf922e701c823f6c3f42df802c5dd8f2667b7e1271b3f6",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0PublicDeltas.lean": "a3c110cbce56ea50c1fb7a80a4b0b275f6165f83f37465272671d9553b53ba4a",
-    "ParetoCreditVault/Audit/Verity/Source/G1Apr0StopAnchor.lean": "9db5587a2df3d8b221c105d77025c9ff7e497215ed318c99cbf0dade0e752f33",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0PublicHistory.lean": "9908e19a8481f0eb7751af35d50c619968c30ee609129cedd3df7622fcd36595",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0PublicRequest.lean": "6886ee4ee3c89372e6945098b20ae19749e3fa69beb46491786dfaeff6c18fc2",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0PublicViews.lean": "5a401288975b9d38aac6ef59162a040f4ac03a1e2dc8be676a8927117ad7ac4b",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0RepeatedRequest.lean": "ad4a1f411126eae64449b26b37e75ce326a8da3a8002daa5d9ec3b88cf87abe7",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0RequestCredit.lean": "9977e6b436b54d770748acc873cecf3d0775788b97d0d3ff13fffc70105f255c",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0SettlementPrefix.lean": "d59a031b88e92fffde2afa781d96e6d276bc02e4933eff1bf9d57254325bda82",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0StartFrame.lean": "42fa802b17870074bbf4f0ac83de6fe59235e394f08f04b0fe0d4fc88c9761ba",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0StartRateFrames.lean": "97853f5e386822c2ddb3fd1395693fba9a5cd2ce724e90e765bf1a5cef8e4052",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0StartReceiptFrames.lean": "fb8baee1d5e35116aeec926cbc96b68ed49e5cc368c8d9a565a7125f8c1d3f00",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0StopAccounts.lean": "062360eea41dbcda117e8fc128d82d2efd9ae3a661f045416f3ce34862eea748",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0StopAnchor.lean": "939f9024a6666a11b5c82d1b4cd791abdf6bc3291b43529671fbb3e1507418dc",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0StopBucket.lean": "a36abad01641dd07189f64cb866d364a880d9168cc6d0bc8689fd1042c7c7507",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0StopSettlement.lean": "266288da247f2ac5acfbc0381449176e39ed9bfe77bd6f2b263815b0019b51b1",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0StopSuffix.lean": "ec0401c83bc015a82b9e70ffdf27cbd142f3c9a09203209f88a63db40f95ddb3",
+    "ParetoCreditVault/Audit/Verity/Source/G1Apr0StrategyRequestCredit.lean": "941fd46390b1e9f4ad652a9b874563cb6ff4953a8968aa4c8fb2e53c446bc53b",
     "ParetoCreditVault/Audit/Verity/Source/G1Apr0Witness.lean": "767c04a756b945022f6d3e6b3c7f4af12b9598510892f3f26626d698c4119028",
     "ParetoCreditVault/Audit/Verity/Source/Gate1Parity.lean": "6f145511cf84a59916e9096182df80bb19c430f610d4857a813c7994857521d4",
     "ParetoCreditVault/Audit/Verity/Source/Gate1ParityCdo.lean": "7065be41eb658178bde50df4a55483227dde3fae75e3e954d9a2cd4a05cc9f57",
@@ -1286,6 +2497,8 @@
     "ParetoCreditVault/Audit/Verity/Source/Upgrade.lean": "e1eb1c8facf6cc85d4db48f2c81adeec7ac83732696b5280f74455dd6d1a6c71",
     "ParetoCreditVault/Audit/Verity/Source/UpgradeFinalize.lean": "09024c0013071e22acf722dfe404d4dc67b6db491a44a3e9539fd30475166143"
   },
-  "source_input_count": 335,
-  "scope": "Warm full target build; all current Lean source inputs hashed. Main APR0 theorem and its joint witness remain OPEN."
+  "source_input_count": 353,
+  "scope": "Generated borrower send/get and complete instant funding preserve APR0 rates/receipts/epoch and freshness under existing InvFacts; integrated finite histories. Same actual stop-output witness now jointly proves finite control/recovery/reserve/checkpoint obligations. Main arbitrary history, episode composition and full all-boundary witness remain OPEN.",
+  "recovery_note": "Interrupted command FAILED per verified native receipt; this receipt records new independent successful validation only.",
+  "duration_s": 3.715
 }

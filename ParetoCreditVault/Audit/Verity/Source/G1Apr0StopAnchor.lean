@@ -154,4 +154,86 @@ theorem public_override_nonempty_cash_preparation_suffix
       (href_of_keep href (keep_withJ s e c r)) hix hC hST hP hM h1
   exact ⟨withJ s e c r,v,z,u,pending,hjx,hjv,hjz,hpending,hsuffix⟩
 
+set_option maxHeartbeats 2000000 in
+/-- Successful generated override stop establishes the running entry guard
+and retains the connected S1 suffix; no running hypothesis is supplied. -/
+theorem stopS0_override_running_success {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {interest : Uint256} {s t : ContractState}
+    (hi : interest > 1)
+    (hI : StopInv strat tok aa s)
+    (h : stopS0 ctx 0 interest 0 s = .success () t) :
+    s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0 ∧
+    ∃ u, Jrnl s u ∧ stopS1 ctx 0 interest 0 false strat u = .success () t := by
+  unfold stopS0 at h
+  peel auth s1 hauth
+  obtain ⟨rd, hs1⟩ := stopEpoch_authorize_state _ _ hauth
+  subst s1
+  peel mode s2 hmode
+  rw [stopEpoch_mode_success {s with returndata := rd} hI.base.pb0] at hmode
+  cases hmode
+  gaddrK strategy hstrat
+  have hst : strategy = strat := hstrat.trans hI.base.strat_eq
+  subst strategy
+  peel pendingFees s3 hfees
+  obtain ⟨-, hs3⟩ := getStorage_inv hfees
+  subst s3
+  peel running s4 hrunning
+  obtain ⟨hrun, hs4⟩ := getStorage_inv hrunning
+  subst s4
+  peel now s5 hnow
+  obtain ⟨-, hs5⟩ := blockTimestamp_inv hnow
+  subst s5
+  peel endDate s6 hendDate
+  obtain ⟨-, hs6⟩ := getStorage_inv hendDate
+  subst s6
+  split at h
+  · exact absurd h revertCustomError_not_success
+  · have hrs : s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0 := by
+      intro hz
+      have hzrun : running = 0 := hrun.trans hz
+      simp [hzrun] at *
+    refine ⟨hrs, ?_⟩
+    peel pending u hpending
+    have hne : {s with returndata := rd}.thisAddress ≠
+        {s with returndata := rd}.readAddrSlot IdleCDOEpochVariant.strategy.slot := by
+      change s.thisAddress ≠ s.readAddrSlot strategySlot
+      rw [hI.base.strat_eq]
+      exact hI.base.this_ne_strat
+    obtain ⟨-, hu⟩ := stopEpoch_pendingInstant_success _ _ _ hne hpending
+    peel checked v hchecked
+    cases checked
+    obtain ⟨-, hv⟩ := stopEpoch_checkNotAllowed_success _ _ _ hchecked
+    subst v
+    have hne : interest ≠ 1 := by
+      intro he
+      rw [he] at hi
+      exact (by decide : ¬ (1 : Uint256) > 1) hi
+    have hz : (interest == 1) = false := beq_eq_false_iff_ne.mpr hne
+    simp only [hz, Bool.false_eq_true, pure_bind_c] at h
+    peel checkedOverride w hoverride
+    obtain ⟨-, hw⟩ := stopEpoch_checkNotAllowed_success _ _ _ hoverride
+    subst w
+    simp only [if_false] at h
+    refine ⟨u, ?_, ?_⟩
+    · rw [hu]
+      rfl
+    · change stopS1 ctx 0 interest 0 false (s.readAddrSlot strategySlot) u = .success () t at h
+      rw [hI.base.strat_eq] at h
+      exact h
+
+
+/-- Public generated override success establishes the running boundary guard. -/
+theorem public_override_stop_running
+    {ctx : Contracts.ExecutableCallContext} {interest : Uint256} {s t : ContractState}
+    (hi : InvInterface.InvFacts s) (hInterest : interest > 1)
+    (hcall : IdleCDOEpochVariant.stopEpoch ctx 0 interest s = .success () t) :
+    s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0 := by
+  have hI : StopInv (strategyOf s) (tokenOf s) (aaOf s) s :=
+    ⟨deployment_cdoFrm hi.deployment (fun _ => True), hi.deployment.cdo.aa_eq,
+      hi.deployment.cdo.ne_aa, hi.deployment.tranche_fresh.2.1⟩
+  have h : IdleCDOEpochVariant._stopEpoch ctx 0 interest 0 s = .success () t := by
+    simpa only [IdleCDOEpochVariant.stopEpoch] using hcall
+  rw [stopEpoch_segments] at h
+  exact (stopS0_override_running_success hInterest hI h).1
+
 end ParetoCreditVault.Audit.Verity.Source.G1Apr0
