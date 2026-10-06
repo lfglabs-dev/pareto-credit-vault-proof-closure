@@ -1,13 +1,13 @@
 {
-  "commit": "e9b44a967204dcee4c720504cfcf504ffbcdc879",
-  "host": "local mission host (Spark builds skipped: 5\u20136 GiB available)",
-  "command": "lake build ParetoCreditVault",
-  "build_kind": "warm cache reused from Spark ~/work/g1-sol via cp -a to ~/work/g1-2-sol then rsync to local host",
+  "commit": "3afb5c6598e231426315ac5c8de12a495295f1d7",
+  "host": "local x86_64 host",
+  "command": "lake build",
+  "build_kind": "warm local x86_64 build",
   "checks": [
     {
-      "command": "lake build ParetoCreditVault",
+      "command": "lake build",
       "exit_code": 0,
-      "duration_s": 3.715,
+      "duration_s": 3.741,
       "log_sha256": "7182ff1bc730dc55658486a81dc3e0d388b6dfa7f5dcf2035809f6eac1e09ec3"
     },
     {
@@ -17,8 +17,8 @@
     }
   ],
   "exit_code": 0,
-  "jobs": 1627,
-  "final_line": "Build completed successfully (1627 jobs).",
+  "jobs": 1702,
+  "final_line": "Build completed successfully (1702 jobs).",
   "sorry_warnings": [],
   "error_lines": [],
   "build_log_sha256": "7182ff1bc730dc55658486a81dc3e0d388b6dfa7f5dcf2035809f6eac1e09ec3",
