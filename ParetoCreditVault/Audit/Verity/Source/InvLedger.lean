@@ -7,10 +7,11 @@ import ParetoCreditVault.Audit.Verity.Source.InvariantClosureControlFrame
 Preservation infrastructure for `InvInterface.PendingLedger`
 (open ∧ ¬defaulted ⇒ 211 = Σ_u 226[u][216] + Σ_u open APR0 principal):
 
-* `pendingLedger_transport`: any step that keeps the strategy address, every
-  strategy contract slot and every strategy parked word, and does not *open* the
-  guard, preserves the ledger. Instantiated for the generated CDO control
-  entries (`ControlFrame`).
+* `pendingLedger_transport`: any step that keeps the strategy address, the
+  strategy slots 211/216, the normal receipt words 226[u][e] and the APR0
+  words 219[u]/0,1 (`LedgerFrame`), and does not *open* the guard, preserves
+  the ledger. Instantiated for the generated CDO control entries
+  (`ControlFrame`).
 * `pendingLedger_of_delta`: a step that adds `a` to slot 211 and `a` to
   (normal bucket + open APR0 sum) at an unchanged epoch preserves the ledger
   (the shape of strategy `requestWithdraw`, normal branch L289-292 and APR0
@@ -20,12 +21,12 @@ Preservation infrastructure for `InvInterface.PendingLedger`
   `collectWithdrawFunds`, epoch advanced by `deposit`) re-establishes the
   ledger *provided* the new epoch has no normal receipts and no open APR0
   principal.
-* OBSTRUCTION (`stop_boundary_obstruction`): the last proviso is not implied
-  by `PendingLedger` itself: a state with a future-epoch normal receipt
-  satisfies the ledger, and the stop-boundary shape (211 := 0, 216 := 216+1,
-  nothing else) falsifies it. Such a word is unreachable (requests write only
-  `226[u][epochNumber]`, and `epochNumber` only increases), so the proposed
-  corrected field is `PendingLedger s ∧ NoFutureNormalReceipts s`.
+* `NoFutureNormalReceipts` (controller decision): INV-1's internal invariant
+  is `InvFacts s ∧ NoFutureNormalReceipts s`; field 22 is unchanged. It holds
+  at every fresh generated deployment (`run_NoFutureNormalReceipts`) and
+  discharges the bucket proviso of `pendingLedger_of_cleared`
+  (`normalReceipt_zero_of_noFuture`). Without it `PendingLedger` alone is not
+  self-inductive (`InvLedgerObstruction`).
 * `facts_of_closure_ledger`, `InvFacts_step` skeleton (track assignment).
 -/
 
@@ -53,8 +54,8 @@ abbrev LedgerGuard (s : ContractState) : Prop :=
   s.readSlot IdleCDOEpochVariant.epochEndDate.slot ≠ 0 ∧
   s.readSlot IdleCDOEpochVariant.defaulted.slot = 0
 
-/-- Proposed companion of `PendingLedger`: no normal receipt is stored for an
-epoch later than the current strategy epoch. -/
+/-- INV-1 supporting clause (controller decision): no normal receipt is stored
+for an epoch later than the current strategy epoch 216. -/
 def NoFutureNormalReceipts (s : ContractState) : Prop :=
   ∀ (u : Address) (e : Uint256), (epochWord s).val < e.val → normalReceipt s u e = 0
 
@@ -83,23 +84,35 @@ theorem pendingLedger_vacuous_defaulted {s : ContractState}
 
 /-! ## Word-level transport and delta -/
 
-theorem normalEpochBucket_congr {s t : ContractState} (hst : strategyOf t = strategyOf s)
-    (hmaps : ∀ k, t.storageWords (.scoped (strategyOf s).toNat k) =
-      s.storageWords (.scoped (strategyOf s).toNat k)) (e : Uint256) :
+/-- Targeted ledger frame: exactly the words `PendingLedger` and
+`NoFutureNormalReceipts` read on the strategy side. -/
+structure LedgerFrame (s t : ContractState) : Prop where
+  strategy : strategyOf t = strategyOf s
+  pending : pendingWord t = pendingWord s
+  epoch : epochWord t = epochWord s
+  normal : ∀ (u : Address) (e : Uint256), normalReceipt t u e = normalReceipt s u e
+  apr0Principal : ∀ u : Nat, t.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u] 0)) =
+    s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u] 0))
+  apr0Stamp : ∀ u : Nat, t.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u] 1)) =
+    s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u] 1))
+
+theorem normalEpochBucket_congr {s t : ContractState} {e : Uint256}
+    (h : ∀ u, normalReceipt t u e = normalReceipt s u e) :
     normalEpochBucket t e = normalEpochBucket s e := by
-  unfold normalEpochBucket normalReceipt
-  rw [hst]
-  simp only [hmaps]
+  unfold normalEpochBucket
+  simp only [h]
 
 theorem openAPR0Sum_congr {s t : ContractState} (hst : strategyOf t = strategyOf s)
-    (hslots : ∀ n, t.storageWords (.contractSlot (strategyOf s).toNat n) =
-      s.storageWords (.contractSlot (strategyOf s).toNat n))
-    (hmaps : ∀ k, t.storageWords (.scoped (strategyOf s).toNat k) =
-      s.storageWords (.scoped (strategyOf s).toNat k)) :
+    (hep : epochWord t = epochWord s)
+    (h0 : ∀ u : Nat, t.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u] 0)) =
+      s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u] 0)))
+    (h1 : ∀ u : Nat, t.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u] 1)) =
+      s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u] 1))) :
     openAPR0Sum t = openAPR0Sum s := by
   unfold openAPR0Sum openAPR0Principal
-  rw [hst]
-  simp only [hmaps, hslots]
+  simp only [epochWord] at hep
+  rw [hep]
+  simp only [hst, h0, h1]
 
 /-- General delta step: the guard is not opened, the epoch word is unchanged,
 slot 211 grows by `a` and (normal bucket + open APR0 sum) at the current
@@ -116,32 +129,43 @@ theorem pendingLedger_of_delta {s t : ContractState} (a : Nat) (hi : PendingLedg
   change (pendingWord s).val = normalEpochBucket s (epochWord s) + openAPR0Sum s at hs
   omega
 
-/-- Frame transport: strategy address, all strategy contract slots and all
-strategy parked words are kept, and the guard is not opened. -/
+/-- Frame transport over the targeted `LedgerFrame` (guard not opened). -/
 theorem pendingLedger_transport {s t : ContractState} (hi : PendingLedger s)
-    (hguard : LedgerGuard t → LedgerGuard s)
-    (hst : strategyOf t = strategyOf s)
-    (hslots : ∀ n, t.storageWords (.contractSlot (strategyOf s).toNat n) =
-      s.storageWords (.contractSlot (strategyOf s).toNat n))
-    (hmaps : ∀ k, t.storageWords (.scoped (strategyOf s).toNat k) =
-      s.storageWords (.scoped (strategyOf s).toNat k)) : PendingLedger t := by
-  have hep : epochWord t = epochWord s := by
-    unfold epochWord; rw [hst]; exact hslots _
-  apply pendingLedger_of_delta 0 hi hguard hep
-  · unfold pendingWord; rw [hst, hslots, Nat.add_zero]
-  · rw [hep, normalEpochBucket_congr hst hmaps, openAPR0Sum_congr hst hslots hmaps, Nat.add_zero]
+    (hguard : LedgerGuard t → LedgerGuard s) (hf : LedgerFrame s t) : PendingLedger t := by
+  apply pendingLedger_of_delta 0 hi hguard hf.epoch
+  · rw [hf.pending, Nat.add_zero]
+  · rw [hf.epoch, normalEpochBucket_congr (hf.normal · _),
+      openAPR0Sum_congr hf.strategy hf.epoch hf.apr0Principal hf.apr0Stamp, Nat.add_zero]
+
+theorem noFuture_transport {s t : ContractState} (hi : NoFutureNormalReceipts s)
+    (hf : LedgerFrame s t) : NoFutureNormalReceipts t := by
+  intro u e he
+  rw [hf.normal]
+  exact hi u e (by rw [← hf.epoch]; exact he)
+
+/-- `ControlFrame` (generated CDO control entries) implies `LedgerFrame`. -/
+theorem ledgerFrame_of_controlFrame {s t : ContractState} (hf : ControlFrame s t) :
+    LedgerFrame s t := by
+  have hst : strategyOf t = strategyOf s :=
+    congrArg wordToAddress (hf.addr.keys (.addr 212) trivial)
+  refine ⟨hst, ?_, ?_, ?_, fun u => hf.maps _ _, fun u => hf.maps _ _⟩
+  · unfold pendingWord; rw [hst]; exact hf.slots _ _
+  · unfold epochWord; rw [hst]; exact hf.slots _ _
+  · intro u e; unfold normalReceipt; rw [hst]; exact hf.maps _ _
 
 /-! ## Generated control entries (pause / unpause / emergencyShutdown /
 restoreOperations) -/
 
 theorem controlFrame_preserves_PendingLedger {s t : ContractState}
     (hi : PendingLedger s) (hf : ControlFrame s t) : PendingLedger t := by
-  have hst : strategyOf t = strategyOf s :=
-    congrArg wordToAddress (hf.addr.keys (.addr 212) trivial)
   have he := hf.scalar IdleCDOEpochVariant.epochEndDate.slot (by decide +kernel)
   have hd := hf.scalar IdleCDOEpochVariant.defaulted.slot (by decide +kernel)
-  exact pendingLedger_transport hi (fun ⟨h1, h2⟩ => ⟨he ▸ h1, hd ▸ h2⟩) hst
-    (fun n => hf.slots _ n) (fun k => hf.maps _ k)
+  exact pendingLedger_transport hi (fun ⟨h1, h2⟩ => ⟨he ▸ h1, hd ▸ h2⟩)
+    (ledgerFrame_of_controlFrame hf)
+
+theorem controlFrame_preserves_NoFuture {s t : ContractState}
+    (hi : NoFutureNormalReceipts s) (hf : ControlFrame s t) : NoFutureNormalReceipts t :=
+  noFuture_transport hi (ledgerFrame_of_controlFrame hf)
 
 theorem pause_preserves_PendingLedger {s t : ContractState} {v : Unit} (hi : PendingLedger s)
     (h : IdleCDOEpochVariant.pause s = .success v t) : PendingLedger t :=
@@ -193,18 +217,92 @@ theorem pendingLedger_of_cleared {t : ContractState} (hp : pendingWord t = 0)
   rw [hp, normalEpochBucket_zero hb, ha]
   rfl
 
-/-- The future-receipt companion discharges the bucket proviso after the epoch
-advances. -/
+/-- `NoFutureNormalReceipts` discharges the bucket proviso after the epoch
+advances; only the strategy address and the 226 words are framed. -/
 theorem normalReceipt_zero_of_noFuture {s t : ContractState} (hf : NoFutureNormalReceipts s)
-    (hst : strategyOf t = strategyOf s)
-    (hmaps : ∀ k, t.storageWords (.scoped (strategyOf s).toNat k) =
-      s.storageWords (.scoped (strategyOf s).toNat k))
+    (h226 : ∀ (u : Address) (e : Uint256), normalReceipt t u e = normalReceipt s u e)
     (hadv : (epochWord s).val < (epochWord t).val) (u : Address) :
     normalReceipt t u (epochWord t) = 0 := by
-  have := hf u (epochWord t) hadv
-  unfold normalReceipt at this ⊢
-  rw [hst, hmaps]
-  exact this
+  rw [h226]
+  exact hf u (epochWord t) hadv
+
+/-- After a strict epoch advance with the 219 words framed, a state whose
+stamps satisfied `APR0StampRange` has no open APR0 principal. -/
+theorem openAPR0Sum_zero_of_advance {s t : ContractState} (hr : APR0StampRange s)
+    (hst : strategyOf t = strategyOf s)
+    (h1 : ∀ u : Nat, t.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u] 1)) =
+      s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u] 1)))
+    (hadv : (epochWord s).val < (epochWord t).val) : openAPR0Sum t = 0 := by
+  apply openAPR0Sum_zero
+  intro u
+  left
+  intro he
+  have hb := (hr u).1
+  rw [hst, h1] at he
+  have : (epochWord t).val ≤ (epochWord s).val := by
+    rw [← he]; exact hb
+  omega
+
+/-- Stop transaction boundary over targeted hypotheses: 211 cleared, epoch
+advanced by one, strategy address, 226 and 219/1 words framed, guard not
+opened. From `APR0StampRange ∧ NoFutureNormalReceipts` before, both
+`PendingLedger` and `NoFutureNormalReceipts` hold after. -/
+theorem stopBoundary_preserves {s t : ContractState}
+    (hr : APR0StampRange s) (hf : NoFutureNormalReceipts s)
+    (hst : strategyOf t = strategyOf s)
+    (hp : pendingWord t = 0)
+    (hadv : (epochWord t).val = (epochWord s).val + 1)
+    (h226 : ∀ (u : Address) (e : Uint256), normalReceipt t u e = normalReceipt s u e)
+    (h1 : ∀ u : Nat, t.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u] 1)) =
+      s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u] 1))) :
+    PendingLedger t ∧ NoFutureNormalReceipts t := by
+  have hlt : (epochWord s).val < (epochWord t).val := by omega
+  refine ⟨pendingLedger_of_cleared hp (normalReceipt_zero_of_noFuture hf h226 hlt)
+    (openAPR0Sum_zero_of_advance hr hst h1 hlt), ?_⟩
+  intro u e he
+  rw [h226]
+  exact hf u e (by omega)
+
+/-! ## Fresh deployment -/
+
+theorem noFuture_of_receiptsZero {s : ContractState} (hr : ReceiptWordsZero s) :
+    NoFutureNormalReceipts s :=
+  fun u e _ => (hr.2.1 u e).1
+
+/-- Every successful fresh generated deployment satisfies
+`NoFutureNormalReceipts` (hypotheses of `run_PendingLedger`). -/
+theorem run_NoFutureNormalReceipts
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Deployment.Fresh s)
+    (h : Deployment.run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    NoFutureNormalReceipts (t.enterHop owner cdo) :=
+  noFuture_of_receiptsZero
+    (Deployment.run_receipts cdo strategy token aa bb owner manager borrower fund
+      decimals apr limit split name hfresh h).1
+
+/-- INV-1 internal invariant at deployment: `InvFacts ∧ NoFutureNormalReceipts`
+(hypotheses exactly those of `InvFactsDeploy.run_InvFacts`). -/
+theorem run_InvFacts_noFuture
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hfresh : Deployment.Fresh s)
+    (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
+    (hcstr : cdo ≠ strategy) (hctok : cdo ≠ token)
+    (hcaa : cdo ≠ aa) (hcbb : cdo ≠ bb) (hstok : strategy ≠ token)
+    (haaowner : aa ≠ owner) (hbbowner : bb ≠ owner)
+    (hc0 : cdo ≠ zeroAddress) (hs0 : strategy ≠ zeroAddress) (hto : token ≠ owner)
+    (htranches : aa ≠ bb)
+    (hfaddr : aa ≠ token ∧ aa ≠ strategy ∧ bb ≠ token ∧ bb ≠ strategy)
+    (h : Deployment.run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    InvFacts (t.enterHop owner cdo) ∧ NoFutureNormalReceipts (t.enterHop owner cdo) :=
+  ⟨InvFactsDeploy.run_InvFacts cdo strategy token aa bb owner manager borrower fund decimals
+      apr limit split name hfresh howner hocdo hcstr hctok hcaa hcbb hstok haaowner hbbowner
+      hc0 hs0 hto htranches hfaddr h,
+    run_NoFutureNormalReceipts cdo strategy token aa bb owner manager borrower fund decimals
+      apr limit split name hfresh h⟩
 
 theorem normalEpochBucket_ge {s : ContractState} (u : Address) (e : Uint256) :
     (normalReceipt s u e).val ≤ normalEpochBucket s e := by
