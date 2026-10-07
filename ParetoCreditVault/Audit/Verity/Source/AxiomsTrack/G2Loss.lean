@@ -2,6 +2,7 @@ import ParetoCreditVault.Audit.Verity.Source.G2Loss
 import ParetoCreditVault.Audit.Verity.Source.G2LossAPR0
 import ParetoCreditVault.Audit.Verity.Source.G2LossAPR0Witness
 import ParetoCreditVault.Audit.Verity.Source.G2LossAPR0WitnessFacts
+import ParetoCreditVault.Audit.Verity.Source.G2LossClosure
 import ParetoCreditVault.Audit.Verity.Source.G2LossCombined
 import ParetoCreditVault.Audit.Verity.Source.G2LossFrames
 import ParetoCreditVault.Audit.Verity.Source.G2LossFramesWitness
@@ -131,3 +132,12 @@ import ParetoCreditVault.Audit.Verity.Source.G2LossWitnessFacts
 #print axioms ParetoCreditVault.Audit.Verity.Source.G2Loss.Witness.running_end
 #print axioms ParetoCreditVault.Audit.Verity.Source.G2Loss.Witness.collected
 #print axioms ParetoCreditVault.Audit.Verity.Source.G2Loss.Witness.facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G2Loss.APR0Witness.facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G2LossClosure.literal_unguarded_loss1_counterexample_stopEpoch
+#print axioms ParetoCreditVault.Audit.Verity.Source.G2LossClosure.literal_unguarded_loss1_counterexample_invFacts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G2LossClosure.literal_unguarded_loss1_counterexample_zeroSupply
+#print axioms ParetoCreditVault.Audit.Verity.Source.G2LossClosure.bbFirst_waterfall_split
+#print axioms ParetoCreditVault.Audit.Verity.Source.G2LossClosure.bbFirst_seniority
+#print axioms ParetoCreditVault.Audit.Verity.Source.G2LossClosure.tranche_nav_conservation
+#print axioms ParetoCreditVault.Audit.Verity.Source.G2LossClosure.stopEpoch_records_loss_prices_registeredLoss
+#print axioms ParetoCreditVault.Audit.Verity.Source.G2LossClosure.loss1_waterfall_and_accounting_conservation

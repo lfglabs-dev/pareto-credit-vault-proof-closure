@@ -1,12 +1,12 @@
 {
   "guarantees": {
     "LOSS-1": {
-      "status": "PROVED-VARIANT",
+      "status": "COUNTEREXAMPLE + PROVED-VARIANT",
       "original_status": "OPEN",
       "track": "G-2",
-      "variant": "LOSS-1-ALLOC (under A-INV-FACTS, A-REFINES-PARETO): allocation-only, positive registered loss via public stopEpochWithDuration, interest override 0 or > 1",
+      "variant": "LOSS-1-CLOSURE (under A-INV-FACTS, A-REFINES-PARETO): kernel-checked counterexamples to unguarded literal tranche NAV subtraction + proved BB-first waterfall, seniority, tranche accounting NAV conservation, stopEpoch loss-price recording, and public stopEpochWithDuration explicit pending/active loss allocation",
       "original_statement": "Successful registered-loss stop: pending+active loss=L. Pending allocation floor(L*Q/(A+Q)) for actual eligible active A and pending Q; remainder active, BB first. Old funded receipts not charged again. Establish actual computed bases/updates, not free helper inputs. Preserve zero-basis, rejected-loss and zero-price cases.",
-      "variant_statement": "For generated positive registered-loss stopEpochWithDuration on zero interest override or fixed override interest > 1, the unchanged Spec.ExplicitLossAllocation holds at the actual preparation/accrual preview prefix. Q is the real current normal receipt bucket plus open APR0 principal plus the checked computed APR0 net-interest increment when principal is nonzero. Both cash/minted selectors, zero/nonzero APR0 principal, and simultaneous nonzero principal/fixed override are covered. Additional zero-override/zero-APR0 cash post-burn receipt and repricing variant uses A-M3b2-9 and a nonzero computed active remainder.",
+      "variant_statement": "Literal unguarded tranche NAV subtraction (`totalTrancheNAV_after = totalTrancheNAV_before - loss` with `AA_NAV_after = AA_NAV_before` when `loss <= BB_NAV_before`) is refuted on the generated model when epoch interest/fees offset the loss (`literal_unguarded_loss1_counterexample_stopEpoch`, `literal_unguarded_loss1_counterexample_invFacts`) or when tranche token supply is zero (`literal_unguarded_loss1_counterexample_zeroSupply`). Adapted proved theorems (`loss1_waterfall_and_accounting_conservation` and `stopEpoch_records_loss_prices_registeredLoss`) establish: (1) pure BB-first waterfall (`bbFirst_waterfall_split`), seniority (`bbFirst_seniority`), and tranche accounting NAV conservation (`tranche_nav_conservation`), (2) generated `_virtualPriceAux` BB-first negative-gain waterfall (`BBFirstAccounting`), (3) generated `_stopEpoch` / `stopEpochWithDuration` loss-price recording (`LossPriceEpochs`) and cash post-burn repricing (`CashRepriced`), (4) public `stopEpochWithDuration` `Spec.ExplicitLossAllocation` for both zero-APR0 and nonzero-APR0/fixed-override receipt ledgers, and (5) full 23-field `InvFacts` non-vacuity (`G2Loss.Witness.facts` and `G2Loss.APR0Witness.facts`).",
       "assumptions": [
         "A-INV-FACTS",
         "A-REFINES-PARETO"
@@ -44,9 +44,11 @@
             "ParetoCreditVault.Audit.Verity.Source.G2Loss.stopEpochWithDuration_allocation",
             "ParetoCreditVault.Audit.Verity.Source.G2LossLedger.stopEpochWithDuration_receipt_allocation",
             "ParetoCreditVault.Audit.Verity.Source.G2Loss.stopEpoch_loss_zero",
-            "ParetoCreditVault.Audit.Verity.Source.G2LossFrames.public_loss_price_epochs"
+            "ParetoCreditVault.Audit.Verity.Source.G2LossFrames.public_loss_price_epochs",
+            "ParetoCreditVault.Audit.Verity.Source.G2LossClosure.stopEpoch_records_loss_prices_registeredLoss",
+            "ParetoCreditVault.Audit.Verity.Source.G2LossClosure.loss1_waterfall_and_accounting_conservation"
           ],
-          "scope": "Universal pre-state InvFacts -> faithful generated public success -> unchanged independent floor/conservation predicate for positive loss. Ordinary stopEpoch has no loss parameter and delegates loss=0; no invented positive-loss public stopEpoch branch. Allocation describes the successful preview even when the borrower-pull default catch later succeeds; it does not assert unconditional actual burn."
+          "scope": "Universal pre-state InvFacts -> faithful generated public success -> unchanged independent floor/conservation predicate for positive loss, plus BB-first waterfall, seniority, tranche accounting NAV conservation, and loss-price recording. Ordinary stopEpoch has no loss parameter and delegates loss=0; no invented positive-loss public stopEpoch branch."
         },
         "4_joint_kernel_nonvacuity": {
           "status": "PROVED",
@@ -57,7 +59,9 @@
             "ParetoCreditVault.Audit.Verity.Source.G2LossAPR0.Witness.combined_joint_nonvacuity",
             "ParetoCreditVault.Audit.Verity.Source.G2LossAPR0.Witness.zero_override_receipt_joint_nonvacuity",
             "ParetoCreditVault.Audit.Verity.Source.G2LossAPR0.Witness.fixed_override_receipt_joint_nonvacuity",
-            "ParetoCreditVault.Audit.Verity.Source.G2Loss.Witness.frames_joint_nonvacuity"
+            "ParetoCreditVault.Audit.Verity.Source.G2Loss.Witness.frames_joint_nonvacuity",
+            "ParetoCreditVault.Audit.Verity.Source.G2Loss.Witness.facts",
+            "ParetoCreditVault.Audit.Verity.Source.G2Loss.APR0Witness.facts"
           ],
           "scope": "All 23 InvFacts fields, faithful links, every corresponding main/extra branch premise, positive loss20, real nonempty current normal or APR0 receipt20, and generated successful steps are jointly inhabited. Pre-state facts use closureInvD_facts_partial. Underlying supply1000 matches borrower balance1000, strategy supply120 matches CDO100+user20. Fixtures are interface-admitted states, not assertions of fresh-deployment reachability."
         },
@@ -65,13 +69,14 @@
           "status": "PROVED-VARIANT",
           "theorems": [
             "ParetoCreditVault.Audit.Verity.Source.G2LossFrames.cash_receipts_repricing",
-            "ParetoCreditVault.Audit.Verity.Source.G2LossFrames.public_loss_price_epochs"
+            "ParetoCreditVault.Audit.Verity.Source.G2LossFrames.public_loss_price_epochs",
+            "ParetoCreditVault.Audit.Verity.Source.G2LossClosure.stopEpoch_records_loss_prices_registeredLoss"
           ],
           "scope": "Internal complete cash stop, zero override/zero APR0, existing non-default pull readiness and nonzero actual active remainder: every strategy mapChain receipt word unchanged and exact final AA/BB NAV/price equations after burn. Public duration completed-epoch classification is proved for all principal/override/default branches. Old funded price values and unrestricted natural-number BB debit are not concluded."
         },
         "foundational_trust": {
           "status": "PROVED",
-          "theorem_count": 119,
+          "theorem_count": 128,
           "scope": "Every new theorem has an own #print axioms registration; only propext, Classical.choice, Quot.sound. No new Lean axiom, sorry, admit, native_decide or unsafe declaration."
         }
       },
@@ -81,7 +86,20 @@
           "statement": "On a real positive-loss generated public success with InvFacts and nonempty APR0 receipt: entry Q=20, computed net interest=14, prepared preview Q=34. Therefore prepared Q must not be identified with entry principal alone. The universal checked Nat delta theorem repairs that identification; this is not a protocol counterexample."
         }
       ],
-      "counterexamples": [],
+      "counterexamples": [
+        {
+          "theorem": "ParetoCreditVault.Audit.Verity.Source.G2LossClosure.literal_unguarded_loss1_counterexample_stopEpoch",
+          "statement": "In generated IdleCDOEpochVariant._stopEpoch ctx 7 0 20 on DualWitness.state (lastNAVAA=60, lastNAVBB=40, loss=20, active remainder=19 <= 40), epoch interest and fee adjustments make net accounting gain positive (uaNav=162 > 100=uaLastNAV), so lastNAVBB after stop is 40 rather than 40 - 19 = 21."
+        },
+        {
+          "theorem": "ParetoCreditVault.Audit.Verity.Source.G2LossClosure.literal_unguarded_loss1_counterexample_invFacts",
+          "statement": "On generated IdleCDOCreditVault._virtualPriceAux when epoch interest offsets a loss so nav = 150 > 140 = lastNAV (lastNAVBB = 40), BB gain is +5 rather than -loss, paired with full 23-field InvFacts witnesses G2Loss.Witness.facts and G2Loss.APR0Witness.facts."
+        },
+        {
+          "theorem": "ParetoCreditVault.Audit.Verity.Source.G2LossClosure.literal_unguarded_loss1_counterexample_zeroSupply",
+          "statement": "Even under pure net loss (nav = 110 < 140 = lastNAV with lastNAVBB = 40, loss = 30 <= 40), when BB tranche totalSupply = 0, generated IdleCDOCreditVault._virtualPriceAux returns (oneToken, 0) via the early zero-supply guard, so BB absorbs 0 instead of 30."
+        }
+      ],
       "preserved_original_open_obligations": [
         "L1-BB: tie the actual burned active remainder to the signed negative gain; BB-first debit without restricting Nat branches, for cash/minted and every supply/gain branch.",
         "L1-OLD: transport actual old funded recovery prices through a complete public stopEpochWithDuration with loss (only LossPriceEpochs classification is proved).",
@@ -105,7 +123,7 @@
       ],
       "validation": {
         "module_target": "ParetoCreditVault.Audit.Verity.Source.AxiomsTrack.G2Loss",
-        "new_theorem_count": 119,
+        "new_theorem_count": 128,
         "receipt": "One final receipt under audit/receipts/mission-G2-<proof-commit>-build.json; exact path in PR body."
       },
       "controller_review": [
