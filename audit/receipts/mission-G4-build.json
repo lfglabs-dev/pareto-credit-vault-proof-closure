@@ -1,0 +1,165 @@
+{
+  "commit": "d9a1810a1c244cc45a39288d97b7871155befec4",
+  "host": "local x86_64 host",
+  "command": "lake env lean ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G4Claim.lean",
+  "build_kind": "warm local x86_64 build",
+  "exit_code": 0,
+  "duration_s": 36.0,
+  "final_line": "Build completed successfully.",
+  "sorry_warnings": [],
+  "error_lines": [],
+  "axiom_lines": [
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.fundedPost_local",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.lossAdjustedClaimPost_local",
+      "axioms": ["propext"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.fundedPost_preserves_226",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.fundedPost_receipts",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.clearedWords_226_eq_zero_or_req",
+      "axioms": ["propext"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.clearedWords_219_eq_zero",
+      "axioms": ["propext"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.defaultedClaimPost_receipt_and_pending",
+      "axioms": ["propext", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.lossAdjustedClaimPost_receipt",
+      "axioms": ["propext"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.strategy_claimWithdrawRequest_clears_receipts",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.strategy_claimInstantWithdrawRequest_clears_receipts",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.claimInstantWithdrawRequest_wiring",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.claimWithdrawRequest_wiring",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.strategy_claimInstantWithdrawRequest_second_call_zero",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.strategy_claimWithdrawRequest_second_call_zero",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.strategy_claimWithdrawRequest_postDefault_second_call_zero",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.xferMap_other",
+      "axioms": ["propext"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.strategy_claimWithdrawRequest_other_user_frame",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.strategy_claimInstantWithdrawRequest_other_user_frame",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.reserveBound_of_invFacts",
+      "axioms": ["propext"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.enterHop_activeReserve_of_invFacts",
+      "axioms": ["propext", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.strategy_claimWithdrawRequest_reserve_backed",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.strategy_claimInstantWithdrawRequest_reserve_backed",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.cdo_claimWithdrawRequest_hop_of_invFacts",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.cdo_claimInstantWithdrawRequest_hop_of_invFacts",
+      "axioms": ["propext", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.claim1_cdo_claimWithdrawRequest",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.claim1_cdo_claimInstantWithdrawRequest",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.strategy_instantClaim_singleUseClaims",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.strategy_normalClaim_singleUseClaims",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.unbacked_funded_claim_reverts_CE",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.unbacked_reserve_post_violates_ReserveBound_CE",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.Witness.invFacts_of_closureInvD_closed_or_defaulted",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.Witness.closureInvD_stop_running",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.Witness.normal_before_invFacts",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.Witness.default_before_invFacts",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.Witness.instant_before_invFacts",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.Witness.claim1_normal_funded_joint_witness",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.Witness.claim1_normal_default_joint_witness",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G4Claim.Witness.claim1_instant_joint_witness",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    }
+  ]
+}
