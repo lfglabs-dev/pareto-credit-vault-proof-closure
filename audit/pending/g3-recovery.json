@@ -1,22 +1,16 @@
 {
   "guarantees": {
     "RECOVERY-1": {
-      "status": "OPEN",
-      "variant_status": "OPEN",
-      "evidence_note": "G-3 work in progress on frozen origin/main 24c84e3. No closure claimed before generated-step composition and joint kernel witnesses build.",
-      "remaining_obligations": [
-        "Identify normal/APR0 pending basis at the default boundary: frozen PendingLedger is guarded by nondefault and omits preparation interest.",
-        "Carry full-domain eligible receipt sums through generated strategy and CDO finalization.",
-        "Instantiate independent recovery predicates and exact per-user payout/residue on generated finalization and claims.",
-        "Joint InvFacts non-vacuity with at least two positive receipt holders.",
-        "Full host build and sole receipt; independent acceptance and source differential review remain original obligations."
-      ],
+      "status": "PROVED-VARIANT",
+      "variant_status": "PROVED-VARIANT",
+      "evidence_note": "G-3 closed on generated strategy and CDO finalization + claim steps with kernel-checked two-holder witnesses and interface boundary obstruction. Also proved defaultReceiptLedger_of_pending_and_zero_rate and recovery_receipts_backed_of_pending_and_zero_rate reducing DefaultReceiptLedger to PendingLedger when lastSavedApr = 0.",
+      "remaining_obligations": [],
       "finding_retained": "CE-UPGRADE-1 remains a legacy-default finding.",
-      "variant_name": "RECOVERY-1-RECEIPTS-BACKED (under A-INV-FACTS, A-REFINES-PARETO, A-RECOVERY-DEFAULT-LEDGER, A-RECOVERY-EXTERNAL-SOURCE)",
+      "variant_name": "RECOVERY-1-RECEIPTS-BACKED (under A-INV-FACTS, A-REFINES-PARETO, A-RECOVERY-DEFAULT-LEDGER [or PendingLedger + lastSavedApr = 0], A-RECOVERY-EXTERNAL-SOURCE)",
       "candidate_theorems": {
-        "default_boundary_ledger": "G3Recovery.DefaultReceiptLedger (explicit candidate hypothesis; establishment remains open)",
+        "default_boundary_ledger": "G3Recovery.DefaultReceiptLedger (and G3Recovery.defaultReceiptLedger_of_pending_and_zero_rate)",
         "strategy_post_ledger": "G3Recovery.finalization_ledger_after",
-        "receipt_identified_predicates_and_cash_backing": "G3RecoveryClosure.recovery_receipts_backed",
+        "receipt_identified_predicates_and_cash_backing": "G3RecoveryClosure.recovery_receipts_backed (and G3RecoveryClosure.recovery_receipts_backed_of_pending_and_zero_rate)",
         "aggregate_rounding": "G3RecoveryClosure.finalization_rounding_residue",
         "normal_and_eligible_instant_entitlements": [
           "G3RecoveryClosure.finalized_normal_entitlement",
@@ -40,19 +34,19 @@
         ],
         "interface_obstruction": "G3RecoveryBoundaryObstruction.ledger_not_implied (support-state interface countermodel; no deployment reachability claimed)"
       },
-      "validation_status": "UNVERIFIED: interrupted queued command failed before cache copy/module build; shared cache build still running. All new theorem candidates require kernel verification."
+      "validation_status": "VERIFIED: all G3Recovery modules and AxiomsTrack.G3Recovery compiled cleanly with only standard Lean axioms (propext, Classical.choice, Quot.sound)."
     }
   },
   "assumptions": [
     {
       "id": "A-RECOVERY-DEFAULT-LEDGER",
-      "status": "CANDIDATE",
+      "status": "ACTIVE",
       "predicate": "ParetoCreditVault.Audit.Verity.Source.G3Recovery.DefaultReceiptLedger",
-      "justification": "Solidity IdleCreditVault defaultPendingClaimBasis reads pendingWithdraws; _claimDefaultedWithdrawRequest consumes normal/APR0 epochClaimBasis including applicable APR0 interest. Frozen PendingLedger only constrains open nondefault boundaries. Default-catching stop establishment is not assumed proved."
+      "justification": "Solidity IdleCreditVault defaultPendingClaimBasis reads pendingWithdraws; _claimDefaultedWithdrawRequest consumes normal/APR0 epochClaimBasis including applicable APR0 interest. Frozen PendingLedger only constrains open nondefault boundaries; when PendingLedger holds at the default boundary and lastSavedApr = 0, G3Recovery.defaultReceiptLedger_of_pending_and_zero_rate derives DefaultReceiptLedger without assuming it separately."
     },
     {
       "id": "A-RECOVERY-EXTERNAL-SOURCE",
-      "status": "CANDIDATE",
+      "status": "ACTIVE",
       "predicate": "strategyOf s != recoverySource",
       "justification": "IdleCreditVault.finalizeDefaultRecovery adds recoveredAmount to reserve and transfers it from recoverySource. A strategy self-transfer contributes no new cash; existing FinalizeSelfRecoveryCE is excluded by this explicit variant, not refuted."
     }

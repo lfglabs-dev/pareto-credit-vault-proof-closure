@@ -39,13 +39,13 @@ def words : StorageKey → Uint256
       if n = 205 then 7 else if n = 201 ∨ n = 204 then 4 else 0
       else if (a = 1 ∨ a = 2) ∧ n = 5 then 7 else 0
   | .scoped a (.map n u) => if a = 3 ∧ (n = 101 ∨ n = 210) then receipt u
-      else if a = 4 ∧ n = 0 ∧ u = strat then 75 else 0
+      else if a = 4 ∧ n = 0 then if u = strat then 75 else 0 else 0
   | .scoped a (.map2 n u v) => if (a = 4 ∧ n = 1 ∨ a = 3 ∧ n = 102) ∧ u = cdo ∧ v = strat
       then Tokens.ERC20.MAX_UINT256 else 0
   | .scoped a (.mapChain n us off) => if a = 3 ∧ n = 228 ∧ off = 0 then
       if us = [first.toNat,1] then 20 else if us = [second.toNat,1] then 30 else 0
       else 0
-  | .scoped a (.mapUint n e) => if a = 3 ∧ n = 229 ∧ e = 1 then 50 else 0
+  | .scoped a (.mapUint n e) => if a = 3 ∧ n = 229 then if e = 1 then 50 else 0 else 0
   | _ => 0
 
 def before : ContractState :=
@@ -67,20 +67,31 @@ theorem address_injective : Function.Injective (fun u : Fin (2 ^ 160) => Core.Ad
   simpa only [Core.Address.toNat_ofNat,show Core.Address.modulus = 2 ^ 160 from rfl,
     Nat.mod_eq_of_lt a.isLt,Nat.mod_eq_of_lt b.isLt] using hv
 
-theorem receipt_sum : (∑ u : Fin (2 ^ 160), (receipt (Core.Address.ofNat u.val)).val) = 50 := by
-  have h8 (u : Fin (2 ^ 160)) : Core.Address.ofNat u.val = first ↔ u = (8 : Fin (2 ^ 160)) :=
-    address_injective.eq_iff
-  have h10 (u : Fin (2 ^ 160)) : Core.Address.ofNat u.val = second ↔ u = (10 : Fin (2 ^ 160)) :=
-    address_injective.eq_iff
-  have hp (u : Fin (2 ^ 160)) : (receipt (Core.Address.ofNat u.val)).val =
-      (if u = (8 : Fin (2 ^ 160)) then 20 else 0) +
-      (if u = (10 : Fin (2 ^ 160)) then 30 else 0) := by
-    unfold receipt
-    simp only [h8,h10]
-    split_ifs <;> simp_all
-  simp_rw [hp]
-  rw [Finset.sum_add_distrib]
+theorem sum_two_points {f : Fin (2 ^ 160) → Nat} (aIdx bIdx : Fin (2 ^ 160)) (a b : Nat)
+    (hf : ∀ u : Fin (2 ^ 160), f u = (if u = aIdx then a else 0) + (if u = bIdx then b else 0)) :
+    (∑ u : Fin (2 ^ 160), f u) = a + b := by
+  simp_rw [hf]
+  simp [Finset.sum_add_distrib]
+
+theorem sum_zero_points {f : Fin (2 ^ 160) → Nat}
+    (hf : ∀ u : Fin (2 ^ 160), f u = 0) :
+    (∑ u : Fin (2 ^ 160), f u) = 0 := by
+  simp_rw [hf]
   simp
+
+theorem receipt_pointwise (u : Fin (2 ^ 160)) : (receipt (Core.Address.ofNat u.val)).val =
+    (if u = addressIndex first then 20 else 0) +
+    (if u = addressIndex second then 30 else 0) := by
+  have h1 := address_eq_index u first
+  have h2 := address_eq_index u second
+  by_cases ha : u = addressIndex first
+  · subst u; decide +kernel
+  · by_cases hb : u = addressIndex second
+    · subst u; decide +kernel
+    · simp [receipt, ha, hb, h1, h2]
+
+theorem receipt_sum : (∑ u : Fin (2 ^ 160), (receipt (Core.Address.ofNat u.val)).val) = 50 :=
+  sum_two_points (addressIndex first) (addressIndex second) 20 30 receipt_pointwise
 
 theorem instant_word (u : Address) (e : Uint256) :
     instantReceipt before u e = if e = 1 then receipt u else 0 := by
@@ -109,33 +120,36 @@ theorem open_zero (u : Address) : openAPR0Principal before u = 0 := by
 theorem facts : InvFacts before := by
   constructor
   · exact wiring
-  · constructor
-    · change (∑ u : Fin (2 ^ 160),
-        (if Core.Address.ofNat u.val = strat then (75 : Uint256) else 0).val) ≤ 75
-      have hs (u : Fin (2 ^ 160)) : Core.Address.ofNat u.val = strat ↔ u = (3 : Fin (2 ^ 160)) :=
-        address_injective.eq_iff
-      simp_rw [hs]
-      simp
-    · exact (before.storageWords _).isLt
+  · apply tokenConsistency_of_single_balance (addressIndex strat) 75
+    · intro u
+      change (if Core.Address.ofNat u.val = strat then (75 : Uint256) else 0).val =
+        if u = addressIndex strat then 75 else 0
+      have hs := address_eq_index u strat
+      by_cases h : u = addressIndex strat
+      · subst u; decide +kernel
+      · simp [h, hs]
+    · decide +kernel
   · constructor
     · change (∑ u : Fin (2 ^ 160), (receipt (Core.Address.ofNat u.val)).val) ≤ 50
       rw [receipt_sum]
     · exact (before.storageWords _).isLt
   · constructor <;> constructor
     · change (∑ _u : Fin (2 ^ 160), (0 : Uint256).val) ≤ 0
-      simp
+      simp only [Core.Uint256.val_zero, Finset.sum_const_zero, Nat.le_refl]
     · exact (before.storageWords _).isLt
     · change (∑ _u : Fin (2 ^ 160), (0 : Uint256).val) ≤ 0
-      simp
+      simp only [Core.Uint256.val_zero, Finset.sum_const_zero, Nat.le_refl]
     · exact (before.storageWords _).isLt
-  · decide +kernel
+  · unfold RecoveryInitialized; decide +kernel
   · constructor <;> decide +kernel
   · left; decide +kernel
   · left; decide +kernel
-  · decide +kernel
+  · unfold FeeBound; decide +kernel
   · constructor
     · intro hz; exact False.elim ((by decide +kernel : before.readSlot IdleCDOEpochVariant.defaulted.slot ≠ 0) hz)
-    · intro _; simp_rw [open_zero]; simp
+    · intro _
+      rw [sum_zero_points (f := fun u => openAPR0Principal before (Core.Address.ofNat u.val)) (fun _ => open_zero _)]
+      decide +kernel
   · intro u; rw [principal_zero,stamp_zero]; constructor
     · exact Nat.zero_le _
     · intro _; rfl
@@ -144,12 +158,18 @@ theorem facts : InvFacts before := by
     change 0 + (receipt u).val + 0 + 0 + 0 ≤ (receipt u).val
     omega
   · intro e; unfold instantEpochBucket
-    simp_rw [instant_word]
     by_cases he : e = 1
-    · rw [he]; simp only [if_pos rfl]; rw [receipt_sum]; rfl
-    · simp [he,before,words]
+    · rw [he]
+      rw [sum_two_points (f := fun u => (instantReceipt before (Core.Address.ofNat u.val) 1).val)
+        (addressIndex first) (addressIndex second) 20 30 (fun u => by
+        rw [instant_word, if_pos rfl]
+        exact receipt_pointwise u)]
+      rfl
+    · rw [sum_zero_points (f := fun u => (instantReceipt before (Core.Address.ofNat u.val) e).val)
+        (fun u => by rw [instant_word, if_neg he]; rfl)]
+      simp [he,before,words]
 
-  · decide +kernel
+  · unfold ReserveBound; decide +kernel
   · unfold CdoNoReceipts receiptShareBasis; decide +kernel
   · intro hn; exact False.elim (hn (by decide +kernel))
   · decide +kernel
@@ -158,10 +178,12 @@ theorem facts : InvFacts before := by
     intro e; rfl
   · exact RunningEndDate.of_stopped (by decide +kernel)
   · intro _ hz; exact False.elim ((by decide +kernel : before.readSlot IdleCDOEpochVariant.defaulted.slot ≠ 0) hz)
-  · intro _; constructor <;> decide +kernel
+  · intro _ _; constructor <;> decide +kernel
 
-
-
+def resultState {α : Type} (c : Contract α) (s : ContractState) : ContractState :=
+  match c s with
+  | .success _ t => t
+  | .revert _ t => t
 
 def helperAfter (u : Address) : ContractState :=
   resultState (IdleCreditVault._claimDefaultedInstantWithdrawRequest ctx u) (strategyView before)

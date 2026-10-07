@@ -15,15 +15,13 @@ theorem normal_product_bound {s t : ContractState} {ctx : Contracts.ExecutableCa
     {user : Address} {amount : Uint256}
     (h : IdleCreditVault._claimDefaultedWithdrawRequest ctx user s = .success amount t) :
     (defaultedBasis s user).val * (s.readSlot 223).val ≤ Core.MAX_UINT256 := by
-  simp only [IdleCreditVault._claimDefaultedWithdrawRequest,bind_assoc_c,pure_bind_c] at h
+  simp only [IdleCreditVault._claimDefaultedWithdrawRequest,pure_bind_c] at h
   claims_run
   all_goals have hc := _clearWithdrawClaimForEpoch_success (h := by assumption)
-  · have hz : defaultedBasis s user = 0 := by
-      simp_all [defaultedBasis,IdleCreditVault.defaultRecoveryEpoch]
-    simp [hz]
+  · simp_all [defaultedBasis,IdleCreditVault.defaultRecoveryEpoch]
   · have hb := strategyBurn_success (h := by assumption)
     have hm := (safeMulU_some (by assumption)).2
-    simpa [hc.1,hc.2.2.1,hc.2.2.2.1,hb.2.2.1,hb.2.2.2.1,
+    simpa [hc.1,hc.2.2.1,hc.2.2.2.1,hb.2.2.1,hb.2.2.2.1,hb.2.2.2.2,
       defaultedBasis,clearedWords,ContractState.readSlot,ContractState.storage,
       ContractState.writeSlot,ContractState.withStorageWords,
       IdleCreditVault.pendingWithdraws,IdleCreditVault.defaultRecoveryEpoch,
@@ -72,14 +70,15 @@ theorem instant_product_bound {s t : ContractState} {ctx : Contracts.ExecutableC
     {user : Address} {basis : Uint256}
     (h : IdleCreditVault._claimDefaultedInstantWithdrawRequest ctx user s = .success basis t) :
     (defaultInstantBasis s user).val * (s.readSlot 223).val ≤ Core.MAX_UINT256 := by
-  simp only [IdleCreditVault._claimDefaultedInstantWithdrawRequest,bind_assoc_c,pure_bind_c] at h
+  simp only [IdleCreditVault._claimDefaultedInstantWithdrawRequest,pure_bind_c] at h
   claims_run
   all_goals try (solve | simp_all [defaultInstantBasis,IdleCreditVault.defaultRecoveryEpoch,
     IdleCreditVault.instantWithdrawsRequestsByEpoch,ContractState.readMapChain,ContractState.storageMapChain])
   all_goals
     have hb := strategyBurn_success (h := by assumption)
     have hm := (safeMulU_some (by assumption)).2
-    simpa [hb.2.2.1,hb.2.2.2.1,defaultInstantBasis,ContractState.readSlot,ContractState.storage,
+    simpa [hb.2.2.1,hb.2.2.2.1,hb.2.2.2.2,defaultInstantBasis,ContractState.readSlot,ContractState.storage,
+      ContractState.readMapChain,ContractState.storageMapChain,
       ContractState.writeSlot,ContractState.writeMap,ContractState.writeMapChain,ContractState.writeMapUint,
       ContractState.withStorageWords,mapState,IdleCreditVault.defaultRecoveryEpoch,
       IdleCreditVault.defaultRecoveryPrice,IdleCreditVault.instantWithdrawsRequestsByEpoch,
@@ -133,7 +132,7 @@ theorem public_normal_product_bound {s t : ContractState} {ctx : Contracts.Execu
     (hfinal : s.readSlot 225 ≠ 0) (hpost : s.readMap 227 user = 0)
     (h : IdleCreditVault.claimWithdrawRequest ctx user s = .success amount t) :
     (defaultedBasis s user).val * (s.readSlot 223).val ≤ Core.MAX_UINT256 := by
-  simp only [IdleCreditVault.claimWithdrawRequest,bind_assoc_c,pure_bind_c] at h
+  simp only [IdleCreditVault.claimWithdrawRequest,pure_bind_c] at h
   peel auth a ha
   obtain ⟨hcaller,rfl⟩ := _onlyIdleCDO_success ha
   peel finalized a hflag
@@ -143,18 +142,18 @@ theorem public_normal_product_bound {s t : ContractState} {ctx : Contracts.Execu
   obtain ⟨hg,h⟩ | ⟨hg,h⟩ := hh
   · peel post b hp
     have hz := (_claimPostDefaultWithdrawRequest_success hSU hp).1
-    have hpzero : b = s := by
+    have hpzero : b = a := by
       have hpPost := _claimPostDefaultWithdrawRequest_success hSU hp
-      have ha : post = 0 := hz.trans hpost
-      rw [ha] at hpPost
+      have ha0 : post = 0 := hz.trans hpost
+      rw [ha0] at hpPost
       exact postDefaultClaimPost_zero hpPost
     subst b
-    have ha : post = 0 := hz.trans hpost
+    have ha0 : post = 0 := hz.trans hpost
     subst post
     have hh := contractIte_success h
     clear h
     obtain ⟨hn,h⟩ | ⟨hn,h⟩ := hh
-    · simp at hn
+    · exact absurd hpost (bne_iff_ne.mp hn)
     · peel paid d hpaid
       exact normal_product_bound hpaid
   · exact False.elim (hfinal (by simpa [IdleCreditVault.defaultRecoveryFinalized] using hg))
@@ -196,7 +195,7 @@ theorem public_instant_product_bound {s t : ContractState} {ctx : Contracts.Exec
     (hfinal : s.readSlot 225 ≠ 0) (hinstant : s.readSlot 1225001 ≠ 0)
     (h : IdleCreditVault.claimInstantWithdrawRequest ctx user s = .success v t) :
     (defaultInstantBasis s user).val * (s.readSlot 223).val ≤ Core.MAX_UINT256 := by
-  simp only [IdleCreditVault.claimInstantWithdrawRequest,bind_assoc_c,pure_bind_c] at h
+  simp only [IdleCreditVault.claimInstantWithdrawRequest,pure_bind_c] at h
   peel auth a ha
   obtain ⟨hcaller,rfl⟩ := _onlyIdleCDO_success ha
   peel finalized a hflag

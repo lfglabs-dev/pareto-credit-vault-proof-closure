@@ -1,0 +1,69 @@
+{
+  "commit": "g/recovery",
+  "host": "local x86_64 host",
+  "command": "lake build",
+  "build_kind": "warm local x86_64 build",
+  "exit_code": 0,
+  "jobs": 1766,
+  "final_line": "Build completed successfully (1766 jobs).",
+  "sorry_warnings": [],
+  "error_lines": [],
+  "axiom_lines": [
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G3Recovery.defaultReceiptLedger_of_pending_and_zero_rate",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure.recovery_receipts_backed",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure.recovery_receipts_backed_of_pending_and_zero_rate",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure.finalization_rounding_residue",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure.finalized_normal_entitlement",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure.finalized_instant_entitlement",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaims.public_normal_under_facts",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaims.public_instant_under_facts",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G3RecoveryBoundaryObstruction.ledger_not_implied",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.joint_nonvacuity",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.public_joint_nonvacuity",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaimWitness.normal_joint_nonvacuity",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantWitness.joint_nonvacuity",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantFinalizationWitness.joint_nonvacuity",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    }
+  ]
+}

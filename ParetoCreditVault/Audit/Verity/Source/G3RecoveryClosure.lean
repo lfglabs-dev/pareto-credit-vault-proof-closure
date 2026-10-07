@@ -44,7 +44,7 @@ theorem recovery_receipts_backed {s t : ContractState}
   obtain ⟨hc,hu,hne,hSU⟩ := strategy_wiring hi
   have hr : RefinesPareto ctx ((strategyView s).readAddrSlot 205)
       (strategyView s).thisAddress ((strategyView s).readAddrSlot 204) := by
-    simpa only [hc,hu] using href
+    rw [hc,hu]; exact href
   have hrecord := (Recovery1Full.successful_shared_multiplier hr hne hSU h).2.1
   rw [snapshot_eq hi] at hrecord
   dsimp only at hp ht
@@ -52,6 +52,31 @@ theorem recovery_receipts_backed {s t : ContractState}
   rw [ht,← hrecord] at hp
   exact ⟨hp.1,hp.2,G3RecoveryBacking.finalization_backed hi href hsource h,
     (finalization_preserves_sums hi href h).1,(finalization_preserves_sums hi href h).2⟩
+
+/-- `recovery_receipts_backed` with `DefaultReceiptLedger` discharged from the
+unguarded `PendingLedger` equation and zero current-epoch APR0 rate. -/
+theorem recovery_receipts_backed_of_pending_and_zero_rate {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {source : Address} {recovered nav : Uint256}
+    (hi : InvFacts s)
+    (hpending : (s.storageWords (.contractSlot (strategyOf s).toNat 211)).val =
+      normalEpochBucket s (s.storageWords (.contractSlot (strategyOf s).toNat 216)) +
+        openAPR0Sum s)
+    (hrate : (strategyView s).readMapUint 220 ((strategyView s).readSlot 216) = 0)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hsource : strategyOf s ≠ source)
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source (strategyView s) = .success nav t) :
+    ParetoCreditVault.Audit.Spec.OneTimeDefaultFinalization
+      (s.readSlot Cdo.IdleCDOEpochVariant.defaulted.slot != 0)
+      ((strategyView s).readSlot 225 != 0) (t.readSlot 225 != 0)
+      (t.readSlot 222).val (receiptTotalBasis s) (t.readSlot 223).val ∧
+    ParetoCreditVault.Audit.Spec.RecoveryMultiplier (t.readSlot 222).val (receiptTotalBasis s) =
+      some (t.readSlot 223).val ∧
+    (t.readSlot 222).val ≤ (ubal t (tokenOf s) (strategyOf s)).val ∧
+    (∑ u : Fin (2 ^ 160), (epochClaimBasis t (Core.Address.ofNat u.val)
+      ((strategyView s).readSlot 216)).val) = normalClaimSum s ∧
+    ∀ e : Uint256, (∑ u : Fin (2 ^ 160), (t.readMapChain 228 [u.val,e.val] 0).val) =
+      instantEpochBucket s e :=
+  recovery_receipts_backed hi (defaultReceiptLedger_of_pending_and_zero_rate hpending hrate) href hsource h
 
 
 
@@ -112,10 +137,12 @@ theorem finalized_normal_entitlement {s t : ContractState}
   obtain ⟨hc,hu,hne,hSU⟩ := strategy_wiring hi
   have hr : RefinesPareto ctx ((strategyView s).readAddrSlot 205)
       (strategyView s).thisAddress ((strategyView s).readAddrSlot 204) := by
-    simpa only [hc,hu] using href
-  have he := (finalizeDefaultRecovery_channels hr hne hSU h).2.2.2.2.1
+    rw [hc,hu]; exact href
+  have he : t.readSlot 224 = (strategyView s).readSlot 216 :=
+    (finalizeDefaultRecovery_channels hr hne hSU h).2.2.2.2.1
   have hspec := (recovery_receipts_backed hi hl href hsource h).1
-  have hprice := hspec.2.2.2.2
+  have hprice : (t.readSlot 223).val = (t.readSlot 222).val * 1000000000000000000 / receiptTotalBasis s :=
+    hspec.2.2.2.2
   have hrecord := (Recovery1Full.successful_shared_multiplier hr hne hSU h).2.1
   have hbound := Recovery1Full.success_price_product_bound hr hne hSU h
   rw [snapshot_eq hi] at hrecord hbound
@@ -128,7 +155,7 @@ theorem finalized_normal_entitlement {s t : ContractState}
   have hle : (defaultedBasis t user).val ≤ receiptTotalBasis s := by
     rw [hb]
     have hs := normal_single_le_sum s user
-    unfold receiptTotalBasis
+    dsimp [receiptTotalBasis]
     omega
   have hprod : (defaultedBasis t user).val * (t.readSlot 223).val < Core.Uint256.modulus := by
     have hmul := Nat.mul_le_mul_right (t.readSlot 223).val hle
@@ -180,10 +207,12 @@ theorem finalized_instant_entitlement {s t : ContractState}
   obtain ⟨hc,hu,hne,hSU⟩ := strategy_wiring hi
   have hr : RefinesPareto ctx ((strategyView s).readAddrSlot 205)
       (strategyView s).thisAddress ((strategyView s).readAddrSlot 204) := by
-    simpa only [hc,hu] using href
-  have he := (finalizeDefaultRecovery_channels hr hne hSU h).2.2.2.2.1
+    rw [hc,hu]; exact href
+  have he : t.readSlot 224 = (strategyView s).readSlot 216 :=
+    (finalizeDefaultRecovery_channels hr hne hSU h).2.2.2.2.1
   have hspec := (recovery_receipts_backed hi hl href hsource h).1
-  have hprice := hspec.2.2.2.2
+  have hprice : (t.readSlot 223).val = (t.readSlot 222).val * 1000000000000000000 / receiptTotalBasis s :=
+    hspec.2.2.2.2
   have hrecord := (Recovery1Full.successful_shared_multiplier hr hne hSU h).2.1
   have hbound := Recovery1Full.success_price_product_bound hr hne hSU h
   rw [snapshot_eq hi] at hrecord hbound
@@ -196,7 +225,7 @@ theorem finalized_instant_entitlement {s t : ContractState}
   have hle : (defaultInstantBasis t user).val ≤ receiptTotalBasis s := by
     rw [hb]
     have hs := instant_single_le_sum s user ((strategyView s).readSlot 216)
-    unfold receiptTotalBasis
+    dsimp [receiptTotalBasis]
     rw [if_pos hpending]
     omega
   have hprod : (defaultInstantBasis t user).val * (t.readSlot 223).val < Core.Uint256.modulus := by

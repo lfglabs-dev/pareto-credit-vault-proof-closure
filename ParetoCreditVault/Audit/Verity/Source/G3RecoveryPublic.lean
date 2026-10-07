@@ -12,13 +12,12 @@ set_option maxHeartbeats 8000000
 set_option Elab.async false
 
 theorem defaultAprState_chain (s : ContractState) (strat : Address)
-    (p : Nat) (us : List Nat) (off : Nat) (hne : s.thisAddress ≠ strat) :
+    (p : Nat) (us : List Nat) (off : Nat) (_hne : s.thisAddress ≠ strat) :
     (defaultAprState s strat).storageWords (.scoped strat.toNat (.mapChain p us off)) =
       s.storageWords (.scoped strat.toNat (.mapChain p us off)) := by
-  have hs := natne hne
   simp [defaultAprState,hopEffect,ContractState.exitHop,ContractState.enterHop,
     ContractState.switchSlotWorld,ContractState.withStorageWords,ContractState.writeSlot,
-    StorageKey.isPlainNonSlot,hs,Ne.symm hs]
+    StorageKey.isPlainNonSlot]
 
 /-- The generated public CDO finalizer preserves every historical normal,
 instant and APR0 receipt word, including users outside any selected witness. -/
@@ -42,7 +41,7 @@ theorem finalizeDefault_chain {s t : ContractState}
       h (deployment_cdoFrm hw FinalizeCdoKeep)).2.strat_eq
   rw [hst,hT.sw]
   rw [defaultAprState_chain _ _ p us off (by
-    simp only [defaultEpochTail,ContractState.writeSlot,ContractState.withStorageWords,forcedAccountingState_this,
+    simp only [defaultEpochTail,ContractState.writeSlot,forcedAccountingState_this,
       defaultAccountingSeed,ContractState.exitHop]
     exact hne)]
   rw [defaultEpochTail_scoped,forcedAccountingState_scoped,defaultAccountingSeed_scoped]
@@ -53,8 +52,8 @@ theorem finalizeDefault_chain {s t : ContractState}
   unfold skimState
   have ha : a.thisAddress = s.thisAddress := ((AddrKeep.refl s).of_jrnl hA).this_eq
   rw [underlyingsTo_frame _ _ _ _ (by
-    simp [OwnAlias,ha,natne hw.cdo.ne_strat,Ne.symm (natne hw.cdo.ne_strat)])
-    (by simp [WfKey]) (by simp)]
+    simp [OwnAlias,ha,Ne.symm (natne hw.cdo.ne_strat)])
+    (by simp [WfKey,StorageKey.isPlainNonSlot]) (by simp)]
   rw [hA.sw]
 
 /-- Full-domain sums of actual normal and instant receipt words survive the
@@ -77,13 +76,12 @@ theorem finalizeDefault_receipt_sums {s t : ContractState}
 
 
 theorem defaultAprState_mapUint (s : ContractState) (strat : Address)
-    (p : Nat) (e : Uint256) (hne : s.thisAddress ≠ strat) :
+    (p : Nat) (e : Uint256) (_hne : s.thisAddress ≠ strat) :
     (defaultAprState s strat).storageWords (.scoped strat.toNat (.mapUint p e)) =
       s.storageWords (.scoped strat.toNat (.mapUint p e)) := by
-  have hs := natne hne
   simp [defaultAprState,hopEffect,ContractState.exitHop,ContractState.enterHop,
     ContractState.switchSlotWorld,ContractState.withStorageWords,ContractState.writeSlot,
-    StorageKey.isPlainNonSlot,hs,Ne.symm hs]
+    StorageKey.isPlainNonSlot]
 
 /-- The generated public CDO finalizer preserves every historical normal,
 instant and APR0 receipt word, including users outside any selected witness. -/
@@ -107,7 +105,7 @@ theorem finalizeDefault_mapUint {s t : ContractState}
       h (deployment_cdoFrm hw FinalizeCdoKeep)).2.strat_eq
   rw [hst,hT.sw]
   rw [defaultAprState_mapUint _ _ p e (by
-    simp only [defaultEpochTail,ContractState.writeSlot,ContractState.withStorageWords,forcedAccountingState_this,
+    simp only [defaultEpochTail,ContractState.writeSlot,forcedAccountingState_this,
       defaultAccountingSeed,ContractState.exitHop]
     exact hne)]
   rw [defaultEpochTail_scoped,forcedAccountingState_scoped,defaultAccountingSeed_scoped]
@@ -118,8 +116,8 @@ theorem finalizeDefault_mapUint {s t : ContractState}
   unfold skimState
   have ha : a.thisAddress = s.thisAddress := ((AddrKeep.refl s).of_jrnl hA).this_eq
   rw [underlyingsTo_frame _ _ _ _ (by
-    simp [OwnAlias,ha,natne hw.cdo.ne_strat,Ne.symm (natne hw.cdo.ne_strat)])
-    (by simp [WfKey]) (by simp)]
+    simp [OwnAlias,ha,Ne.symm (natne hw.cdo.ne_strat)])
+    (by simp [WfKey,StorageKey.isPlainNonSlot]) (by simp)]
   rw [hA.sw]
 
 
@@ -133,8 +131,12 @@ theorem finalizeDefault_claim_calculator {s t : ContractState}
     ∀ user : Address, ∀ e : Uint256,
       epochClaimBasis (strategyView t) user e = epochClaimBasis (strategyView s) user e := by
   intro user e
-  unfold epochClaimBasis epochApr0Interest epochReq apr0InEpoch apr0Principal apr0Epoch
-  simp only [strategyView,ContractState.enterHop_readMapChain,ContractState.enterHop_readMapUint]
+  have hhop (x : ContractState) (p : Nat) (us : List Nat) (off : Nat) :
+      (x.enterHop x.thisAddress (strategyOf x)).storageWords (.mapChain p us off) =
+        x.storageWords (.scoped (strategyOf x).toNat (.mapChain p us off)) :=
+    ContractState.enterHop_storageWords_plainNonSlot _ _ _ _ rfl
+  unfold epochClaimBasis epochApr0Interest epochReq apr0InEpoch apr0Principal apr0Epoch apr0Word
+  simp only [strategyView,ContractState.enterHop_readMapUint,hhop]
   rw [finalizeDefault_chain hi href h,finalizeDefault_chain hi href h,
     finalizeDefault_chain hi href h,finalizeDefault_mapUint hi href h]
 
