@@ -13,7 +13,15 @@ lemma `closureInvD_<field>`. Fields 21-23 are not yet consequences of merged
 results and are INV-1 obligations (see `audit/missions/INV-FACTS-MAP.md`):
 * `running_end_date`  — `RunningEndDate`, track I-a;
 * `pending_ledger`    — `PendingLedger` (new), tracks I-a/I-b/I-d;
-* `collected_backing` — `CollectedInstantReserveBacking`, track I-c.
+* `collected_backing` — `GuardedCollectedBacking` (= `CollectedInstantReserveBacking`
+  while the strategy default recovery is not finalized), track I-c.
+
+Amendment (controller, after PR #43): field 23 was originally the unguarded
+`CollectedInstantReserveBacking`, which the generated `finalizeDefault` does not
+preserve (`FinalizeCollectedCE.collected_backing_not_preserved`: the prefunded
+instant cash is booked into reserve slot 222, so the clause counts it twice).
+The clause is now guarded by strategy slot 225 (`defaultRecoveryFinalized`) = 0;
+after finalization field 15 `ReserveBound` carries the backing.
 
 All predicates read the generated storage (`Source/Cdo`, `Source/Strategy`,
 `Source/Tokens`). This file is FROZEN after wave 0; changes go through the
@@ -46,6 +54,13 @@ def PendingLedger (s : ContractState) : Prop :=
       normalEpochBucket s
           (s.storageWords (.contractSlot (strategyOf s).toNat IdleCreditVault.epochNumber.slot)) +
         openAPR0Sum s
+
+/-- Field 23 (amended): collected instant reserve backing, required only before
+the strategy default recovery is finalized (slot 225 = 0). Slot 225 is written
+only by `finalizeDefaultRecovery` (to 1), so the guard is vacuous afterwards. -/
+def GuardedCollectedBacking (s : ContractState) : Prop :=
+  s.storageWords (.contractSlot (strategyOf s).toNat 225) = 0 →
+    CollectedInstantReserveBacking s
 
 /-- The frozen interface. Every field is a named predicate on generated state. -/
 structure InvFacts (s : ContractState) : Prop where
@@ -101,8 +116,8 @@ structure InvFacts (s : ContractState) : Prop where
   running_end_date : RunningEndDate s
   /-- (22) INV-1 (I-a/I-b/I-d), NEW: pending normal/APR0 receipt ledger. -/
   pending_ledger : PendingLedger s
-  /-- (23) INV-1 (I-c), = A-INV-COLLECTED-1: collected instant reserve backing. -/
-  collected_backing : CollectedInstantReserveBacking s
+  /-- (23) INV-1 (I-c), = A-INV-COLLECTED-1 guarded by slot 225 = 0 (amended). -/
+  collected_backing : GuardedCollectedBacking s
 
 section Projections
 variable {s : ContractState} (h : ClosureInvD s)
@@ -148,12 +163,25 @@ theorem closureInvD_facts_partial {s : ContractState} (h : ClosureInvD s)
     closureInvD_apr0_accounting h, closureInvD_apr0_stamps h, closureInvD_apr0_closed h,
     closureInvD_no_orphans h, closureInvD_instant_bucket h, closureInvD_reserve h,
     closureInvD_cdo_no_receipts h, closureInvD_running_paused h, closureInvD_tranches_distinct h,
-    closureInvD_default_phase h, closureInvD_loss_price_epochs h, hend, hledger, hcollected⟩
+    closureInvD_default_phase h, closureInvD_loss_price_epochs h, hend, hledger,
+    fun _ => hcollected⟩
 
 /-- Same, from the existing `EpochClosureInvD` (= ClosureInvD ∧ RunningEndDate). -/
 theorem epochClosureInvD_facts_partial {s : ContractState} (h : EpochClosureInvD s)
     (hledger : PendingLedger s) (hcollected : CollectedInstantReserveBacking s) : InvFacts s :=
   closureInvD_facts_partial h.1 h.2 hledger hcollected
+
+/-- Variant taking the guarded field 23 directly. -/
+theorem closureInvD_facts_guarded {s : ContractState} (h : ClosureInvD s)
+    (hend : RunningEndDate s) (hledger : PendingLedger s)
+    (hcollected : GuardedCollectedBacking s) : InvFacts s :=
+  ⟨closureInvD_deployment h, closureInvD_underlying_tokens h, closureInvD_strategy_tokens h,
+    closureInvD_tranche_tokens h, closureInvD_recovery_initialized h, closureInvD_allowances h,
+    closureInvD_checkpoint_aa h, closureInvD_checkpoint_bb h, closureInvD_fee h,
+    closureInvD_apr0_accounting h, closureInvD_apr0_stamps h, closureInvD_apr0_closed h,
+    closureInvD_no_orphans h, closureInvD_instant_bucket h, closureInvD_reserve h,
+    closureInvD_cdo_no_receipts h, closureInvD_running_paused h, closureInvD_tranches_distinct h,
+    closureInvD_default_phase h, closureInvD_loss_price_epochs h, hend, hledger, hcollected⟩
 
 /-- Converse projection: `InvFacts` recovers the full `ClosureInvD` candidate,
 so downstream proofs may reuse every merged `ClosureInvD` lemma. -/

@@ -1,0 +1,66 @@
+{
+  "commit": "935c6f9da2616f1371064670c4e81764b70cfd6d",
+  "host": "local x86_64 host",
+  "command": "lake build",
+  "build_kind": "warm local x86_64 build",
+  "exit_code": 0,
+  "jobs": 1706,
+  "duration_s": 6.789,
+  "final_line": "Build completed successfully (1706 jobs).",
+  "sorry_warnings": [],
+  "error_lines": [],
+  "axiom_lines": [
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G5Price.price1_fees_episode",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G5Price.depositDuringEpoch_excluded_CE4",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G5Price.Witness.price1_fees_joint_witness",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G5Apr.apr1_trace_under_invfacts_A7",
+      "axioms": ["propext", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G5Apr.apr1_requires_A7",
+      "axioms": ["propext"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G5Apr.Witness.apr1_joint_witness",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G5Interest.startPremises_of_facts",
+      "axioms": ["propext"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G5Interest.stopPremises_of_facts",
+      "axioms": ["propext"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G5Interest.interest1_episode_commitment",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G5Interest.interest1_episode_cash_settlement",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G5Interest.interest1_episode_minted_settlement",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.G5Interest.interest1_joint_witness",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    },
+    {
+      "theorem": "ParetoCreditVault.Audit.Verity.Source.Interest1Stop.interest2_override_refuted",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    }
+  ]
+}

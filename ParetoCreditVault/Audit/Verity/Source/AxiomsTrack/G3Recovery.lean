@@ -1,0 +1,115 @@
+import ParetoCreditVault.Audit.Verity.Source.G3Recovery
+import ParetoCreditVault.Audit.Verity.Source.G3RecoveryBacking
+import ParetoCreditVault.Audit.Verity.Source.G3RecoveryBoundaryObstruction
+import ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaimWitness
+import ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaims
+import ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure
+import ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantFinalizationWitness
+import ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantWitness
+import ParetoCreditVault.Audit.Verity.Source.G3RecoveryPublic
+import ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.open_nondefault_ledger
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.defaultReceiptLedger_of_pending_and_zero_rate
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.instant_ledger
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.strategy_wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.snapshot_eq
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.pending_reader_nat
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.successful_pending_nat
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.finalization_receipt_basis
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.finalization_spec
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.finalization_total_basis
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.finalization_once
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.finalization_preserves_bases
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.finalization_preserves_sums
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.reserve_preserves_bases
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.finalization_ledger_after
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryBacking.held_and_prefunded
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryBacking.incoming_cash
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryBacking.finalization_backed
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryBoundaryObstruction.wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryBoundaryObstruction.address_injective
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryBoundaryObstruction.receipt_sum
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryBoundaryObstruction.instant_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryBoundaryObstruction.principal_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryBoundaryObstruction.stamp_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryBoundaryObstruction.open_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryBoundaryObstruction.facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryBoundaryObstruction.claim_basis
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryBoundaryObstruction.ledger_not_implied
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaimWitness.wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaimWitness.address_injective
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaimWitness.receipt_sum
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaimWitness.instant_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaimWitness.principal_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaimWitness.stamp_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaimWitness.open_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaimWitness.facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaimWitness.claim_basis
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaimWitness.default_ledger
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaimWitness.normal_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaimWitness.helper_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaimWitness.normal_joint_nonvacuity
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaims.normal_product_bound
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaims.normal_payout
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaims.normal_under_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaims.instant_product_bound
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaims.instant_payout
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaims.instant_under_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaims.public_normal_product_bound
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaims.public_normal_payout
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaims.public_instant_product_bound
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaims.public_instant_payout
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaims.public_normal_under_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaims.public_instant_under_facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure.recovery_receipts_backed
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure.recovery_receipts_backed_of_pending_and_zero_rate
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure.finalization_rounding_residue
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure.normal_single_le_sum
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure.finalized_normal_entitlement
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure.instant_single_le_sum
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure.finalized_instant_entitlement
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantFinalizationWitness.wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantFinalizationWitness.address_injective
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantFinalizationWitness.receipt_sum
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantFinalizationWitness.instant_word
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantFinalizationWitness.principal_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantFinalizationWitness.stamp_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantFinalizationWitness.open_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantFinalizationWitness.facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantFinalizationWitness.normal_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantFinalizationWitness.default_ledger
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantFinalizationWitness.success
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantFinalizationWitness.joint_nonvacuity
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantWitness.wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantWitness.address_injective
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantWitness.receipt_sum
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantWitness.instant_word
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantWitness.principal_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantWitness.stamp_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantWitness.open_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantWitness.facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantWitness.helper_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantWitness.public_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryInstantWitness.joint_nonvacuity
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryPublic.defaultAprState_chain
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryPublic.finalizeDefault_chain
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryPublic.finalizeDefault_receipt_sums
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryPublic.defaultAprState_mapUint
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryPublic.finalizeDefault_mapUint
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryPublic.finalizeDefault_claim_calculator
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryPublic.finalizeDefault_fee_waiver
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.wiring
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.address_injective
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.receipt_sum
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.instant_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.principal_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.stamp_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.open_zero
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.facts
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.claim_basis
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.default_ledger
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.strategy_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.public_success
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.joint_nonvacuity
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.public_joint_nonvacuity

@@ -1,0 +1,109 @@
+{
+  "schema": "v-gaps/1",
+  "date": "2026-10-05",
+  "author": "verity-gaps mission (proposed text; the controller repins and rebuilds)",
+  "verity_main_at_start": "85e0262baca2656ba2444ddfc2ed1d596544cd7b",
+  "closure_pin_at_start": "600014d5be3ece57be639d8ec617b9c4736d02cd",
+  "verity_prs": {
+    "2469": {
+      "url": "https://github.com/lfglabs-dev/verity/pull/2469",
+      "branch": "fix/pareto-g28-g14-g2",
+      "gaps": [
+        "G28",
+        "G14",
+        "G2"
+      ],
+      "head": "9422010693c1280abfa95d50400219f18e90b188"
+    },
+    "G29": {
+      "url": "https://github.com/lfglabs-dev/verity/pull/2470",
+      "branch": "fix/pareto-g29-ctor",
+      "stacked_on": "fix/pareto-g28-g14-g2",
+      "gaps": [
+        "G29"
+      ],
+      "head": "a02b60fa69deaee87f8702fdfd6104c80e000139"
+    }
+  },
+  "gaps": {
+    "G28": {
+      "status": "FIXED in Verity PR #2469 (pending merge)",
+      "root_cause": "Int256 storage fields are emitted as `StorageSlot Uint256`; the executable `getStorage` bind returned the raw Uint256 word, so `addPanic adjustment diff` resolved to the UNSIGNED AddPanic instance with `diff : Int256` coerced through `Coe Int256 Uint256`. The compilation model already lowered it as signed, so only the executable plane (the one the closure proves against) diverged.",
+      "repro_on_main": "Contracts/Smoke/Arithmetic.lean G28 witnesses fail on unpatched main: `applyDelta 25` from stored -1 reverts (on-chain: succeeds with 24), and `applyDelta 1` from stored maxInt256 SUCCEEDS (on-chain: Panic 0x11). The closure witness `Steps/Witnesses.lean requestWithdraw_adjustment_wrap_finding` is the same bug.",
+      "second_effect": "Besides spurious reverts, the unsigned instance also MISSES genuine int256 overflow (maxInt256 + positive succeeds), so any closure statement of the form 'requestWithdraw reverts when ...' derived from the old body is not a fidelity statement either.",
+      "fix": "Executable `getStorage` on a non-packed, non-transient Int256 field binds `Int256.ofUint256 word` and types the local `.int256`; `addPanic`/`subPanic` then use the signed checked instances (Core.Int256.safeAdd, Panic(0x11)).",
+      "closure_impact": "After repin, `IdleCDOEpochVariant.requestWithdraw` L784 uses signed checked add with no source change. M3a-2 request summaries (`Steps/EpochRequest.lean` L174-176, which spell `Stdlib.Math.addPanic adjustment (Core.Int256.toUint256 ...)`) must be re-proved over `Core.Int256.safeAdd`; `requestWithdraw_adjustment_wrap_finding` will flip (wrapNegCheck becomes true) and should be restated as a fixed-gap witness. The only other read of the field, `_startEpoch` L732-733 `addPanic (toInt256 activeInterest) adjustment`, was already signed (Int256 left operand) and keeps its semantics; its terms may now show `Int256.ofUint256 word` instead of the coerced word, so proofs that unfold it may need a `simp` adjustment only.",
+      "proposed_gaps_row_status": "FIXED by Verity PR #2469 (executable Int256 storage reads are signed); pending merge + repin; INTEREST-1 request certificates to be re-proved on the new pin."
+    },
+    "G14": {
+      "status": "Verity side CLOSED by PR #2469 (lemmas + smoke); the remaining work is closure proof work, no Verity limitation",
+      "note_on_label": "VERITY-GAPS row G14 (two-value typed calls) is FIXED and pinned; the residual tracked as G14 in PROPERTIES.md (CLAIM-1 `strategyUnderlyingBalance >= remainingReserve`, RECOVERY-1 `_safeTransferFrom`) is the ERC-20 balance hop.",
+      "sound_today": "On the pin, `_erc20BalanceOf`/`_safeTransfer`/`_safeTransferFrom` in Strategy/IdleCreditVault run the generated Tokens.ERC20 body in `Contract.hopCallView`/`hopCall` at the runtime token address (named `linked_contracts` binding; G24/G25/G27 fixes). The token's `_balances[strategy]` is the parked word `.scoped token (.map 0 strategy)`; the read is definitional (`enterHop_readMap`).",
+      "added_in_verity": "Verity/Core.lean: `Contract.hopCall_success_of_ne`, `Contract.hopCall_scoped_callee` (a committed hop parks callee plain non-slot writes under `.scoped callee`), `Contract.hopCallView_getMapping`, `Contract.hopCallView_getMapping2`. Smoke `Contracts/Smoke/Erc20BalanceHop.lean`: generated ERC-20 + strategy-shaped caller; `held_eq_token_entry` (all states) and kernel witnesses for transfer-through-hop / overdraw revert.",
+      "closure_must_still_do": "Prove the episode invariant `readContractSlot strat 222 <= storageWords (.scoped token (.map 0 strat))` is preserved by every generated entry (symbolic frame/effect proofs; kernel `decide` over full claim bodies is too slow, see Claim1.lean job 6c91944e). Assumption to keep explicit: the underlying token is the generated standard ERC-20 (A2), no fee-on-transfer/rebasing.",
+      "proposed_gaps_row_status": "ERC-20 hop: no Verity gap; general hop lemmas added by PR #2469; CLAIM-1 balance >= reserve remains OPEN as closure proof work under assumption A2."
+    },
+    "G2": {
+      "status": "Verity side CLOSED (no code change needed on main); kernel-evaluation regression added in PR #2469",
+      "finding": "No executable accessor reaches keccak on Verity main or on the pin 600014d5: single-key mappings use `.map`/`.mapUint`/`.map2`, nested/struct mappings use the symbolic `.mapChain` channel (PR #2459), selectors are hashed at elaboration time (numeric literals). The historical blocker (Spark build 20, `7477e29`: `structSlot -> solidityMappingSlot (@[implemented_by], WF sponge)`) predates #2459.",
+      "evidence": "Contracts/Smoke/HashedMappings.lean `g2Run`: a sequence of generated bodies (setMappingN / setStructMember / getMappingN / structMembers) evaluated by `decide +kernel`, no native_decide.",
+      "not_kernel_reducible": "Only the interpretation layer (`solidityMappingSlot`, `mappingChainSlotLocation`, `Compiler.Keccak.Sponge`) which is never on an execution path. Relating the symbolic channel to real EVM slots assumes keccak collision-freedom (interpretation only; no closure lemma needs `solidityMappingSlot_injective`, which cc575b72 range-restricts).",
+      "closure_must_still_do": "PROPERTIES.md L56 / L83 and Source/Claim1.lean L21-26 still cite 'G2 keccak' as the blocker; restate as: kernel evaluation of full generated claim bodies is a performance limit (bodies too large / deep hop closures), not a keccak limit. Use concrete-state witnesses in the StopFundedWitness style and symbolic proofs for quantified statements.",
+      "proposed_gaps_row_status": "G2 keccak residual: CLOSED (no generated body reaches keccak since #2459; kernel-eval regression in Verity PR #2469)."
+    },
+    "G29": {
+      "status": "PARTIAL: executable constructor FIXED (stacked PR, branch fix/pareto-g29-ctor); `new C(...)` CREATE lowering, CREATE address derivation, String helpers/storage remain OUT OF SCOPE (scope written on verity#2465)",
+      "fixed": "Ordinary `verity_contract` constructors now get an executable `C.constructor` (previously mixins/include hosts only). String parameters are accepted (e.g. `IdleCDOTranche(name, symbol)` shape: `CtorWithStrings.constructor : String -> String -> Contract Unit`). Fallback: if a constructor body has no executable lowering, elaboration state is restored and only the compilation-model constructor is kept.",
+      "closure_impact": "After repin, `Source/LinksInitialization.lean` can call `Tokens.IdleCDOTranche.constructor` directly instead of the extracted `_constructor` helper (repro audit/repros/MI/ConstructorExecutable.lean should then pass). Optional; the extracted helper remains sound.",
+      "sound_today": "The deferred `ITrancheDeployment.deploy(kind)` responder runs generated tranche initialization at fresh environment-supplied addresses through `hopCall`; storage effects are generated bodies, not handwritten.",
+      "closure_must_assume": "(1) Deployed tranche addresses are fresh and distinct from every existing contract address (CREATE address derivation keccak(rlp(sender, nonce)) is NOT modelled); (2) tranche/strategy name and symbol metadata are not modelled (String storage unsupported; `_concat` not transcribed) and no guarantee may depend on them; (3) new contract code at the address is the generated IdleCDOTranche (no CREATE failure / out-of-gas branch).",
+      "proposed_gaps_row_status": "G29: executable constructor FIXED (Verity PR, pending merge); deployment address derivation and metadata strings remain explicit modelling assumptions (verity#2465)."
+    }
+  },
+  "repin_impact": {
+    "method": "grep only on v/gaps-notes (base closure pin 600014d5); NO Pareto build was run. Lists are what to expect to break or need review after repinning to the #2469/#2470 heads; the controller must confirm by building.",
+    "G28_int256_reads": {
+      "changed_semantics": "executable getStorage on Int256 field `interestForOverUnderPerformance : Int256 := slot 300` (the only Int256 storage field in the closure, Cdo/IdleCDOEpochVariant.lean L74) now binds `Int256.ofUint256 word`; addPanic/subPanic with it resolve to the signed checked instances.",
+      "source_change_needed": "none (Cdo/IdleCDOEpochVariant.lean unchanged; requestWithdraw L784 and _startEpoch L732-733 pick up the new elaboration)",
+      "expected_to_break_or_flip": [
+        "ParetoCreditVault/Audit/Verity/Source/Steps/EpochRequest.lean (request summaries spell unsigned addPanic over Int256.toUint256; re-prove over Core.Int256.safeAdd)",
+        "ParetoCreditVault/Audit/Verity/Source/Steps/Witnesses.lean (requestWithdraw_adjustment_wrap_finding flips; restate as fixed-gap witness)"
+      ],
+      "direct_readers_of_slot_300_to_review": [
+        "ParetoCreditVault/Audit/Verity/Source/Interest1.lean",
+        "ParetoCreditVault/Audit/Verity/Source/Interest1Start.lean",
+        "ParetoCreditVault/Audit/Verity/Source/Apr0Full.lean",
+        "ParetoCreditVault/Audit/Verity/Source/Steps/EpochOps.lean",
+        "ParetoCreditVault/Audit/Verity/Source/Steps/StopChannels.lean",
+        "ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Keyring.lean"
+      ],
+      "transitive_requestWithdraw_users_review_if_they_unfold_body": "all other files matching `requestWithdraw|_startEpoch` (45 files, e.g. KeyringRequest, KeyringBridge*, InvariantTrancheRequests, Steps/WithdrawRequest, Steps/Apr0Request, Steps/RequestLinks, Gate1ParityEpoch*); files that only use the Steps summaries as black boxes should be unaffected once EpochRequest is re-proved."
+    },
+    "G14_hop_lemmas": {
+      "changed_semantics": "none (additive lemmas in Verity/Core.lean + smoke only)",
+      "affected_files": [],
+      "note": "no Pareto file references hopCall_success_of_ne / hopCall_scoped_callee / hopCallView_getMapping(2); Steps/Claims.lean uses enterHop_readMap which is unchanged. Additive; no breakage expected."
+    },
+    "G2_kernel_eval": {
+      "changed_semantics": "none (test-only)",
+      "affected_files": []
+    },
+    "G29_executable_constructor": {
+      "changed_semantics": "every ordinary verity_contract with a `constructor` now also defines `<Contract>.constructor : params -> Contract Unit` (best effort; dropped if not executable).",
+      "new_decls_in_pareto": [
+        "ParetoCreditVault/Audit/Verity/Source/Tokens/IdleCDOTranche.lean (gets Tokens.IdleCDOTranche.constructor)",
+        "audit/repros/MI/Deploy.lean",
+        "audit/repros/MI/ConstructorExecutable.lean (should now pass)"
+      ],
+      "name_clash_check": "no Pareto file defines `def constructor`/`«constructor»` in a contract namespace -> no redeclaration errors expected.",
+      "optional_migration": [
+        "ParetoCreditVault/Audit/Verity/Source/InitializationFrame.lean",
+        "ParetoCreditVault/Audit/Verity/Source/InitializationScalarFrame.lean",
+        "ParetoCreditVault/Audit/Verity/Source/InitializationWiring.lean",
+        "ParetoCreditVault/Audit/Verity/Source/InitializationAllowanceFrame.lean",
+        "ParetoCreditVault/Audit/Verity/Source/InitializationAddressFrame.lean"
+      ],
+      "optional_migration_note": "these use the extracted Tokens.IdleCDOTranche._constructor helper; it stays valid, migration to the generated constructor is optional."
+    }
+  }
+}
