@@ -10,6 +10,7 @@ import ParetoCreditVault.Audit.Verity.Source.G3RecoveryPublic
 import ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.open_nondefault_ledger
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.defaultReceiptLedger_of_pending_and_zero_rate
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.instant_ledger
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.strategy_wiring
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3Recovery.snapshot_eq
@@ -62,6 +63,7 @@ import ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaims.public_normal_under_facts
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaims.public_instant_under_facts
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure.recovery_receipts_backed
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure.recovery_receipts_backed_of_pending_and_zero_rate
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure.finalization_rounding_residue
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure.normal_single_le_sum
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure.finalized_normal_entitlement
