@@ -1,4 +1,4 @@
-# Pareto Credit Vault — Mandatory Properties & Formal Outcomes (`PROPERTIES.md`)
+# Pareto Credit Vault: Mandatory Properties & Formal Outcomes (`PROPERTIES.md`)
 
 **Status**: All **7 of 7 mandatory properties** (`PRICE-1`, `APR-1`, `INTEREST-1`, `APR0-1`, `LOSS-1`, `RECOVERY-1`, `CLAIM-1`) are **CLOSED** on `main` (`ParetoCreditVault/Audit/Verity/Source/Guarantees.lean` and `AxiomsTrack/Guarantees.lean`). Each property is resolved by either a kernel-checked counterexample/obstruction on the generated 1-to-1 `verity_contract` model (`Source/{Cdo,Strategy,Tokens}`) together with a machine-checked proof of its named adapted guarantee under explicit, client-reviewed assumptions (`audit/assumptions.yaml`) and the 23-clause cross-contract invariant `InvFacts` (`Source/InvInterface.lean`).
 
@@ -11,20 +11,21 @@ Based on client confirmations from William (`@bugduino`, Pareto / Idle Labs) on 
 - **Secondary Domain**: Two-tranche (`AA` + `BB`) vaults are modeled 1-to-1 and proved as a secondary result (`loss1_waterfall_and_accounting_conservation`, `Price1Proof.virtualPriceAux_priceBB_ge_saved`).
 - **Out of Scope**: Prefunded (`IdleCDOEpochVariantPrefunded`) and programmable-borrower (`isProgrammableBorrower = true`) variants.
 - **Expected Threat-Model & Design Assumptions**:
-  - **`A1` (`InvFacts` / `DeployState`)**: Initialized checkpoint invariant (discharged at fresh deployment by `InvLedger.run_InvFacts_noFuture`; major live legacy proxies were upgraded under no-default conditions).
+  - **`A1` (`InvFacts` / `DeployState`)**: Initialized checkpoint invariant (established at fresh deployment by `InvLedger.run_InvFacts_noFuture`; major live legacy proxies were upgraded when no default was active).
   - **`A2`**: Standard ERC-20 underlying (`USDC`/`USDT`-like, no fee-on-transfer or rebasing).
-  - **`A3`**: Opaque borrower (`transferFrom` success/revert is the only observable behavior).
-  - **`A4`, `A5`, `A6`**: Owner and manager are trusted actors in Pareto's threat model (`transferToken` rescue is never called against active reserves; `bufferPeriod` and fee parameters remain fixed during running epochs; `isInterestMinted` only changes monotonically from `false` to `true`).
-  - **Management-Fee Drawdown (`CE-1`)**: After activating management fees (e.g. on FalconX), every deposit/withdraw accrues management fees, which slightly reduces `priceAA` when fees exceed net gain. Confirmed expected by client; captured by **`PRICE-1-NO-FEE-EXCEPTIONS`**.
+  - **`A3`**: Borrower interacts only through `transferFrom` (success or revert).
+  - **`A4`, `A5`, `A6`**: Owner and manager are trusted roles (`transferToken` rescue is never called against active reserves; `bufferPeriod` and fee parameters remain fixed during running epochs; `isInterestMinted` only changes from cash to minted, never back).
+  - **`A8`**: `block.timestamp` never goes backward from one transaction to the next.
+  - **Management-Fee Drawdown (`CE-1`)**: After activating management fees (e.g. on FalconX), every deposit/withdraw accrues management fees, which slightly reduces `priceAA` when fees exceed net gain over that period. Confirmed expected by client; captured by **`PRICE-1-NO-FEE-EXCEPTIONS`**.
   - **Stop-Epoch Interest Override (`CE-INTEREST-2`)**: Passing `_newApr = 0` and custom `_interest > 1` at `stopEpoch` at the end of a fixed-rate epoch is an intended manager feature used to force a custom interest amount (e.g. to compensate lenders when an epoch started late, followed by `setAprs` to restore the rate).
   - **Shared Default Recovery Rate (`RECOVERY-1`)**: Tranche seniority intentionally does not apply during hard-default recovery (`finalizeDefaultRecovery` computes a single shared `defaultRecoveryRate`).
-  - **Keyring Expired Credentials (`A-KEYRING-STATIC` / `RN-2`)**: `keyringAllowWithdraw` was intentionally dropped (kept in storage only for proxy upgrade compatibility); expired Keyring credentials are expected to block `requestWithdraw`.
+  - **Keyring Expired Credentials (`A-KEYRING-STATIC`)**: `keyringAllowWithdraw` was intentionally dropped (kept in storage only for proxy upgrade compatibility); expired Keyring credentials are expected to block `requestWithdraw` and deposits while leaving existing claims open.
 
 ---
 
 ## 2. Per-Guarantee Outcomes
 
-### 2.1 `PRICE-1` — Tranche Price Preservation and Permitted Reductions
+### 2.1 `PRICE-1`: Tranche Price Preservation and Permitted Reductions
 - **Original Statement**: Tranche prices do not decrease across accounting and epoch transitions except on a registered borrower loss or default finalization.
 - **Outcome**: **Refuted by `CE-1` (management fees) and `CE-4` (`depositDuringEpoch` + forced `updateAccounting`); adapted variant `PRICE-1-NO-FEE-EXCEPTIONS` PROVED (`Guarantees.price1_no_fee_exceptions_episode`).**
 - **Counterexamples**:
@@ -35,7 +36,7 @@ Based on client confirmations from William (`@bugduino`, Pareto / Idle Labs) on 
   - `Price1Proof.epochUpdateAccounting_priceAA_ge` & `Price1Proof.publicUpdateAccounting_priceAA_ge`
   - `G5Price.Witness.price1_fees_joint_witness` (`Guarantees.price1_no_fee_exceptions_witness`)
 
-### 2.2 `APR-1` — Current-Epoch APR Stability
+### 2.2 `APR-1`: Current-Epoch APR Stability
 - **Original Statement**: Once an epoch starts, the APR used for running-epoch calculations stays fixed until the epoch stops.
 - **Outcome**: **Refuted on unguarded `54502d1` by `CE-APR-1`; adapted variant `APR-1` under `A7` PROVED (`Guarantees.apr1_stable_under_A7`).**
 - **Counterexample**:
@@ -44,7 +45,7 @@ Based on client confirmations from William (`@bugduino`, Pareto / Idle Labs) on 
   - `G5Apr.apr1_trace_under_invfacts_A7` (`Guarantees.apr1_stable_under_A7`)
   - `G5Apr.Witness.apr1_joint_witness` (`Guarantees.apr1_stable_under_A7_witness`)
 
-### 2.3 `INTEREST-1` — Correct Epoch Interest & Settlement
+### 2.3 `INTEREST-1`: Correct Epoch Interest & Settlement
 - **Original Statement**: `startEpoch`, permitted mid-epoch adjustments, and `stopEpoch` faithfully compute and reconcile interest and fees in both cash and minted modes without double attribution or counting recalled principal as interest.
 - **Outcome**: **Override path documented (`CE-INTEREST-2`, confirmed expected by client); adapted variant `INTEREST-1-EPISODE-SETTLEMENT` PROVED (`Guarantees.interest1_episode_cash_settlement`, `Guarantees.interest1_episode_minted_settlement`).**
 - **Proven Variant & Theorems (`G5Interest.lean`, `Interest1Stop.lean`)**:
@@ -53,7 +54,7 @@ Based on client confirmations from William (`@bugduino`, Pareto / Idle Labs) on 
   - `G5Interest.interest1_episode_minted_settlement` (`Guarantees.interest1_episode_minted_settlement`)
   - `G5Interest.interest1_joint_witness` (`Guarantees.interest1_episode_witness`)
 
-### 2.4 `APR0-1` — Zero-APR Principal Once & Realized-Interest Share
+### 2.4 `APR0-1`: Zero-APR Principal Once & Realized-Interest Share
 - **Original Statement**: A withdrawal request during a `0%` APR epoch retains its principal once and receives only its pro-rata share of that epoch's realized interest, without double-crediting across repeated settlements or later requests.
 - **Outcome**: **On `54502d1`, `_requestWithdrawApr0` calls `_settleApr0` before restamping `apr0Users[_user].principalEpoch = currentEpoch` (`Apr0Full.old_request_restamps`); adapted variant `APR0-1-EPOCH-HISTORY` PROVED (`Guarantees.apr0_settlement_once_with_realized_share`, `Guarantees.apr0_public_stop_to_settlement`).**
 - **Proven Variant & Theorems (`G1Apr0.lean`, `G1Apr0StopSettlement.lean`, `G1Apr0PublicHistory.lean`, `Apr0Full.lean`)**:
@@ -62,7 +63,7 @@ Based on client confirmations from William (`@bugduino`, Pareto / Idle Labs) on 
   - `G1Apr0.public_stop_epoch_history_settlement_under_facts_fresh`
   - `G1Apr0Witness.PositiveLater.realized_share_nonvacuous` (`Guarantees.apr0_positive_allocation_witness`)
 
-### 2.5 `LOSS-1` — Explicit Borrower Loss Allocation & `BB`-First Waterfall
+### 2.5 `LOSS-1`: Explicit Borrower Loss Allocation & `BB`-First Waterfall
 - **Original Statement**: On a registered-loss `stopEpoch`, pending withdrawals absorb `floor(L * Q / (A + Q))` and active capital absorbs the remainder (`BB` tranche first, `AA` second), without re-charging prior funded receipts.
 - **Outcome**: **Zero-supply / unguarded exact-equality rounding counterexamples documented (`Guarantees.loss1_unguarded_counterexample`); adapted variants `LOSS-1-ALLOC` and `loss1_waterfall_and_accounting_conservation` PROVED (`Guarantees.loss1_pending_active_allocation`, `Guarantees.loss1_bb_first_waterfall_and_conservation`).**
 - **Proven Variant & Theorems (`G2Loss.lean`, `G2LossClosure.lean`)**:
@@ -71,7 +72,7 @@ Based on client confirmations from William (`@bugduino`, Pareto / Idle Labs) on 
   - `G2LossClosure.stopEpoch_records_loss_prices_registeredLoss`
   - `G2Loss.Witness.joint_nonvacuity` (`Guarantees.loss1_joint_witness`)
 
-### 2.6 `RECOVERY-1` — One-Time Backed Default Finalization
+### 2.6 `RECOVERY-1`: One-Time Backed Default Finalization
 - **Original Statement**: `finalizeDefault` requires a default, cannot succeed twice, computes a single shared recovery multiplier `r = floor(R0 * 10^18 / T)` over all eligible active and pending bases, and backs the reserve with underlying tokens.
 - **Outcome**: **Post-default boundary obstruction documented (`Guarantees.recovery1_boundary_obstruction`); adapted variant `RECOVERY-1-RECEIPTS-BACKED` PROVED under `InvFacts` and `DefaultReceiptLedger` (`Guarantees.recovery1_receipts_backed`, `Guarantees.recovery1_receipts_backed_of_pending`).**
 - **Proven Variant & Theorems (`G3RecoveryClosure.lean`, `G3Recovery.lean`)**:
@@ -79,7 +80,7 @@ Based on client confirmations from William (`@bugduino`, Pareto / Idle Labs) on 
   - `G3RecoveryClosure.recovery_receipts_backed_of_pending_and_zero_rate` (`Guarantees.recovery1_receipts_backed_of_pending`)
   - `G3RecoveryWitness.public_joint_nonvacuity` (`Guarantees.recovery1_public_witness`)
 
-### 2.7 `CLAIM-1` — Complete Single-Use Claims & Reserve Protection
+### 2.7 `CLAIM-1`: Complete Single-Use Claims & Reserve Protection
 - **Original Statement**: Every eligible normal or instant withdrawal claim transfers the user's entitlement at most once, clears the receipt so repeated calls transfer `0`, preserves all other users' entitlements, and never overspends the strategy's underlying reserves (`ReserveBound`).
 - **Outcome**: **Unbacked-reserve counterexamples documented (`Guarantees.claim1_unbacked_reverts_counterexample`); adapted variant `CLAIM-1-SINGLE-USE-RESERVE-BACKED` PROVED (`Guarantees.claim1_normal_single_use_reserve_backed`, `Guarantees.claim1_instant_single_use_reserve_backed`).**
 - **Proven Variant & Theorems (`G4Claim.lean`)**:
@@ -88,4 +89,3 @@ Based on client confirmations from William (`@bugduino`, Pareto / Idle Labs) on 
   - `G4Claim.strategy_claimWithdrawRequest_second_call_zero` & `G4Claim.strategy_claimInstantWithdrawRequest_second_call_zero`
   - `G4Claim.strategy_claimWithdrawRequest_other_user_frame` & `G4Claim.strategy_claimInstantWithdrawRequest_other_user_frame`
   - `G4Claim.Witness.claim1_normal_funded_joint_witness` (`Guarantees.claim1_normal_funded_witness`)
-

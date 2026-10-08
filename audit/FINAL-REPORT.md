@@ -1,4 +1,4 @@
-# Pareto Credit Vault Formal Audit — Final Guarantee & Invariant Report
+# Pareto Credit Vault Formal Audit: Final Guarantee & Invariant Report
 
 **Repository**: `lfglabs-dev/pareto-credit-vault-proof-closure`  
 **Target Solidity Source**: [`Idle-Labs/idle-tranches @ 54502d1`](https://github.com/Idle-Labs/idle-tranches/tree/54502d1) (`IdleCDOEpochVariant`, `IdleCDOCreditVault`, `IdleCreditVault`, `IdleCDOTranche`, `ERC20`)  
@@ -12,7 +12,7 @@
 
 All **7 of 7 original audit guarantees** (`PRICE-1`, `APR-1`, `INTEREST-1`, `APR0-1`, `LOSS-1`, `RECOVERY-1`, `CLAIM-1`) have been formally resolved on `main` against the generated 1-to-1 Verity contract models (`ParetoCreditVault/Audit/Verity/Source/{Cdo,Strategy,Tokens}`).
 
-For each guarantee, we either proved the statement directly or constructed a **kernel-checked counterexample / boundary obstruction** on the generated model, identified the exact additional assumption required to prove the adapted guarantee, and reviewed each assumption and finding with the Pareto team (William / `@bugduino`) on 17 Sep, 24 Sep, and 7 Oct 2026:
+For each guarantee, we either proved the statement directly or constructed a **kernel-checked counterexample** on the generated model, identified the exact additional assumption required to prove the adapted guarantee, and reviewed each assumption and finding with the Pareto team (William / `@bugduino`) on 17 Sep, 24 Sep, and 7 Oct 2026:
 
 | Guarantee | Final Status | Summary of Resolution & Client Alignment |
 | :--- | :--- | :--- |
@@ -26,46 +26,53 @@ For each guarantee, we either proved the statement directly or constructed a **k
 
 ---
 
-## 2. Classification of Standing & Guarantee Assumptions (Expected vs. Issue-Masking vs. Proof-Scoping)
+## 2. Classification of Assumptions
 
-Per client feedback (17 Sep – 7 Oct 2026), every assumption used across the adapted guarantees falls into one of three categories:
+To make the audit results easy to review, we group the assumptions used in our proofs into three simple categories:
+1. **Normal protocol and environment assumptions** (confirmed with Pareto, no code change needed).
+2. **Assumptions that hide a real code edge case** (where we recommend a fix or operational rule).
+3. **Internal proof hypotheses** (how our Lean theorems connect together across calls).
 
-### 2.1 Expected Operational, Threat-Model, or Design Assumptions (No Code Change Needed)
-1. **Privileged Roles (`owner` / `manager`) Are Trusted Actors (`A4`, `A5`, `A6`)**:
-   - *Why expected*: Client confirmed on 17 Sep and 7 Oct 2026 that Pareto is the manager/owner in their threat model: `transferToken` rescue is never called against active reserves (`A4`), `bufferPeriod` (`setEpochParams` is guarded by `!isEpochRunning`) and fee parameters (`setFeeParams`) are kept fixed during running epochs (`A5`), and `isInterestMinted` only transitions monotonically `false -> true` (`A6`).
-2. **Management-Fee Exception in `PRICE-1` (`PRICE-1-NO-FEE-EXCEPTIONS`)**:
-   - *Why expected*: Client confirmed on 24 Sep 2026 that after activating management fees (e.g. on FalconX), every deposit/withdraw triggers `_accrueManagementFee`, causing a normal management-fee drawdown proportional to `managementFee` and elapsed time (`dt / YEAR`).
-3. **Custom Interest Override at `stopEpoch` (`CE-INTEREST-2` / `A-M3b2-1..2`)**:
-   - *Why expected*: Client confirmed on 7 Oct 2026 that passing `_newApr = 0` and `_interest > 1` at the end of a fixed-rate epoch is an **intended operational feature** used to force a custom interest amount (for example, to compensate lenders if an epoch started later than scheduled, followed by `setAprs` to restore the rate; note that while `_newApr = 0` is active before `setAprs`, new withdrawal requests use `0%` APR accounting, and `_interest` can be set as low as `pendingWithdrawFees`). Therefore, assuming `_interest = 0` (`A-M3b2-1`/`2`) for standard fixed-rate settlement theorems is an expected path-selection hypothesis, not a bug.
-4. **Standard Underlying ERC-20 (`A2`), Opaque Borrower (`A3`), and Monotone Time (`A8`)**:
-   - *Why expected*: Vaults use standard underlying tokens (`USDC`, `USDT`, `WETH`), borrowers interact only via `transferFrom`, and EVM block timestamps are monotone.
-5. **Keyring Expired Credentials Blocking `requestWithdraw` and Deposits (`A-KEYRING-STATIC`)**:
-   - *Why expected*: Client confirmed on 7 Oct 2026 that the `keyringAllowWithdraw` bypass logic was intentionally dropped (leaving the storage variable only for upgrade layout compatibility) and that expired/revoked Keyring credentials **should** block `requestWithdraw` and deposits (note that `claimWithdrawRequest` / `claimInstantWithdrawRequest` do not call `isWalletAllowed`, so already-requested withdrawals remain claimable).
-6. **Legacy Proxy Upgrades Executed Without Default / Open Withdrawals (`A-DEPLOY-1` / `A-UPG-LAYOUT`)**:
-   - *Why expected*: Client confirmed on 7 Oct 2026 that all major live vaults (except Bastion, which is not being upgraded) have already been upgraded under no-default conditions.
+### 2.1 Normal Protocol & Environment Assumptions (No Code Change Needed)
+1. **Owner and manager are trusted roles (`A4`, `A5`, `A6`)**:
+   - Pareto operates the `owner` and `manager` roles. We assume the owner does not drain active reserves via the emergency `transferToken` rescue function (`A4`), fee and buffer parameters are not changed mid-epoch (`A5`), and the interest settlement mode (`isInterestMinted`) only ever switches from cash to minted, never back (`A6`).
+2. **Management fees can slightly lower tranche price (`CE-1` / `PRICE-1-NO-FEE-EXCEPTIONS`)**:
+   - When management fees are active (such as on FalconX), each deposit or withdrawal accrues the fee for the time elapsed since the last update. If the fee is larger than the gain over that period, `priceAA` goes down slightly. William confirmed this is normal.
+3. **Manual interest override when stopping an epoch (`CE-INTEREST-2` / `A-M3b2-1..2`)**:
+   - Passing `_newApr = 0` and `_interest > 1` in `stopEpoch` lets the manager force a custom interest amount even at the end of a fixed-rate epoch. William confirmed this is intentional (used for example to compensate lenders when an epoch starts late, before setting the APR back). Our standard fixed-rate interest theorem therefore assumes the normal path `_interest = 0`.
+4. **Standard tokens (`A2`), standard borrower transfers (`A3`), and time only moves forward (`A8`)**:
+   - The underlying token is a standard ERC-20 (`USDC`, `USDT`, `WETH`) without transfer fees or rebasing (`A2`), the borrower only interacts via `transferFrom` (`A3`), and `block.timestamp` never goes backward from one transaction to the next (`A8`).
+5. **Expired Keyring credentials block new withdrawal requests and deposits (`A-KEYRING-STATIC`)**:
+   - William confirmed that `keyringAllowWithdraw` was intentionally removed from the code logic (kept in storage only to preserve proxy storage layout) and that users with expired Keyring credentials should be blocked from calling `requestWithdraw` or depositing. Already requested withdrawals can still be claimed.
+6. **Live vault upgrades were done on clean state (`A-DEPLOY-1` / `A-UPG-LAYOUT`)**:
+   - All live vaults being upgraded (all except Bastion) were upgraded when no default was active.
 
-### 2.2 Assumptions That Mask a Code / Logic Edge Case (With Our Recommendations)
-1. **Assumption `A7` (No mid-epoch APR setter call) in `APR-1` (`CE-APR-1`)**:
-   - *What it masks*: On `54502d1`, `IdleCreditVault.setApr` and `setAprs` do not check `!isEpochRunning`, so calling them mid-epoch mutates `lastApr` and alters running-epoch deposit/withdrawal interest adjustments (and if called during a `0%` APR epoch to set a non-zero APR, causes `stopEpoch` to revert when trying to close the `0%` APR epoch with `_interest > 1`).
-   - *Client view*: Agreed that APR should stay fixed during a fixed-rate epoch; low urgency since Pareto is the manager, but may add a guard in a future upgrade.
-   - *Recommendation*: Guard `setApr`, `setAprs`, `setAprsWithBuffer`, `setMaxApr`, and `setWhitelistedCDO` with `if (idleCDO != address(0) && IdleCDOEpochVariant(idleCDO).isEpochRunning()) revert NotAllowed();` (preserving pre-link `initialize` behavior when `idleCDO == address(0)`), and in `IdleCDOEpochVariant._stopEpoch` set `isEpochRunning = false` after `_strategy.deposit()` / `_withdrawFromStrategy()` (which require `cdo.isEpochRunning()`) but before `_setScaledApr(_newApr)`.
-2. **Checkpoint Coherence `A-P1` Across Mid-Epoch Deposits + Forced Accounting (`CE-4`)**:
-   - *What it masks*: `depositDuringEpoch` mints shares at `(amount + trancheInterest) * supply / (lastTrancheNAV + trancheExpected)` while adding only `amount` to `lastNAVAA/BB`. If the owner subsequently calls forced `updateAccounting()` (`skipDefaultCheck = true`) while `isEpochRunning = true`, `priceAA` is recomputed as `lastNAVAA * 1e18 / supply`, which drops below the saved `priceAA`.
-   - *PoC for William (`tests/solidity/Price1DepositDuringEpoch.t.sol`)*:
-     - `test_CE_4_forcedAccountingAfterMidEpochDepositLowersPriceAA`: In an AA-only vault with `0` fees, a mid-epoch deposit followed by `cdo.updateAccounting()` lowers `priceAA` by 1-wei rounding (`<= 1 ppm` across bounded fuzz runs in `testFuzz_dde_forcedAccounting_dropIsRoundingOnly`).
-     - `test_CE_4_materialDropWithJuniorAdjustment`: In a two-tranche (`AA` + `BB`) vault where a `BB` holder requests a withdrawal before `startEpoch` (creating a negative `interestForOverUnderPerformance` adjustment in slot 300), a subsequent `depositDuringEpoch` into `AA` followed by `cdo.updateAccounting()` lowers `priceAA` by `> 1 bp` (~**6.9 bps** in the concrete test).
-   - *Recommendation*: Avoid calling forced `cdo.updateAccounting()` while an epoch is running after `depositDuringEpoch` (or if checkpoint coherence must be preserved across mid-epoch forced accounting, cap minted shares at `floor((savedNAV + amount) * 1e18 / savedPrice) - supply`, noting that capping removes the mid-epoch time-value discount).
+### 2.2 Assumptions That Hide a Code Edge Case (With Our Recommendations)
+1. **No mid-epoch APR change by the manager (`A7` / `CE-APR-1`)**:
+   - *The issue*: In `IdleCreditVault`, `setApr` and `setAprs` do not check `!isEpochRunning`. If called while an epoch is running, they change `lastApr` mid-epoch and skew the interest adjustment on subsequent deposits and withdrawal requests (and if called during a `0%` APR epoch to set a non-zero APR, `stopEpoch` will revert when trying to pass `_interest > 1`).
+   - *Recommendation*: Add `if (idleCDO != address(0) && IdleCDOEpochVariant(idleCDO).isEpochRunning()) revert NotAllowed();` to `setApr`, `setAprs`, `setAprsWithBuffer`, `setMaxApr`, and `setWhitelistedCDO`, and in `_stopEpoch` set `isEpochRunning = false` right before `_setScaledApr(_newApr)`.
+2. **No forced `updateAccounting()` right after a mid-epoch deposit (`A-P1` / `CE-4`)**:
+   - *The issue*: `depositDuringEpoch` mints shares based on expected end-of-epoch NAV, but only adds the deposited principal to `lastNAVAA` / `lastNAVBB`. If the owner then calls forced `cdo.updateAccounting()` (`skipDefaultCheck = true`) before the epoch ends, `priceAA` is recomputed from `lastNAVAA` and drops.
+   - *PoC (`tests/solidity/Price1DepositDuringEpoch.t.sol`)*:
+     - In an AA-only vault with zero fees, forced `updateAccounting()` after `depositDuringEpoch` drops `priceAA` by 1 wei of rounding (`<= 1 ppm` across bounded fuzz runs).
+     - In a two-tranche (`AA` + `BB`) vault where a `BB` withdrawal request before `startEpoch` created a negative junior adjustment, forced `updateAccounting()` after an `AA` mid-epoch deposit drops `priceAA` by `> 1 bp` (~**6.9 bps** in the test).
+   - *Recommendation*: Do not call forced `cdo.updateAccounting()` while an epoch is running after `depositDuringEpoch` (or cap minted shares in `depositDuringEpoch` so `savedPrice * supply <= savedNAV * 1e18` stays true, noting that capping removes the mid-epoch discount).
 
-### 2.3 Proof-Scoping & Model-Refinement Premises (`InvFacts`, `A-P2`, `DefaultReceiptLedger`, `RefinesPareto`, `G28`/`G29`)
-- **Cross-Contract Invariant `InvFacts` (`INV-1`)**: Established at fresh generated deployment (`InvFactsDeploy.run_InvFacts`, `InvLedger.run_InvFacts_noFuture`) with subsystem preservation theorems across `finalizeDefault`, withdrawal requests, and claims (`Section 3.8`), and packaged into the conditional step-induction harness `InvLedger.InvFacts_step_facts` parameterized by `InvLedger.InvFactsStepObligations`.
-- **Same-Epoch Request Scope (`requestEpoch = currentEpoch`) & `Apr0RateFresh` in `APR0-1`**: In `IdleCreditVault.sol` (`54502d1`), `_requestWithdrawApr0` calls `_settleApr0(_user)` before restamping `apr0Users[_user].principalEpoch = currentEpoch` (`Apr0Full.old_request_restamps`). The public stop-to-settlement theorems (`G1Apr0.public_stop_immediate_settlement_under_facts_fresh` and `G1Apr0.public_stop_epoch_history_settlement_under_facts_fresh`) take `requestEpoch = currentEpoch` and `Apr0RateFresh` (`apr0RateByEpoch[currentEpoch] == 0` prior to `prepareStopEpochWithApr0`) as explicit episode-scoping premises.
-- **Boundary & Refinement Premises**: `A-P2` (`NoUnregisteredNavDrop` on accounting steps), `DefaultReceiptLedger` and `source ≠ strategy` (carrying pre-default receipt sums into `finalizeDefaultRecovery`), `NegativeWaterfallEnabled` (linking `LOSS-1` tranche price updates in `stopEpoch`), `RefinesPareto` (linking cross-contract storage views in `Fidelity.lean`), and upstream Verity modeling notes `G28`/`G29` (signed two's-complement vs. unsigned modular addition in `interestForOverUnderPerformance`).
+### 2.3 Internal Proof Hypotheses (How the Lean Proofs Connect)
+These hypotheses do not ask for any code or operational change from Pareto; they simply state the pre-conditions of our Lean theorems when analyzing a single step or episode:
+- **Valid contract state (`InvFacts` / `INV-1`)**: Our theorems assume the vault starts from a coherent storage state (`InvFacts`, 23 clauses). We proved that fresh deployment establishes `InvFacts` and proved preservation across key entrypoints (`finalizeDefault`, withdrawal requests, and claims; see Section 3.8).
+- **Single-epoch scope for `0%` APR withdrawals (`requestEpoch = currentEpoch` & `Apr0RateFresh`)**: In `54502d1`, making a new APR0 withdrawal request automatically settles any previous APR0 request first (`_settleApr0`). Our stop-to-settlement proof scopes the episode to requests made in the closing epoch with a fresh rate slot (`apr0RateByEpoch[currentEpoch] == 0` before `stopEpoch`).
+- **Step-level inputs**:
+  - For `PRICE-1`: underlying vault value does not drop on its own outside a registered loss or default (`A-P2`).
+  - For `RECOVERY-1`: pre-default withdrawal receipts match the pending ledger when entering default (`DefaultReceiptLedger`), and the address supplying recovered funds is external (`source ≠ strategy`).
+  - For `LOSS-1`: when linking the loss waterfall to tranche prices in `stopEpoch`, `skipDefaultCheck` is enabled (`NegativeWaterfallEnabled`).
+  - For cross-contract calls: storage reads across CDO, Strategy, and Tranche contracts are linked (`RefinesPareto`), and signed adjustments stay within `int256` bounds (Verity notes `G28`/`G29`).
 
 ---
 
 ## 3. Per-Guarantee Detailed Summary (Theorems, Counterexamples & Receipts)
 
-### 3.1 `PRICE-1` — Tranche Price Preservation and Permitted Reductions
+### 3.1 `PRICE-1`: Tranche Price Preservation and Permitted Reductions
 - **What it is about**: Saved `AA` tranche price (`priceAA`) and virtual prices should not decrease across accounting, deposit, withdrawal-request, or epoch-settlement transitions except on a registered borrower loss, a default finalization, or management-fee accrual.
 - **Status**: **Original wording refuted by `CE-1` (management fees) and `CE-4` (mid-epoch deposit + forced `updateAccounting`); adapted guarantee `PRICE-1-NO-FEE-EXCEPTIONS` proved over the non-`depositDuringEpoch` episode relation (`G5Price.PriceEpisode`) under `InvFacts` (which discharges `A-P1` and the fee bound of `A-P3`), `A-P2` (`NoUnregisteredNavDrop`), `lastNAVBB < 2^255` (`G5Price.AP3NavBB`), and non-empty `AA` supply (`G5Price.APNonempty`).**
 - **Counterexamples**:
@@ -78,7 +85,7 @@ Per client feedback (17 Sep – 7 Oct 2026), every assumption used across the ad
   - `G5Price.price1_fees_episode` (`Guarantees.price1_no_fee_exceptions_episode`, deriving `A-P1` and the fee bound of `A-P3` from `InvFacts`).
 - **Axiom & Build Receipt**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G5.lean` and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`; receipt `audit/receipts/mission-G5-build.json`.
 
-### 3.2 `APR-1` — Current-Epoch APR Stability
+### 3.2 `APR-1`: Current-Epoch APR Stability
 - **What it is about**: Once an epoch starts (`isEpochRunning = 1`), the APR used for interest and adjustment calculations remains fixed for the duration of the epoch.
 - **Status**: **Refuted on unguarded `54502d1` by `CE-APR-1`; proved under `InvFacts` and assumption `A7` (`G5Apr.apr1_trace_under_invfacts_A7`).**
 - **Counterexample**:
@@ -88,7 +95,7 @@ Per client feedback (17 Sep – 7 Oct 2026), every assumption used across the ad
   - `Apr1.setAprsWithBuffer_rejected_caller_rolls_back`
 - **Axiom & Build Receipt**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G5.lean` and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`; receipt `audit/receipts/mission-G5-build.json`.
 
-### 3.3 `INTEREST-1` — Epoch Interest Accrual, Adjustments & Settlement
+### 3.3 `INTEREST-1`: Epoch Interest Accrual, Adjustments & Settlement
 - **What it is about**: `startEpoch` commits expected interest from active NAV and `lastApr` plus clamped signed adjustments; mid-epoch deposits/write-offs and withdrawal requests update the adjustment pro-rata; `stopEpoch` settles gross interest and fees once in both cash and minted modes without counting recalled principal as interest.
 - **Status**: **Adapted guarantee `INTEREST-1-EPISODE-SETTLEMENT` proved under `InvFacts` at episode start and stop, standard non-override path selection (`_interest = 0`, `_lossAmount = 0`, `pendingApr0Withdraws = 0`), and borrower-pull readiness.** (Note: `CE-INTEREST-2` where `_interest > 1` and `_newApr = 0` was confirmed by the client as an intended manager override mechanism; Verity upstream gap `G28` documents the signed two's-complement vs unsigned modular addition modeling note for `interestForOverUnderPerformance`.)
 - **Proven Variant Theorems (`ParetoCreditVault/Audit/Verity/Source/G5Interest.lean`, `Interest1Stop.lean`)**:
@@ -97,7 +104,7 @@ Per client feedback (17 Sep – 7 Oct 2026), every assumption used across the ad
   - `G5Interest.interest1_episode_cash_settlement` (`Guarantees.interest1_episode_cash_settlement`) & `G5Interest.interest1_episode_minted_settlement` (`Guarantees.interest1_episode_minted_settlement`)
 - **Axiom & Build Receipt**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G5.lean` and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`; receipt `audit/receipts/mission-G5-build.json`.
 
-### 3.4 `APR0-1` — Zero-APR Withdrawal Principal & Realized-Interest Accounting
+### 3.4 `APR0-1`: Zero-APR Withdrawal Principal & Realized-Interest Accounting
 - **What it is about**: A withdrawal request made during a `0%` APR epoch retains its principal once and receives at most its pro-rata share of that epoch's realized interest at `stopEpoch`, without double-crediting across repeated settlements or later requests.
 - **Status**: **Adapted guarantee `APR0-1-EPOCH-HISTORY` proved under `InvFacts`, `RefinesPareto`, `Apr0RateFresh`, and `requestEpoch = currentEpoch` across immediate settlement after a non-default cash stop (`_interest > 1`) and restricted later public histories.**
 - **Proven Variant Theorems (`ParetoCreditVault/Audit/Verity/Source/G1Apr0.lean`, `G1Apr0StopSettlement.lean`, `G1Apr0PublicHistory.lean`, `Apr0Full.lean`)**:
@@ -107,7 +114,7 @@ Per client feedback (17 Sep – 7 Oct 2026), every assumption used across the ad
   - `G1Apr0.public_stop_immediate_settlement_under_facts_fresh` (`Guarantees.apr0_public_stop_to_settlement`) & `G1Apr0.public_stop_epoch_history_settlement_under_facts_fresh`
 - **Axiom & Build Receipt**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G1Apr0.lean` and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`; receipt `audit/receipts/mission-G1-2-5af1833-build.json`.
 
-### 3.5 `LOSS-1` — Explicit Borrower Loss Allocation & `BB`-First Waterfall
+### 3.5 `LOSS-1`: Explicit Borrower Loss Allocation & `BB`-First Waterfall
 - **What it is about**: When `_stopEpoch` registers an explicit borrower loss $L > 0$ (without default), $L$ is split pro-rata between pending withdrawals $Q$ (`floor(L * Q / (A + Q))`) and active capital $A$, prior-epoch funded receipts are not re-charged, and active loss is absorbed by `BB` first and `AA` second.
 - **Status**: **Zero-supply / unguarded exact-equality rounding counterexamples documented; adapted guarantees `LOSS-1-ALLOC` and `loss1_waterfall_and_accounting_conservation` proved under `InvFacts` (accounting for gross explicit loss $L$ vs. net post-interest/fee NAV delta).**
 - **Counterexamples (`ParetoCreditVault/Audit/Verity/Source/G2LossClosure.lean`)**:
@@ -119,7 +126,7 @@ Per client feedback (17 Sep – 7 Oct 2026), every assumption used across the ad
   - `G2LossClosure.loss1_waterfall_and_accounting_conservation` (`Guarantees.loss1_bb_first_waterfall_and_conservation`)
 - **Axiom & Build Receipt**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G2Loss.lean` (128 `#print axioms` checks) and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`.
 
-### 3.6 `RECOVERY-1` — One-Time Default Finalization & Shared Recovery Rate
+### 3.6 `RECOVERY-1`: One-Time Default Finalization & Shared Recovery Rate
 - **What it is about**: `finalizeDefault` succeeds at most once after a borrower default, stores a single shared `defaultRecoveryRate` across all eligible holders (regardless of tranche seniority, as confirmed by client), and backs the recovery reserve with real underlying tokens.
 - **Status**: **Post-default boundary obstruction `G3RecoveryBoundaryObstruction.ledger_not_implied` documented; adapted guarantee `RECOVERY-1-RECEIPTS-BACKED` proved under `InvFacts`, `DefaultReceiptLedger`, `RefinesPareto`, and external-caller separation (`source ≠ strategy`).**
 - **Proven Variant Theorems (`ParetoCreditVault/Audit/Verity/Source/G3RecoveryClosure.lean`, `G3Recovery.lean`)**:
@@ -127,7 +134,7 @@ Per client feedback (17 Sep – 7 Oct 2026), every assumption used across the ad
   - `G3Recovery.defaultReceiptLedger_of_pending_and_zero_rate` & `G3RecoveryClosure.recovery_receipts_backed_of_pending_and_zero_rate` (`Guarantees.recovery1_receipts_backed_of_pending`)
 - **Axiom & Build Receipt**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G3Recovery.lean` and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`; receipt `audit/receipts/mission-G3-build.json`.
 
-### 3.7 `CLAIM-1` — Single-Use, Cross-User Isolated, Reserve-Backed Claims
+### 3.7 `CLAIM-1`: Single-Use, Cross-User Isolated, Reserve-Backed Claims
 - **What it is about**: Every successful normal or instant withdrawal claim transfers the user's entitlement once, zeroes the receipt so a subsequent repeat claim under residual-clearing premises transfers `0`, preserves all other users' receipts, and never overspends the strategy's underlying reserves (`ReserveBound`).
 - **Status**: **Unbacked-reserve counterexamples documented; adapted guarantee `CLAIM-1-SINGLE-USE-RESERVE-BACKED` proved under `InvFacts` and `A2`.**
 - **Counterexamples (`ParetoCreditVault/Audit/Verity/Source/G4Claim.lean`)**:
@@ -140,7 +147,7 @@ Per client feedback (17 Sep – 7 Oct 2026), every assumption used across the ad
   - `G4Claim.strategy_claimWithdrawRequest_reserve_backed` & `G4Claim.strategy_claimInstantWithdrawRequest_reserve_backed`
 - **Axiom & Build Receipt**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G4Claim.lean` (38 `#print axioms` checks) and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`; receipt `audit/receipts/mission-G4-build.json`.
 
-### 3.8 `INV-1` — 23-Clause Cross-Contract Invariant (`InvFacts`)
+### 3.8 `INV-1`: 23-Clause Cross-Contract Invariant (`InvFacts`)
 - **What it is about**: `InvFacts` (`ParetoCreditVault/Audit/Verity/Source/InvInterface.lean`) packages the 23-clause cross-contract storage, reserve-backing, checkpoint, and receipt-ledger invariant linking `IdleCDOEpochVariant`, `IdleCreditVault`, `IdleCDOTranche`, and `ERC20`.
 - **Establishment & Subsystem Preservation (`Guarantees.lean`, `InvFactsDeploy.lean`, `InvFinalizeCheckpoint.lean`, `InvClaimsStampClosure.lean`, `InvLedgerStep.lean`)**:
   - Established at fresh generated deployment with empty initial receipt maps (`InvFactsDeploy.run_InvFacts` and `InvLedger.run_InvFacts_noFuture`, aliased as `Guarantees.inv1_established_at_deployment`).
