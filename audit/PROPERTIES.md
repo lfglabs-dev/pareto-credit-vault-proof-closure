@@ -29,7 +29,7 @@ Based on client confirmations from William (`@bugduino`, Pareto / Idle Labs) on 
 - **Outcome**: **Refuted by `CE-1` (management fees) and `CE-4` (`depositDuringEpoch` + forced `updateAccounting`); adapted variant `PRICE-1-NO-FEE-EXCEPTIONS` PROVED (`Guarantees.price1_no_fee_exceptions_episode`).**
 - **Counterexamples**:
   - `Price1.price1_exception_restriction_refuted` (`CE-1`): Management-fee accrual in `_updateAccounting` lowers `priceAA` without loss or default *(expected economic behavior)*.
-  - `G5Price.depositDuringEpoch_excluded_CE4` (`CE-4`, Foundry PoC `tests/solidity/Price1DepositDuringEpoch.t.sol`): `depositDuringEpoch` prices shares against expected end-of-epoch NAV while crediting only principal to `lastNAVAA/BB`. If followed by a forced mid-epoch `cdo.updateAccounting()`, `priceAA` drops by `< 1 ppm` in AA-only vaults (1-wei rounding) or `1–10 bps` in two-tranche `AA+BB` vaults after a negative junior withdrawal adjustment.
+  - `G5Price.depositDuringEpoch_excluded_CE4` (`CE-4`, Foundry PoC `tests/solidity/Price1DepositDuringEpoch.t.sol`): `depositDuringEpoch` prices shares against expected end-of-epoch NAV while crediting only principal to `lastNAVAA/BB`. If followed by a forced mid-epoch `cdo.updateAccounting()`, `priceAA` drops by `<= 1 ppm` in bounded AA-only fuzzing (1-wei rounding) or `> 1 bp` (~6.9 bps in concrete witness) in two-tranche `AA+BB` vaults after a negative junior withdrawal adjustment.
 - **Proven Variant & Theorems (`G5Price.lean`, `Price1Proof.lean`)**:
   - `G5Price.price1_fees_episode` (`Guarantees.price1_no_fee_exceptions_episode`)
   - `Price1Proof.epochUpdateAccounting_priceAA_ge` & `Price1Proof.publicUpdateAccounting_priceAA_ge`
@@ -55,10 +55,11 @@ Based on client confirmations from William (`@bugduino`, Pareto / Idle Labs) on 
 
 ### 2.4 `APR0-1` — Zero-APR Principal Once & Realized-Interest Share
 - **Original Statement**: A withdrawal request during a `0%` APR epoch retains its principal once and receives only its pro-rata share of that epoch's realized interest, without double-crediting across repeated settlements or later requests.
-- **Outcome**: **Cross-epoch stale request counterexample documented; adapted variant `APR0-1-EPOCH-HISTORY` PROVED (`Guarantees.apr0_settlement_once_with_realized_share`, `Guarantees.apr0_public_stop_to_settlement`).**
-- **Proven Variant & Theorems (`G1Apr0.lean`, `G1Apr0StopSettlement.lean`, `Apr0Full.lean`)**:
+- **Outcome**: **On `54502d1`, `_requestWithdrawApr0` calls `_settleApr0` before restamping `apr0Users[_user].principalEpoch = currentEpoch` (`Apr0Full.old_request_restamps`); adapted variant `APR0-1-EPOCH-HISTORY` PROVED (`Guarantees.apr0_settlement_once_with_realized_share`, `Guarantees.apr0_public_stop_to_settlement`).**
+- **Proven Variant & Theorems (`G1Apr0.lean`, `G1Apr0StopSettlement.lean`, `G1Apr0PublicHistory.lean`, `Apr0Full.lean`)**:
   - `G1Apr0.generated_settlement_with_realized_share` (`Guarantees.apr0_settlement_once_with_realized_share`)
   - `G1Apr0.public_stop_immediate_settlement_under_facts_fresh` (`Guarantees.apr0_public_stop_to_settlement`)
+  - `G1Apr0.public_stop_epoch_history_settlement_under_facts_fresh`
   - `G1Apr0Witness.PositiveLater.realized_share_nonvacuous` (`Guarantees.apr0_positive_allocation_witness`)
 
 ### 2.5 `LOSS-1` — Explicit Borrower Loss Allocation & `BB`-First Waterfall
@@ -72,7 +73,7 @@ Based on client confirmations from William (`@bugduino`, Pareto / Idle Labs) on 
 
 ### 2.6 `RECOVERY-1` — One-Time Backed Default Finalization
 - **Original Statement**: `finalizeDefault` requires a default, cannot succeed twice, computes a single shared recovery multiplier `r = floor(R0 * 10^18 / T)` over all eligible active and pending bases, and backs the reserve with underlying tokens.
-- **Outcome**: **Post-default boundary obstruction documented (`Guarantees.recovery1_boundary_obstruction`); adapted variant `RECOVERY-1-RECEIPTS-BACKED` PROVED (`Guarantees.recovery1_receipts_backed`, `Guarantees.recovery1_receipts_backed_of_pending`).**
+- **Outcome**: **Post-default boundary obstruction documented (`Guarantees.recovery1_boundary_obstruction`); adapted variant `RECOVERY-1-RECEIPTS-BACKED` PROVED under `InvFacts` and `DefaultReceiptLedger` (`Guarantees.recovery1_receipts_backed`, `Guarantees.recovery1_receipts_backed_of_pending`).**
 - **Proven Variant & Theorems (`G3RecoveryClosure.lean`, `G3Recovery.lean`)**:
   - `G3RecoveryClosure.recovery_receipts_backed` (`Guarantees.recovery1_receipts_backed`)
   - `G3RecoveryClosure.recovery_receipts_backed_of_pending_and_zero_rate` (`Guarantees.recovery1_receipts_backed_of_pending`)
@@ -87,3 +88,4 @@ Based on client confirmations from William (`@bugduino`, Pareto / Idle Labs) on 
   - `G4Claim.strategy_claimWithdrawRequest_second_call_zero` & `G4Claim.strategy_claimInstantWithdrawRequest_second_call_zero`
   - `G4Claim.strategy_claimWithdrawRequest_other_user_frame` & `G4Claim.strategy_claimInstantWithdrawRequest_other_user_frame`
   - `G4Claim.Witness.claim1_normal_funded_joint_witness` (`Guarantees.claim1_normal_funded_witness`)
+

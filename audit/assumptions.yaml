@@ -99,11 +99,11 @@
     {
       "id": "A-P1",
       "title": "PRICE-1 checkpoint coherence (named assumption of the revised PRICE-1 theorem)",
-      "statement": "At the pre-state of the accounting step, the saved AA price and the saved AA NAV are coherent: priceAA * S <= lastNAVAA * ONE_TRANCHE_TOKEN, where S is the tranche supply read by the generated model. In the pinned Verity model _trancheSupply is lowered with the fixed adversary stub and returns the constant stubWord(\"IdleCDOTranche.totalSupply\", []) = 26 (model limitation, not a property of the deployed tranche). Checkpoint preservation under mint/burn at the saved price is proved on the independent domain (Spec.PriceArithmetic.savedPriceCoherent_mint/_burn); preservation by the generated bodies across an episode is NOT proved.",
+      "statement": "At the pre-state of the accounting step, the saved AA price and the saved AA NAV are coherent: priceAA * S <= lastNAVAA * ONE_TRANCHE_TOKEN, where S is the tranche supply read by the generated model (linked to the real IdleCDOTranche.totalSupply cross-contract storage slot via RefinesPareto / Fidelity.lean). Discharged from InvFacts (CheckpointAA / CheckpointBB) in G5Price.price1_fees_episode across the non-depositDuringEpoch episode step family, while depositDuringEpoch is refuted by CE-4 (G5Price.depositDuringEpoch_excluded_CE4).",
       "classification": "named assumption (PRICE-1 revised)",
-      "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)",
+      "producer": "closure (Source/Price1Proof.lean, PriceAssumptions; Source/G5Price.lean)",
       "client_alignment": "ISSUE-MASKING ASSUMPTION ON MID-EPOCH DEPOSIT + FORCED ACCOUNTING (CE-4)",
-      "client_note_2026_10_07": "Holds across standard transitions, but depositDuringEpoch followed by a mid-epoch forced updateAccounting() lowers priceAA by < 1 ppm in AA-only vaults or 1-10 bps with BB negative adjustment (see Foundry PoC tests/solidity/Price1DepositDuringEpoch.t.sol). Recommendation: avoid mid-epoch forced updateAccounting or cap minted shares."
+      "client_note_2026_10_07": "Holds across standard transitions (discharged by InvFacts), but depositDuringEpoch followed by a mid-epoch forced updateAccounting() lowers priceAA by <= 1 ppm in bounded AA-only fuzzing or > 1 bp (~6.9 bps in concrete witness) with BB negative adjustment (see Foundry PoC tests/solidity/Price1DepositDuringEpoch.t.sol). Recommendation: avoid mid-epoch forced updateAccounting or cap minted shares."
     },
     {
       "id": "A-P2",

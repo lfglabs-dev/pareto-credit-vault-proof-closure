@@ -56,9 +56,11 @@ the checkpoint inequality `priceAA * supply <= lastNAVAA * 1e18`, so a subsequen
 abbrev price1_depositDuringEpoch_counterexample :=
   @G5Price.depositDuringEpoch_excluded_CE4
 
-/-- `PRICE-1-NO-FEE-EXCEPTIONS`: Under `InvFacts` (which discharges `A-P1` and `A-P3`),
-saved tranche prices do not decrease across accounting and episode transitions except on
-registered borrower loss, default finalization, or positive management-fee accrual. -/
+/-- `PRICE-1-NO-FEE-EXCEPTIONS`: Over the `G5Price.PriceEpisode` step family (`updateAccounting`,
+loss `stopEpoch`, and `finalizeDefault`) under `InvFacts` (which discharges `A-P1` and the fee
+bound of `A-P3`), `A-P2` (`NoUnregisteredNavDrop`), `lastNAVBB < 2^255`, and non-empty `AA`
+supply, saved `priceAA` does not decrease except on registered borrower loss, default
+finalization, or positive management-fee accrual. -/
 abbrev price1_no_fee_exceptions_episode :=
   @G5Price.price1_fees_episode
 
@@ -76,7 +78,7 @@ abbrev apr1_unrestricted_setter_counterexample :=
 
 /-- `APR-1` under `A7`: Under `InvFacts` and assumption `A7` (no strategy APR setter call
 while an epoch is running), the APR used for running-epoch calculations stays fixed across
-all running-epoch transitions. -/
+the modeled running-epoch entrypoints (`G5Apr.AprTrace`). -/
 abbrev apr1_stable_under_A7 :=
   @G5Apr.apr1_trace_under_invfacts_A7
 
@@ -93,14 +95,15 @@ abbrev interest1_override_replaces_commitment :=
   @Interest1Stop.interest2_override_refuted
 
 /-- `INTEREST-1-EPISODE-SETTLEMENT` (Cash mode): From an `InvFacts` start state through an
-episode trace to a normal cash `stopEpoch`, `expectedEpochInterest` and `lastEpochInterest`
-match the specification formula net of fees. -/
+episode trace to a normal cash `stopEpoch` (`_interest = 0`, `_lossAmount = 0`,
+`pendingApr0Withdraws = 0`), `expectedEpochInterest` and `lastEpochInterest` match the
+specification formula net of fees. -/
 abbrev interest1_episode_cash_settlement :=
   @G5Interest.interest1_episode_cash_settlement
 
 /-- `INTEREST-1-EPISODE-SETTLEMENT` (Minted mode): From an `InvFacts` start state through an
-episode trace to a normal minted-interest `stopEpoch`, `lastEpochInterest` matches the
-specification formula net of fees. -/
+episode trace to a normal minted-interest `stopEpoch` (`_interest = 0`, `_lossAmount = 0`,
+`pendingApr0Withdraws = 0`), `lastEpochInterest` matches the specification formula net of fees. -/
 abbrev interest1_episode_minted_settlement :=
   @G5Interest.interest1_episode_minted_settlement
 
@@ -110,13 +113,17 @@ abbrev interest1_episode_witness :=
 
 /-! ## 4. `APR0-1` — Zero-APR Principal Once & Realized-Interest Share -/
 
-/-- `APR0-1-EPOCH-HISTORY`: Under `InvFacts`, `Apr0RateFresh`, and same-epoch request
-history (`requestEpoch = currentEpoch`), APR0 settlement credits the user's principal once
-and bounds their realized interest by their pro-rata share of the epoch's APR0 allocation. -/
+/-- `APR0-1`: Generated single-call APR0 settlement theorem (`G1Apr0.generated_settlement_with_realized_share`)
+showing that when `principalEpoch` has a positive recorded `apr0RateByEpoch` and is strictly
+earlier than `epochNumber`, settlement credits the user's principal once and bounds their
+realized interest by their pro-rata share of the epoch's APR0 allocation. -/
 abbrev apr0_settlement_once_with_realized_share :=
   @G1Apr0.generated_settlement_with_realized_share
 
-/-- `APR0-1-EPOCH-HISTORY` transport-free stop-to-settlement composition. -/
+/-- `APR0-1-EPOCH-HISTORY`: Under `InvFacts`, `Apr0RateFresh`, and same-epoch request
+history (`requestEpoch = currentEpoch`), immediate settlement after a public non-default
+cash `stopEpoch` (`_interest > 1`) credits principal once and bounds realized interest by
+the closing epoch's APR0 share. -/
 abbrev apr0_public_stop_to_settlement :=
   @G1Apr0.public_stop_immediate_settlement_under_facts_fresh
 
@@ -126,8 +133,9 @@ abbrev apr0_positive_allocation_witness :=
 
 /-! ## 5. `LOSS-1` — Explicit Borrower Loss Allocation & `BB`-First Waterfall -/
 
-/-- `LOSS-1` Counterexample: Literal exact-equality NAV conservation without the 1-wei
-integer-division rounding bound or non-zero tranche supply guard is refuted. -/
+/-- `LOSS-1` Counterexample: Literal unguarded `LOSS-1` statement (requiring net NAV change
+to equal gross explicit loss `L` even when positive interest/fees are settled in the same
+`stopEpoch`) is refuted under `InvFacts`. -/
 abbrev loss1_unguarded_counterexample :=
   @G2LossClosure.literal_unguarded_loss1_counterexample_invFacts
 
@@ -138,8 +146,9 @@ abbrev loss1_pending_active_allocation :=
   @G2Loss.stopEpochWithDuration_allocation
 
 /-- `LOSS-1` Waterfall & Conservation: Active loss is absorbed by `BB` tranche NAV first
-and `AA` tranche NAV second, conserving total loss and tranche accounting up to integer
-rounding. -/
+and `AA` tranche NAV second, conserving total explicit loss across pending and active
+tranches (paired with `G2LossClosure.stopEpoch_records_loss_prices_registeredLoss` under
+`NegativeWaterfallEnabled` on the generated `stopEpoch`). -/
 abbrev loss1_bb_first_waterfall_and_conservation :=
   @G2LossClosure.loss1_waterfall_and_accounting_conservation
 
@@ -155,9 +164,10 @@ default transition (`DefaultReceiptLedger`). -/
 abbrev recovery1_boundary_obstruction :=
   @G3RecoveryBoundaryObstruction.ledger_not_implied
 
-/-- `RECOVERY-1-RECEIPTS-BACKED`: Under `InvFacts` and `DefaultReceiptLedger`,
-`finalizeDefault` succeeds at most once, sets the shared `defaultRecoveryRate`, and backs
-all normal and instant recovery entitlements with `strategyUnderlyingBalance`. -/
+/-- `RECOVERY-1-RECEIPTS-BACKED`: Under `InvFacts`, `DefaultReceiptLedger`, `RefinesPareto`,
+and `source ≠ strategy`, `finalizeDefaultRecovery` succeeds at most once, sets the shared
+`defaultRecoveryRate`, and backs all normal and instant recovery entitlements with
+`strategyUnderlyingBalance`. -/
 abbrev recovery1_receipts_backed :=
   @G3RecoveryClosure.recovery_receipts_backed
 
@@ -176,15 +186,17 @@ on insufficient underlying ERC-20 balance. -/
 abbrev claim1_unbacked_reverts_counterexample :=
   @G4Claim.unbacked_funded_claim_reverts_CE
 
-/-- `CLAIM-1-SINGLE-USE-RESERVE-BACKED` (Normal Claims): Under `InvFacts`, CDO
-`claimWithdrawRequest` transfers the user's entitlement once, zeroes the receipt so a second
-call transfers `0`, preserves all other users' receipts, and maintains `ReserveBound`. -/
+/-- `CLAIM-1-SINGLE-USE-RESERVE-BACKED` (Normal Claims): Under `InvFacts`, a successful CDO
+`claimWithdrawRequest` transfers the user's entitlement once, zeroes the receipt (paired with
+`G4Claim.strategy_claimWithdrawRequest_second_call_zero`), preserves all other users'
+receipts, and maintains `ReserveBound`. -/
 abbrev claim1_normal_single_use_reserve_backed :=
   @G4Claim.claim1_cdo_claimWithdrawRequest
 
-/-- `CLAIM-1-SINGLE-USE-RESERVE-BACKED` (Instant Claims): Under `InvFacts`, CDO
-`claimInstantWithdrawRequest` transfers the user's entitlement once, zeroes the receipt so a
-second call transfers `0`, preserves all other users' receipts, and maintains `ReserveBound`. -/
+/-- `CLAIM-1-SINGLE-USE-RESERVE-BACKED` (Instant Claims): Under `InvFacts`, a successful CDO
+`claimInstantWithdrawRequest` transfers the user's entitlement once, zeroes the receipt
+(paired with `G4Claim.strategy_claimInstantWithdrawRequest_second_call_zero`), preserves all
+other users' receipts, and maintains `ReserveBound`. -/
 abbrev claim1_instant_single_use_reserve_backed :=
   @G4Claim.claim1_cdo_claimInstantWithdrawRequest
 
@@ -192,7 +204,7 @@ abbrev claim1_instant_single_use_reserve_backed :=
 abbrev claim1_normal_funded_witness :=
   @G4Claim.Witness.claim1_normal_funded_joint_witness
 
-/-! ## 8. `INV-1` — Cross-Contract Inductive Invariant (`InvFacts`) -/
+/-! ## 8. `INV-1` — Cross-Contract Invariant Establishment & Subsystem Preservation (`InvFacts`) -/
 
 /-- `INV-1` Establishment at fresh generated deployment (`InvFacts` + `NoFutureNormalReceipts`). -/
 abbrev inv1_established_at_deployment :=
@@ -202,11 +214,12 @@ abbrev inv1_established_at_deployment :=
 abbrev inv1_preserved_by_finalizeDefault :=
   @Invariant.cdo_finalizeDefault_preserves_FinalizeInvD
 
-/-- `INV-1` Preservation across normal claims (`StampCurrent` and `ClosureInvD`). -/
+/-- `INV-1` Preservation of `StampCurrent` across CDO normal claims. -/
 abbrev inv1_preserved_by_claims :=
   @Invariant.InvClaimsStamp.cdo_claim_preserves_StampCurrent
 
-/-- `INV-1` Pending-withdrawal ledger preservation step (`PendingLedger` + `NoFutureNormalReceipts`). -/
+/-- `INV-1` Conditional step-induction harness across the pending-withdrawal ledger
+(parameterized by `InvLedger.InvFactsStepObligations`). -/
 abbrev inv1_preserved_by_ledger_step :=
   @InvLedger.InvFacts_step_facts
 
