@@ -29,8 +29,8 @@ def normalBody (ctx : Contracts.ExecutableCallContext) (s : ContractState) : Con
       let feesNext ← Stdlib.Math.addPanic _pendingWithdrawFees totalFees
       setStorage IdleCDOEpochVariant.pendingWithdrawFees feesNext
       let adjustment ← getStorage IdleCDOEpochVariant.interestForOverUnderPerformance
-      let adjustmentNext ← Stdlib.Math.addPanic adjustment (Core.Int256.toUint256 __discr.2)
-      setStorage IdleCDOEpochVariant.interestForOverUnderPerformance adjustmentNext
+      let adjustmentNext ← Stdlib.Math.addPanic (toInt256 adjustment) __discr.2
+      setStorage IdleCDOEpochVariant.interestForOverUnderPerformance (toUint256 adjustmentNext)
       IdleCDOEpochVariant._strategyRequestWithdraw ctx (strategyOf s) net s.sender (1000000 : Uint256)
       IdleCDOEpochVariant._withdrawOps ctx 1000000000000000000 (1000000 : Uint256) (aaOf s)
       Pure.pure net
