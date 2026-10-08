@@ -227,4 +227,23 @@ theorem public_joint_nonvacuity : ∃ s t : ContractState,
   exact ⟨before,publicAfter,facts,pareto_refines cdo strat tok,public_success,
     by decide +kernel,by decide +kernel,by decide +kernel⟩
 
+
+/-- Public CDO recovery theorem and all its hypotheses discharged on the same
+fixture with two positive receipt holders and a nonzero external recovery. -/
+theorem cdo_receipts_backed_nonvacuity :
+    InvFacts before ∧ DefaultReceiptLedger before ∧
+    RefinesPareto ctx before.thisAddress (strategyOf before) (tokenOf before) ∧
+    strategyOf before ≠ owner ∧
+    IdleCDOEpochVariant.finalizeDefault ctx 1 owner before = .success () publicAfter ∧
+    ParetoCreditVault.Audit.Spec.RecoveryMultiplier
+      (publicAfter.storageWords (.contractSlot strat.toNat 222)).val
+      (G3RecoveryClosure.receiptTotalBasis before) =
+      some (publicAfter.storageWords (.contractSlot strat.toNat 223)).val ∧
+    (publicAfter.storageWords (.contractSlot strat.toNat 222)).val ≤
+      (publicAfter.storageWords (.scoped tok.toNat (.map 0 strat))).val := by
+  have hb := G3RecoveryClosure.cdo_finalizeDefault_receipts_backed facts default_ledger
+    (pareto_refines cdo strat tok) (by decide +kernel) public_success
+  exact ⟨facts,default_ledger,pareto_refines cdo strat tok,by decide +kernel,
+    public_success,hb.2.1,hb.2.2⟩
+
 end ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness

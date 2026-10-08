@@ -1,8 +1,17 @@
 import ParetoCreditVault.Audit.Verity.Source.Price1Proof
 import ParetoCreditVault.Audit.Verity.Source.G2LossWitnessFacts
+import ParetoCreditVault.Audit.Verity.Source.Price1Lifecycle
+import ParetoCreditVault.Audit.Verity.Source.G1Apr0Nonvacuity
+import ParetoCreditVault.Audit.Verity.Source.G3RecoveryCdoPrefix
 
 /-!
-# G-5 / PRICE-1-FEES (under A-INV-FACTS, A-P2, A-P3-NAVBB, A-P-NONEMPTY)
+# G-5 / PRICE-1-FEES and full public lifecycle
+
+`price1_full_lifecycle_episode` additionally covers public `depositAA`,
+`depositBB`, `startEpoch`, and `requestWithdraw`. A-P2 is explicit at the
+post-skim accounting input; InvFacts/nonemptiness/NAV bounds are required at
+each transaction boundary. The deposit/request decomposition currently
+requires zero keyring. `depositDuringEpoch` remains excluded by CE-4.
 
 Named variant of the revised PRICE-1 statement (`Spec.PricePreservationWithFees`,
 fees as a permitted reduction) over a FULL EPISODE of generated public price
@@ -133,6 +142,228 @@ theorem depositDuringEpoch_excluded_CE4 :
   obtain ⟨s, t, v, hr, _, hw, hc, hd, _, _, hn⟩ := depositDuringEpoch_can_break_AP1
   exact ⟨s, t, v, hr, hw, hc, hd, hn⟩
 
+
+/-! Full public lifecycle. A-P2 is evaluated at the actual skim/guard/accounting
+boundary. It is not assumed on arbitrary price-preserving states. Keyring-zero
+is explicit for the currently merged entrypoint decomposition lemmas. -/
+
+/-- The exact possible accounting entry after the donation skim and read-only guard. -/
+def lifecycleAccountingEntry (s u : ContractState) : Prop :=
+  ∃ e c r, u = Steps.withJ (Steps.skimState s (tokenOf s)) e c r
+
+def LifecycleNavBound (ctx : Contracts.ExecutableCallContext) (s : ContractState) : Prop :=
+  ∀ s1 s2 nav, IdleCDOCreditVault._accrueManagementFee ctx s = .success () s1 →
+    IdleCDOCreditVault.getContractValue ctx s1 = .success nav s2 →
+    nav.val < 2 ^ 255 ∧
+    (s.readSlot IdleCDOCreditVault.lastNAVAA.slot).val + (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val ≤
+      nav.val + ((s1.readSlot IdleCDOCreditVault.unclaimedFees.slot).val -
+        (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val)
+
+def lifecycleNoUnregisteredNavDrop (ctx : Contracts.ExecutableCallContext) (s : ContractState) : Prop :=
+  ∀ u, lifecycleAccountingEntry s u → LifecycleNavBound ctx u
+
+/-- Positive accrual at a genuine lifecycle accounting boundary. -/
+def lifecycleManagementFeeAccrual (s : ContractState) : Prop :=
+  ∃ ctx u v, lifecycleAccountingEntry s u ∧
+    IdleCDOCreditVault._accrueManagementFee ctx u = .success () v ∧
+    (u.readSlot IdleCDOCreditVault.unclaimedFees.slot).val <
+      (v.readSlot IdleCDOCreditVault.unclaimedFees.slot).val
+
+inductive FullLifecyclePriceStep : ContractState → ContractState → Prop where
+  | existing {s t} (h : sourcePriceStep s t) : FullLifecyclePriceStep s t
+  | depositAA {s t} {ctx : Contracts.ExecutableCallContext} {amount v} (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+      (keyring : s.readAddrSlot Steps.keyringSlot = zeroAddress)
+      (ap2 : lifecycleNoUnregisteredNavDrop ctx s)
+      (call : IdleCDOEpochVariant.depositAA ctx amount s = .success v t) : FullLifecyclePriceStep s t
+  | depositBB {s t} {ctx : Contracts.ExecutableCallContext} {amount v} (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+      (keyring : s.readAddrSlot Steps.keyringSlot = zeroAddress)
+      (ap2 : lifecycleNoUnregisteredNavDrop ctx s)
+      (call : IdleCDOEpochVariant.depositBB ctx amount s = .success v t) : FullLifecyclePriceStep s t
+  | startEpoch {s t} {ctx : Contracts.ExecutableCallContext} (call : IdleCDOEpochVariant.startEpoch ctx s = .success () t) : FullLifecyclePriceStep s t
+  | requestWithdraw {s t} {ctx : Contracts.ExecutableCallContext} {amount v} {tr : Address}
+      (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+      (keyring : s.readAddrSlot Steps.keyringSlot = zeroAddress)
+      (ap2 : lifecycleNoUnregisteredNavDrop ctx s)
+      (call : IdleCDOEpochVariant.requestWithdraw ctx amount tr s = .success v t) : FullLifecyclePriceStep s t
+
+/-- Skimming underlying cannot alter the price/checkpoint/supply observations. -/
+theorem lifecycleAccountingEntry_priceView {s u : ContractState} (hi : InvFacts s)
+    (h : lifecycleAccountingEntry s u) : PriceView s u := by
+  obtain ⟨e,c,r,rfl⟩ := h
+  have hk := Steps.keep_underlyingsTo s (s.readAddrSlot IdleCDOEpochVariant.feeReceiver.slot)
+    ((s.storageWords (.scoped (tokenOf s).toNat (.map 0 s.thisAddress)))) (Steps.natne hi.deployment.cdo.ne_tok)
+  refine ⟨hk.this_eq, ?_, ?_, ?_⟩
+  · intro n
+    unfold Steps.skimState
+    exact Steps.underlyingsTo_frame s _ _ (.slot n) (by simp [Steps.OwnAlias])
+      (by simp [Steps.WfKey]) (by simp)
+  · intro n
+    exact congrArg wordToAddress (hk.keys (.addr n) trivial)
+  · intro tr
+    have hthis : (Steps.skimState s (tokenOf s)).thisAddress = s.thisAddress := hk.this_eq
+    simp only [supplyOf, Steps.withJ_thisAddress,Steps.withJ_storageWords,hthis]
+    split_ifs with he
+    · unfold Steps.skimState
+      exact Steps.underlyingsTo_frame s _ _ (.slot 2) (by simp [Steps.OwnAlias]) (by simp [Steps.WfKey]) (by simp)
+    · unfold Steps.skimState
+      exact Steps.underlyingsTo_frame s _ _ (.contractSlot tr.toNat 2)
+        (by simp [Steps.OwnAlias,Steps.natne (Ne.symm he)]) (by simp [Steps.WfKey]) (by simp)
+
+theorem lifecycle_priceBounds {s u : ContractState} (hi : InvFacts s)
+    (hn : APNonempty s) (hbb : AP3NavBB s) (hu : lifecycleAccountingEntry s u) : PriceBounds u := by
+  have hv := lifecycleAccountingEntry_priceView hi hu
+  obtain ⟨h0,h1,h2,h3⟩ := priceBounds_of_facts hi hn hbb
+  simpa only [PriceBounds,hv.2.1,hv.2.2.1,hv.2.2.2] using And.intro h0 (And.intro h1 (And.intro h2 h3))
+
+theorem lifecycle_accounting_drop {s t u a : ContractState} {b : Bool}
+    {ctx : Contracts.ExecutableCallContext}
+    (dom : G5PriceDomain s) (entry : lifecycleAccountingEntry s u)
+    (ap2 : lifecycleNoUnregisteredNavDrop ctx s)
+    (call : IdleCDOEpochVariant._updateAccounting ctx u = .success b a)
+    (post : t.readSlot Steps.priceAASlot = a.readSlot Steps.priceAASlot)
+    (drop : priceAAOf t < priceAAOf s) : lifecycleManagementFeeAccrual s := by
+  have hv := lifecycleAccountingEntry_priceView dom.1 entry
+  obtain ⟨h0,h1,h2,h3⟩ := lifecycle_priceBounds dom.1 dom.2.2.1 dom.2.2.2 entry
+  rcases epochUpdateAccounting_priceAA_ge ctx u a b call h0 h1 h2 h3 (ap2 u entry) with hge | ⟨v,hacc,hlt⟩
+  · have hp : priceAAOf t = priceAAOf a := congrArg Core.Uint256.val post
+    have hpre : priceAAOf u = priceAAOf s := congrArg Core.Uint256.val (hv.2.1 _)
+    change priceAAOf u ≤ priceAAOf a at hge
+    omega
+  · exact ⟨ctx,u,v,entry,hacc,hlt⟩
+
+
+/-- A-P2 can be discharged from explicit pre-accounting formulas. This lemma
+makes journal quantification in the lifecycle entry non-vacuous. -/
+theorem lifecycle_nav_bound_of_formula {s : ContractState} {ctx : Contracts.ExecutableCallContext}
+    (hw : DeploymentWiring s)
+    (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hmath : let u := Steps.skimState s (tokenOf s)
+      (Steps.uaNav u (strategyOf s) (tokenOf s)).val < 2 ^ 255 ∧
+      (u.readSlot IdleCDOCreditVault.lastNAVAA.slot).val + (u.readSlot IdleCDOCreditVault.lastNAVBB.slot).val ≤
+        (Steps.uaNav u (strategyOf s) (tokenOf s)).val +
+        ((Steps.accruedManagementFees u (strategyOf s)).val -
+          (u.readSlot IdleCDOCreditVault.unclaimedFees.slot).val)) :
+    lifecycleNoUnregisteredNavDrop ctx s := by
+  intro u hu s1 s2 nav hacc hnav
+  obtain ⟨e,c,r,rfl⟩ := hu
+  let a := Steps.skimState s (tokenOf s)
+  have hk : Steps.AddrKeep s a := Steps.keep_underlyingsTo s _ _ (Steps.natne hw.cdo.ne_tok)
+  have hwu := (hw.cdo.of_keep hk).withJ' (e := e) (c := c) (r := r)
+  have hru := Steps.href_of_keep href (hk.trans (Steps.keep_withJ _ e c r))
+  obtain ⟨c1,r1,rfl⟩ := Steps.accrueManagementFee_value hru hwu.ne_strat hwu.strat_ne_tok hwu.stratTok_eq hacc
+  have hst' : (ParetoCreditVault.Audit.Common.Exec.withCallsRd
+      (Steps.managementAccruedState (Steps.withJ a e c r) (strategyOf s)) c1 r1).readAddrSlot
+      IdleCDOCreditVault.strategyToken.slot = strategyOf s := by
+    simpa [IdleCDOCreditVault.strategyToken] using hwu.stratTok_eq
+  have htk' : (ParetoCreditVault.Audit.Common.Exec.withCallsRd
+      (Steps.managementAccruedState (Steps.withJ a e c r) (strategyOf s)) c1 r1).readAddrSlot
+      IdleCDOCreditVault.token.slot = tokenOf s := by
+    simpa [IdleCDOCreditVault.token] using hwu.tok_eq
+  have hnv := (Steps.contractValue_value hru (by simpa using hwu.ne_strat) (by simpa using hwu.ne_tok)
+    hwu.strat_ne_tok hst' htk' hnav).1
+  have huf : (ParetoCreditVault.Audit.Common.Exec.withCallsRd
+      (Steps.managementAccruedState (Steps.withJ a e c r) (strategyOf s)) c1 r1).readSlot
+      IdleCDOCreditVault.unclaimedFees.slot = Steps.accruedManagementFees a (strategyOf s) := by
+    simp [Steps.managementAccruedState, Steps.unclaimedFeesSlot, Steps.latestHarvestBlockSlot,
+      IdleCDOCreditVault.unclaimedFees, IdleCDOCreditVault.latestHarvestBlock,
+      ContractState.readSlot_writeSlot_other, ContractState.readSlot_writeSlot_same]
+  have hnav_eq : nav = Steps.uaNav a (strategyOf s) (tokenOf s) := hnv
+  rw [hnav_eq, huf]
+  simpa only [a, Steps.withJ_readSlot] using hmath
+
+def FullLifecycleException (s t : ContractState) : Prop :=
+  registeredLossInSourceStep s t ∨ defaultFinalizationInSourceStep s t ∨
+    managementFeeAccrualInSourceStep s t ∨ lifecycleManagementFeeAccrual s
+
+/-- PRICE-1 for the complete declared public lifecycle surface. -/
+theorem price1_full_lifecycle_step {s t : ContractState} (dom : G5PriceDomain s)
+    (step : FullLifecyclePriceStep s t) (drop : priceAAOf t < priceAAOf s) : FullLifecycleException s t := by
+  cases step with
+  | existing h =>
+    rcases price1_fees_step s t h dom drop with hl | hd | hf
+    · exact Or.inl hl
+    · exact Or.inr (Or.inl hd)
+    · exact Or.inr (Or.inr (Or.inl hf))
+  | startEpoch h =>
+    have hp := (Steps.startEpoch_priceAA_frame (strategyOf s) (tokenOf s) _
+      s () t (Invariant.deployment_cdoFrm dom.1.deployment (fun n => n = Steps.priceAASlot)) h).1.keep_eq _ (Or.inl rfl)
+    have he : priceAAOf t = priceAAOf s := congrArg Core.Uint256.val hp
+    omega
+  | depositAA href hk ap2 h =>
+    unfold IdleCDOEpochVariant.depositAA at h
+    obtain ⟨tr,q,htr,h⟩ := ParetoCreditVault.Audit.Common.Exec.bindM_success.mp h
+    obtain ⟨hv,hq⟩ := ParetoCreditVault.Audit.Common.Exec.getStorageAddr_inv htr
+    obtain rfl := hq.symm
+    obtain ⟨m,sm,call,ht⟩ := ParetoCreditVault.Audit.Common.Exec.bindM_success.mp h
+    obtain ⟨rfl,rfl⟩ := ParetoCreditVault.Audit.Common.Exec.pure_success.mp ht
+    have hne : s.thisAddress ≠ tr := by rw [hv]; exact dom.1.deployment.cdo.ne_aa
+    obtain ⟨_,_,_,hz | ⟨e,c,r,b,u,ha,hp⟩⟩ := Steps.epochDeposit_price_factors href dom.1.deployment.cdo hne hk call
+    · subst hz
+      have hj := (Steps.epochDeposit_success href dom.1.deployment.cdo hne hk call).2.2
+      have hp : sm.readSlot Steps.priceAASlot = s.readSlot Steps.priceAASlot := by
+        rw [Steps.readSlot_eq_sw,hj.sw]
+        simp only [Steps.epochDepositState,beq_self_eq_true,↓reduceIte]
+        exact (lifecycleAccountingEntry_priceView dom.1 ⟨[],[],[],rfl⟩).2.1 _
+      have he : priceAAOf sm = priceAAOf s := congrArg Core.Uint256.val hp
+      omega
+    · exact Or.inr (Or.inr (Or.inr (lifecycle_accounting_drop dom ⟨e,c,r,rfl⟩ ap2 ha hp drop)))
+  | depositBB href hk ap2 h =>
+    obtain ⟨_,_,_,hj⟩ := Steps.epochDepositBB_success href dom.1.deployment.cdo hk h
+    -- The generated BB wrapper is only read/guard operations before `_deposit`.
+    unfold IdleCDOEpochVariant.depositBB at h
+    obtain ⟨en, s1, hen, h⟩ := ParetoCreditVault.Audit.Common.Exec.bindM_success.mp h
+    obtain ⟨henv, hs1⟩ := ParetoCreditVault.Audit.Common.Exec.getStorage_inv hen
+    obtain rfl := hs1.symm
+    obtain ⟨guard, s2, hg, h⟩ := ParetoCreditVault.Audit.Common.Exec.bindM_success.mp h
+    unfold IdleCDOEpochVariant._checkNotAuthorized at hg
+    have hne0 : ¬ (en == 0) = true := by
+      intro hz
+      rw [if_pos hz] at hg
+      exact ParetoCreditVault.Audit.Common.Exec.revertCustomError_not_success hg
+    rw [if_neg hne0] at hg
+    obtain ⟨-, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.pure_success.mp hg
+    obtain ⟨tr, s3, htr, h⟩ := ParetoCreditVault.Audit.Common.Exec.bindM_success.mp h
+    obtain ⟨hv, hs3⟩ := ParetoCreditVault.Audit.Common.Exec.getStorageAddr_inv htr
+    obtain rfl := hs3.symm
+    obtain ⟨v, sm, hc, h⟩ := ParetoCreditVault.Audit.Common.Exec.bindM_success.mp h
+    obtain ⟨rfl, rfl⟩ := ParetoCreditVault.Audit.Common.Exec.pure_success.mp h
+    have hne : s.thisAddress ≠ tr := by rw [hv]; exact dom.1.deployment.cdo.ne_bb
+    obtain ⟨_,_,_,hz | ⟨e,c,r,b,u,ha,hp⟩⟩ := Steps.epochDeposit_price_factors href dom.1.deployment.cdo hne hk hc
+    · subst hz
+      have hp : sm.readSlot Steps.priceAASlot = s.readSlot Steps.priceAASlot := by
+        rw [Steps.readSlot_eq_sw,hj.sw]
+        simp only [Steps.epochDepositState,beq_self_eq_true,↓reduceIte]
+        exact (lifecycleAccountingEntry_priceView dom.1 ⟨[],[],[],rfl⟩).2.1 _
+      have he : priceAAOf sm = priceAAOf s := congrArg Core.Uint256.val hp
+      omega
+    · exact Or.inr (Or.inr (Or.inr (lifecycle_accounting_drop dom ⟨e,c,r,rfl⟩ ap2 ha hp drop)))
+  | requestWithdraw href hk ap2 h =>
+    obtain ⟨e,c,r,b,u,ha,hp⟩ := Steps.cdo_requestWithdraw_price_factors href dom.1.deployment.cdo hk h
+    exact Or.inr (Or.inr (Or.inr (lifecycle_accounting_drop dom ⟨e,c,r,rfl⟩ ap2 ha hp drop)))
+
+inductive ExtendedPriceEpisode : ContractState → ContractState → Prop where
+  | nil (s) : ExtendedPriceEpisode s s
+  | cons {s u t} (dom : G5PriceDomain s) (step : FullLifecyclePriceStep s u)
+      (tail : ExtendedPriceEpisode u t) : ExtendedPriceEpisode s t
+
+inductive FullLifecycleExceptionInEpisode : ContractState → ContractState → Prop where
+  | here {s u t} (step : FullLifecyclePriceStep s u) (exc : FullLifecycleException s u)
+      (tail : ExtendedPriceEpisode u t) : FullLifecycleExceptionInEpisode s t
+  | later {s u t} (step : FullLifecyclePriceStep s u)
+      (tail : FullLifecycleExceptionInEpisode u t) : FullLifecycleExceptionInEpisode s t
+
+/-- Across ordinary deposits, start, requests, accounting, loss and finalization,
+an AA price reduction has a registered-loss/default/positive-fee explanation.
+No `depositDuringEpoch` constructor exists. InvFacts remains a pre-boundary premise. -/
+theorem price1_full_lifecycle_episode {s t : ContractState} (h : ExtendedPriceEpisode s t)
+    (drop : priceAAOf t < priceAAOf s) : FullLifecycleExceptionInEpisode s t := by
+  induction h with
+  | nil => exact absurd drop (Nat.lt_irrefl _)
+  | @cons s u t dom step tail ih =>
+    by_cases hu : priceAAOf u < priceAAOf s
+    · exact .here step (price1_full_lifecycle_step dom step hu) tail
+    · exact .later step (ih (by omega))
+
 /-! ### Joint witness -/
 
 namespace Witness
@@ -170,4 +401,148 @@ theorem price1_fees_joint_witness :
   exact ⟨before, u, domain, hstep, .cons domain hstep (.nil u), ha2, domain.2.1⟩
 
 end Witness
+namespace LifecycleWitness
+open Steps Steps.Witness ParetoCreditVault.Audit.Common.Exec
+abbrev before := G1Apr0Nonvacuity.before
+abbrev ctx := Steps.Witness.ctx
+
+theorem domain : G5PriceDomain before :=
+  ⟨G1Apr0Nonvacuity.before_facts,by decide +kernel,by unfold APNonempty; decide +kernel,
+    by unfold AP3NavBB; decide +kernel⟩
+
+theorem refines : RefinesPareto ctx before.thisAddress (strategyOf before) (tokenOf before) := by
+  have hc : before.thisAddress = cdo := by decide +kernel
+  have hs : strategyOf before = strat := by decide +kernel
+  have ht : tokenOf before = tok := by decide +kernel
+  rw [hc,hs,ht]; exact pareto_refines _ _ _
+
+theorem nav_bound : lifecycleNoUnregisteredNavDrop ctx before := by
+  apply lifecycle_nav_bound_of_formula domain.1.deployment refines
+  decide +kernel
+
+/-- Nonzero AA deposit, with every full-episode precondition jointly discharged. -/
+theorem depositAA_nonvacuous : ∃ t v,
+    G5PriceDomain before ∧ (1000000 : Uint256) ≠ 0 ∧
+    IdleCDOEpochVariant.depositAA ctx 1000000 before = .success v t ∧
+    FullLifecyclePriceStep before t ∧ ExtendedPriceEpisode before t := by
+  have hok : okB ((IdleCDOEpochVariant.depositAA ctx 1000000).run before) = true := by decide +kernel
+  obtain ⟨v,t,h⟩ := ok_of_okB hok
+  have call := run_success_iff.mp h
+  have st : FullLifecyclePriceStep before t := .depositAA refines (by decide +kernel) nav_bound call
+  exact ⟨t,v,domain,by decide +kernel,call,st,.cons domain st (.nil t)⟩
+
+/-- Nonzero BB deposit exercises the separate public guard and wrapper. -/
+theorem depositBB_nonvacuous : ∃ t v,
+    G5PriceDomain before ∧ (1000000 : Uint256) ≠ 0 ∧
+    IdleCDOEpochVariant.depositBB ctx 1000000 before = .success v t ∧
+    FullLifecyclePriceStep before t ∧ ExtendedPriceEpisode before t := by
+  have hok : okB ((IdleCDOEpochVariant.depositBB ctx 1000000).run before) = true := by decide +kernel
+  obtain ⟨v,t,h⟩ := ok_of_okB hok
+  have call := run_success_iff.mp h
+  have st : FullLifecyclePriceStep before t := .depositBB refines (by decide +kernel) nav_bound call
+  exact ⟨t,v,domain,by decide +kernel,call,st,.cons domain st (.nil t)⟩
+
+def startBefore : ContractState :=
+  { before with sender := (0 : Address), blockTimestamp := 1001000 }
+
+private theorem tokenConsistency_of_sw {s t : ContractState} {tok tok' : Address} {b sup : Nat}
+    (h : TokenConsistency s tok b sup) (htok : tok' = tok) (hsw : t.storageWords = s.storageWords) :
+    TokenConsistency t tok' b sup := by
+  subst htok
+  refine ⟨?_, ?_⟩ <;> rw [hsw]
+  · exact h.1
+  · exact h.2
+
+private theorem pendingLedger_of_sw {s t : ContractState}
+    (h : PendingLedger s) (hst : strategyOf t = strategyOf s) (hsw : t.storageWords = s.storageWords) :
+    PendingLedger t := by
+  have hrs (n : Nat) : t.readSlot n = s.readSlot n := congrArg (fun w => w (.slot n)) hsw
+  have hnb (e : Uint256) : normalEpochBucket t e = normalEpochBucket s e := by
+    unfold normalEpochBucket normalReceipt; simp only [hst, hsw]
+  have hoa : openAPR0Sum t = openAPR0Sum s := by
+    unfold openAPR0Sum openAPR0Principal; simp only [hst, hsw]
+  unfold PendingLedger
+  rw [hrs, hrs, hst, hsw, hnb, hoa]
+  exact h
+
+set_option maxHeartbeats 8000000 in
+theorem startBefore_domain : G5PriceDomain startBefore := by
+  have hi := G1Apr0Nonvacuity.before_facts
+  have hsw : startBefore.storageWords = before.storageWords := rfl
+  have hst : strategyOf startBefore = strategyOf before := by decide +kernel
+  have htok : tokenOf startBefore = tokenOf before := by decide +kernel
+  have haa : aaOf startBefore = aaOf before := by decide +kernel
+  have hbb : bbOf startBefore = bbOf before := by decide +kernel
+  have hd : DeployState startBefore := {
+    deployment := {
+      cdo := ⟨hi.deployment.cdo.1, hi.deployment.cdo.2, hi.deployment.cdo.3,
+        hi.deployment.cdo.4, hi.deployment.cdo.5, hi.deployment.cdo.6,
+        hi.deployment.cdo.7, hi.deployment.cdo.8, hi.deployment.cdo.9,
+        hi.deployment.cdo.10, hi.deployment.cdo.11, hi.deployment.cdo.12⟩
+      strategy_token := hi.deployment.2
+      aa_minter := hi.deployment.3
+      bb_minter := hi.deployment.4
+      programmable_zero := hi.deployment.5
+      tranche_fresh := hi.deployment.6 }
+    underlying := tokenConsistency_of_sw hi.underlying_tokens htok hsw
+    strategy := tokenConsistency_of_sw hi.strategy_tokens hst hsw
+    initialized := hi.recovery_initialized
+    allowances := ⟨hi.allowances.1, hi.allowances.2, hi.allowances.3⟩ }
+  have htr : TrancheConsistency startBefore :=
+    ⟨tokenConsistency_of_sw hi.tranche_tokens.aa haa hsw,
+     tokenConsistency_of_sw hi.tranche_tokens.bb hbb hsw⟩
+  have hp := CollectionClosure.InvD_of_inflow_frame hi.closureInvD.1.1.1.phase4 hd
+    rfl hst htok haa hbb (fun _ => rfl) (fun _ => rfl)
+    (fun _ _ _ => rfl) (fun _ _ _ => rfl) (Nat.le_refl _)
+  have hfacts : InvFacts startBefore := {
+    deployment := hd.deployment
+    underlying_tokens := hd.underlying
+    strategy_tokens := hd.strategy
+    tranche_tokens := htr
+    recovery_initialized := hd.initialized
+    allowances := hd.allowances
+    checkpoint_aa := hp.2.aa
+    checkpoint_bb := hp.2.bb
+    fee := hp.2.fee
+    apr0_accounting := hp.2.apr0
+    apr0_stamps := hp.2.stamp_range
+    apr0_closed := hp.2.closed_pool
+    no_orphans := hp.2.no_orphans
+    instant_bucket := hp.2.instant_epochs
+    reserve := hp.2.reserve
+    cdo_no_receipts := hp.2.cdo_no_receipts
+    running_paused := hi.running_paused
+    tranches_distinct := hi.tranches_distinct
+    default_phase := ⟨hi.default_phase.1, hi.default_phase.2,
+      hi.default_phase.3, hi.default_phase.4⟩
+    loss_price_epochs := hi.loss_price_epochs
+    running_end_date := hi.running_end_date
+    pending_ledger := pendingLedger_of_sw hi.pending_ledger hst hsw
+    collected_backing := hi.collected_backing }
+  exact ⟨hfacts, by decide +kernel, by unfold APNonempty; decide +kernel,
+    by unfold AP3NavBB; decide +kernel⟩
+
+/-- The public start constructor is exercised on a nonempty coherent AA domain. -/
+theorem startEpoch_nonvacuous : ∃ t,
+    G5PriceDomain startBefore ∧ IdleCDOEpochVariant.startEpoch ctx startBefore = .success () t ∧
+    FullLifecyclePriceStep startBefore t ∧ ExtendedPriceEpisode startBefore t := by
+  have hok : okB ((IdleCDOEpochVariant.startEpoch ctx).run startBefore) = true := by decide +kernel
+  obtain ⟨v,t,h⟩ := ok_of_okB hok
+  cases v
+  have call := run_success_iff.mp h
+  have st : FullLifecyclePriceStep startBefore t := .startEpoch call
+  exact ⟨t,startBefore_domain,call,st,.cons startBefore_domain st (.nil t)⟩
+
+/-- A positive AA withdrawal request exercises the accounting and burn tail. -/
+theorem requestWithdraw_nonvacuous : ∃ t v,
+    G5PriceDomain before ∧ (1000000 : Uint256) ≠ 0 ∧
+    IdleCDOEpochVariant.requestWithdraw ctx 1000000 aa before = .success v t ∧
+    FullLifecyclePriceStep before t ∧ ExtendedPriceEpisode before t := by
+  have hok : okB ((IdleCDOEpochVariant.requestWithdraw ctx 1000000 aa).run before) = true := by decide +kernel
+  obtain ⟨v,t,h⟩ := ok_of_okB hok
+  have call := run_success_iff.mp h
+  have st : FullLifecyclePriceStep before t := .requestWithdraw refines (by decide +kernel) nav_bound call
+  exact ⟨t,v,domain,by decide +kernel,call,st,.cons domain st (.nil t)⟩
+end LifecycleWitness
+
 end ParetoCreditVault.Audit.Verity.Source.G5Price
