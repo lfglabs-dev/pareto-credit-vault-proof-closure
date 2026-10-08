@@ -2,6 +2,8 @@ import ParetoCreditVault.Audit.Verity.Source.Guarantees
 
 /-!
 Top-level axiom audit across all 7 final guarantees and `INV-1` in `Guarantees.lean`.
+Each of the 30 entries is a `theorem` whose full statement is written out in
+`Guarantees.lean` and proved by the underlying module theorem.
 Every entry must depend only on `propext`, `Classical.choice`, and `Quot.sound`.
 -/
 
