@@ -1,0 +1,2 @@
+@openzeppelin/contracts/=packages/openzeppelin/contracts/
+@openzeppelin/contracts-upgradeable/=packages/openzeppelin/contracts-upgradeable/
