@@ -21,8 +21,8 @@ theorem reqNormal_preserves_trancheDomain {ctx : Contracts.ExecutableCallContext
       let feesNext ← Stdlib.Math.addPanic _pendingWithdrawFees totalFees
       setStorage IdleCDOEpochVariant.pendingWithdrawFees feesNext
       let adjustment ← getStorage IdleCDOEpochVariant.interestForOverUnderPerformance
-      let adjustmentNext ← Stdlib.Math.addPanic adjustment (Core.Int256.toUint256 __discr.2)
-      setStorage IdleCDOEpochVariant.interestForOverUnderPerformance adjustmentNext
+      let adjustmentNext ← Stdlib.Math.addPanic (toInt256 adjustment) __discr.2
+      setStorage IdleCDOEpochVariant.interestForOverUnderPerformance (toUint256 adjustmentNext)
       IdleCDOEpochVariant._strategyRequestWithdraw ctx strat net snd und
       IdleCDOEpochVariant._withdrawOps ctx amt und tr
       Pure.pure net : Contract Uint256) X = .success v t) :
@@ -45,17 +45,17 @@ theorem reqNormal_preserves_trancheDomain {ctx : Contracts.ExecutableCallContext
   gget adj hadj
   rw [bindM_success] at h
   obtain ⟨an, _, hsAn, h⟩ := h
-  obtain ⟨hchk, rfl⟩ := addU_success.mp hsAn
-  have han := request_add_value hchk
+  obtain ⟨hchk, rfl⟩ := addI_success.mp hsAn
+  have han := accounting_addI_value hchk
   clear hsAn
   peel _w2 s4 hst4
   obtain rfl := setStorage_inv hst4
   peel _r s5 hreq
   have hk : AddrKeep X (((withJ X e1 c1 r1).writeSlot IdleCDOEpochVariant.pendingWithdrawFees.slot fn).writeSlot
-      IdleCDOEpochVariant.interestForOverUnderPerformance.slot an) :=
+      IdleCDOEpochVariant.interestForOverUnderPerformance.slot (toUint256 an)) :=
     ((keep_withJ X e1 c1 r1).trans (AddrKeep.writeSlot _ _ _)).trans (AddrKeep.writeSlot _ _ _)
   let p := (((withJ X e1 c1 r1).writeSlot IdleCDOEpochVariant.pendingWithdrawFees.slot fn).writeSlot
-      IdleCDOEpochVariant.interestForOverUnderPerformance.slot an)
+      IdleCDOEpochVariant.interestForOverUnderPerformance.slot (toUint256 an))
   have hwP := hw.of_keep hk
   have hrP : RequestTrancheDomain aa bb p := by
     apply requestTrancheDomain_of_frame hi

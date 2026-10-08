@@ -1207,10 +1207,12 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     let _pendingWithdrawFees ← getStorage pendingWithdrawFees
     let feesNext ← addPanic _pendingWithdrawFees totalFees
     setStorage pendingWithdrawFees feesNext
-    -- L784
+    -- L784: `interestForOverUnderPerformance += diff` is checked `int256`
+    -- addition (G28): the stored word is read as `int256`, so the add panics
+    -- exactly when the mathematical sum leaves `[-2^255, 2^255 - 1]`.
     let adjustment ← getStorage interestForOverUnderPerformance
-    let adjustmentNext ← addPanic adjustment diff
-    setStorage interestForOverUnderPerformance adjustmentNext
+    let adjustmentNext ← addPanic (toInt256 adjustment) diff
+    setStorage interestForOverUnderPerformance (toUint256 adjustmentNext)
     -- L788-790
     _strategyRequestWithdraw creditVault _underlyings sender principal
     _withdrawOps _amount principal _tranche
