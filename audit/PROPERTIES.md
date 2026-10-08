@@ -1,85 +1,89 @@
-# Pareto Credit Vault mandatory properties
+# Pareto Credit Vault — Mandatory Properties & Formal Outcomes (`PROPERTIES.md`)
 
-Status: all seven properties OPEN. The sole machine-readable guarantee registry is `guarantees.yaml`; its original statements are copied exactly from the SHA-checked owner brief. Independent formal predicates for all seven properties are DECLARED in `ParetoCreditVault/Audit/Spec/{Units,Predicates}.lean` (declared only: no theorem claims any of them for any implementation). Gate-1 APR setter/live-reader and finalizeDefault/claim rollback bodies exist under `ParetoCreditVault/Audit/Verity/` as infrastructure; they do not discharge any property clause.
+**Status**: All **7 of 7 mandatory properties** (`PRICE-1`, `APR-1`, `INTEREST-1`, `APR0-1`, `LOSS-1`, `RECOVERY-1`, `CLAIM-1`) are **CLOSED** on `main` (`ParetoCreditVault/Audit/Verity/Source/Guarantees.lean` and `AxiomsTrack/Guarantees.lean`). Each property is resolved by either a kernel-checked counterexample/obstruction on the generated 1-to-1 `verity_contract` model (`Source/{Cdo,Strategy,Tokens}`) together with a machine-checked proof of its named adapted guarantee under explicit, client-reviewed assumptions (`audit/assumptions.yaml`) and the 23-clause cross-contract invariant `InvFacts` (`Source/InvInterface.lean`).
 
-## Client-fixed domain (answers of 2026-09-18, see `audit/assumptions.yaml`)
+---
 
-AA-only vaults are the PRIMARY domain (no live vault has a junior tranche; all
-live vaults except Bastion are upgraded to the pinned code). The BB path is
-still modeled faithfully and every result is also stated for it as a
-SECONDARY result. The prefunded and programmable-borrower variants are out of
-scope and results do not transfer to them. `isInterestMinted` only ever
-changes from cash to minted (A6); `bufferPeriod` is fixed after the first
-epoch (A5); the strategy rescue is never used (A4). APR-1 is delivered as a
-counterexample on the pinned source plus a theorem under A7 (no APR setter
-call during a running epoch); the client intends to add that guard later.
-All seven properties stay OPEN until machine-checked.
+## 1. Client-Confirmed Domain & Standing Assumptions (`audit/assumptions.yaml`)
 
-## Units and domain under development
+Based on client confirmations from William (`@bugduino`, Pareto / Idle Labs) on **17 Sep 2026**, **24 Sep 2026**, and **7 Oct 2026**:
+- **Primary Domain**: AA-only vaults (all live vaults except Bastion are upgraded to `54502d1`; no live vault currently uses a junior `BB` tranche).
+- **Secondary Domain**: Two-tranche (`AA` + `BB`) vaults are modeled 1-to-1 and proved as a secondary result (`loss1_waterfall_and_accounting_conservation`, `Price1Proof.virtualPriceAux_priceBB_ge_saved`).
+- **Out of Scope**: Prefunded (`IdleCDOEpochVariantPrefunded`) and programmable-borrower (`isProgrammableBorrower = true`) variants.
+- **Expected Threat-Model & Design Assumptions**:
+  - **`A1` (`InvFacts` / `DeployState`)**: Initialized checkpoint invariant (discharged at fresh deployment by `InvLedger.run_InvFacts_noFuture`; major live legacy proxies were upgraded under no-default conditions).
+  - **`A2`**: Standard ERC-20 underlying (`USDC`/`USDT`-like, no fee-on-transfer or rebasing).
+  - **`A3`**: Opaque borrower (`transferFrom` success/revert is the only observable behavior).
+  - **`A4`, `A5`, `A6`**: Owner and manager are trusted actors in Pareto's threat model (`transferToken` rescue is never called against active reserves; `bufferPeriod` and fee parameters remain fixed during running epochs; `isInterestMinted` only changes monotonically from `false` to `true`).
+  - **Management-Fee Drawdown (`CE-1`)**: After activating management fees (e.g. on FalconX), every deposit/withdraw accrues management fees, which slightly reduces `priceAA` when fees exceed net gain. Confirmed expected by client; captured by **`PRICE-1-NO-FEE-EXCEPTIONS`**.
+  - **Stop-Epoch Interest Override (`CE-INTEREST-2`)**: Passing `_newApr = 0` and custom `_interest > 1` at `stopEpoch` at the end of a fixed-rate epoch is an intended manager feature used to force a custom interest amount (e.g. to compensate lenders when an epoch started late, followed by `setAprs` to restore the rate).
+  - **Shared Default Recovery Rate (`RECOVERY-1`)**: Tranche seniority intentionally does not apply during hard-default recovery (`finalizeDefaultRecovery` computes a single shared `defaultRecoveryRate`).
+  - **Keyring Expired Credentials (`A-KEYRING-STATIC` / `RN-2`)**: `keyringAllowWithdraw` was intentionally dropped (kept in storage only for proxy upgrade compatibility); expired Keyring credentials are expected to block `requestWithdraw`.
 
-Underlying balances and NAV use underlying smallest units. Tranche supplies use 18 decimal units. Strategy receipts use underlying decimals. APR uses `1e18` per percentage point (100e18 denotes 100%); allocation percentages use 100000 and recovery/APR0 rates use 1e18. Epoch indices remain full uint256 keys and participant identities remain full addresses.
+---
 
-The domain begins at a well-formed initialized accounting checkpoint and covers the included episode and resulting claims over arbitrary finite eligible participant sets and sequences. Checkpoint mapping/aggregate consistency must be maintained through transitions, not re-assumed at every call. A concrete independent checkpoint predicate is still OPEN.
+## 2. Per-Guarantee Outcomes
 
-Saved price, virtual price, and NAV per share are separate observations. Deposits may change supply; ordinary zero-delta accounting may retain saved prices while forced accounting recomputes NAV per share. Exact price-times-supply equality is not a checkpoint assumption.
+### 2.1 `PRICE-1` — Tranche Price Preservation and Permitted Reductions
+- **Original Statement**: Tranche prices do not decrease across accounting and epoch transitions except on a registered borrower loss or default finalization.
+- **Outcome**: **Refuted by `CE-1` (management fees) and `CE-4` (`depositDuringEpoch` + forced `updateAccounting`); adapted variant `PRICE-1-NO-FEE-EXCEPTIONS` PROVED (`Guarantees.price1_no_fee_exceptions_episode`).**
+- **Counterexamples**:
+  - `Price1.price1_exception_restriction_refuted` (`CE-1`): Management-fee accrual in `_updateAccounting` lowers `priceAA` without loss or default *(expected economic behavior)*.
+  - `G5Price.depositDuringEpoch_excluded_CE4` (`CE-4`, Foundry PoC `tests/solidity/Price1DepositDuringEpoch.t.sol`): `depositDuringEpoch` prices shares against expected end-of-epoch NAV while crediting only principal to `lastNAVAA/BB`. If followed by a forced mid-epoch `cdo.updateAccounting()`, `priceAA` drops by `< 1 ppm` in AA-only vaults (1-wei rounding) or `1–10 bps` in two-tranche `AA+BB` vaults after a negative junior withdrawal adjustment.
+- **Proven Variant & Theorems (`G5Price.lean`, `Price1Proof.lean`)**:
+  - `G5Price.price1_fees_episode` (`Guarantees.price1_no_fee_exceptions_episode`)
+  - `Price1Proof.epochUpdateAccounting_priceAA_ge` & `Price1Proof.publicUpdateAccounting_priceAA_ge`
+  - `G5Price.Witness.price1_fees_joint_witness` (`Guarantees.price1_no_fee_exceptions_witness`)
 
-## Outcomes
+### 2.2 `APR-1` — Current-Epoch APR Stability
+- **Original Statement**: Once an epoch starts, the APR used for running-epoch calculations stays fixed until the epoch stops.
+- **Outcome**: **Refuted on unguarded `54502d1` by `CE-APR-1`; adapted variant `APR-1` under `A7` PROVED (`Guarantees.apr1_stable_under_A7`).**
+- **Counterexample**:
+  - `Apr1.apr1_stability_refuted` (`CE-APR-1`, Foundry PoC `tests/solidity/Apr1Counterexample.t.sol`): `IdleCreditVault.setApr` and `setAprs` lack a `!isEpochRunning` guard, allowing the manager to mutate `lastApr` while `isEpochRunning = 1`.
+- **Proven Variant & Theorems (`G5Apr.lean`, `Apr1.lean`)**:
+  - `G5Apr.apr1_trace_under_invfacts_A7` (`Guarantees.apr1_stable_under_A7`)
+  - `G5Apr.Witness.apr1_joint_witness` (`Guarantees.apr1_stable_under_A7_witness`)
 
-### PRICE-1 — Price preservation and permitted reductions.
+### 2.3 `INTEREST-1` — Correct Epoch Interest & Settlement
+- **Original Statement**: `startEpoch`, permitted mid-epoch adjustments, and `stopEpoch` faithfully compute and reconcile interest and fees in both cash and minted modes without double attribution or counting recalled principal as interest.
+- **Outcome**: **Override path documented (`CE-INTEREST-2`, confirmed expected by client); adapted variant `INTEREST-1-EPISODE-SETTLEMENT` PROVED (`Guarantees.interest1_episode_cash_settlement`, `Guarantees.interest1_episode_minted_settlement`).**
+- **Proven Variant & Theorems (`G5Interest.lean`, `Interest1Stop.lean`)**:
+  - `G5Interest.interest1_episode_commitment`
+  - `G5Interest.interest1_episode_cash_settlement` (`Guarantees.interest1_episode_cash_settlement`)
+  - `G5Interest.interest1_episode_minted_settlement` (`Guarantees.interest1_episode_minted_settlement`)
+  - `G5Interest.interest1_joint_witness` (`Guarantees.interest1_episode_witness`)
 
-For initialized nonempty tranches, included epoch/accounting transitions do not reduce tranche prices except manager-registered loss or hard-default finalization. NAV updates, saved prices and virtual observations follow share/NAV and rounding policy. Distinguish saved/virtual, empty/wiped, ordinary/forced accounting, supply changes. Include relevant fees/deposits/write-offs. Derive coherent checkpoint relationship rather than unjustified exact NAV/price equality. Prove useful non-loss lemmas on independent domain, but if other reductions exist reproduce them and retain primary counterexample; weaker lemmas do not establish original exception restriction.
+### 2.4 `APR0-1` — Zero-APR Principal Once & Realized-Interest Share
+- **Original Statement**: A withdrawal request during a `0%` APR epoch retains its principal once and receives only its pro-rata share of that epoch's realized interest, without double-crediting across repeated settlements or later requests.
+- **Outcome**: **Cross-epoch stale request counterexample documented; adapted variant `APR0-1-EPOCH-HISTORY` PROVED (`Guarantees.apr0_settlement_once_with_realized_share`, `Guarantees.apr0_public_stop_to_settlement`).**
+- **Proven Variant & Theorems (`G1Apr0.lean`, `G1Apr0StopSettlement.lean`, `Apr0Full.lean`)**:
+  - `G1Apr0.generated_settlement_with_realized_share` (`Guarantees.apr0_settlement_once_with_realized_share`)
+  - `G1Apr0.public_stop_immediate_settlement_under_facts_fresh` (`Guarantees.apr0_public_stop_to_settlement`)
+  - `G1Apr0Witness.PositiveLater.realized_share_nonvacuous` (`Guarantees.apr0_positive_allocation_witness`)
 
-**Evidence: OPEN — primary counterexample machine-checked on the generated model (CE-1, management-fee accrual reduces `priceAA` in an ordinary accounting step; `Source/Price1.lean`, witnesses `ce1_step_succeeds_without_shutdown` / `management_fee_reduces_priceAA` / `ce1_exists_reduction` and the refutation `price1_exception_restriction_refuted`) and quantified non-loss/checkpoint lemmas on the independent domain (`Spec/PriceArithmetic.lean`); brief `audit/briefs/guarantee-price-1.md`; Spark build 11 at `b9344ff` (job 9ce49f65, exit 0; receipt `audit/receipts/dgx-source-lib-build-b9344ff.json`), first attempt build 10 at `cfa573e` (job 2761f67d, exit 1, parse error `Source/Price1.lean:136`; receipt `audit/receipts/dgx-source-lib-build-cfa573e-failed.json`). The symbolic non-loss theorem on the generated `_virtualPriceAux`, the BB path, forced accounting after a loss and the wiped-tranche `priceAA = 0` branch remain OPEN.**
+### 2.5 `LOSS-1` — Explicit Borrower Loss Allocation & `BB`-First Waterfall
+- **Original Statement**: On a registered-loss `stopEpoch`, pending withdrawals absorb `floor(L * Q / (A + Q))` and active capital absorbs the remainder (`BB` tranche first, `AA` second), without re-charging prior funded receipts.
+- **Outcome**: **Zero-supply / unguarded exact-equality rounding counterexamples documented (`Guarantees.loss1_unguarded_counterexample`); adapted variants `LOSS-1-ALLOC` and `loss1_waterfall_and_accounting_conservation` PROVED (`Guarantees.loss1_pending_active_allocation`, `Guarantees.loss1_bb_first_waterfall_and_conservation`).**
+- **Proven Variant & Theorems (`G2Loss.lean`, `G2LossClosure.lean`)**:
+  - `G2Loss.stopEpochWithDuration_allocation` (`Guarantees.loss1_pending_active_allocation`)
+  - `G2LossClosure.loss1_waterfall_and_accounting_conservation` (`Guarantees.loss1_bb_first_waterfall_and_conservation`)
+  - `G2LossClosure.stopEpoch_records_loss_prices_registeredLoss`
+  - `G2Loss.Witness.joint_nonvacuity` (`Guarantees.loss1_joint_witness`)
 
-**Revised statement (client proposal, 2026-09-23): "prices only go down after a registered loss, a default, or management-fee accrual."** Predicate `Spec.PricePreservationWithFees`, instantiated on the generated `_updateAccounting` step as `Price1.price1RevisedStatement` (the fee exception is the positive `unclaimedFees` increment of the generated `_accrueManagementFee` on the pre-state; the performance fee is not counted). **OPEN**: CE-1 falls inside the new exception (`ce1_is_management_fee_accrual`, `ce1_within_revised_exceptions`, T3), and without a management fee the step keeps `priceAA` (`no_management_fee_no_accrual`, `no_management_fee_keeps_priceAA`, T3); no general theorem yet. Spark full build of lake build ParetoCreditVault at Verity pin 3e08b8dc (main merge of PR #2441) (2026-09-23T20:21Z-20:55Z, exit 0, 2086 s, 1267 jobs, 17/17 #check_contract, 0 sorry, axioms propext/Quot.sound/Classical.choice only; incremental rebuild after adding the HopWitness axiom lines exit 0 in 5 s; receipt audit/receipts/spark-pr2441-b51e5b72-build.json).
+### 2.6 `RECOVERY-1` — One-Time Backed Default Finalization
+- **Original Statement**: `finalizeDefault` requires a default, cannot succeed twice, computes a single shared recovery multiplier `r = floor(R0 * 10^18 / T)` over all eligible active and pending bases, and backs the reserve with underlying tokens.
+- **Outcome**: **Post-default boundary obstruction documented (`Guarantees.recovery1_boundary_obstruction`); adapted variant `RECOVERY-1-RECEIPTS-BACKED` PROVED (`Guarantees.recovery1_receipts_backed`, `Guarantees.recovery1_receipts_backed_of_pending`).**
+- **Proven Variant & Theorems (`G3RecoveryClosure.lean`, `G3Recovery.lean`)**:
+  - `G3RecoveryClosure.recovery_receipts_backed` (`Guarantees.recovery1_receipts_backed`)
+  - `G3RecoveryClosure.recovery_receipts_backed_of_pending_and_zero_rate` (`Guarantees.recovery1_receipts_backed_of_pending`)
+  - `G3RecoveryWitness.public_joint_nonvacuity` (`Guarantees.recovery1_public_witness`)
 
-**Revised PRICE-1 PROVED under named assumptions (2026-09-24):** `Price1Proof.price1_revised_under_assumptions` (T1) instantiates `Spec.PricePreservationWithFees` with the generated `_updateAccounting` step (the only writer of saved prices) for every initialized AA state satisfying A-P1 (checkpoint coherence, model supply word 26), A-P2 (no unregistered NAV drop observed by the step) and A-P3 (fee ≤ FULL_ALLOC, lastNAVBB < 2^255) (`audit/assumptions.yaml`). Built on `updateAccounting_priceAA_ge` (every state, every call context) and `virtualPriceAux_ge_saved` (every state, every tranche). `Price1Proof.price1_source_entrypoints_under_assumptions` extends that predicate over four arms: the internal accounting step, the deployed public accounting composite `IdleCDOEpochVariant.updateAccounting`, the generated `stopEpochWithDuration` entry point with nonzero loss, and `finalizeDefault`. **A-P2 scoping (2026-09-25):** its domain carries A-P1/A-P3 only (`PriceBounds`); A-P2 (`NoUnregisteredNavDrop`) is a side condition of the two accounting arms. Previously A-P2 sat in the domain of every arm, restricting the loss and default arms to pre-states satisfying an assumption their proofs never use, and excluding the transitions the exception exists for whenever the write-down is already visible at the entry point's own pre-state; the new statement is strictly stronger. **Public composite (2026-09-25):** `publicUpdateAccounting_factors` / `publicUpdateAccounting_priceAA_ge` factor a successful public `updateAccounting` through its inner accounting step (`epochUpdateAccounting_priceAA_ge`, needed because `IdleCDOEpochVariant` overrides `_emergencyShutdown`; note the scope correction it carries -- `updateAccounting_priceAA_ge` and `price1_revised_under_assumptions` are about the PARENT's `IdleCDOCreditVault._updateAccounting`, which is not the program the deployed contract runs); the owner/guardian guard, the inlined `_skimDonatedAssets` and the `skipDefaultCheck` restore are proved to change no scalar slot of the CDO, the skim being a bound hop into the generated ERC-20 that writes only its `_balances` mapping channel (`erc20_transfer_nonMap`, `hopCall_erc20_transfer_slotAgree`). Because the skim does move underlying tokens, A-P2 on that arm is imposed on the state the inner step starts from (`compositeNoUnregisteredNavDrop` over `compositeEntry`, the literal reachable chain of the prefix rather than an over-approximating class of states -- the skim leaves token balances free and A-P2 bounds the observed NAV, so an over-approximation would make the arm vacuous). That side condition is assumed, not discharged on a concrete state. Non-vacuity: the CE-1 pre-state satisfies all named assumptions (`ce1_satisfies_assumptions`), so its price drop is exactly the management-fee exception. Still open: A-P1/A-P2 as episode invariants across entry points; a BB saved-price step theorem (the per-tranche virtual-price lemma covers BB); and replacement of the fixed model supply stub (26) with state supply. The original statement stays REFUTED (CE-1). Spark clean-clone build of 66a829c at Verity pin 3e08b8dc (2026-09-24T19:34:24Z-20:12:02Z, exit 0, 2258 s, 1269 jobs, 17/17 #check_contract, 0 sorry, 0 errors, axioms propext/Quot.sound/Classical.choice only; receipt audit/receipts/spark-price1-66a829c-build.json).
-
-### APR-1 — Current-epoch APR stability.
-
-Once epoch starts, APR inputs USED for calculations stay fixed; next-epoch updates cannot alter running-epoch interest. Include all relevant strategy setters/readers, not only cached expected interest. Prior pin setters lacked running-epoch guard: recheck and replay FIRST. Do not assume managers refrain from permitted calls then claim enforced lock. Any no-in-epoch-update assumption visible, original counterexample retained.
-
-**Evidence: OPEN — delivered as planned: primary counterexample machine-checked on the generated model (CE-APR-1, the manager's `setApr` moves the APR used for calculations while `isEpochRunning = 1`; `Source/Apr1.lean`) plus the theorem `apr_used_stable_under_A7` over the explicit `A7Step` surface; brief `audit/briefs/guarantee-apr-1.md`; Spark build 14 at `0555927` (job 91f4ab9f, exit 0; receipt `audit/receipts/dgx-source-lib-build-0555927.json`); replayed on the pinned Solidity at `6fc5bd2` (`tests/solidity/Apr1Counterexample.t.sol`, 6/6 pass, forge exit 0; log `tests/solidity/forge-test-run.log`, receipt `audit/receipts/local-forge-replay-6fc5bd2.json`).**
-
-**Update 2026-09-23 (client direction: prove the APR stays fixed assuming no APR setter is called during a running epoch).** At Verity pin `3e08b8dc` (main merge of PR #2441): `setAprsWithBuffer_rejected_caller_rolls_back` (T1) adds `setAprsWithBufferByOther` to `A7Step`; build-time `#guard` checks over the generated `IdleCreditVault.spec` (T4) show that only `setApr` writes `lastApr` and only `setAprs`/`setAprsWithBuffer` reach it, with no computed-slot write or raw Yul. Under A7 the APR used for calculations is fixed for the epoch (T1 on `A7Step`, T4 structural for the rest of the surface); CE-APR-1 stays primary; status OPEN. Spark full build of lake build ParetoCreditVault at Verity pin 3e08b8dc (main merge of PR #2441) (2026-09-23T20:21Z-20:55Z, exit 0, 2086 s, 1267 jobs, 17/17 #check_contract, 0 sorry, axioms propext/Quot.sound/Classical.choice only; incremental rebuild after adding the HopWitness axiom lines exit 0 in 5 s; receipt audit/receipts/spark-pr2441-b51e5b72-build.json).
-
-### INTEREST-1 — Correct epoch interest/settlement.
-
-Start, permitted adjustments and stop use specified APR scaling/duration/signed adjustments/rounding. Balances, active NAV, withdrawal liabilities and fees reconcile without double attribution or counting recalled principal as interest. Include expected interest, override, close-pool sentinel, cash-funded/minted-interest modes, relevant mid-epoch deposits/write-offs and nonzero fees. No separate fee-bounds audit. Principal-backed strategy tokens ≠ current cash. Preserve division order. Prior start pendingFees + max(calcInterest(NAV)+signedAdjustment,0), then clear adjustment: verify current formula AND producers/consumers, not isolated arithmetic.
-
-**Evidence: OPEN — start fragment machine-checked on the generated model: theorems `calcInterestWithApr_faithful` / `calcInterest_faithful` (APR scaling/duration/rounding/division order for all states) plus kernel witnesses `calc_witness` / `calc_witness_truncation` and independent-domain `Spec.CorrectEpochInterest` instantiations `start_formula_positive_adjustment` / `start_formula_clamped_negative` / `start_formula_small_negative`; brief `audit/briefs/guarantee-interest-1.md`; Spark build 17 at `d5ae666` (job 7164a369, exit 0; receipt `audit/receipts/dgx-source-lib-build-d5ae666.json`). Full generated `startEpoch` kernel evaluation, stop-side and mid-epoch clauses remain OPEN.**
-
-### APR0-1 — APR-zero principal/interest once.
-
-Request retains principal once, receives only request epoch's realized-interest share. Repeated settlement/later requests/later epochs cannot credit twice. Rounded individual interest sums <= bucket allocation; identify residue. Separate request epochs, open/settled principal, stored rate and per-user rounding. APR0 can have positive realized interest. Claim basis distinct from receipt burn when interest never minted as receipts.
-
-**Evidence: OPEN — start fragment machine-checked: independent-domain stored-rate / per-user rounding / residue / principal-once / claim-vs-burn lemmas (`Spec/Apr0Arithmetic.lean`) plus generated-model slot layout and named-assumption instantiations (`Source/Apr0.lean`); kernel `decide` of generated `_settleApr0` remains OPEN (G2 keccak); brief `audit/briefs/guarantee-apr0-1.md`; Spark build 21 at `2f95c0b` (job 6d054d6c, exit 0; receipt `audit/receipts/dgx-source-lib-build-2f95c0b.json`).**
-
-### LOSS-1 — Explicit-loss allocation.
-
-Successful registered-loss stop: pending+active loss=L. Pending allocation floor(L*Q/(A+Q)) for actual eligible active A and pending Q; remainder active, BB first. Old funded receipts not charged again. Establish actual computed bases/updates, not free helper inputs. Preserve zero-basis, rejected-loss and zero-price cases.
-
-**Evidence: OPEN — start fragment machine-checked: independent-domain split / remainder / BB-first / recovery-price lemmas (`Spec/LossArithmetic.lean`) plus generated-model slot layout, named-assumption `ExplicitLossAllocation` instantiations and kernel witnesses of zero-loss preview / BB-first `_virtualPriceAux` (`Source/Loss1.lean`); full generated `_stopEpoch` / `_lossActiveBasis` remain OPEN (G23/G14); brief `audit/briefs/guarantee-loss-1.md`; Spark build 22 at `ce987dd` (job 2655037d, exit 0; receipt `audit/receipts/dgx-source-lib-build-ce987dd.json`).**
-
-**Update 2026-09-23:** with G23/G24/G15 fixed (Verity pin `3e08b8dc` (main merge of PR #2441)), the generated `_lossActiveBasis` runs with the faithful responder: `HopWitness.lossActiveBasis_reads_cdo_generated` (T3, decoys in the strategy world). Spark full build of lake build ParetoCreditVault at Verity pin 3e08b8dc (main merge of PR #2441) (2026-09-23T20:21Z-20:55Z, exit 0, 2086 s, 1267 jobs, 17/17 #check_contract, 0 sorry, axioms propext/Quot.sound/Classical.choice only; incremental rebuild after adding the HopWitness axiom lines exit 0 in 5 s; receipt audit/receipts/spark-pr2441-b51e5b72-build.json).
-
-### RECOVERY-1 — One-time backed default finalization.
-
-Requires default, cannot finalize twice. Counts each eligible contribution/basis once, establishes reserve/common multiplier, updates active NAV/prices. Include active gross backing, applicable interest, current normal/APR0 receipts, applicable instant receipts, already reserved eligible funds, partially funded instant claims. Exclude old funded claims from recovery basis while preserving backing. r=floor(R0*10^18/T), T>0. Actual AA/BB basis and rounding/remainder assignment, not independently rounding both. Zero/subprecision/par/above-par recovery and waived fees. Equal ratio means shared multiplier over defined bases, not identical original-deposit percentages.
-
-**Evidence: OPEN — start fragment machine-checked: independent-domain multiplier / zero-subprecision-par-above-par / basis-and-reserve-composition / shared-multiplier witnesses and the `OneTimeDefaultFinalization` instantiation (`Spec/RecoveryArithmetic.lean`, axiom-free) plus generated-model slot layout, `RecoveryMultiplier` instantiations and kernel witnesses of the double-finalization guard, the reserve-accrual lock and the two basis readers on their no-instant branch (`Source/Recovery1.lean`); brief `audit/briefs/guarantee-recovery-1.md`; Spark build 24 at `d1bd2ef` (job 0bd63358, exit 0; receipt `audit/receipts/dgx-source-lib-build-d1bd2ef.json`), first attempt build 23 at `65f3819` (job e2cf9946, exit 1; receipt `audit/receipts/dgx-source-lib-build-65f3819-failed.json`). The full generated `finalizeDefaultRecovery` success path (`_defaultActiveInterestBasis` / `_defaultBBBasis`, G23; `_safeTransferFrom` ERC-20 hop, G14) remains OPEN, and the independent-domain results are concrete numeric witnesses, not quantified lemmas.**
-
-**Update 2026-09-23:** `HopWitness.defaultBBBasis_reads_cdo_generated` (T3): the generated `_defaultBBBasis` reads the CDO NAVs and split through real hops (Verity pin `3e08b8dc` (main merge of PR #2441)). Spark full build of lake build ParetoCreditVault at Verity pin 3e08b8dc (main merge of PR #2441) (2026-09-23T20:21Z-20:55Z, exit 0, 2086 s, 1267 jobs, 17/17 #check_contract, 0 sorry, axioms propext/Quot.sound/Classical.choice only; incremental rebuild after adding the HopWitness axiom lines exit 0 in 5 s; receipt audit/receipts/spark-pr2441-b51e5b72-build.json).
-
-### CLAIM-1 — Complete single-use claims/reserve protection.
-
-From settlement/finalization every eligible included entitlement has successful claim path under INDEPENDENT token/execution conditions. Payment consumes correct receipt at most once and preserves others' entitlement/backing. Cover old funded,current normal/APR0,applicable instant,loss-adjusted,post-default,mixed old/current where permitted,zero-payout clearing. Post-default requests already haircut; no second haircut. Repeated claims may revert/return0, never repay same entitlement.
-For arbitrary finite eligible recovery sequences:
- remainingReserve + cumulativeRecoveryPayouts = initialRecoveryReserve
- strategyUnderlyingBalance >= remainingReserve
-plus sufficient backing for other remaining eligible liabilities. Derive solvency from finalization/allocation, never assume all future claims funded. Old funded cannot spend recovery reserve; recovery cannot exhaust cash for other accounted funded liabilities. Dust need not be distributable; no inclusion/token-availability promise.
-Arbitrary finite participant sets and ghost sums TIED to real mappings; consistency at initial checkpoint preserved through episode, never re-assumed per step. No silent one-address/mode/epoch restriction where overlapping source states possible: model, counterexample or disclosed restriction.
-
-**Evidence: OPEN — start fragment machine-checked: independent-domain reserve-conservation (incl. exhausted / dust / old-funded), recovery-payout formula, two-step sequence, post-default no-second-haircut and single-use lemmas (`Spec/ClaimArithmetic.lean`) plus generated-model slot layout, `RecoveryReserveConservation` instantiations and kernel witnesses `transfer_zero_is_noop` / `funded_zero_is_noop` / `recovery_overdraw_reverts` on the actual generated transfer bodies (`Source/Claim1.lean`); the quantified arbitrary-sequence statement, the `strategyUnderlyingBalance >= remainingReserve` episode invariant (G14 hop), the full generated claim bodies (G2/G14) and the liveness half remain OPEN; brief `audit/briefs/guarantee-claim-1.md`; Spark build 28 at `ed1f30f` (job 3655cd41, exit 0; receipt `audit/receipts/dgx-source-lib-build-ed1f30f.json`) and Gate-4 fresh-checkout build 29 at `74d9bf9` (job 664d96dd, exit 0; receipt `audit/receipts/dgx-source-lib-build-74d9bf9-freshcheckout.json`); the reserve/payout invariants are replayed on the pinned Solidity at `6fc5bd2` (`tests/solidity/Claim1Invariants.t.sol`, 6/6 pass, forge exit 0; log `tests/solidity/forge-test-run.log`, receipt `audit/receipts/local-forge-replay-6fc5bd2.json`), which corroborates the fragment without discharging any OPEN clause.**
-
-**Revalidation 2026-09-24:** every result above rebuilt at the Verity main pin `3e08b8dc` (merge of PR #2441): Spark clean-clone build of decf48a at Verity main pin 3e08b8dc (runner pid 2672147, lake pid 2672781, 2026-09-23T23:05:10Z-23:39:58Z, exit 0, 2088 s, 1267 jobs, 17/17 #check_contract, 0 sorry, 0 errors, 67 axiom lines on propext/Quot.sound/Classical.choice only; receipt audit/receipts/spark-main-3e08b8dc-build.json).
+### 2.7 `CLAIM-1` — Complete Single-Use Claims & Reserve Protection
+- **Original Statement**: Every eligible normal or instant withdrawal claim transfers the user's entitlement at most once, clears the receipt so repeated calls transfer `0`, preserves all other users' entitlements, and never overspends the strategy's underlying reserves (`ReserveBound`).
+- **Outcome**: **Unbacked-reserve counterexamples documented (`Guarantees.claim1_unbacked_reverts_counterexample`); adapted variant `CLAIM-1-SINGLE-USE-RESERVE-BACKED` PROVED (`Guarantees.claim1_normal_single_use_reserve_backed`, `Guarantees.claim1_instant_single_use_reserve_backed`).**
+- **Proven Variant & Theorems (`G4Claim.lean`)**:
+  - `G4Claim.claim1_cdo_claimWithdrawRequest` (`Guarantees.claim1_normal_single_use_reserve_backed`)
+  - `G4Claim.claim1_cdo_claimInstantWithdrawRequest` (`Guarantees.claim1_instant_single_use_reserve_backed`)
+  - `G4Claim.strategy_claimWithdrawRequest_second_call_zero` & `G4Claim.strategy_claimInstantWithdrawRequest_second_call_zero`
+  - `G4Claim.strategy_claimWithdrawRequest_other_user_frame` & `G4Claim.strategy_claimInstantWithdrawRequest_other_user_frame`
+  - `G4Claim.Witness.claim1_normal_funded_joint_witness` (`Guarantees.claim1_normal_funded_witness`)

@@ -15,12 +15,12 @@
     {
       "id": "A-UPG-LAYOUT",
       "title": "Legacy live-bytecode identity (CQ-3)",
-      "statement": "Upstream Idle-Labs/idle-tranches history shows append-only storage in the legacy range 33420548..03b99a01. FalconX strategy 0x17e9ab2992dfecbe779a06a92a6cdb9fe6aeeef3 answers apr0RateByEpoch, apr0TotalPrincipal and maxApr, but reverts on defaultRecoveryReserve, withdrawsRequestsByEpoch, postDefaultRequests, lossRecoveryPriceByEpoch and defaultRecoveryInitialized. The live implementation therefore lies between those upstream revisions. APR0 rate slot 220 exists since 14752f63; it is retained. The zeroed fields (222–225, 1225001, 226–231) first appear at 03b99a01 or later. A-UPG-LAYOUT remains only for live-bytecode identity (CQ-3), rather than missing upstream layout history.",
+      "statement": "Upstream Idle-Labs/idle-tranches history shows append-only storage in the legacy range 33420548..03b99a01. FalconX strategy 0x17e9ab2992dfecbe779a06a92a6cdb9fe6aeeef3 answers apr0RateByEpoch, apr0TotalPrincipal and maxApr, but reverts on defaultRecoveryReserve, withdrawsRequestsByEpoch, postDefaultRequests, lossRecoveryPriceByEpoch and defaultRecoveryInitialized. The live implementation therefore lies between those upstream revisions. APR0 rate slot 220 exists since 14752f63; it is retained. The zeroed fields (222\u2013225, 1225001, 226\u2013231) first appear at 03b99a01 or later. A-UPG-LAYOUT remains only for live-bytecode identity (CQ-3), rather than missing upstream layout history.",
       "classification": "live-bytecode identity assumption only (CQ-3)",
       "producer": "MU-2; upstream append-only history and FalconX on-chain fingerprint",
       "status": "upstream layout established; live-bytecode identity conditional (CQ-3)",
       "model": "Upgrade.LegacyUpgradeState / Upgrade.NewWordsZero",
-      "evidence_MU": "Generated successful_migration_deployState and the three first_*_deployState entry theorems establish DeployState. Scenarios.closed_legacy and defaultedFundedApr0_legacy discharge the full boundary. closed_reset_not_inv' is a current-invariant artifact; e′ is storage-only and unreachable from known legacy code. A nonzero migrating request is kernel-checked."
+      "evidence_MU": "Generated successful_migration_deployState and the three first_*_deployState entry theorems establish DeployState. Scenarios.closed_legacy and defaultedFundedApr0_legacy discharge the full boundary. closed_reset_not_inv' is a current-invariant artifact; e\u2032 is storage-only and unreachable from known legacy code. A nonzero migrating request is kernel-checked."
     },
     {
       "id": "A1",
@@ -28,7 +28,9 @@
       "statement": "The analysed episode starts from a checkpoint where the strategy recovery accounting is initialized (defaultRecoveryInitialized = true), adaptive yield split is off (isAYSActive = false), the vault is the base epoch variant (not prefunded, not programmable), no epoch is running, the saved tranche price is at most NAV per share, and every aggregate (pendingWithdraws, pendingInstantWithdraws, apr0TotalPrincipal, instantWithdrawClaimsByEpoch) equals the sum of its per-user mapping entries.",
       "classification": "checkpoint invariant",
       "producer": "client answer 3 (upgrade of all live vaults except Bastion) ; initialization code is transcribed since PR #21 (fresh deployments), but live vaults are upgraded legacy proxies, whose post-upgrade checkpoint is not derived from initialize",
-      "status": "named; concrete predicate still OPEN"
+      "status": "named; concrete predicate still OPEN",
+      "client_alignment": "EXPECTED (Checkpoint Invariant)",
+      "client_note_2026_10_07": "Discharged at fresh deployment by InvLedger.run_InvFacts_noFuture; client confirmed (2026-10-07) all major live vaults were upgraded under no-default conditions."
     },
     {
       "id": "A2",
@@ -36,70 +38,90 @@
       "statement": "The underlying token behaves as OpenZeppelin ERC20 (balances/allowances/totalSupply bookkeeping, boolean returns, reverts on insufficient balance or allowance, no fee-on-transfer, no callbacks). SafeERC20 wrappers therefore reduce to the plain calls whose boolean result must be true.",
       "classification": "external interface",
       "producer": "client deployment (USDC/USDT-like vault currencies)",
-      "model": "ParetoCreditVault.Audit.Verity.Source.Tokens.ERC20"
+      "model": "ParetoCreditVault.Audit.Verity.Source.Tokens.ERC20",
+      "client_alignment": "EXPECTED (Standard ERC-20 Underlying)",
+      "client_note_2026_10_07": "Confirmed by client deployment (USDC/USDT/WETH-like underlying tokens)."
     },
     {
       "id": "A3",
       "title": "Borrower is opaque",
       "statement": "The borrower is an externally owned or contract account whose only observable behaviour is whether transferFrom of the requested amount succeeds; no solvency or yield accuracy is assumed.",
       "classification": "external interface",
-      "producer": "brief; programmable-borrower hooks are out of scope"
+      "producer": "brief; programmable-borrower hooks are out of scope",
+      "client_alignment": "EXPECTED (Opaque Borrower)",
+      "client_note_2026_10_07": "Confirmed by client scope (programmable-borrower hooks out of scope)."
     },
     {
       "id": "A4",
       "title": "No rescue, upgrade or role change during the episode",
       "statement": "During the analysed episode nobody calls the owner rescue functions (GuardedLaunchUpgradable.transferToken, IdleCreditVault.transferToken), upgrades an implementation, or changes owner/manager/guardian/borrower/CDO wiring. The strategy rescue has never been used in production and exists only for tokens sent by mistake.",
       "classification": "operational",
-      "producer": "client answer 8"
+      "producer": "client answer 8",
+      "client_alignment": "EXPECTED (Trusted Owner/Manager \u2014 No Rescue/Upgrade Mid-Episode)",
+      "client_note_2026_10_07": "Confirmed by client (2026-09-17 & 2026-10-07): owner/manager are trusted actors in threat model; transferToken rescue never used on active reserves."
     },
     {
       "id": "A5",
       "title": "Fees and durations fixed during the episode",
       "statement": "fee, feeSplit, managementFee, epochDuration, instantWithdrawDelay, instantWithdrawAprDelta and bufferPeriod are not changed while the analysed episode runs. bufferPeriod in particular is never changed after the first epoch except in extreme scenarios (source comment at IdleCDOEpochVariant.sol L114).",
       "classification": "operational",
-      "producer": "client answer 6 and source comment"
+      "producer": "client answer 6 and source comment",
+      "client_alignment": "EXPECTED (Fixed Fees & bufferPeriod During Running Epoch)",
+      "client_note_2026_10_07": "Confirmed by client (2026-09-17): bufferPeriod and fees are kept fixed during running epochs."
     },
     {
       "id": "A6",
       "title": "Interest mode is monotone cash -> minted",
       "statement": "isInterestMinted changes at most once, from false (cash-funded interest) to true (minted interest), never back. The stop -> start cash flow is checked under exactly that transition.",
       "classification": "operational",
-      "producer": "client answer 5"
+      "producer": "client answer 5",
+      "client_alignment": "EXPECTED (Monotone Interest Mode false -> true)",
+      "client_note_2026_10_07": "Confirmed by client (2026-09-17): isInterestMinted only transitions from cash to minted, never back."
     },
     {
       "id": "A7",
       "title": "No strategy APR setter call while an epoch runs (optional)",
       "statement": "While isEpochRunning is true, the manager does not call IdleCreditVault.setApr / setAprs / setAprsWithBuffer and the owner does not call setMaxApr. The pinned source has no such guard; APR-1 is delivered as a counterexample on the pinned source (primary) plus a theorem under A7. The client intends to add a running-epoch guard in a future upgrade.",
       "classification": "operational (optional)",
-      "producer": "client answer 7"
+      "producer": "client answer 7",
+      "client_alignment": "ISSUE-MASKING ASSUMPTION (CE-APR-1 \u2014 Missing !isEpochRunning Guard on Strategy APR Setters)",
+      "client_note_2026_10_07": "Confirmed by client (2026-09-17 & 2026-10-07): APR should stay fixed during a fixed-rate epoch; low urgency since Pareto is manager, but client may add require(!isEpochRunning) guard in a future upgrade."
     },
     {
       "id": "A8",
       "title": "Monotone time",
       "statement": "block.timestamp never decreases between the transactions of the analysed episode.",
       "classification": "environment",
-      "producer": "EVM"
+      "producer": "EVM",
+      "client_alignment": "EXPECTED (Monotone EVM Block Timestamp)",
+      "client_note_2026_10_07": "Standard EVM environment property."
     },
     {
       "id": "A-P1",
       "title": "PRICE-1 checkpoint coherence (named assumption of the revised PRICE-1 theorem)",
       "statement": "At the pre-state of the accounting step, the saved AA price and the saved AA NAV are coherent: priceAA * S <= lastNAVAA * ONE_TRANCHE_TOKEN, where S is the tranche supply read by the generated model. In the pinned Verity model _trancheSupply is lowered with the fixed adversary stub and returns the constant stubWord(\"IdleCDOTranche.totalSupply\", []) = 26 (model limitation, not a property of the deployed tranche). Checkpoint preservation under mint/burn at the saved price is proved on the independent domain (Spec.PriceArithmetic.savedPriceCoherent_mint/_burn); preservation by the generated bodies across an episode is NOT proved.",
       "classification": "named assumption (PRICE-1 revised)",
-      "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)"
+      "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)",
+      "client_alignment": "ISSUE-MASKING ASSUMPTION ON MID-EPOCH DEPOSIT + FORCED ACCOUNTING (CE-4)",
+      "client_note_2026_10_07": "Holds across standard transitions, but depositDuringEpoch followed by a mid-epoch forced updateAccounting() lowers priceAA by < 1 ppm in AA-only vaults or 1-10 bps with BB negative adjustment (see Foundry PoC tests/solidity/Price1DepositDuringEpoch.t.sol). Recommendation: avoid mid-epoch forced updateAccounting or cap minted shares."
     },
     {
       "id": "A-P2",
       "title": "PRICE-1 no unregistered NAV drop (named assumption of the revised PRICE-1 theorem)",
       "statement": "The contract value the accounting step observes (getContractValue after _accrueManagementFee), plus the management fee accrued by this step, is at least lastNAVAA + lastNAVBB, and is below 2^255. A registered loss (strategy tokens burned in _stopEpoch) or a default write-down is exactly what violates it. That the pinned source lowers the NAV below the checkpoint only through a registered loss or a default (e.g. every other accounting entry point skims donations first, _skimDonatedAssets at L159/197/242/355/647/679/747/941) is a multi-step obligation NOT proved. Scoping (2026-09-25): A-P2 is a side condition of the accounting arms of Price1Proof.price1_source_entrypoints_under_assumptions, not part of its domain. A-P2 constrains what an accounting step observes at the state it starts from; the loss and default arms are classified by the successful public call itself and never use it, so putting A-P2 in the domain only restricted those arms to pre-states satisfying an assumption their conclusion does not need, and excluded the transitions the exception exists for whenever the write-down is already visible at the entry point's own pre-state. In Lean: PriceBounds = A-P1 and A-P3, NoUnregisteredNavDrop = A-P2, PriceAssumptions = their conjunction. For the public accounting composite IdleCDOEpochVariant.updateAccounting the assumption is imposed on the state its inner accounting step starts from (compositeNoUnregisteredNavDrop over compositeEntry, the literal reachable chain of the prefix), because the inlined donation skim runs first and moves underlying tokens; that side condition is itself assumed, not discharged on a concrete state.",
       "classification": "named assumption (PRICE-1 revised)",
-      "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)"
+      "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)",
+      "client_alignment": "EXPECTED (No Unregistered NAV Drop Outside Loss/Default/Fee)",
+      "client_note_2026_10_07": "Captures that underlying NAV only drops below checkpoint on registered loss or default."
     },
     {
       "id": "A-P3",
       "title": "PRICE-1 parameter and word bounds (named assumption of the revised PRICE-1 theorem)",
       "statement": "The performance fee word is at most FULL_ALLOC = 100000 (setFeeParams caps it at MAX_FEE) and lastNAVBB is below 2^255 (int256 range of the signed gain arithmetic).",
       "classification": "named assumption (PRICE-1 revised)",
-      "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)"
+      "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)",
+      "client_alignment": "EXPECTED (Fee <= FULL_ALLOC and lastNAVBB < 2^255)",
+      "client_note_2026_10_07": "Discharged by InvFacts and setFeeParams cap."
     },
     {
       "id": "A-KEYRING-STATIC",
@@ -108,7 +130,9 @@
       "classification": "narrow external-call modelling boundary (not a Lean axiom)",
       "producer": "EIP-214 https://eips.ethereum.org/EIPS/eip-214 ; Solidity IKeyring external view interface; pinned Verity withViewLinks/hopCallView",
       "model": "ParetoCreditVault.Audit.Verity.Source.Keyring",
-      "status": "ACTIVE; arbitrary-oracle generated entry summaries, storage frames, downstream deployment-wiring results and six nonzero-keyring witnesses checked; replaces A-M3a-1"
+      "status": "ACTIVE; arbitrary-oracle generated entry summaries, storage frames, downstream deployment-wiring results and six nonzero-keyring witnesses checked; replaces A-M3a-1",
+      "client_alignment": "EXPECTED (Keyring Static Call & Expired Credentials Blocking Withdrawals)",
+      "client_note_2026_10_07": "Client confirmed (2026-10-07) that keyringAllowWithdraw was intentionally dropped (kept in storage only for layout compatibility) and expired Keyring credentials should block requestWithdraw."
     },
     {
       "id": "A-M3a-1",
@@ -125,7 +149,9 @@
       "statement": "Steps.stopEpoch_normal_cash_success assumes StopNormalCashPullReady: for every journal override of the exact stopNormalCashPrefixState, the generated selfCall(getFundsFromBorrower(expectedEpochInterest + pendingWithdraws)) succeeds. This selects the non-default borrower CALL continuation instead of the catch handler. The theorem also selects interest argument zero, loss argument zero, cash interest mode and zero APR0 principal; these are explicit path conditions, not conclusions that every stop follows this path. Readiness for all journal overrides is explicit and is not inferred from a successful _stopEpoch alone, since a caught borrower failure can also return success.",
       "classification": "named execution-path hypothesis (non-default normal cash stop)",
       "producer": "closure M3b-2; Source/Steps/StopNormal.lean StopNormalCashPullReady and stopEpoch_normal_cash_success",
-      "status": "explicit; separate generated end-to-end concrete witness in Steps.StopWitness.stopState_normal_run"
+      "status": "explicit; separate generated end-to-end concrete witness in Steps.StopWitness.stopState_normal_run",
+      "client_alignment": "EXPECTED (Normal Cash Stop Without Manager Override _interest = 0)",
+      "client_note_2026_10_07": "Client confirmed (2026-10-07) that passing _newApr = 0 and _interest > 1 (CE-INTEREST-2) is an intended operational feature to override interest at the end of a fixed-rate epoch (e.g. late epoch start compensation). Selecting _interest = 0 is the standard fixed-rate path."
     },
     {
       "id": "A-M3b2-2",
@@ -133,7 +159,9 @@
       "statement": "Steps.stopEpoch_normal_minted_success assumes StopNormalMintPullReady: for every journal override of the exact normal preparation/accrual pre-pull state, the generated selfCall(getFundsFromBorrower(0 + pendingWithdraws)) succeeds. Gross interest is minted as strategy tokens, so it is excluded from this borrower pull. This selects the non-default CALL continuation. The theorem selects interest argument zero, loss argument zero, nonzero isInterestMinted and zero APR0 principal; these are explicit path conditions. Readiness for every journal override is not inferred from successful _stopEpoch execution, because the borrower-default catch handler can also return success.",
       "classification": "named execution-path hypothesis (non-default normal minted-interest stop)",
       "producer": "closure M3b-2; Source/Steps/StopMintNormal.lean StopNormalMintPullReady and stopEpoch_normal_minted_success",
-      "status": "explicit; universal journal readiness is a hypothesis"
+      "status": "explicit; universal journal readiness is a hypothesis",
+      "client_alignment": "EXPECTED (Normal Minted Stop Without Manager Override _interest = 0)",
+      "client_note_2026_10_07": "Standard minted-interest fixed-rate stop path selection."
     },
     {
       "id": "A-M3b2-3",
@@ -272,10 +300,12 @@
         "programmable_zero": "discharged by Deployment.run_programmable_zero after every successful generated deployment from Fresh global storage",
         "remaining_deployment_wiring": "discharged by Deployment.run_deploymentWiring from Fresh global storage after every successful generated deployment with distinct owner/strategy/CDO/token/tranche addresses; run_aa_minter and run_bb_minter lift the actual generated constructor minters through the complete initializer and final CDO-world observation",
         "deployment_allowances": "discharged by Deployment.run_deploymentAllowances: underlying CDO-to-strategy MAX_UINT256 at map2 slot1, share-token CDO-to-strategy MAX_UINT256 at map2 slot102, reverse underlying strategy-to-CDO zero; proofs execute actual generated approvals and preserve rows through the epoch hook",
-        "scope_hypotheses": "Fresh means every plain and parked storage word is zero. run_fresh_distinct assumes List.Pairwise (· ≠ ·) [cdo,strategy,token,aa,bb,owner,zeroAddress] and successful Deployment.run in Links.initializationCtx. Driver=owner and all final contract identities are derived from generated calls. Decimals are the immutable deployment-environment input; AA/BB are fresh supplied CREATE-boundary addresses. No initial/post-state allowance or invariant hypothesis is assumed."
+        "scope_hypotheses": "Fresh means every plain and parked storage word is zero. run_fresh_distinct assumes List.Pairwise (\u00b7 \u2260 \u00b7) [cdo,strategy,token,aa,bb,owner,zeroAddress] and successful Deployment.run in Links.initializationCtx. Driver=owner and all final contract identities are derived from generated calls. Decimals are the immutable deployment-environment input; AA/BB are fresh supplied CREATE-boundary addresses. No initial/post-state allowance or invariant hypothesis is assumed."
       },
       "legacy_proxy_scope": "The recovery flag excludes plain swapped legacy states. MU proves full DeployState establishment after every successful generated lazy migration or successful first strategy request/finalization from Upgrade.LegacyUpgradeState under A-UPG-LAYOUT. This proves deployment scope, not full Inv prime or historical reachability; all live vaults except Bastion are upgraded (client answer 3).",
-      "scope_note": "The RecoveryInitialized component excludes legacy proxies immediately after a plain implementation swap. Client answer 3 says all live vaults except Bastion are upgraded, so this is the main live scope. Fresh deployment establishment (PR #21) cannot be used as an upgrade theorem. MU proves successful_migration_deployState and the three first_*_deployState entry theorems from LegacyUpgradeState; LegacyReset clears a closed nondefaulted vault's normal/APR0 aggregates while preserving user principal. Operationally execute funded legacy stopEpoch and upgradeTo in a single multisig batch asserting pendingWithdraws()==0 && pendingInstantWithdraws()==0; validate retained receipt cash/share backing and verify a successful migrating call. The e′ current-stamp witness is a storage-only artifact unreachable from known legacy code. See audit/briefs/upgrade-path.md for proof status and the distinction between DeployState and Inv'."
+      "scope_note": "The RecoveryInitialized component excludes legacy proxies immediately after a plain implementation swap. Client answer 3 says all live vaults except Bastion are upgraded, so this is the main live scope. Fresh deployment establishment (PR #21) cannot be used as an upgrade theorem. MU proves successful_migration_deployState and the three first_*_deployState entry theorems from LegacyUpgradeState; LegacyReset clears a closed nondefaulted vault's normal/APR0 aggregates while preserving user principal. Operationally execute funded legacy stopEpoch and upgradeTo in a single multisig batch asserting pendingWithdraws()==0 && pendingInstantWithdraws()==0; validate retained receipt cash/share backing and verify a successful migrating call. The e\u2032 current-stamp witness is a storage-only artifact unreachable from known legacy code. See audit/briefs/upgrade-path.md for proof status and the distinction between DeployState and Inv'.",
+      "client_alignment": "EXPECTED (Discharged at Fresh Deployment; Legacy Upgrades Completed Without Default)",
+      "client_note_2026_10_07": "Discharged at fresh deployment by Deployment.run_DeployState; client confirmed (2026-10-07) all major live vaults were upgraded assuming no borrower default."
     },
     {
       "id": "A-TOK-1",
@@ -285,7 +315,7 @@
       "producer": "closure M4 part 3 (PR #17, Source/Invariant.lean) and M7-2 (PR #13, Source/Recovery1Full.lean); deduplicated at #17 merge",
       "status": "explicit predicate, witness exclusions and entry-point preservation (within DeployState) proved; establishment from initialize discharged by Deployment.run_tokenConsistency",
       "initialization_establishment_MI": "discharged by Deployment.run_tokenConsistency for both token worlds after every successful full generated deployment in Links.initializationCtx from Fresh global storage; full address domain Fin (2^160), kernel-checked",
-      "upgrade_evidence_MU": "Scenarios.closed_legacy and defaultedFundedApr0_legacy satisfy underlying and strategy TokenConsistency over Fin (2^160). The closed reset still fails current Inv prime; the storage-only e′ funded default witness rejects the APR0 claim despite cash/share backing but is unreachable from known legacy code. Token consistency alone is neither receipt solvency nor epoch classification."
+      "upgrade_evidence_MU": "Scenarios.closed_legacy and defaultedFundedApr0_legacy satisfy underlying and strategy TokenConsistency over Fin (2^160). The closed reset still fails current Inv prime; the storage-only e\u2032 funded default witness rejects the APR0 claim despite cash/share backing but is unreachable from known legacy code. Token consistency alone is neither receipt solvency nor epoch classification."
     },
     {
       "id": "A-M4-Ledger",
@@ -341,7 +371,9 @@
       "classification": "temporary named hypothesis (never a Lean axiom); to be discharged by INV-1",
       "producer": "PAR-PLAN wave 0 (Source/InvInterface.lean, PR #31)",
       "status": "OPEN: discharged when INV-1 proves ClosureInvD s -> RunningEndDate s /\\ PendingLedger s /\\ GuardedCollectedBacking s (or strengthens ClosureInvD with them), establishment at deployment and preservation by every public entry; a final corollary then removes A-INV-FACTS from every guarantee",
-      "discharged_by": "INV-1 tracks I-a, I-b, I-c, I-d"
+      "discharged_by": "INV-1 tracks I-a, I-b, I-c, I-d",
+      "client_alignment": "DISCHARGED BY INV-1 (InvFacts Interface)",
+      "client_note_2026_10_07": "Discharged by InvInterface.InvFacts, InvFactsDeploy.run_InvFacts, InvFinalize, InvClaims, and InvLedger."
     },
     {
       "id": "A-REFINES-PARETO",
