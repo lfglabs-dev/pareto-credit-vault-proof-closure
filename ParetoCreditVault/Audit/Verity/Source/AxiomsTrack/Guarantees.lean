@@ -13,6 +13,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Guarantees.price1_management_fee_counterexample
 #print axioms Guarantees.price1_depositDuringEpoch_counterexample
 #print axioms Guarantees.price1_no_fee_exceptions_episode
+#print axioms Guarantees.price1_full_lifecycle_episode
 #print axioms Guarantees.price1_no_fee_exceptions_witness
 
 -- 2. APR-1
@@ -41,6 +42,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Guarantees.recovery1_boundary_obstruction
 #print axioms Guarantees.recovery1_receipts_backed
 #print axioms Guarantees.recovery1_receipts_backed_of_pending
+#print axioms Guarantees.recovery1_cdo_finalizeDefault_receipts_backed
 #print axioms Guarantees.recovery1_public_witness
 
 -- 7. CLAIM-1

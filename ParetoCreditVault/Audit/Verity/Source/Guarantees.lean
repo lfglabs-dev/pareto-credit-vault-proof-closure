@@ -355,6 +355,20 @@ theorem price1_no_fee_exceptions_episode {s t : ContractState}
     G5Price.ExceptionInEpisode s t :=
   G5Price.price1_fees_episode hEpisode hDrop
 
+/-- `PRICE-1-FULL-LIFECYCLE`, episode theorem over the extended public CDO
+surface (`depositAA`, `depositBB`, `startEpoch`, `requestWithdraw`, plus the
+core accounting, stop-epoch, and default-finalization steps).
+
+Conclusion: if the saved AA price at `t` is below the price at `s` across an
+`ExtendedPriceEpisode s t`, then some step of the episode is a registered loss,
+a default finalization, or a positive management-fee accrual
+(`ExtendedExceptionInEpisode s t`). -/
+theorem price1_full_lifecycle_episode {s t : ContractState}
+    (hEpisode : G5Price.ExtendedPriceEpisode s t)
+    (hDrop : Price1.priceAAOf t < Price1.priceAAOf s) :
+    G5Price.ExtendedExceptionInEpisode s t :=
+  G5Price.price1_full_lifecycle_episode hEpisode hDrop
+
 /-- `PRICE-1-NO-FEE-EXCEPTIONS` witness. One state satisfies the full domain
 (`InvFacts` included) and A-P2, has a positive AA price, and takes a real
 generated price step that forms a one-step episode. -/
@@ -883,6 +897,31 @@ theorem recovery1_receipts_backed_of_pending {s t : ContractState}
       instantEpochBucket s e :=
   G3RecoveryClosure.recovery_receipts_backed_of_pending_and_zero_rate hInv hPending hZeroRate
     hRefines hSource hFinalize
+
+/-- `RECOVERY-1-RECEIPTS-BACKED`, public CDO entrypoint form (proven variant).
+Lifts `recovery1_receipts_backed` directly to a successful call of the public
+CDO entrypoint `IdleCDOEpochVariant.finalizeDefault ctx recovered source` without
+assuming any strategy execution or post-state invariant. -/
+theorem recovery1_cdo_finalizeDefault_receipts_backed {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {source : Address} {recovered : Uint256}
+    (hInv : InvFacts s) (hLedger : G3Recovery.DefaultReceiptLedger s)
+    (hRefines : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hSource : strategyOf s ≠ source)
+    (hFinalize : IdleCDOEpochVariant.finalizeDefault ctx recovered source s = .success () t) :
+    Spec.OneTimeDefaultFinalization
+      (s.readSlot IdleCDOEpochVariant.defaulted.slot != 0)
+      ((G3Recovery.strategyView s).readSlot 225 != 0)
+      (t.storageWords (.contractSlot (strategyOf s).toNat 225) != 0)
+      (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val
+      (G3RecoveryClosure.receiptTotalBasis s)
+      (t.storageWords (.contractSlot (strategyOf s).toNat 223)).val ∧
+    Spec.RecoveryMultiplier
+      (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val
+      (G3RecoveryClosure.receiptTotalBasis s) =
+      some (t.storageWords (.contractSlot (strategyOf s).toNat 223)).val ∧
+    (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val ≤
+      (t.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val :=
+  G3RecoveryClosure.cdo_finalizeDefault_receipts_backed hInv hLedger hRefines hSource hFinalize
 
 /-- `RECOVERY-1` witness. An `InvFacts` state with two distinct receipt holders
 (normal receipts 20 and 30 at epoch 1) where the public CDO `finalizeDefault`
