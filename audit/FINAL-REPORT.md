@@ -66,7 +66,7 @@ These hypotheses do not ask for any code or operational change from Pareto; they
   - For `PRICE-1`: underlying vault value does not drop on its own outside a registered loss or default (`A-P2`).
   - For `RECOVERY-1`: pre-default withdrawal receipts match the pending ledger when entering default (`DefaultReceiptLedger`), and the address supplying recovered funds is external (`source ≠ strategy`).
   - For `LOSS-1`: when linking the loss waterfall to tranche prices in `stopEpoch`, `skipDefaultCheck` is enabled (`NegativeWaterfallEnabled`).
-  - For cross-contract calls: storage reads across CDO, Strategy, and Tranche contracts are linked (`RefinesPareto`), and signed adjustments stay within `int256` bounds (Verity notes `G28`/`G29`).
+  - For cross-contract calls: storage reads across CDO, Strategy, and Tranche contracts are linked (`RefinesPareto`), and signed adjustments stay within `int256` bounds (`G28` is closed by faithful signed `addPanic (toInt256 adjustment) diff` in `requestWithdraw`; see `audit/VERITY-GAPS.md` for `G29`).
 
 ---
 
@@ -74,15 +74,16 @@ These hypotheses do not ask for any code or operational change from Pareto; they
 
 ### 3.1 `PRICE-1`: Tranche Price Preservation and Permitted Reductions
 - **What it is about**: Saved `AA` tranche price (`priceAA`) and virtual prices should not decrease across accounting, deposit, withdrawal-request, or epoch-settlement transitions except on a registered borrower loss, a default finalization, or management-fee accrual.
-- **Status**: **Original wording refuted by `CE-1` (management fees) and `CE-4` (mid-epoch deposit + forced `updateAccounting`); adapted guarantee `PRICE-1-NO-FEE-EXCEPTIONS` proved over the non-`depositDuringEpoch` episode relation (`G5Price.PriceEpisode`) under `InvFacts` (which discharges `A-P1` and the fee bound of `A-P3`), `A-P2` (`NoUnregisteredNavDrop`), `lastNAVBB < 2^255` (`G5Price.AP3NavBB`), and non-empty `AA` supply (`G5Price.APNonempty`).**
+- **Status**: **Original wording refuted by `CE-1` (management fees) and `CE-4` (mid-epoch deposit + forced `updateAccounting`); adapted guarantees `PRICE-1-NO-FEE-EXCEPTIONS` (`G5Price.price1_fees_episode`) and `PRICE-1-FULL-LIFECYCLE` (`G5Price.price1_full_lifecycle_episode`, covering public `depositAA`, `depositBB`, `startEpoch`, `requestWithdraw`, `updateAccounting`, `stopEpochWithDuration`, and `finalizeDefault`) proved under `InvFacts` (which discharges `A-P1` and the fee bound of `A-P3`), `A-P2` (`NoUnregisteredNavDrop`), `lastNAVBB < 2^255` (`G5Price.AP3NavBB`), and non-empty `AA` supply (`G5Price.APNonempty`).**
 - **Counterexamples**:
   - `ParetoCreditVault.Audit.Verity.Source.Price1.price1_exception_restriction_refuted` (`CE-1`)
   - `ParetoCreditVault.Audit.Verity.Source.Invariant.depositDuringEpoch_can_break_AP1` (`CE-4`, plus Foundry PoC `tests/solidity/Price1DepositDuringEpoch.t.sol`)
-- **Proven Variant Theorems (`ParetoCreditVault/Audit/Verity/Source/G5Price.lean`, `Price1Proof.lean`)**:
+- **Proven Variant Theorems (`ParetoCreditVault/Audit/Verity/Source/G5Price.lean`, `Price1Lifecycle.lean`, `Price1Proof.lean`)**:
   - `Price1Proof.virtualPriceAux_ge_saved` & `Price1Proof.virtualPriceAux_priceBB_ge_saved`
   - `Price1Proof.epochUpdateAccounting_priceAA_ge` & `Price1Proof.publicUpdateAccounting_priceAA_ge`
   - `Price1Proof.price1_source_entrypoints_under_assumptions`
-  - `G5Price.price1_fees_episode` (`Guarantees.price1_no_fee_exceptions_episode`, deriving `A-P1` and the fee bound of `A-P3` from `InvFacts`).
+  - `G5Price.price1_fees_episode` (`Guarantees.price1_no_fee_exceptions_episode`, deriving `A-P1` and the fee bound of `A-P3` from `InvFacts`)
+  - `G5Price.price1_full_lifecycle_episode` (`Guarantees.price1_full_lifecycle_episode`, extending episode closure to `depositAA`, `depositBB`, `startEpoch`, and `requestWithdraw`).
 - **Axiom & Build Receipt**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G5.lean` and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`; receipt `audit/receipts/mission-G5-build.json`.
 
 ### 3.2 `APR-1`: Current-Epoch APR Stability
@@ -97,7 +98,7 @@ These hypotheses do not ask for any code or operational change from Pareto; they
 
 ### 3.3 `INTEREST-1`: Epoch Interest Accrual, Adjustments & Settlement
 - **What it is about**: `startEpoch` commits expected interest from active NAV and `lastApr` plus clamped signed adjustments; mid-epoch deposits/write-offs and withdrawal requests update the adjustment pro-rata; `stopEpoch` settles gross interest and fees once in both cash and minted modes without counting recalled principal as interest.
-- **Status**: **Adapted guarantee `INTEREST-1-EPISODE-SETTLEMENT` proved under `InvFacts` at episode start and stop, standard non-override path selection (`_interest = 0`, `_lossAmount = 0`, `pendingApr0Withdraws = 0`), and borrower-pull readiness.** (Note: `CE-INTEREST-2` where `_interest > 1` and `_newApr = 0` was confirmed by the client as an intended manager override mechanism; Verity upstream gap `G28` documents the signed two's-complement vs unsigned modular addition modeling note for `interestForOverUnderPerformance`.)
+- **Status**: **Adapted guarantee `INTEREST-1-EPISODE-SETTLEMENT` proved under `InvFacts` at episode start and stop, standard non-override path selection (`_interest = 0`, `_lossAmount = 0`, `pendingApr0Withdraws = 0`), and borrower-pull readiness.** (Note: `CE-INTEREST-2` where `_interest > 1` and `_newApr = 0` was confirmed by the client as an intended manager override mechanism; `G28` in `requestWithdraw` is closed by faithful signed `Int256` checked addition `addPanic (toInt256 adjustment) diff`.)
 - **Proven Variant Theorems (`ParetoCreditVault/Audit/Verity/Source/G5Interest.lean`, `Interest1Stop.lean`)**:
   - `Interest1.calcInterestWithApr_faithful` & `Interest1Start.startEpoch_expectedEpochInterest`
   - `Interest1Stop.start_trace_cash_settlement` & `Interest1Stop.start_trace_minted_settlement`
@@ -128,10 +129,11 @@ These hypotheses do not ask for any code or operational change from Pareto; they
 
 ### 3.6 `RECOVERY-1`: One-Time Default Finalization & Shared Recovery Rate
 - **What it is about**: `finalizeDefault` succeeds at most once after a borrower default, stores a single shared `defaultRecoveryRate` across all eligible holders (regardless of tranche seniority, as confirmed by client), and backs the recovery reserve with real underlying tokens.
-- **Status**: **Post-default boundary obstruction `G3RecoveryBoundaryObstruction.ledger_not_implied` documented; adapted guarantee `RECOVERY-1-RECEIPTS-BACKED` proved under `InvFacts`, `DefaultReceiptLedger`, `RefinesPareto`, and external-caller separation (`source ≠ strategy`).**
-- **Proven Variant Theorems (`ParetoCreditVault/Audit/Verity/Source/G3RecoveryClosure.lean`, `G3Recovery.lean`)**:
+- **Status**: **Post-default boundary obstruction `G3RecoveryBoundaryObstruction.ledger_not_implied` documented; adapted guarantee `RECOVERY-1-RECEIPTS-BACKED` proved both at the strategy recovery step and directly at the public CDO entrypoint `IdleCDOEpochVariant.finalizeDefault` under `InvFacts`, `DefaultReceiptLedger`, `RefinesPareto`, and external-caller separation (`source ≠ strategy`).**
+- **Proven Variant Theorems (`ParetoCreditVault/Audit/Verity/Source/G3RecoveryClosure.lean`, `G3RecoveryCdoPrefix.lean`, `G3Recovery.lean`)**:
   - `G3RecoveryClosure.recovery_receipts_backed` (`Guarantees.recovery1_receipts_backed`)
   - `G3Recovery.defaultReceiptLedger_of_pending_and_zero_rate` & `G3RecoveryClosure.recovery_receipts_backed_of_pending_and_zero_rate` (`Guarantees.recovery1_receipts_backed_of_pending`)
+  - `G3RecoveryClosure.cdo_finalizeDefault_receipts_backed` (`Guarantees.recovery1_cdo_finalizeDefault_receipts_backed`, lifting recovery backing directly to the public CDO `finalizeDefault` entrypoint)
 - **Axiom & Build Receipt**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G3Recovery.lean` and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`; receipt `audit/receipts/mission-G3-build.json`.
 
 ### 3.7 `CLAIM-1`: Single-Use, Cross-User Isolated, Reserve-Backed Claims

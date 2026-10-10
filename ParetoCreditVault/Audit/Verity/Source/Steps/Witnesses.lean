@@ -192,15 +192,12 @@ theorem depositDuringEpoch_witness :
   exact ⟨v, t, run_success_iff.mp h, pareto_refines cdo strat tok, epochDD_wired, by decide +kernel⟩
 
 
-/-! ### Finding: the signed adjustment is added with a checked *unsigned* add
+/-! ### Witness: signed adjustment addition succeeds on negative stored adjustment (G28 resolved)
 
 Solidity (`IdleCDOEpochVariant` L784) executes `interestForOverUnderPerformance += diff` in
-checked `int256`. The generated model stores the field as a `Uint256` word and adds the
-two's-complement word of `diff` with `addPanic` on `Uint256`, so `requestWithdraw` reverts with
-`Panic(0x11)` whenever the two words wrap around modulo `2^256`, in particular when the stored
-adjustment is negative and `diff` is positive. Both states below are identical except for the
-adjustment word (`0` versus `-1`): the model succeeds on the first and reverts on the second,
-while the `int256` sum `-1 + 25` in the second is well within range. -/
+checked `int256`. With G28 resolved, the generated model adds `(toInt256 adjustment)` and `diff`
+with `addPanic` on `Int256` and stores `(toUint256 adjustmentNext)`, so `requestWithdraw` succeeds
+both when the stored adjustment is `0` and when it is `-1` (`2^256 - 1`) and `diff = 25 > 0`. -/
 
 /-- A state whose withdraw request produces `diff = 25 > 0` (AA holds half of the interest). -/
 def wrapOk : ContractState :=
@@ -218,9 +215,9 @@ def wrapNeg : ContractState :=
 def wrapOkCheck : Bool := okB ((IdleCDOEpochVariant.requestWithdraw ctx 500000000000000000000 aa).run wrapOk)
 def wrapNegCheck : Bool := okB ((IdleCDOEpochVariant.requestWithdraw ctx 500000000000000000000 aa).run wrapNeg)
 
-/-- Kernel-checked divergence on the generated model. -/
+/-- Kernel-checked confirmation that both states succeed under signed `int256` addition (G28 resolved). -/
 theorem requestWithdraw_adjustment_wrap_finding :
-    wrapOkCheck = true ∧ wrapNegCheck = false ∧
+    wrapOkCheck = true ∧ wrapNegCheck = true ∧
     Core.Int256.safeAdd (Core.Int256.mk (Core.Uint256.ofNat (2 ^ 256 - 1))) (Core.Int256.mk 25) ≠ none := by
   refine ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
 

@@ -1,6 +1,7 @@
 import ParetoCreditVault.Audit.Verity.Source.G3RecoveryBacking
 import ParetoCreditVault.Audit.Verity.Source.G3RecoveryClaims
 import ParetoCreditVault.Audit.Verity.Source.G3RecoveryPublic
+import ParetoCreditVault.Audit.Verity.Source.G3RecoveryCdoPrefix
 
 namespace ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure
 open _root_.Verity
@@ -244,5 +245,91 @@ theorem finalized_instant_entitlement {s t : ContractState}
   refine ⟨hb,by simpa only [hb] using hv,?_⟩
   rw [hv,hb,Nat.mul_comm (_ / _) _]
   exact Nat.div_add_mod _ _
+
+
+/-- Tail transport for every recovery slot, not just reserve slot 222. -/
+theorem finalize_tail_recovery_slot {d z t : ContractState} {strat tok : Address} {bb : Uint256}
+    (hne : d.thisAddress ≠ strat)
+    (hj : Jrnl (defaultAprState (defaultEpochTail (forcedAccountingState
+      (defaultAccountingSeed (d.exitHop z d.thisAddress strat) strat bb) strat tok)) strat) t)
+    (n : Nat) (hn : n ≠ IdleCreditVault.unscaledApr.slot ∧ n ≠ IdleCreditVault.lastApr.slot) :
+    t.storageWords (.contractSlot strat.toNat n) = z.readSlot n := by
+  rw [hj.sw]
+  have ht : (defaultEpochTail (forcedAccountingState
+      (defaultAccountingSeed (d.exitHop z d.thisAddress strat) strat bb) strat tok)).thisAddress =
+      d.thisAddress := by
+    simp [defaultEpochTail,ContractState.writeSlot,
+      forcedAccountingState_this,defaultAccountingSeed,ContractState.exitHop]
+  rw [defaultAprState_keep _ (by rw [ht]; exact hne)
+    (by simp only [OwnAlias,ht]; exact (natne hne).symm) (by simp [HopKey])
+    (by simpa [toInner] using hn)]
+  rw [defaultEpochTail_contractSlot,forcedAccountingState_contractSlot,defaultAccountingSeed_contractSlot]
+  exact ClaimCore.exitHop_contractSlot_callee d z d.thisAddress strat (natne hne) n
+
+/-- RECOVERY-1 at the public CDO entrypoint. No strategy execution or post-state
+invariant is assumed: both the actual hop and its backing are derived from the
+public success. The receipt basis is the caller's pre-state full-domain basis. -/
+theorem cdo_finalizeDefault_receipts_backed {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {source : Address} {recovered : Uint256}
+    (hi : InvFacts s) (hl : DefaultReceiptLedger s)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hsource : strategyOf s ≠ source)
+    (h : Cdo.IdleCDOEpochVariant.finalizeDefault ctx recovered source s = .success () t) :
+    ParetoCreditVault.Audit.Spec.OneTimeDefaultFinalization
+      (s.readSlot Cdo.IdleCDOEpochVariant.defaulted.slot != 0)
+      ((strategyView s).readSlot 225 != 0)
+      (t.storageWords (.contractSlot (strategyOf s).toNat 225) != 0)
+      (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val (receiptTotalBasis s)
+      (t.storageWords (.contractSlot (strategyOf s).toNat 223)).val ∧
+    ParetoCreditVault.Audit.Spec.RecoveryMultiplier
+      (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val (receiptTotalBasis s) =
+      some (t.storageWords (.contractSlot (strategyOf s).toNat 223)).val ∧
+    (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val ≤
+      (t.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val := by
+  obtain ⟨a,d,z,bb,hA,hS,hskim,hdthis,hAC,hAU,hz,hT⟩ :=
+    finalizeDefault_success_hop href (deployment_cdoFrm hi.deployment (fun _ => True)) hi.deployment.cdo h
+  obtain ⟨hiD,hthis,hs,ht,hslots,hcontract,hm⟩ := finalize_prefix_facts hi href hA hS hskim
+  have hview : strategyView d = d.enterHop d.thisAddress (strategyOf s) := by unfold strategyView; rw [hs]
+  have hrefD : RefinesPareto ctx d.thisAddress (strategyOf d) (tokenOf d) := by rw [hthis,hs,ht]; exact href
+  have hnormal : normalClaimSum d = normalClaimSum s := by
+    have hhop (x : ContractState) (p : Nat) (us : List Nat) (off : Nat) :
+        (x.enterHop x.thisAddress (strategyOf s)).storageWords (.mapChain p us off) =
+          x.storageWords (.scoped (strategyOf s).toNat (.mapChain p us off)) :=
+      ClaimCore.enterHop_plainNonSlot _ _ _ _ rfl
+    unfold normalClaimSum strategyView
+    simp only [epochClaimBasis,epochReq,apr0InEpoch,apr0Principal,apr0Epoch,apr0Word,epochApr0Interest,
+      ContractState.enterHop_readSlot,ContractState.enterHop_readMapUint,
+      hhop,hs,hcontract,hm]
+  have hlD : DefaultReceiptLedger d := by
+    unfold DefaultReceiptLedger
+    rw [hs,hcontract,hnormal]
+    exact hl
+  have hb := recovery_receipts_backed hiD hlD hrefD (by rw [hs]; exact hsource)
+    (by rw [hview]; exact hz)
+  have hbasis : receiptTotalBasis d = receiptTotalBasis s := by
+    have hcaller (x : ContractState) (A : Address) (n : Nat) :
+        (x.enterHop A (strategyOf s)).storageWords (.contractSlot A.toNat n) =
+          x.readSlot n := Steps.enterHop_callerSlot x A (strategyOf s) n
+    unfold receiptTotalBasis strategyView
+    simp only [hnormal,hs,hthis,activeInterestBasis,cdoWord,
+      ContractState.enterHop_readSlot,ContractState.enterHop_readMap,
+      hcaller,hslots,hcontract,hm,
+      instantEpochBucket,instantReceipt]
+  have hpre225 : (strategyView d).readSlot 225 = (strategyView s).readSlot 225 := by
+    simp only [strategyView,ContractState.enterHop_readSlot,hs,hcontract]
+  have h222 := finalize_tail_recovery_slot (by rw [hdthis]; exact hi.deployment.cdo.ne_strat) hT 222 (by decide)
+  have h223 := finalize_tail_recovery_slot (by rw [hdthis]; exact hi.deployment.cdo.ne_strat) hT 223 (by decide)
+  have h225 := finalize_tail_recovery_slot (by rw [hdthis]; exact hi.deployment.cdo.ne_strat) hT 225 (by decide)
+  have hcash : t.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s))) =
+      ubal z (tokenOf d) (strategyOf d) := by
+    rw [finalize_tail_word (by rw [hdthis]; exact hi.deployment.cdo.ne_strat) hT _
+      (Or.inr ⟨_,_,rfl,natne hi.deployment.cdo.strat_ne_tok.symm,
+        by rw [hdthis]; exact natne hi.deployment.cdo.ne_tok.symm⟩)]
+    rw [ht,hs]
+    simp [ubal,ContractState.exitHop,ContractState.switchSlotWorld,
+      ContractState.withStorageWords,natne hi.deployment.cdo.strat_ne_tok.symm]
+  rw [h222,h223,h225,hcash]
+  rw [hbasis,hpre225,hslots] at hb
+  exact ⟨hb.1,hb.2.1,hb.2.2.1⟩
 
 end ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure

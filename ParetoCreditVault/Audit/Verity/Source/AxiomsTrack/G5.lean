@@ -24,3 +24,11 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Interest1Stop.interest2_override_refuted
 
 end ParetoCreditVault.Audit.Verity.Source
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G5Price.price1_full_lifecycle_step
+#print axioms ParetoCreditVault.Audit.Verity.Source.G5Price.price1_full_lifecycle_episode
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G5Price.LifecycleWitness.depositAA_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.G5Price.LifecycleWitness.depositBB_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.G5Price.LifecycleWitness.startEpoch_nonvacuous
+#print axioms ParetoCreditVault.Audit.Verity.Source.G5Price.LifecycleWitness.requestWithdraw_nonvacuous

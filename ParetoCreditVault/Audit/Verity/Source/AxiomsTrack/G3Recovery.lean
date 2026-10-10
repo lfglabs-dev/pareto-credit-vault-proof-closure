@@ -113,3 +113,6 @@ import ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.public_success
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.joint_nonvacuity
 #print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.public_joint_nonvacuity
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure.cdo_finalizeDefault_receipts_backed
+#print axioms ParetoCreditVault.Audit.Verity.Source.G3RecoveryWitness.cdo_receipts_backed_nonvacuity

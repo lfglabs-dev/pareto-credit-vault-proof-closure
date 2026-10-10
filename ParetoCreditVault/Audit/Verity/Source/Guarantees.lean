@@ -28,200 +28,1158 @@ import ParetoCreditVault.Audit.Verity.Source.InvClaimsStampClosure
 import ParetoCreditVault.Audit.Verity.Source.InvLedgerStep
 
 /-!
-# Pareto Credit Vault — Top-Level Formal Audit Guarantees (`Guarantees.lean`)
+# Pareto Credit Vault: formal guarantees (top-level specification)
 
-This module serves as the single top-level entry point indexing the machine-checked
-resolutions of all seven mandatory Pareto Credit Vault guarantees (`PRICE-1`, `APR-1`,
-`INTEREST-1`, `APR0-1`, `LOSS-1`, `RECOVERY-1`, `CLAIM-1`) and the 23-clause inductive
-cross-contract invariant (`INV-1` / `InvFacts`).
+This file is the audit's single entry point. It states, in full, every top-level
+result for the seven mandatory guarantees (`PRICE-1`, `APR-1`, `INTEREST-1`,
+`APR0-1`, `LOSS-1`, `RECOVERY-1`, `CLAIM-1`) and the cross-contract invariant
+`INV-1` (`InvFacts`).
 
-Every theorem in this module targets the generated 1-to-1 `verity_contract` models
-(`Source.Cdo.IdleCDOEpochVariant`, `Source.Strategy.IdleCreditVault`, `Source.Tokens.IdleCDOTranche`,
-`Source.Tokens.ERC20`) and depends only on standard foundational Lean axioms
-(`propext`, `Classical.choice`, `Quot.sound`).
+## How to read this file
+
+* Each declaration is a `theorem` whose complete statement is written here:
+  every parameter, every hypothesis, and the full conclusion. The proof is a
+  one-line call to the theorem that does the work in a supporting module, so
+  Lean checks that the statement below is exactly what was proved.
+* Section 0 restates the main assumptions and specification predicates. Each
+  restatement is checked by Lean (`Iff.rfl` / `rfl`), so you can read their
+  meaning without opening another file.
+* Each guarantee has three kinds of results:
+  - **Counterexample**: the original statement is false on the generated model.
+  - **Proven variant**: the corrected statement, with named assumptions.
+  - **Witness**: all hypotheses of the proven variant hold together on a
+    concrete state, so the variant is not vacuous. A witness state is not
+    claimed to be reachable from deployment unless stated.
+
+## Model
+
+All states are `ContractState`s of the generated 1-to-1 `verity_contract`
+models: `Cdo.IdleCDOEpochVariant` (CDO), `Strategy.IdleCreditVault` (strategy),
+`Tokens.IdleCDOTranche` (AA/BB tranches) and `Tokens.ERC20` (underlying token).
+`f ctx args s = .success v t` means: the call `f` from state `s` succeeds,
+returns `v`, and ends in state `t`. Strategy storage is read from the CDO state
+with `s.storageWords (.contractSlot (strategyOf s).toNat n)` (scalar slot `n`)
+or `.scoped (strategyOf s).toNat key` (mapping entry).
+
+Strategy storage slots used below (`IdleCreditVault`):
+`101` share balances, `204` underlying token, `209` `withdrawsRequests[user]`,
+`210` `instantWithdrawsRequests[user]`, `211` `pendingWithdraws`,
+`212` `pendingInstantWithdraws`, `215` `lastWithdrawRequest[user]`,
+`216` `epochNumber`, `218` `apr0TotalPrincipal`,
+`219` `apr0Users[user]` (word 0 principal, 1 principalEpoch, 2 settledPrincipal,
+3 settledInterest), `220` `apr0RateByEpoch[epoch]`, `222` `defaultRecoveryReserve`,
+`223` `defaultRecoveryPrice`, `224` `defaultRecoveryEpoch`,
+`225` `defaultRecoveryFinalized`, `226` `withdrawsRequestsByEpoch[user][epoch]`,
+`227` `postDefaultRequests[user]`, `228` `instantWithdrawsRequestsByEpoch[user][epoch]`,
+`229` `instantWithdrawClaimsByEpoch[epoch]`, `1225001` `defaultInstantWithdrawsFinalized`.
+
+## Named assumptions
+
+| Name | Meaning | Used by |
+|------|---------|---------|
+| `InvFacts s` | `INV-1`: 23-clause cross-contract invariant (Section 0) | all proven variants |
+| `RefinesPareto ctx ...` | external calls behave like the real deployment | most entrypoint results |
+| `NoUnregisteredNavDrop` (A-P2) | no NAV drop that is not a registered loss | `PRICE-1` (inside `sourcePriceStep`) |
+| `A7Trace` (A7) | no manager APR setter call while an epoch runs | `APR-1` |
+| `Apr0RateFresh s` | no APR0 rate stored for the current or a future epoch | `APR0-1` |
+| `DefaultReceiptLedger s` | after default, `pendingWithdraws` = sum of normal claims | `RECOVERY-1` |
+| `InvFactsStepObligations` | per-entrypoint preservation obligations | `INV-1` step harness |
+
+## Trust base
+
+Every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`
+(checked in `AxiomsTrack/Guarantees.lean`). No `sorry`, `axiom`, or `native_decide`.
 -/
 
 namespace ParetoCreditVault.Audit.Verity.Source.Guarantees
 
-/-! ## 1. `PRICE-1` — Tranche Price Preservation and Permitted Reductions -/
+open _root_.Verity
+open ParetoCreditVault.Audit.Verity.Source
+open Cdo Strategy Steps Invariant InvInterface
+open scoped BigOperators
 
-/-- `PRICE-1` Counterexample (`CE-1`): Ordinary management-fee accrual during
-`_updateAccounting` reduces `priceAA` without a borrower loss or default. -/
-abbrev price1_management_fee_counterexample :=
-  @Price1.price1_exception_restriction_refuted
+/-! ## 0. Vocabulary: assumptions and specification predicates
 
-/-- `PRICE-1` Counterexample (`CE-4`): A mid-epoch deposit (`depositDuringEpoch`) can break
-the checkpoint inequality `priceAA * supply <= lastNAVAA * 1e18`, so a subsequent forced
-`updateAccounting` lowers `priceAA`. -/
-abbrev price1_depositDuringEpoch_counterexample :=
-  @G5Price.depositDuringEpoch_excluded_CE4
+Every `example` below is checked by Lean. It restates a named predicate by its
+definition (or a structure by its constructor), so its meaning is visible here. -/
 
-/-- `PRICE-1-NO-FEE-EXCEPTIONS`: Over the `G5Price.PriceEpisode` step family (`updateAccounting`,
-loss `stopEpoch`, and `finalizeDefault`) under `InvFacts` (which discharges `A-P1` and the fee
-bound of `A-P3`), `A-P2` (`NoUnregisteredNavDrop`), `lastNAVBB < 2^255`, and non-empty `AA`
-supply, saved `priceAA` does not decrease except on registered borrower loss, default
-finalization, or positive management-fee accrual. -/
-abbrev price1_no_fee_exceptions_episode :=
-  @G5Price.price1_fees_episode
+/-- `INV-1` (`InvFacts s`): the 23 clauses, in order. Building `InvFacts s`
+requires exactly these facts.
+(1) deployment wiring; (2) underlying ERC-20 balances ≤ supply; (3) same for
+strategy shares; (4) same for AA and BB tranches; (5) recovery initialized;
+(6) deployment allowances; (7, 8) AA/BB tranche empty or checkpoint-coherent
+(A-P1); (9) fee bound (A-P3); (10 to 12) APR0 principal accounting; (13) receipts
+covered by shares; (14) instant bucket = sum of instant receipts; (15) reserve
+backed by cash (`ReserveBound`); (16) CDO holds no receipts; (17) running epoch
+⇒ paused; (18) AA ≠ BB; (19) default-phase coherence; (20) loss prices only for
+completed epochs; (21) running epoch ⇒ nonzero end date; (22) pending-withdrawal
+ledger; (23) collected instant reserve backing (before recovery finalization). -/
+example {s : ContractState} :
+    DeploymentWiring s →
+    TokenConsistency s (tokenOf s) Tokens.ERC20._balances.slot Tokens.ERC20._totalSupply.slot →
+    TokenConsistency s (strategyOf s)
+      ERC20Upgradeable._balances.slot ERC20Upgradeable._totalSupply.slot →
+    TrancheConsistency s →
+    RecoveryInitialized s →
+    DeploymentAllowances s →
+    EmptyOrCheckpoint s (aaOf s) IdleCDOEpochVariant.priceAA.slot IdleCDOEpochVariant.lastNAVAA.slot →
+    EmptyOrCheckpoint s (bbOf s) IdleCDOEpochVariant.priceBB.slot IdleCDOEpochVariant.lastNAVBB.slot →
+    FeeBound s →
+    PhaseAPR0Accounting s →
+    APR0StampRange s →
+    ClosedPoolAPR0 s →
+    NoOrphanReceipts s →
+    (∀ e : Uint256, (s.storageWords (.scoped (strategyOf s).toNat (.mapUint 229 e))).val =
+      instantEpochBucket s e) →
+    ReserveBound s →
+    CdoNoReceipts s →
+    RunningPaused s →
+    aaOf s ≠ bbOf s →
+    DefaultPhase s →
+    LossPriceEpochs s →
+    RunningEndDate s →
+    PendingLedger s →
+    GuardedCollectedBacking s →
+    InvFacts s :=
+  InvFacts.mk
 
-/-- `PRICE-1-NO-FEE-EXCEPTIONS` non-vacuity witness under `InvFacts`. -/
-abbrev price1_no_fee_exceptions_witness :=
-  @G5Price.Witness.price1_fees_joint_witness
+/-- Clause (15) `ReserveBound`: the recovery reserve (strategy slot 222) is at
+most the strategy's real underlying ERC-20 balance. -/
+example (s : ContractState) : ReserveBound s ↔
+    (s.storageWords (.contractSlot (strategyOf s).toNat
+        IdleCreditVault.defaultRecoveryReserve.slot)).val ≤
+      (s.storageWords (.scoped (tokenOf s).toNat
+        (.map Tokens.ERC20._balances.slot (strategyOf s)))).val :=
+  Iff.rfl
 
-/-! ## 2. `APR-1` — Current-Epoch APR Stability -/
+/-- Clause (22) `PendingLedger`: while the pool is open and not defaulted,
+`pendingWithdraws` (211) = current-epoch normal receipts + open APR0 principal. -/
+example (s : ContractState) : PendingLedger s ↔
+    (s.readSlot IdleCDOEpochVariant.epochEndDate.slot ≠ 0 →
+      s.readSlot IdleCDOEpochVariant.defaulted.slot = 0 →
+      (s.storageWords (.contractSlot (strategyOf s).toNat IdleCreditVault.pendingWithdraws.slot)).val =
+        normalEpochBucket s
+          (s.storageWords (.contractSlot (strategyOf s).toNat IdleCreditVault.epochNumber.slot)) +
+        openAPR0Sum s) :=
+  Iff.rfl
 
-/-- `APR-1` Counterexample (`CE-APR-1`): On commit `54502d1`, the manager's `setApr`
-mutates `lastApr` while `isEpochRunning = 1` because the strategy setter lacks a
-running-epoch guard. -/
-abbrev apr1_unrestricted_setter_counterexample :=
-  @Apr1.apr1_stability_refuted
+/-- A-P2 `NoUnregisteredNavDrop s`: after management-fee accrual, the observed
+NAV fits `int256` and covers the saved tranche NAVs minus the newly accrued
+fees. A registered loss or a default write-down is exactly what violates it. -/
+example (s : ContractState) : Price1Proof.NoUnregisteredNavDrop s ↔
+    ∀ s1 s2 nav,
+      IdleCDOCreditVault._accrueManagementFee Price1.ctx s = ContractResult.success () s1 →
+      IdleCDOCreditVault.getContractValue Price1.ctx s1 = ContractResult.success nav s2 →
+      nav.val < 2 ^ 255 ∧
+      (s.readSlot IdleCDOCreditVault.lastNAVAA.slot).val +
+          (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val ≤
+        nav.val + ((s1.readSlot IdleCDOCreditVault.unclaimedFees.slot).val -
+          (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val) :=
+  Iff.rfl
 
-/-- `APR-1` under `A7`: Under `InvFacts` and assumption `A7` (no strategy APR setter call
-while an epoch is running), the APR used for running-epoch calculations stays fixed across
-the modeled running-epoch entrypoints (`G5Apr.AprTrace`). -/
-abbrev apr1_stable_under_A7 :=
-  @G5Apr.apr1_trace_under_invfacts_A7
+/-- `PRICE-1` domain at each step: `InvFacts`, nonzero saved AA price, nonzero AA
+supply, and saved BB NAV below `2^255`. -/
+example (s : ContractState) : G5Price.G5PriceDomain s ↔
+    InvFacts s ∧ Price1.initializedNonemptyAA s ∧ G5Price.APNonempty s ∧ G5Price.AP3NavBB s :=
+  Iff.rfl
 
-/-- `APR-1` non-vacuity witness under `InvFacts` and `A7`. -/
-abbrev apr1_stable_under_A7_witness :=
-  @G5Apr.Witness.apr1_joint_witness
+/-- A7 (`APR-1`): an `A7Trace` is a finite sequence of `Apr1.A7Step`s, each
+taken while an epoch is running. `A7Step` allows `setApr`/`setAprs`/
+`setAprsWithBuffer` only by callers that are neither the CDO nor the manager,
+`getApr`, `setMaxApr`/`setManager` by the owner, and `setCanTransfer` by the
+manager. So A7 = "the manager never calls an APR setter during a running epoch". -/
+example {s u t : ContractState} (running : Apr1.epochRunning s) (step : Apr1.A7Step s u)
+    (rest : G5Apr.A7Trace u t) : G5Apr.A7Trace s t :=
+  .cons running step rest
 
-/-! ## 3. `INTEREST-1` — Epoch Interest Accrual, Adjustments, and Settlement -/
+/-- `Apr0RateFresh s`: if the CDO is not defaulted, no APR0 rate (strategy
+slot 220) is stored for the current or any later strategy epoch. This is a
+transaction-boundary assumption. -/
+example (s : ContractState) : G1Apr0.Apr0RateFresh s ↔
+    (s.readSlot IdleCDOEpochVariant.defaulted.slot = 0 →
+      ∀ e : Uint256, (Apr0Full.epoch (G1Apr0.strategyView s)).val ≤ e.val →
+        (G1Apr0.strategyView s).readMapUint 220 e = 0) :=
+  Iff.rfl
 
-/-- `INTEREST-1` Override Path (`CE-INTEREST-2`): Passing `_newApr = 0` and `_interest > 1`
-to `_stopEpoch` overrides the committed fixed-rate interest (confirmed by client as an
-intentional operational override feature). -/
-abbrev interest1_override_replaces_commitment :=
-  @Interest1Stop.interest2_override_refuted
+/-- `DefaultReceiptLedger s`: `pendingWithdraws` (211) equals the sum, over all
+`2^160` addresses, of each user's current-epoch normal claim basis. Not implied
+by `InvFacts` after default (see `recovery1_boundary_obstruction`). -/
+example (s : ContractState) : G3Recovery.DefaultReceiptLedger s ↔
+    (s.storageWords (.contractSlot (strategyOf s).toNat 211)).val = G3Recovery.normalClaimSum s :=
+  Iff.rfl
 
-/-- `INTEREST-1-EPISODE-SETTLEMENT` (Cash mode): From an `InvFacts` start state through an
-episode trace to a normal cash `stopEpoch` (`_interest = 0`, `_lossAmount = 0`,
-`pendingApr0Withdraws = 0`), `expectedEpochInterest` and `lastEpochInterest` match the
-specification formula net of fees. -/
-abbrev interest1_episode_cash_settlement :=
-  @G5Interest.interest1_episode_cash_settlement
+/-- `INV-1` ledger view: `InvFacts` plus "no normal receipt for a future epoch". -/
+example (s : ContractState) : InvLedger.LedgerInv s ↔
+    InvFacts s ∧ ∀ (u : Address) (e : Uint256),
+      (InvLedger.epochWord s).val < e.val → normalReceipt s u e = 0 :=
+  Iff.rfl
 
-/-- `INTEREST-1-EPISODE-SETTLEMENT` (Minted mode): From an `InvFacts` start state through an
-episode trace to a normal minted-interest `stopEpoch` (`_interest = 0`, `_lossAmount = 0`,
-`pendingApr0Withdraws = 0`), `lastEpochInterest` matches the specification formula net of fees. -/
-abbrev interest1_episode_minted_settlement :=
-  @G5Interest.interest1_episode_minted_settlement
+/-- `StampCurrent s`: a live current-epoch APR0 principal has its
+`lastWithdrawRequest` marker (215) set to the current strategy epoch (216). -/
+example (s : ContractState) : StampCurrent s ↔ ∀ u : Address,
+    s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] 0)) ≠ 0 →
+    s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [u.toNat] 1)) =
+      s.storageWords (.contractSlot (strategyOf s).toNat 216) →
+    s.storageWords (.scoped (strategyOf s).toNat (.map 215 u)) =
+      s.storageWords (.contractSlot (strategyOf s).toNat 216) :=
+  Iff.rfl
 
-/-- `INTEREST-1-EPISODE-SETTLEMENT` joint non-vacuity witness under `InvFacts`. -/
-abbrev interest1_episode_witness :=
-  @G5Interest.interest1_joint_witness
+/-- Finalization-domain invariants used by `INV-1` preservation. -/
+example (s : ContractState) :
+    (FinalizeInvD s ↔ ClosureInvD s ∧ StrategySelfAllowanceZero s) ∧
+    (EpochClosureInvD s ↔ ClosureInvD s ∧ RunningEndDate s) ∧
+    (ClosureInvD s ↔ PhaseTrancheInvD s ∧ LossPriceEpochs s) :=
+  ⟨Iff.rfl, Iff.rfl, Iff.rfl⟩
 
-/-! ## 4. `APR0-1` — Zero-APR Principal Once & Realized-Interest Share -/
+/-! ### Specification predicates (independent of the model, `Audit/Spec`) -/
 
-/-- `APR0-1`: Generated single-call APR0 settlement theorem (`G1Apr0.generated_settlement_with_realized_share`)
-showing that when `principalEpoch` has a positive recorded `apr0RateByEpoch` and is strictly
-earlier than `epochNumber`, settlement credits the user's principal once and bounds their
-realized interest by their pro-rata share of the epoch's APR0 allocation. -/
-abbrev apr0_settlement_once_with_realized_share :=
-  @G1Apr0.generated_settlement_with_realized_share
+/-- `PRICE-1` (original): a step may lower the price only on a registered loss
+or a default finalization. -/
+example {State : Type} (step : State → State → Prop) (nonempty : State → Prop)
+    (price : State → Nat) (loss dflt : State → State → Prop) :
+    Spec.PricePreservation step nonempty price loss dflt ↔
+      ∀ before after, step before after → nonempty before →
+        price after < price before → loss before after ∨ dflt before after :=
+  Iff.rfl
 
-/-- `APR0-1-EPOCH-HISTORY`: Under `InvFacts`, `Apr0RateFresh`, and same-epoch request
-history (`requestEpoch = currentEpoch`), immediate settlement after a public non-default
-cash `stopEpoch` (`_interest > 1`) credits principal once and bounds realized interest by
-the closing epoch's APR0 share. -/
-abbrev apr0_public_stop_to_settlement :=
-  @G1Apr0.public_stop_immediate_settlement_under_facts_fresh
+/-- `APR-1` (original): while an epoch runs, every step keeps the APR used. -/
+example {State : Type} (step : State → State → Prop) (running : State → Prop)
+    (aprUsed : State → Nat) :
+    Spec.CurrentEpochAprStability step running aprUsed ↔
+      ∀ before after, step before after → running before → aprUsed after = aprUsed before :=
+  Iff.rfl
 
-/-- `APR0-1-EPOCH-HISTORY` multi-user positive-allocation non-vacuity witness. -/
-abbrev apr0_positive_allocation_witness :=
-  @G1Apr0Witness.PositiveLater.realized_share_nonvacuous
+/-- `INTEREST-1`: the start commitment follows the pinned formula and clears the
+adjustment; the stop credit equals that formula plus in-epoch deltas minus fees. -/
+example (pendingFees nav apr duration : Nat) (adj : Int) (startInterest stopInterest : Nat)
+    (adjAfter deltas : Int) (fees : Nat) :
+    Interest1StopSpec.CorrectEpochSettlement pendingFees nav apr duration adj
+        startInterest stopInterest adjAfter deltas fees ↔
+      (startInterest = Spec.startEpochExpectedInterest pendingFees nav apr duration adj ∧
+        adjAfter = 0) ∧
+      stopInterest =
+        ((Spec.startEpochExpectedInterest pendingFees nav apr duration adj : Int) +
+          deltas - fees).toNat :=
+  Iff.rfl
 
-/-! ## 5. `LOSS-1` — Explicit Borrower Loss Allocation & `BB`-First Waterfall -/
+/-- Start formula: `pendingFees + max(calcInterest(nav, apr, duration) + adj, 0)`. -/
+example (pendingFees nav apr duration : Nat) (adj : Int) :
+    Spec.startEpochExpectedInterest pendingFees nav apr duration adj =
+      pendingFees +
+        (max ((Spec.Units.calcInterestWithApr nav apr duration : Int) + adj) 0).toNat :=
+  rfl
 
-/-- `LOSS-1` Counterexample: Literal unguarded `LOSS-1` statement (requiring net NAV change
-to equal gross explicit loss `L` even when positive interest/fees are settled in the same
-`stopEpoch`) is refuted under `InvFacts`. -/
-abbrev loss1_unguarded_counterexample :=
-  @G2LossClosure.literal_unguarded_loss1_counterexample_invFacts
+/-- `APR0-1`: principal credited exactly once; interest at most the epoch share. -/
+example (requested creditedPrincipal creditedInterest share : Nat) :
+    Spec.Apr0PrincipalInterestOnce requested creditedPrincipal creditedInterest share ↔
+      creditedPrincipal = requested ∧ creditedInterest ≤ share :=
+  Iff.rfl
 
-/-- `LOSS-1-ALLOC`: Under `InvFacts`, `stopEpochWithDuration` with explicit loss $L$
-allocates `pendingLoss = floor(L * Q / (A + Q))` to pending withdrawals $Q$ and
-`activeLoss = L - pendingLoss` to active capital $A$. -/
-abbrev loss1_pending_active_allocation :=
-  @G2Loss.stopEpochWithDuration_allocation
+/-- `LOSS-1`: pending side gets `floor(L * Q / (A + Q))`, the rest goes to active. -/
+example (loss q a pending active : Nat) :
+    Spec.ExplicitLossAllocation loss q a pending active ↔
+      a + q > 0 ∧ pending = loss * q / (a + q) ∧ pending + active = loss :=
+  Iff.rfl
 
-/-- `LOSS-1` Waterfall & Conservation: Active loss is absorbed by `BB` tranche NAV first
-and `AA` tranche NAV second, conserving total explicit loss across pending and active
-tranches (paired with `G2LossClosure.stopEpoch_records_loss_prices_registeredLoss` under
-`NegativeWaterfallEnabled` on the generated `stopEpoch`). -/
-abbrev loss1_bb_first_waterfall_and_conservation :=
-  @G2LossClosure.loss1_waterfall_and_accounting_conservation
+/-- `LOSS-1` waterfall arithmetic: BB absorbs first, AA takes the remainder. -/
+example (bbNav loss : Nat) :
+    Spec.LossArithmetic.bbFirst bbNav loss = min bbNav loss ∧
+    Spec.LossArithmetic.aaRemainder bbNav loss = loss - min bbNav loss :=
+  ⟨rfl, rfl⟩
 
-/-- `LOSS-1` joint non-vacuity witness under `InvFacts`. -/
-abbrev loss1_joint_witness :=
-  @G2Loss.Witness.joint_nonvacuity
+/-- `RECOVERY-1`: one-time finalization with shared rate `floor(R0 * 1e18 / T)`. -/
+example (defaulted finalizedBefore finalizedAfter : Bool) (r0 total rate : Nat) :
+    Spec.OneTimeDefaultFinalization defaulted finalizedBefore finalizedAfter r0 total rate ↔
+      defaulted = true ∧ finalizedBefore = false ∧ finalizedAfter = true ∧ total > 0 ∧
+        rate = r0 * 10 ^ 18 / total :=
+  Iff.rfl
 
-/-! ## 6. `RECOVERY-1` — One-Time Default Finalization & Shared Recovery Rate -/
+/-- `RECOVERY-1` multiplier, defined only for positive total basis. -/
+example (r0 total : Nat) :
+    Spec.RecoveryMultiplier r0 total = if total = 0 then none else some (r0 * 10 ^ 18 / total) :=
+  rfl
 
-/-- `RECOVERY-1` Boundary Obstruction: Once `defaulted ≠ 0`, the guarded `PendingLedger`
-clause in `InvFacts` does not constrain pre-default receipt sums unless carried across the
-default transition (`DefaultReceiptLedger`). -/
-abbrev recovery1_boundary_obstruction :=
-  @G3RecoveryBoundaryObstruction.ledger_not_implied
+/-- `CLAIM-1`: payouts deplete the reserve exactly; cash still covers the rest. -/
+example (initial remaining paid balance : Nat) :
+    Spec.RecoveryReserveConservation initial remaining paid balance ↔
+      remaining + paid = initial ∧ balance ≥ remaining :=
+  Iff.rfl
 
-/-- `RECOVERY-1-RECEIPTS-BACKED`: Under `InvFacts`, `DefaultReceiptLedger`, `RefinesPareto`,
-and `source ≠ strategy`, `finalizeDefaultRecovery` succeeds at most once, sets the shared
-`defaultRecoveryRate`, and backs all normal and instant recovery entitlements with
-`strategyUnderlyingBalance`. -/
-abbrev recovery1_receipts_backed :=
-  @G3RecoveryClosure.recovery_receipts_backed
+/-! ## 1. `PRICE-1`: tranche price preservation and permitted reductions
 
-/-- `RECOVERY-1-RECEIPTS-BACKED` (Reduced to `PendingLedger` when current APR0 rate is zero). -/
-abbrev recovery1_receipts_backed_of_pending :=
-  @G3RecoveryClosure.recovery_receipts_backed_of_pending_and_zero_rate
+Original claim: the AA price may fall only on a registered borrower loss or a
+default finalization. It is false (CE-1, CE-4). The proven variant adds
+management-fee accrual as a third permitted reason and covers the real public
+price-moving entrypoints. -/
 
-/-- `RECOVERY-1` public joint non-vacuity witness. -/
-abbrev recovery1_public_witness :=
-  @G3RecoveryWitness.public_joint_nonvacuity
+/-- `PRICE-1` counterexample CE-1. Management-fee accrual inside
+`_updateAccounting` can lower the saved AA price with no loss and no default,
+so the original `PricePreservation` statement fails on the generated step. -/
+theorem price1_management_fee_counterexample :
+    ¬ Spec.PricePreservation Price1.stepUpdateAccounting Price1.initializedNonemptyAA
+        Price1.priceAAOf Price1.noLossInStep Price1.noDefaultInStep :=
+  Price1.price1_exception_restriction_refuted
 
-/-! ## 7. `CLAIM-1` — Single-Use, Cross-User Isolated, Reserve-Backed Claims -/
+/-- `PRICE-1` counterexample CE-4. From a wired state whose AA checkpoint
+(`priceAA * supplyAA ≤ lastNAVAA * 1e18`, nonzero supply) holds, a successful
+`depositDuringEpoch` of `1e6` into AA breaks the checkpoint. A later forced
+`updateAccounting` can then lower `priceAA`. Therefore `depositDuringEpoch` is
+excluded from the proven variant's step family. -/
+theorem price1_depositDuringEpoch_counterexample :
+    ∃ s t v,
+      RefinesPareto Steps.Witness.ctx s.thisAddress Steps.Witness.strat Steps.Witness.tok ∧
+      DeploymentWiring s ∧
+      Invariant.Checkpoint s Steps.Witness.aa Steps.priceAASlot Steps.lastNAVAASlot ∧
+      IdleCDOEpochVariant.depositDuringEpoch Steps.Witness.ctx 1000000 Steps.Witness.aa s =
+        .success v t ∧
+      ¬ Invariant.Checkpoint t Steps.Witness.aa Steps.priceAASlot Steps.lastNAVAASlot :=
+  G5Price.depositDuringEpoch_excluded_CE4
 
-/-- `CLAIM-1` Counterexample: Without `ReserveBound`, a funded withdrawal claim can revert
-on insufficient underlying ERC-20 balance. -/
-abbrev claim1_unbacked_reverts_counterexample :=
-  @G4Claim.unbacked_funded_claim_reverts_CE
+/-- `PRICE-1-NO-FEE-EXCEPTIONS` (proven variant).
 
-/-- `CLAIM-1-SINGLE-USE-RESERVE-BACKED` (Normal Claims): Under `InvFacts`, a successful CDO
-`claimWithdrawRequest` transfers the user's entitlement once, zeroes the receipt (paired with
-`G4Claim.strategy_claimWithdrawRequest_second_call_zero`), preserves all other users'
-receipts, and maintains `ReserveBound`. -/
-abbrev claim1_normal_single_use_reserve_backed :=
-  @G4Claim.claim1_cdo_claimWithdrawRequest
+Assumptions, carried by `PriceEpisode s t`: a finite run of successful
+`sourcePriceStep`s from `s` to `t`, where every pre-state satisfies
+`G5PriceDomain` (`InvFacts`, which gives A-P1 and the A-P3 fee bound; nonzero
+saved AA price; nonzero AA supply; `lastNAVBB < 2^255`). A `sourcePriceStep` is
+one of: `_updateAccounting` with A-P2 (`NoUnregisteredNavDrop`); public
+`updateAccounting` with A-P2 on its inner step; `stopEpochWithDuration` with a
+nonzero loss; or `finalizeDefault`.
 
-/-- `CLAIM-1-SINGLE-USE-RESERVE-BACKED` (Instant Claims): Under `InvFacts`, a successful CDO
-`claimInstantWithdrawRequest` transfers the user's entitlement once, zeroes the receipt
-(paired with `G4Claim.strategy_claimInstantWithdrawRequest_second_call_zero`), preserves all
-other users' receipts, and maintains `ReserveBound`. -/
-abbrev claim1_instant_single_use_reserve_backed :=
-  @G4Claim.claim1_cdo_claimInstantWithdrawRequest
+Conclusion: if the saved AA price at `t` is below the price at `s`, then some
+step of the episode is a registered loss (`stopEpochWithDuration` with
+`loss ≠ 0`), a default finalization (`finalizeDefault`), or a positive
+management-fee accrual (`ExceptionInEpisode s t`). -/
+theorem price1_no_fee_exceptions_episode {s t : ContractState}
+    (hEpisode : G5Price.PriceEpisode s t)
+    (hDrop : Price1.priceAAOf t < Price1.priceAAOf s) :
+    G5Price.ExceptionInEpisode s t :=
+  G5Price.price1_fees_episode hEpisode hDrop
 
-/-- `CLAIM-1` normal funded claim joint witness under `InvFacts`. -/
-abbrev claim1_normal_funded_witness :=
-  @G4Claim.Witness.claim1_normal_funded_joint_witness
+/-- `PRICE-1-FULL-LIFECYCLE`, episode theorem over the extended public CDO
+surface (`depositAA`, `depositBB`, `startEpoch`, `requestWithdraw`, plus the
+core accounting, stop-epoch, and default-finalization steps).
 
-/-! ## 8. `INV-1` — Cross-Contract Invariant Establishment & Subsystem Preservation (`InvFacts`) -/
+Conclusion: if the saved AA price at `t` is below the price at `s` across an
+`ExtendedPriceEpisode s t`, then some step of the episode is a registered loss,
+a default finalization, or a positive management-fee accrual
+(`FullLifecycleExceptionInEpisode s t`). -/
+theorem price1_full_lifecycle_episode {s t : ContractState}
+    (hEpisode : G5Price.ExtendedPriceEpisode s t)
+    (hDrop : Price1.priceAAOf t < Price1.priceAAOf s) :
+    G5Price.FullLifecycleExceptionInEpisode s t :=
+  G5Price.price1_full_lifecycle_episode hEpisode hDrop
 
-/-- `INV-1` Establishment at fresh generated deployment (`InvFacts` + `NoFutureNormalReceipts`). -/
-abbrev inv1_established_at_deployment :=
-  @InvLedger.run_InvFacts_noFuture
+/-- `PRICE-1-NO-FEE-EXCEPTIONS` witness. One state satisfies the full domain
+(`InvFacts` included) and A-P2, has a positive AA price, and takes a real
+generated price step that forms a one-step episode. -/
+theorem price1_no_fee_exceptions_witness :
+    ∃ s u,
+      G5Price.G5PriceDomain s ∧ Price1Proof.sourcePriceStep s u ∧ G5Price.PriceEpisode s u ∧
+      Price1Proof.NoUnregisteredNavDrop s ∧ 0 < Price1.priceAAOf s :=
+  G5Price.Witness.price1_fees_joint_witness
 
-/-- `INV-1` Preservation across `finalizeDefault` (`FinalizeInvD` + guarded collected backing). -/
-abbrev inv1_preserved_by_finalizeDefault :=
-  @Invariant.cdo_finalizeDefault_preserves_FinalizeInvD
+/-! ## 2. `APR-1`: current-epoch APR stability
 
-/-- `INV-1` Preservation of `StampCurrent` across CDO normal claims. -/
-abbrev inv1_preserved_by_claims :=
-  @Invariant.InvClaimsStamp.cdo_claim_preserves_StampCurrent
+Original claim: while an epoch runs, the APR used for interest never changes.
+False on the pinned code: the strategy setter has no running-epoch guard.
+Proven variant: true under assumption A7 (no manager APR setter call while an
+epoch runs). -/
 
-/-- `INV-1` Conditional step-induction harness across the pending-withdrawal ledger
-(parameterized by `InvLedger.InvFactsStepObligations`). -/
-abbrev inv1_preserved_by_ledger_step :=
-  @InvLedger.InvFacts_step_facts
+/-- `APR-1` counterexample CE-APR-1. A successful strategy `setApr` changes
+`lastApr` (the APR used) while the CDO epoch is running. -/
+theorem apr1_unrestricted_setter_counterexample :
+    ¬ Spec.CurrentEpochAprStability Apr1.stepSetApr Apr1.epochRunning Apr1.aprUsed :=
+  Apr1.apr1_stability_refuted
+
+/-- `APR-1` under A7 (proven variant).
+
+Assumptions: `InvFacts s`; the CDO epoch is running at `s`; from the strategy
+entry state (strategy storage, called by `caller`), the run to `t` is an
+`A7Trace`: every step is an A7-allowed strategy call made while the epoch is
+still running.
+
+Conclusion: the APR used at `t` (strategy `lastApr`) equals the strategy APR
+that the CDO saw at `s`. -/
+theorem apr1_stable_under_A7 {s t : ContractState} (caller : Address)
+    (hInv : InvFacts s)
+    (hRunning : s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0)
+    (hA7 : G5Apr.A7Trace (strategyEntryState s caller) t) :
+    Apr1.aprUsed t = (Interest1.strategyApr s).val :=
+  G5Apr.apr1_trace_under_invfacts_A7 caller hInv hRunning hA7
+
+/-- `APR-1` witness. An `InvFacts` state with a running epoch and a real
+two-step A7 trace (`setApr` by a non-manager caller, then `getApr`). -/
+theorem apr1_stable_under_A7_witness :
+    ∃ s t,
+      InvFacts s ∧ s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0 ∧
+      G5Apr.A7Trace (strategyEntryState s G5Apr.Witness.caller) t ∧
+      Apr1.aprUsed t = (Interest1.strategyApr s).val :=
+  G5Apr.Witness.apr1_joint_witness
+
+/-! ## 3. `INTEREST-1`: epoch interest accrual, adjustments and settlement
+
+`startEpoch` commits `expectedEpochInterest` by the pinned formula. In-epoch
+operations change it by specified deltas (`InterestTrace`). A normal
+`stopEpoch` credits that amount net of fees. The privileged override path
+(`_newApr = 0`, `_interest > 1`) replaces the commitment by design. -/
+
+/-- `INTEREST-1` override path CE-INTEREST-2 (intentional, confirmed by the
+client). On a fixed-rate closing epoch with positive APR, a stop called with
+`_newApr = 0`, `_interest = 2` succeeds, records `lastEpochInterest = 2` (below
+the committed `expectedEpochInterest`), and does not default. -/
+theorem interest1_override_replaces_commitment :
+    ∃ nav u t,
+      IdleCDOEpochVariant.getContractValue Steps.Witness.ctx Interest1Stop.interest2State =
+        .success nav u ∧
+      IdleCDOEpochVariant._stopEpoch Steps.Witness.ctx 0 2 0 Interest1Stop.interest2State =
+        .success () t ∧
+      Spec.CorrectEpochInterest
+        (Interest1Stop.interest2State.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val
+        nav.val
+        (Interest1.strategyApr Interest1Stop.interest2State).val
+        (Interest1Stop.interest2State.readSlot Steps.epochDurationSlot).val
+        (Interest1.adjustmentOf Interest1Stop.interest2State)
+        (Interest1Stop.interest2State.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val
+        0 ∧
+      StopInv Steps.Witness.strat Steps.Witness.tok Steps.Witness.aa Interest1Stop.interest2State ∧
+      RefinesPareto Steps.Witness.ctx Interest1Stop.interest2State.thisAddress
+        Steps.Witness.strat Steps.Witness.tok ∧
+      StopOverrideCashPullReady Steps.Witness.ctx Interest1Stop.interest2State
+        Steps.Witness.strat Steps.Witness.tok 2 ∧
+      (Interest1.strategyApr Interest1Stop.interest2State).val > 0 ∧
+      t.readSlot IdleCDOEpochVariant.lastEpochInterest.slot = 2 ∧
+      (t.readSlot IdleCDOEpochVariant.lastEpochInterest.slot).val <
+        (Interest1Stop.interest2State.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val ∧
+      t.readSlot IdleCDOEpochVariant.defaulted.slot = 0 :=
+  Interest1Stop.interest2_override_refuted
+
+/-- `INTEREST-1-EPISODE-SETTLEMENT`, cash mode (proven variant).
+
+Assumptions: `InvFacts` at the start state `s` and at the stopping state;
+`startEpoch` succeeds from `s` to `started`; an `InterestTrace` (the modeled
+in-epoch operations, total commitment change `delta`) leads from `started` to
+`stopping`; external calls refine the deployment; no APR0 principal; interest
+is not minted (cash mode); the borrower cash pull succeeds; and the normal stop
+`_stopEpoch stopCtx apr 0 0` (no override, no loss) succeeds, giving `settled`.
+
+Conclusion: there is a NAV observation `nav` taken by `startEpoch` such that
+`CorrectEpochSettlement` holds: the start commitment equals
+`pendingFees + max(calcInterest(nav, apr, duration) + adjustment, 0)` and clears
+the adjustment, and `lastEpochInterest` at `settled` equals that commitment plus
+`delta` minus the fees charged in cash mode. -/
+theorem interest1_episode_cash_settlement
+    {startCtx stopCtx : Contracts.ExecutableCallContext} {bb : Address}
+    {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
+    (hInvStart : InvFacts s) (hInvStop : InvFacts stopping)
+    (hStart : IdleCDOEpochVariant.startEpoch startCtx s = .success () started)
+    (hTrace : Interest1Stop.InterestTrace (strategyOf stopping) (tokenOf stopping)
+      (aaOf stopping) bb started stopping delta)
+    (hRefines : RefinesPareto stopCtx stopping.thisAddress (strategyOf stopping) (tokenOf stopping))
+    (hNoApr0 : stopping.storageWords (.contractSlot (strategyOf stopping).toNat
+      IdleCreditVault.apr0TotalPrincipal.slot) = 0)
+    (hCash : stopping.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
+    (hPull : StopNormalCashPullReady stopCtx stopping (strategyOf stopping) (tokenOf stopping))
+    (hStop : IdleCDOEpochVariant._stopEpoch stopCtx apr 0 0 stopping = .success () settled) :
+    ∃ u nav u',
+      Interest1Start.StartNavState s u ∧
+      IdleCDOEpochVariant.getContractValue startCtx u = .success nav u' ∧
+      Interest1StopSpec.CorrectEpochSettlement
+        (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val nav.val
+        (Interest1.strategyApr s).val (s.readSlot Steps.epochDurationSlot).val
+        (Interest1.adjustmentOf s)
+        (started.readSlot Steps.expectedEpochInterestSlot).val
+        (settled.readSlot IdleCDOEpochVariant.lastEpochInterest.slot).val
+        (Interest1.adjustmentOf started) delta
+        (Interest1Stop.cashChargedFees
+          (stopPullState (stopNormalCashPrefixState stopping (strategyOf stopping) (tokenOf stopping))
+            (strategyOf stopping)
+            (EVM.Uint256.add (stopping.readSlot Steps.expectedEpochInterestSlot)
+              (stopping.storageWords (.contractSlot (strategyOf stopping).toNat
+                IdleCreditVault.pendingWithdraws.slot))))
+          (strategyOf stopping) (tokenOf stopping)
+          (stopping.readSlot Steps.expectedEpochInterestSlot)
+          (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) :=
+  G5Interest.interest1_episode_cash_settlement hInvStart hInvStop hStart hTrace hRefines
+    hNoApr0 hCash hPull hStop
+
+/-- `INTEREST-1-EPISODE-SETTLEMENT`, minted mode (proven variant). Same as the
+cash mode, except that interest is minted (`isInterestMinted ≠ 0`), the
+borrower pull covers only pending withdrawals, and the fees are the
+minted-mode fees. -/
+theorem interest1_episode_minted_settlement
+    {startCtx stopCtx : Contracts.ExecutableCallContext} {bb : Address}
+    {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
+    (hInvStart : InvFacts s) (hInvStop : InvFacts stopping)
+    (hStart : IdleCDOEpochVariant.startEpoch startCtx s = .success () started)
+    (hTrace : Interest1Stop.InterestTrace (strategyOf stopping) (tokenOf stopping)
+      (aaOf stopping) bb started stopping delta)
+    (hRefines : RefinesPareto stopCtx stopping.thisAddress (strategyOf stopping) (tokenOf stopping))
+    (hNoApr0 : stopping.storageWords (.contractSlot (strategyOf stopping).toNat
+      IdleCreditVault.apr0TotalPrincipal.slot) = 0)
+    (hMinted : stopping.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0)
+    (hPull : StopNormalMintPullReady stopCtx stopping (strategyOf stopping) (tokenOf stopping))
+    (hStop : IdleCDOEpochVariant._stopEpoch stopCtx apr 0 0 stopping = .success () settled) :
+    ∃ u nav u',
+      Interest1Start.StartNavState s u ∧
+      IdleCDOEpochVariant.getContractValue startCtx u = .success nav u' ∧
+      Interest1StopSpec.CorrectEpochSettlement
+        (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val nav.val
+        (Interest1.strategyApr s).val (s.readSlot Steps.epochDurationSlot).val
+        (Interest1.adjustmentOf s)
+        (started.readSlot Steps.expectedEpochInterestSlot).val
+        (settled.readSlot IdleCDOEpochVariant.lastEpochInterest.slot).val
+        (Interest1.adjustmentOf started) delta
+        (Interest1Stop.mintChargedFees
+          (stopPullState (stopNormalCashPrefixState stopping (strategyOf stopping) (tokenOf stopping))
+            (strategyOf stopping)
+            (EVM.Uint256.add 0
+              (stopping.storageWords (.contractSlot (strategyOf stopping).toNat
+                IdleCreditVault.pendingWithdraws.slot))))
+          (strategyOf stopping) (tokenOf stopping)
+          (stopping.readSlot Steps.expectedEpochInterestSlot)
+          (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) :=
+  G5Interest.interest1_episode_minted_settlement hInvStart hInvStop hStart hTrace hRefines
+    hNoApr0 hMinted hPull hStop
+
+/-- `INTEREST-1` witness. From a fresh generated deployment (`InvFacts` proved),
+a real `startEpoch` records exactly the pinned start formula and clears the
+signed adjustment. -/
+theorem interest1_episode_witness :
+    ∃ (s started : ContractState),
+      InvFacts s ∧
+      IdleCDOEpochVariant.startEpoch Steps.Witness.ctx s = .success () started ∧
+      ∃ u nav u',
+        Interest1Start.StartNavState s u ∧
+        IdleCDOEpochVariant.getContractValue Steps.Witness.ctx u = .success nav u' ∧
+        ((started.readSlot Steps.expectedEpochInterestSlot).val : Int) =
+          (Spec.startEpochExpectedInterest
+              (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val nav.val
+              (Interest1.strategyApr s).val (s.readSlot Steps.epochDurationSlot).val
+              (Interest1.adjustmentOf s) : Int) + 0 ∧
+        Interest1.adjustmentOf started = 0 :=
+  G5Interest.interest1_joint_witness
+
+/-! ## 4. `APR0-1`: zero-APR principal once and realized-interest share
+
+A zero-APR withdrawal request is settled once: the user gets their principal
+back exactly once and at most their pro-rata share of the epoch's realized APR0
+interest. (`principal`, `requestEpoch`, `settledPrincipal`, `settledInterest`
+are the four words of `apr0Users[user]`, strategy slot 219.) -/
+
+/-- `APR0-1`, single settlement call (proven variant).
+
+Assumptions: `_settleApr0 u` succeeds from strategy state `s` to `t`; the user
+has a nonzero principal requested in an epoch strictly before the current one;
+nothing was settled yet; the stored rate for the request epoch is
+`floor(net * 1e18 / bucket)` with `bucket > 0`.
+
+Conclusion: settled principal = requested principal, settled interest ≤
+`floor(principal * net / bucket)`, and the request is cleared (principal and
+request epoch set to 0), so a later call cannot pay again. -/
+theorem apr0_settlement_once_with_realized_share {s t : ContractState} {u : Address}
+    (bucket net : Uint256) (hBucket : 0 < bucket.val)
+    (hCall : IdleCreditVault._settleApr0 u s = .success () t)
+    (hPrincipal : Apr0Full.principal s u ≠ 0)
+    (hPastEpoch : ¬ Apr0Full.requestEpoch s u ≥ Apr0Full.epoch s)
+    (hNoPrincipalYet : Apr0Full.settledPrincipal s u = 0)
+    (hNoInterestYet : Apr0Full.settledInterest s u = 0)
+    (hRate : s.readMapUint 220 (Apr0Full.requestEpoch s u) =
+      EVM.Uint256.div (EVM.Uint256.mul net 1000000000000000000) bucket) :
+    Spec.Apr0PrincipalInterestOnce
+        (Apr0Full.principal s u).val (Apr0Full.settledPrincipal t u).val
+        (Apr0Full.settledInterest t u).val
+        ((Apr0Full.principal s u).val * net.val / bucket.val) ∧
+      Apr0Full.principal t u = 0 ∧ Apr0Full.requestEpoch t u = 0 :=
+  G1Apr0.generated_settlement_with_realized_share bucket net hBucket hCall hPrincipal
+    hPastEpoch hNoPrincipalYet hNoInterestYet hRate
+
+/-- `APR0-1-EPOCH-HISTORY`, public stop then settlement (proven variant).
+
+Assumptions: `InvFacts s`; `Apr0RateFresh s`; the CDO is not defaulted before
+or after; external calls refine the deployment; there is open APR0 principal
+(slot 218 > 0); cash mode; user `u` has a nonzero APR0 principal requested in
+the current epoch; the public `stopEpoch ctx 0 interest` with `interest > 1`
+succeeds (`s` to `t`); then `_settleApr0 u` succeeds on the strategy (`t` to
+`settled`).
+
+Conclusion: the stop's real APR0 preparation step computes a net APR0 interest
+`net` (first component of `stopPrepareApr0HopValues`); the settlement credits
+exactly the principal and at most
+`floor(principal * net / total open principal of the epoch)` as interest; and
+the request is cleared. -/
+theorem apr0_public_stop_to_settlement
+    {ctx : Contracts.ExecutableCallContext} {interest : Uint256}
+    {s t settled : ContractState} {u : Address}
+    (hInv : InvFacts s) (hInterest : interest > 1)
+    (hNotDefaulted : s.readSlot IdleCDOEpochVariant.defaulted.slot = 0)
+    (hFresh : G1Apr0.Apr0RateFresh s)
+    (hRefines : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hOpenPrincipal : 0 < ((G1Apr0.strategyView s).readSlot 218).val)
+    (hCash : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
+    (hStillNotDefaulted : t.readSlot IdleCDOEpochVariant.defaulted.slot = 0)
+    (hPrincipal : Apr0Full.principal (G1Apr0.strategyView s) u ≠ 0)
+    (hSameEpoch : Apr0Full.requestEpoch (G1Apr0.strategyView s) u =
+      Apr0Full.epoch (G1Apr0.strategyView s))
+    (hStop : IdleCDOEpochVariant.stopEpoch ctx 0 interest s = .success () t)
+    (hSettle : IdleCreditVault._settleApr0 u (G1Apr0.strategyView t) = .success () settled) :
+    ∃ (v z : ContractState),
+      Jrnl (skimState s (tokenOf s)) v ∧
+      IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx (strategyOf s) interest v =
+        .success ((stopPrepareApr0HopValues v (strategyOf s) (tokenOf s) interest).2.2,
+          (stopPrepareApr0HopValues v (strategyOf s) (tokenOf s) interest).2.1) z ∧
+      Spec.Apr0PrincipalInterestOnce
+        (Apr0Full.principal (G1Apr0.strategyView s) u).val
+        ((Apr0Full.settledPrincipal settled u).val -
+          (Apr0Full.settledPrincipal (G1Apr0.strategyView t) u).val)
+        ((Apr0Full.settledInterest settled u).val -
+          (Apr0Full.settledInterest (G1Apr0.strategyView t) u).val)
+        ((Apr0Full.principal (G1Apr0.strategyView s) u).val *
+          (stopPrepareApr0HopValues v (strategyOf s) (tokenOf s) interest).1.val /
+          Apr0Full.epochPrincipalSum (G1Apr0.strategyView s) (Apr0Full.epoch (G1Apr0.strategyView s))) ∧
+      Apr0Full.principal settled u = 0 ∧ Apr0Full.requestEpoch settled u = 0 :=
+  G1Apr0.public_stop_immediate_settlement_under_facts_fresh hInv hInterest hNotDefaulted hFresh
+    hRefines hOpenPrincipal hCash hStillNotDefaulted hPrincipal hSameEpoch hStop hSettle
+
+/-- `APR0-1` witness with a positive allocation. On a real multi-epoch run
+(two users, generated calls only), bucket = net = 50 and every hypothesis of
+`apr0_settlement_once_with_realized_share` holds for user `10`. -/
+theorem apr0_positive_allocation_witness :
+    let bucket := (G1Apr0Witness.PositiveLater.beforeStop.enterHop
+      StopWitness.cdoAddr StopWitness.stratAddr).readSlot 218
+    let net := (apr0PreparationValues
+      (G1Apr0Witness.PositiveLater.beforeStop.enterHop StopWitness.cdoAddr StopWitness.stratAddr)
+      StopWitness.cdoAddr StopWitness.stratAddr StopWitness.tokAddr 100).1
+    bucket = 50 ∧ net = 50 ∧ 0 < bucket.val ∧
+    IdleCreditVault._settleApr0 (10 : Address) G1Apr0Witness.PositiveLater.beforeSettle =
+      .success () G1Apr0Witness.PositiveLater.settled ∧
+    Apr0Full.principal G1Apr0Witness.PositiveLater.beforeSettle 10 ≠ 0 ∧
+    ¬ Apr0Full.requestEpoch G1Apr0Witness.PositiveLater.beforeSettle 10 ≥
+      Apr0Full.epoch G1Apr0Witness.PositiveLater.beforeSettle ∧
+    Apr0Full.settledPrincipal G1Apr0Witness.PositiveLater.beforeSettle 10 = 0 ∧
+    Apr0Full.settledInterest G1Apr0Witness.PositiveLater.beforeSettle 10 = 0 ∧
+    G1Apr0Witness.PositiveLater.beforeSettle.readMapUint 220
+        (Apr0Full.requestEpoch G1Apr0Witness.PositiveLater.beforeSettle 10) =
+      EVM.Uint256.div (EVM.Uint256.mul net 1000000000000000000) bucket :=
+  G1Apr0Witness.PositiveLater.realized_share_nonvacuous
+
+/-! ## 5. `LOSS-1`: explicit borrower loss allocation and BB-first waterfall
+
+A registered loss `L` is split between pending withdrawals `Q` and active
+capital `A`: pending gets `floor(L * Q / (A + Q))`, active gets the rest. Active
+loss hits BB NAV first, then AA. -/
+
+/-- `LOSS-1` counterexample (literal, unguarded statement). The two witness
+states used below satisfy `InvFacts`, and the generated `_virtualPriceAux`,
+called with `nav = 150 > lastNAV = 140` (interest offsets a registered loss),
+returns a positive BB gain of `5` instead of subtracting the loss from
+`lastNAVBB`. So "net NAV change = −L" fails when interest or fees settle in the
+same stop; the proven variants state allocation and waterfall separately. -/
+theorem loss1_unguarded_counterexample :
+    InvFacts G2Loss.Witness.before ∧
+    InvFacts G2Loss.APR0Witness.before ∧
+    G2LossClosure.positiveNetGainCheck = true :=
+  G2LossClosure.literal_unguarded_loss1_counterexample_invFacts
+
+/-- Meaning of `positiveNetGainCheck` (checked by `rfl`). -/
+example : G2LossClosure.positiveNetGainCheck =
+    (match IdleCDOCreditVault._virtualPriceAux (2 : Address) 150 140 40 50000 Loss1.bbState with
+      | .success (_, gBB) _ => gBB == Core.Int256.ofInt 5
+      | .revert _ _ => false) :=
+  rfl
+
+/-- `LOSS-1-ALLOC` (proven variant).
+
+Assumptions: `InvFacts s`; external calls refine the deployment; no APR0
+principal; `loss ≠ 0`; the public `stopEpochWithDuration ctx apr 0 duration loss`
+(no interest override) succeeds.
+
+Conclusion: with `Q = normalQ s` (current-epoch normal withdrawal receipts) and
+`A` = the eligible active basis seen by the loss preview, the pending side
+receives exactly `floor(loss * Q / (A + Q))` (its basis goes from `Q` to
+`Q - pendingLoss`), and the active side receives `loss - pendingLoss`. -/
+theorem loss1_pending_active_allocation (s : ContractState) (hInv : InvFacts s)
+    {ctx : Contracts.ExecutableCallContext} {apr duration loss : Uint256} {t : ContractState}
+    (hRefines : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hNoApr0 : s.storageWords (.contractSlot (strategyOf s).toNat
+      IdleCreditVault.apr0TotalPrincipal.slot) = 0)
+    (hLoss : loss ≠ 0)
+    (hStop : IdleCDOEpochVariant.stopEpochWithDuration ctx apr 0 duration loss s = .success () t) :
+    Spec.ExplicitLossAllocation loss.val (G2Loss.normalQ s)
+      (Loss1Full.activeBasis s (strategyOf s) (tokenOf s)).val
+      (G2Loss.normalQ s - (stopLossPreviewValue
+        (stopNormalCashPrefixState s (strategyOf s) (tokenOf s))
+        (strategyOf s) (tokenOf s) loss).1.val)
+      (stopLossPreviewValue (stopNormalCashPrefixState s (strategyOf s) (tokenOf s))
+        (strategyOf s) (tokenOf s) loss).2.val :=
+  G2Loss.stopEpochWithDuration_allocation s hInv hRefines hNoApr0 hLoss hStop
+
+/-- `LOSS-1` waterfall and conservation (proven variant). Six parts:
+(1) BB absorbs `min(bbNav, L)`, AA the remainder; AA untouched when `L ≤ bbNav`.
+(2) Tranche NAVs drop by exactly `L` in total when `L ≤ bbNav + aaNav`.
+(3) The generated `_virtualPriceAux` applies the BB-first split to every
+    negative accounting gain (`BBFirstAccounting`).
+(4) Every successful public `stopEpochWithDuration` from an `InvFacts` state
+    records loss prices only for completed epochs (`LossPriceEpochs`).
+(5a) Allocation as in `loss1_pending_active_allocation` (no APR0 principal).
+(5b) Allocation with APR0 principal: pending basis also counts open APR0
+     principal and prepared net APR0 interest (`interest = 0` or `> 1`).
+(6) Both witness states satisfy `InvFacts`, with normal bucket 20 and open APR0
+    principal 20. -/
+theorem loss1_bb_first_waterfall_and_conservation :
+    -- (1) Waterfall split and seniority
+    (∀ bbNavBefore loss : Nat,
+      Spec.LossArithmetic.bbFirst bbNavBefore loss = min bbNavBefore loss ∧
+      Spec.LossArithmetic.aaRemainder bbNavBefore loss =
+        loss - Spec.LossArithmetic.bbFirst bbNavBefore loss ∧
+      Spec.LossArithmetic.bbFirst bbNavBefore loss +
+        Spec.LossArithmetic.aaRemainder bbNavBefore loss = loss ∧
+      (loss ≤ bbNavBefore → Spec.LossArithmetic.bbFirst bbNavBefore loss = loss ∧
+        Spec.LossArithmetic.aaRemainder bbNavBefore loss = 0) ∧
+      (bbNavBefore < loss → Spec.LossArithmetic.bbFirst bbNavBefore loss = bbNavBefore ∧
+        Spec.LossArithmetic.aaRemainder bbNavBefore loss = loss - bbNavBefore)) ∧
+    -- (2) Tranche NAV conservation
+    (∀ bbNavBefore aaNavBefore loss : Nat,
+      loss ≤ bbNavBefore + aaNavBefore →
+      (bbNavBefore - Spec.LossArithmetic.bbFirst bbNavBefore loss) +
+          (aaNavBefore - Spec.LossArithmetic.aaRemainder bbNavBefore loss) =
+        (bbNavBefore + aaNavBefore) - loss) ∧
+    -- (3) Generated `_virtualPriceAux`: BB-first negative-gain waterfall
+    (∀ (s : ContractState) (strat tok : Address), Loss1Full.BBFirstAccounting s strat tok) ∧
+    -- (4) Public `stopEpochWithDuration`: loss prices only for completed epochs
+    (∀ (s : ContractState), InvFacts s →
+      ∀ (ctx : Contracts.ExecutableCallContext) (apr interest duration loss : Uint256)
+        (t : ContractState),
+        RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) →
+        IdleCDOEpochVariant.stopEpochWithDuration ctx apr interest duration loss s = .success () t →
+        LossPriceEpochs t) ∧
+    -- (5a) Explicit loss allocation, no APR0 principal
+    (∀ (s : ContractState), InvFacts s →
+      ∀ (ctx : Contracts.ExecutableCallContext) (apr duration loss : Uint256) (t : ContractState),
+        RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) →
+        s.storageWords (.contractSlot (strategyOf s).toNat
+          IdleCreditVault.apr0TotalPrincipal.slot) = 0 →
+        loss ≠ 0 →
+        IdleCDOEpochVariant.stopEpochWithDuration ctx apr 0 duration loss s = .success () t →
+        Spec.ExplicitLossAllocation loss.val (G2Loss.normalQ s)
+          (Loss1Full.activeBasis s (strategyOf s) (tokenOf s)).val
+          (G2Loss.normalQ s - (stopLossPreviewValue
+            (stopNormalCashPrefixState s (strategyOf s) (tokenOf s))
+            (strategyOf s) (tokenOf s) loss).1.val)
+          (stopLossPreviewValue (stopNormalCashPrefixState s (strategyOf s) (tokenOf s))
+            (strategyOf s) (tokenOf s) loss).2.val) ∧
+    -- (5b) Explicit loss allocation with APR0 principal (normal + APR0 + net interest)
+    (∀ (s : ContractState), InvFacts s →
+      ∀ (ctx : Contracts.ExecutableCallContext) (apr interest duration loss : Uint256)
+        (t : ContractState),
+        RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) →
+        s.storageWords (.contractSlot (strategyOf s).toNat
+          IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0 →
+        (interest = 0 ∨ interest > 1) →
+        loss ≠ 0 →
+        IdleCDOEpochVariant.stopEpochWithDuration ctx apr interest duration loss s = .success () t →
+        let p := G2LossCombined.combinedPrefix s (strategyOf s) (tokenOf s) interest
+        let w := p.enterHop p.thisAddress (strategyOf s)
+        let q := G2Loss.normalQ s + openAPR0Sum s +
+          (G2LossCombined.prepared s (strategyOf s) (tokenOf s) interest).1.val
+        Spec.ExplicitLossAllocation loss.val q
+          (lossActiveBasisValue w p.thisAddress (strategyOf s) (tokenOf s)).val
+          (q - (stopLossPreviewValue p (strategyOf s) (tokenOf s) loss).1.val)
+          (stopLossPreviewValue p (strategyOf s) (tokenOf s) loss).2.val) ∧
+    -- (6) Non-vacuity of the `InvFacts` domain for both witnesses
+    (InvFacts G2Loss.Witness.before ∧
+      InvFacts G2Loss.APR0Witness.before ∧
+      normalEpochBucket G2Loss.Witness.before 0 = 20 ∧
+      openAPR0Sum G2Loss.APR0Witness.before = 20) :=
+  G2LossClosure.loss1_waterfall_and_accounting_conservation
+
+/-- `LOSS-1` witness. An `InvFacts` state with positive normal receipts where a
+real `stopEpochWithDuration ctx 7 0 1 20` (loss 20) succeeds and satisfies the
+allocation. -/
+theorem loss1_joint_witness :
+    ∃ s t,
+      InvFacts s ∧
+      RefinesPareto G2Loss.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
+      s.storageWords (.contractSlot (strategyOf s).toNat
+        IdleCreditVault.apr0TotalPrincipal.slot) = 0 ∧
+      (20 : Uint256) ≠ 0 ∧ 0 < G2Loss.normalQ s ∧
+      IdleCDOEpochVariant.stopEpochWithDuration G2Loss.Witness.ctx 7 0 1 20 s = .success () t ∧
+      Spec.ExplicitLossAllocation 20 (G2Loss.normalQ s)
+        (Loss1Full.activeBasis s (strategyOf s) (tokenOf s)).val
+        (G2Loss.normalQ s - (stopLossPreviewValue
+          (stopNormalCashPrefixState s (strategyOf s) (tokenOf s))
+          (strategyOf s) (tokenOf s) 20).1.val)
+        (stopLossPreviewValue (stopNormalCashPrefixState s (strategyOf s) (tokenOf s))
+          (strategyOf s) (tokenOf s) 20).2.val :=
+  G2Loss.Witness.joint_nonvacuity
+
+/-! ## 6. `RECOVERY-1`: one-time default finalization and shared recovery rate
+
+After a default, `finalizeDefaultRecovery` runs once. It sets the shared
+recovery rate `floor(R0 * 1e18 / T)` over the full receipt basis `T`, and the
+reserve it records is backed by the strategy's underlying cash. -/
+
+/-- `RECOVERY-1` boundary obstruction. There is an `InvFacts` state with
+`defaulted = 1` where `pendingWithdraws = 49` but the normal claims sum to `50`,
+so `DefaultReceiptLedger` fails. After default, `InvFacts` alone does not give
+the receipt ledger; it is therefore a named assumption below. (This is an
+interface obstruction on an admitted state, not a reachable Solidity
+counterexample.) -/
+theorem recovery1_boundary_obstruction :
+    ∃ s : ContractState,
+      InvFacts s ∧ s.readSlot IdleCDOEpochVariant.defaulted.slot = 1 ∧
+      (s.storageWords (.contractSlot (strategyOf s).toNat 211)).val = 49 ∧
+      G3Recovery.normalClaimSum s = 50 ∧ ¬ G3Recovery.DefaultReceiptLedger s :=
+  G3RecoveryBoundaryObstruction.ledger_not_implied
+
+/-- `RECOVERY-1-RECEIPTS-BACKED` (proven variant).
+
+Assumptions: `InvFacts s`; `DefaultReceiptLedger s`; external calls refine the
+deployment; the recovery `source` is not the strategy itself; strategy
+`finalizeDefaultRecovery ctx recovered source` succeeds (strategy view of `s`
+to `t`).
+
+Conclusion:
+(1) `OneTimeDefaultFinalization`: the CDO was defaulted, recovery was not
+    finalized before (slot 225 = 0) and is finalized after; the total basis
+    `T = receiptTotalBasis s` is positive; the recorded price (223) is
+    `floor(reserve(222) * 1e18 / T)`.
+(2) The same rate as `RecoveryMultiplier`.
+(3) The reserve (222) is at most the strategy's underlying token balance.
+(4) The normal claim bases at `t` still sum to `normalClaimSum s`.
+(5) For every epoch `e`, the instant receipts at `t` (slot 228) sum to the
+    instant bucket of `s`. -/
+theorem recovery1_receipts_backed {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {source : Address} {recovered nav : Uint256}
+    (hInv : InvFacts s) (hLedger : G3Recovery.DefaultReceiptLedger s)
+    (hRefines : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hSource : strategyOf s ≠ source)
+    (hFinalize : IdleCreditVault.finalizeDefaultRecovery ctx recovered source
+      (G3Recovery.strategyView s) = .success nav t) :
+    Spec.OneTimeDefaultFinalization
+      (s.readSlot IdleCDOEpochVariant.defaulted.slot != 0)
+      ((G3Recovery.strategyView s).readSlot 225 != 0) (t.readSlot 225 != 0)
+      (t.readSlot 222).val (G3RecoveryClosure.receiptTotalBasis s) (t.readSlot 223).val ∧
+    Spec.RecoveryMultiplier (t.readSlot 222).val (G3RecoveryClosure.receiptTotalBasis s) =
+      some (t.readSlot 223).val ∧
+    (t.readSlot 222).val ≤ (ClaimCore.ubal t (tokenOf s) (strategyOf s)).val ∧
+    (∑ u : Fin (2 ^ 160), (epochClaimBasis t (Core.Address.ofNat u.val)
+      ((G3Recovery.strategyView s).readSlot 216)).val) = G3Recovery.normalClaimSum s ∧
+    ∀ e : Uint256, (∑ u : Fin (2 ^ 160), (t.readMapChain 228 [u.val, e.val] 0).val) =
+      instantEpochBucket s e :=
+  G3RecoveryClosure.recovery_receipts_backed hInv hLedger hRefines hSource hFinalize
+
+/-- `RECOVERY-1-RECEIPTS-BACKED`, ledger form (proven variant). Same conclusion
+as `recovery1_receipts_backed`, with `DefaultReceiptLedger` replaced by two
+concrete facts: the pending ledger equality (211 = current normal bucket + open
+APR0 principal) and a zero APR0 rate for the current epoch. -/
+theorem recovery1_receipts_backed_of_pending {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {source : Address} {recovered nav : Uint256}
+    (hInv : InvFacts s)
+    (hPending : (s.storageWords (.contractSlot (strategyOf s).toNat 211)).val =
+      normalEpochBucket s (s.storageWords (.contractSlot (strategyOf s).toNat 216)) +
+        openAPR0Sum s)
+    (hZeroRate : (G3Recovery.strategyView s).readMapUint 220
+      ((G3Recovery.strategyView s).readSlot 216) = 0)
+    (hRefines : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hSource : strategyOf s ≠ source)
+    (hFinalize : IdleCreditVault.finalizeDefaultRecovery ctx recovered source
+      (G3Recovery.strategyView s) = .success nav t) :
+    Spec.OneTimeDefaultFinalization
+      (s.readSlot IdleCDOEpochVariant.defaulted.slot != 0)
+      ((G3Recovery.strategyView s).readSlot 225 != 0) (t.readSlot 225 != 0)
+      (t.readSlot 222).val (G3RecoveryClosure.receiptTotalBasis s) (t.readSlot 223).val ∧
+    Spec.RecoveryMultiplier (t.readSlot 222).val (G3RecoveryClosure.receiptTotalBasis s) =
+      some (t.readSlot 223).val ∧
+    (t.readSlot 222).val ≤ (ClaimCore.ubal t (tokenOf s) (strategyOf s)).val ∧
+    (∑ u : Fin (2 ^ 160), (epochClaimBasis t (Core.Address.ofNat u.val)
+      ((G3Recovery.strategyView s).readSlot 216)).val) = G3Recovery.normalClaimSum s ∧
+    ∀ e : Uint256, (∑ u : Fin (2 ^ 160), (t.readMapChain 228 [u.val, e.val] 0).val) =
+      instantEpochBucket s e :=
+  G3RecoveryClosure.recovery_receipts_backed_of_pending_and_zero_rate hInv hPending hZeroRate
+    hRefines hSource hFinalize
+
+/-- `RECOVERY-1-RECEIPTS-BACKED`, public CDO entrypoint form (proven variant).
+Lifts `recovery1_receipts_backed` directly to a successful call of the public
+CDO entrypoint `IdleCDOEpochVariant.finalizeDefault ctx recovered source` without
+assuming any strategy execution or post-state invariant. -/
+theorem recovery1_cdo_finalizeDefault_receipts_backed {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {source : Address} {recovered : Uint256}
+    (hInv : InvFacts s) (hLedger : G3Recovery.DefaultReceiptLedger s)
+    (hRefines : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hSource : strategyOf s ≠ source)
+    (hFinalize : IdleCDOEpochVariant.finalizeDefault ctx recovered source s = .success () t) :
+    Spec.OneTimeDefaultFinalization
+      (s.readSlot IdleCDOEpochVariant.defaulted.slot != 0)
+      ((G3Recovery.strategyView s).readSlot 225 != 0)
+      (t.storageWords (.contractSlot (strategyOf s).toNat 225) != 0)
+      (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val
+      (G3RecoveryClosure.receiptTotalBasis s)
+      (t.storageWords (.contractSlot (strategyOf s).toNat 223)).val ∧
+    Spec.RecoveryMultiplier
+      (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val
+      (G3RecoveryClosure.receiptTotalBasis s) =
+      some (t.storageWords (.contractSlot (strategyOf s).toNat 223)).val ∧
+    (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val ≤
+      (t.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val :=
+  G3RecoveryClosure.cdo_finalizeDefault_receipts_backed hInv hLedger hRefines hSource hFinalize
+
+/-- `RECOVERY-1` witness. An `InvFacts` state with two distinct receipt holders
+(normal receipts 20 and 30 at epoch 1) where the public CDO `finalizeDefault`
+succeeds. -/
+theorem recovery1_public_witness :
+    ∃ s t : ContractState,
+      InvFacts s ∧
+      RefinesPareto G3RecoveryWitness.ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
+      IdleCDOEpochVariant.finalizeDefault G3RecoveryWitness.ctx 1 G3RecoveryWitness.owner s =
+        .success () t ∧
+      normalReceipt s G3RecoveryWitness.first 1 = 20 ∧
+      normalReceipt s G3RecoveryWitness.second 1 = 30 ∧
+      G3RecoveryWitness.first ≠ G3RecoveryWitness.second :=
+  G3RecoveryWitness.public_joint_nonvacuity
+
+/-! ## 7. `CLAIM-1`: single-use, cross-user isolated, reserve-backed claims
+
+A successful claim pays the caller's entitlement once, clears the receipt,
+leaves every other user's receipts and balances unchanged, and keeps the
+recovery reserve backed by cash. In the statements below, `s.sender` is the
+claiming user, `a` is the strategy view of `s`, and `recPayout` is the recovery
+part of the payout. -/
+
+/-- `CLAIM-1` counterexample. Without the reserve-backing clause, a user with a
+valid funded receipt (`withdrawsRequests[user] = 1`) and enough strategy cash
+(`1`) still cannot claim: reserve `2 > 1` makes `balance - reserve` underflow,
+so strategy `claimWithdrawRequest` always reverts. This is why `InvFacts`
+contains `ReserveBound`. -/
+theorem claim1_unbacked_reverts_counterexample :
+    let ctx := Links.paretoCtx (Core.Address.ofNat 4) (Core.Address.ofNat 2) (Core.Address.ofNat 3)
+    let user := Core.Address.ofNat 1
+    let s := G4Claim.unbackedFundedState
+    ¬ InstantClaimClosure.ActiveReserveBound s ∧
+    s.readMap 209 user = 1 ∧
+    ClaimCore.ubal s (s.readAddrSlot 204) s.thisAddress = 1 ∧
+    s.readSlot 222 = 2 ∧
+    (∀ amount t, IdleCreditVault.claimWithdrawRequest ctx user s ≠ .success amount t) :=
+  G4Claim.unbacked_funded_claim_reverts_CE
+
+/-- `CLAIM-1-SINGLE-USE-RESERVE-BACKED`, normal claims (proven variant).
+
+Assumption: `InvFacts s`, and CDO `claimWithdrawRequest` succeeds (`s` to `t`).
+
+Conclusion: `ReserveBound` holds before and after, and the CDO call is the
+strategy `claimWithdrawRequest` (paying `amount`) with:
+(a) single use: the caller's receipt is cleared (post-default request 227, or
+    withdraw request 209 and marker 215, plus the default-epoch receipt 226 and
+    the matching `pendingWithdraws` decrement);
+(b) cross-user isolation: for every `other ≠ sender`, receipts
+    209/210/215/227/226/228/219, share balance 101, and (if `other` is not the
+    strategy) underlying balance are unchanged;
+(c) the reserve (222) decreases by exactly `recPayout` and
+    `RecoveryReserveConservation` holds against the strategy's cash.
+A second call pays nothing: `G4Claim.strategy_claimWithdrawRequest_second_call_zero`. -/
+theorem claim1_normal_single_use_reserve_backed
+    {ctx : Contracts.ExecutableCallContext} {s t : ContractState} {v : Unit}
+    (hInv : InvFacts s)
+    (hClaim : IdleCDOEpochVariant.claimWithdrawRequest ctx s = .success v t) :
+    ReserveBound s ∧
+    ReserveBound t ∧
+    (∃ amount q,
+      let a := s.enterHop s.thisAddress (strategyOf s)
+      let recPayout := withdrawRecoveryPayout a s.sender
+      IdleCreditVault.claimWithdrawRequest ctx s.sender a = .success amount q ∧
+      t = s.exitHop q s.thisAddress (strategyOf s) ∧
+      -- (a) Single-use receipt clearing in t's parked strategy storage:
+      ((s.storageWords (.contractSlot (strategyOf s).toNat 225) ≠ 0 ∧
+        s.storageWords (.scoped (strategyOf s).toNat (.map 227 s.sender)) ≠ 0 ∧
+        t.storageWords (.scoped (strategyOf t).toNat (.map 227 s.sender)) = 0) ∨
+       ((s.storageWords (.contractSlot (strategyOf s).toNat 225) = 0 ∨
+         s.storageWords (.scoped (strategyOf s).toNat (.map 227 s.sender)) = 0) ∧
+        t.storageWords (.scoped (strategyOf t).toNat (.map 209 s.sender)) = 0 ∧
+        t.storageWords (.scoped (strategyOf t).toNat (.map 215 s.sender)) = 0 ∧
+        (s.storageWords (.contractSlot (strategyOf s).toNat 225) ≠ 0 →
+         defaultedBasis a s.sender ≠ 0 →
+          t.storageWords (.scoped (strategyOf t).toNat
+            (.mapChain 226 [s.sender.toNat, (s.storageWords (.contractSlot (strategyOf s).toNat 224)).val] 0)) = 0 ∧
+          t.storageWords (.contractSlot (strategyOf t).toNat 211) =
+            s.storageWords (.contractSlot (strategyOf s).toNat 211) - defaultedBasis a s.sender))) ∧
+      -- (b) Cross-user frame for any other ≠ s.sender:
+      (∀ other : Address, other ≠ s.sender →
+        t.storageWords (.scoped (strategyOf t).toNat (.map 209 other)) =
+          s.storageWords (.scoped (strategyOf s).toNat (.map 209 other)) ∧
+        t.storageWords (.scoped (strategyOf t).toNat (.map 210 other)) =
+          s.storageWords (.scoped (strategyOf s).toNat (.map 210 other)) ∧
+        t.storageWords (.scoped (strategyOf t).toNat (.map 215 other)) =
+          s.storageWords (.scoped (strategyOf s).toNat (.map 215 other)) ∧
+        t.storageWords (.scoped (strategyOf t).toNat (.map 227 other)) =
+          s.storageWords (.scoped (strategyOf s).toNat (.map 227 other)) ∧
+        t.storageWords (.scoped (strategyOf t).toNat (.map 101 other)) =
+          s.storageWords (.scoped (strategyOf s).toNat (.map 101 other)) ∧
+        (∀ ep off, t.storageWords (.scoped (strategyOf t).toNat (.mapChain 226 [other.toNat, ep] off)) =
+          s.storageWords (.scoped (strategyOf s).toNat (.mapChain 226 [other.toNat, ep] off))) ∧
+        (∀ ep off, t.storageWords (.scoped (strategyOf t).toNat (.mapChain 228 [other.toNat, ep] off)) =
+          s.storageWords (.scoped (strategyOf s).toNat (.mapChain 228 [other.toNat, ep] off))) ∧
+        (∀ off, t.storageWords (.scoped (strategyOf t).toNat (.mapChain 219 [other.toNat] off)) =
+          s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [other.toNat] off))) ∧
+        (other ≠ strategyOf s → ClaimCore.ubal t (tokenOf t) other = ClaimCore.ubal s (tokenOf s) other)) ∧
+      -- (c) Reserve conservation & exact reserve decrement:
+      t.storageWords (.contractSlot (strategyOf t).toNat 222) =
+        s.storageWords (.contractSlot (strategyOf s).toNat 222) - recPayout ∧
+      Spec.RecoveryReserveConservation
+        (s.storageWords (.contractSlot (strategyOf s).toNat 222)).val
+        (t.storageWords (.contractSlot (strategyOf t).toNat 222)).val
+        recPayout.val
+        (ClaimCore.ubal t (tokenOf t) (strategyOf t)).val) :=
+  G4Claim.claim1_cdo_claimWithdrawRequest hInv hClaim
+
+/-- `CLAIM-1-SINGLE-USE-RESERVE-BACKED`, instant claims (proven variant).
+
+Assumption: `InvFacts s`, and CDO `claimInstantWithdrawRequest` succeeds.
+
+Conclusion: `ReserveBound` holds before and after, and the CDO call is the
+strategy `claimInstantWithdrawRequest` with:
+(a) single use: the instant request (210) is cleared; after a finalized default
+    with instant recovery enabled (225 ≠ 0, 1225001 ≠ 0), the default-epoch
+    instant receipt (228) is cleared and `pendingInstantWithdraws` (212) and the
+    epoch bucket (229) drop by the user's basis;
+(b) cross-user isolation, as for normal claims;
+(c) exact reserve decrement and `RecoveryReserveConservation`.
+A second call pays nothing: `G4Claim.strategy_claimInstantWithdrawRequest_second_call_zero`. -/
+theorem claim1_instant_single_use_reserve_backed
+    {ctx : Contracts.ExecutableCallContext} {s t : ContractState} {v : Unit}
+    (hInv : InvFacts s)
+    (hClaim : IdleCDOEpochVariant.claimInstantWithdrawRequest ctx s = .success v t) :
+    ReserveBound s ∧
+    ReserveBound t ∧
+    (∃ q,
+      let a := s.enterHop s.thisAddress (strategyOf s)
+      let recPayout := instantRecoveryPayout a s.sender
+      IdleCreditVault.claimInstantWithdrawRequest ctx s.sender a = .success () q ∧
+      t = s.exitHop q s.thisAddress (strategyOf s) ∧
+      -- (a) Single-use receipt clearing in t's parked strategy storage:
+      t.storageWords (.scoped (strategyOf t).toNat (.map 210 s.sender)) = 0 ∧
+      (s.storageWords (.contractSlot (strategyOf s).toNat 225) ≠ 0 ∧
+       s.storageWords (.contractSlot (strategyOf s).toNat 1225001) ≠ 0 →
+        t.storageWords (.scoped (strategyOf t).toNat
+          (.mapChain 228 [s.sender.toNat, (s.storageWords (.contractSlot (strategyOf s).toNat 224)).val] 0)) = 0 ∧
+        t.storageWords (.contractSlot (strategyOf t).toNat 212) =
+          (if defaultInstantBasis a s.sender = 0 then s.storageWords (.contractSlot (strategyOf s).toNat 212)
+           else if s.storageWords (.contractSlot (strategyOf s).toNat 212) ≤ defaultInstantBasis a s.sender then 0
+           else s.storageWords (.contractSlot (strategyOf s).toNat 212) - defaultInstantBasis a s.sender) ∧
+        t.storageWords (.scoped (strategyOf t).toNat
+          (.mapUint 229 (s.storageWords (.contractSlot (strategyOf s).toNat 224)))) =
+          (if defaultInstantBasis a s.sender = 0 then
+             s.storageWords (.scoped (strategyOf s).toNat
+               (.mapUint 229 (s.storageWords (.contractSlot (strategyOf s).toNat 224))))
+           else
+             s.storageWords (.scoped (strategyOf s).toNat
+               (.mapUint 229 (s.storageWords (.contractSlot (strategyOf s).toNat 224)))) -
+               defaultInstantBasis a s.sender)) ∧
+      -- (b) Cross-user frame for any other ≠ s.sender:
+      (∀ other : Address, other ≠ s.sender →
+        t.storageWords (.scoped (strategyOf t).toNat (.map 209 other)) =
+          s.storageWords (.scoped (strategyOf s).toNat (.map 209 other)) ∧
+        t.storageWords (.scoped (strategyOf t).toNat (.map 210 other)) =
+          s.storageWords (.scoped (strategyOf s).toNat (.map 210 other)) ∧
+        t.storageWords (.scoped (strategyOf t).toNat (.map 215 other)) =
+          s.storageWords (.scoped (strategyOf s).toNat (.map 215 other)) ∧
+        t.storageWords (.scoped (strategyOf t).toNat (.map 227 other)) =
+          s.storageWords (.scoped (strategyOf s).toNat (.map 227 other)) ∧
+        t.storageWords (.scoped (strategyOf t).toNat (.map 101 other)) =
+          s.storageWords (.scoped (strategyOf s).toNat (.map 101 other)) ∧
+        (∀ ep off, t.storageWords (.scoped (strategyOf t).toNat (.mapChain 226 [other.toNat, ep] off)) =
+          s.storageWords (.scoped (strategyOf s).toNat (.mapChain 226 [other.toNat, ep] off))) ∧
+        (∀ ep off, t.storageWords (.scoped (strategyOf t).toNat (.mapChain 228 [other.toNat, ep] off)) =
+          s.storageWords (.scoped (strategyOf s).toNat (.mapChain 228 [other.toNat, ep] off))) ∧
+        (∀ off, t.storageWords (.scoped (strategyOf t).toNat (.mapChain 219 [other.toNat] off)) =
+          s.storageWords (.scoped (strategyOf s).toNat (.mapChain 219 [other.toNat] off))) ∧
+        (other ≠ strategyOf s → ClaimCore.ubal t (tokenOf t) other = ClaimCore.ubal s (tokenOf s) other)) ∧
+      -- (c) Reserve conservation & exact reserve decrement:
+      t.storageWords (.contractSlot (strategyOf t).toNat 222) =
+        s.storageWords (.contractSlot (strategyOf s).toNat 222) - recPayout ∧
+      Spec.RecoveryReserveConservation
+        (s.storageWords (.contractSlot (strategyOf s).toNat 222)).val
+        (t.storageWords (.contractSlot (strategyOf t).toNat 222)).val
+        recPayout.val
+        (ClaimCore.ubal t (tokenOf t) (strategyOf t)).val) :=
+  G4Claim.claim1_cdo_claimInstantWithdrawRequest hInv hClaim
+
+/-- `CLAIM-1` witness. An `InvFacts` state where the sender has a funded receipt
+of 200; the real CDO and strategy claims succeed, pay 200, clear the receipt,
+and keep `ReserveBound` before and after. -/
+theorem claim1_normal_funded_witness :
+    ∃ (s t q : ContractState) (amount : Uint256),
+      InvFacts s ∧
+      RefinesPareto Steps.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
+      amount = 200 ∧
+      s.storageWords (.scoped (strategyOf s).toNat (.map 209 s.sender)) = 200 ∧
+      IdleCDOEpochVariant.claimWithdrawRequest Steps.Witness.ctx s = .success () t ∧
+      IdleCreditVault.claimWithdrawRequest Steps.Witness.ctx s.sender
+        (s.enterHop s.thisAddress (strategyOf s)) = .success amount q ∧
+      t = s.exitHop q s.thisAddress (strategyOf s) ∧
+      t.storageWords (.scoped (strategyOf t).toNat (.map 209 s.sender)) = 0 ∧
+      ReserveBound s ∧
+      ReserveBound t :=
+  G4Claim.Witness.claim1_normal_funded_joint_witness
+
+/-! ## 8. `INV-1`: invariant established at deployment and preserved
+
+`InvFacts` (Section 0) holds after a fresh deployment and is preserved by the
+public entrypoints. -/
+
+/-- `INV-1` establishment. From fresh (all-zero) storage, if the generated
+deployment sequence `Deployment.run` succeeds with pairwise-distinct, nonzero
+contract addresses, then the resulting state (seen as the owner calling the
+CDO) satisfies `InvFacts` and has no normal receipt for a future epoch. -/
+theorem inv1_established_at_deployment
+    (cdo strategy token aa bb owner manager borrower fund : Address)
+    (decimals apr limit split : Uint256) (name : String)
+    {s t : ContractState} {v : Unit} (hFresh : Deployment.Fresh s)
+    (hOwnerStrategy : owner ≠ strategy) (hOwnerCdo : owner ≠ cdo)
+    (hCdoStrategy : cdo ≠ strategy) (hCdoToken : cdo ≠ token)
+    (hCdoAA : cdo ≠ aa) (hCdoBB : cdo ≠ bb) (hStrategyToken : strategy ≠ token)
+    (hAAOwner : aa ≠ owner) (hBBOwner : bb ≠ owner)
+    (hCdoNonzero : cdo ≠ zeroAddress) (hStrategyNonzero : strategy ≠ zeroAddress)
+    (hTokenOwner : token ≠ owner)
+    (hTranches : aa ≠ bb)
+    (hFreshTranches : aa ≠ token ∧ aa ≠ strategy ∧ bb ≠ token ∧ bb ≠ strategy)
+    (hDeploy : Deployment.run (Links.initializationCtx cdo strategy token aa bb decimals)
+      cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
+    InvFacts (t.enterHop owner cdo) ∧ InvLedger.NoFutureNormalReceipts (t.enterHop owner cdo) :=
+  InvLedger.run_InvFacts_noFuture cdo strategy token aa bb owner manager borrower fund
+    decimals apr limit split name hFresh hOwnerStrategy hOwnerCdo hCdoStrategy hCdoToken
+    hCdoAA hCdoBB hStrategyToken hAAOwner hBBOwner hCdoNonzero hStrategyNonzero hTokenOwner
+    hTranches hFreshTranches hDeploy
+
+/-- `INV-1` preservation by `finalizeDefault`. If `FinalizeInvD` (closure
+invariant + no strategy self-allowance) and collected instant reserve backing
+hold, and CDO `finalizeDefault` succeeds, then `FinalizeInvD` and
+`EpochClosureInvD` hold after. -/
+theorem inv1_preserved_by_finalizeDefault {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {amount : Uint256} {source : Address}
+    (hInv : FinalizeInvD s) (hCollected : CollectedInstantReserveBacking s)
+    (hRefines : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hFinalize : IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t) :
+    FinalizeInvD t ∧ EpochClosureInvD t :=
+  cdo_finalizeDefault_preserves_FinalizeInvD hInv hCollected hRefines hFinalize
+
+/-- `INV-1` preservation by normal claims. Under `ClosureInvD`, a successful CDO
+`claimWithdrawRequest` preserves `StampCurrent` (APR0 request markers). -/
+theorem inv1_preserved_by_claims {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {v : Unit}
+    (hInv : ClosureInvD s) (hStamp : StampCurrent s)
+    (hClaim : IdleCDOEpochVariant.claimWithdrawRequest ctx s = .success v t) :
+    StampCurrent t :=
+  InvClaimsStamp.cdo_claim_preserves_StampCurrent hInv hStamp hClaim
+
+/-- `INV-1` step harness (conditional). Given the per-entrypoint preservation
+obligations `InvFactsStepObligations` (one field per public CDO, strategy and
+tranche entrypoint: each maps `LedgerInv s` to `LedgerInv t` on success), any
+successful public step `EpochPublicStep s t` from a `LedgerInv` state ends in an
+`InvFacts` state. This theorem is a harness: it is only as strong as the
+supplied obligations. -/
+theorem inv1_preserved_by_ledger_step (obligations : InvLedger.InvFactsStepObligations)
+    {s t : ContractState}
+    (hInv : InvLedger.LedgerInv s) (hStep : EpochPublicStep s t) :
+    InvFacts t :=
+  InvLedger.InvFacts_step_facts obligations hInv hStep
 
 end ParetoCreditVault.Audit.Verity.Source.Guarantees
-

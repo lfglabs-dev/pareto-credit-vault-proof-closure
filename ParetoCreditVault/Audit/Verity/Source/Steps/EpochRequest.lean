@@ -97,17 +97,14 @@ def reqNet (X : ContractState) (strat : Address) (und : Uint256) (tr : Address) 
 /-- New `pendingWithdrawFees`. -/
 def reqPendingFees (X : ContractState) (strat : Address) (und : Uint256) (tr : Address) : Uint256 :=
   EVM.Uint256.add (X.readSlot pendingWithdrawFeesSlot) (reqFees X strat und tr)
-/-- New signed adjustment word (the generated model adds the two's-complement word with a
-checked *unsigned* add). -/
+/-- New signed adjustment word (`toUint256 (Int256.add (toInt256 adj) diff)` equals wrapping word addition). -/
 def reqAdjustment (X : ContractState) (strat : Address) (und : Uint256) (tr : Address) : Uint256 :=
   EVM.Uint256.add (X.readSlot adjustmentSlot) (Core.Int256.toUint256 (withdrawInterestDiff X strat und tr))
 
-/-- The checked unsigned add the generated model performs on the signed adjustment word does
-not wrap. (Solidity adds in `int256`; the generated model adds the two's-complement words with
-`addPanic` on `Uint256`, so it reverts whenever the words wrap around.) -/
+/-- The checked signed `int256` add performed on `interestForOverUnderPerformance` does not overflow `[-2^255, 2^255 - 1]`. -/
 def reqAdjustmentChecked (X : ContractState) (strat : Address) (und : Uint256) (tr : Address) : Prop :=
-  Verity.Stdlib.Math.safeAdd (X.readSlot adjustmentSlot)
-    (Core.Int256.toUint256 (withdrawInterestDiff X strat und tr)) ≠ none
+  Core.Int256.safeAdd (toInt256 (X.readSlot adjustmentSlot))
+    (withdrawInterestDiff X strat und tr) ≠ none
 
 @[simp] theorem reqAdjustmentChecked_withJ (X : ContractState) e c r a b tr :
     reqAdjustmentChecked (withJ X e c r) a b tr = reqAdjustmentChecked X a b tr := rfl
@@ -172,8 +169,8 @@ theorem reqNormal_success {ctx : Contracts.ExecutableCallContext} {strat tok aa 
       let feesNext ← Stdlib.Math.addPanic _pendingWithdrawFees totalFees
       setStorage IdleCDOEpochVariant.pendingWithdrawFees feesNext
       let adjustment ← getStorage IdleCDOEpochVariant.interestForOverUnderPerformance
-      let adjustmentNext ← Stdlib.Math.addPanic adjustment (Core.Int256.toUint256 __discr.2)
-      setStorage IdleCDOEpochVariant.interestForOverUnderPerformance adjustmentNext
+      let adjustmentNext ← Stdlib.Math.addPanic (toInt256 adjustment) __discr.2
+      setStorage IdleCDOEpochVariant.interestForOverUnderPerformance (toUint256 adjustmentNext)
       IdleCDOEpochVariant._strategyRequestWithdraw ctx strat net snd und
       IdleCDOEpochVariant._withdrawOps ctx amt und tr
       Pure.pure net : Contract Uint256) X = .success v t) :
@@ -197,14 +194,14 @@ theorem reqNormal_success {ctx : Contracts.ExecutableCallContext} {strat tok aa 
   gget adj hadj
   rw [bindM_success] at h
   obtain ⟨an, _, hsAn, h⟩ := h
-  obtain ⟨hchk, rfl⟩ := addU_success.mp hsAn
-  have han := request_add_value hchk
+  obtain ⟨hchk, rfl⟩ := addI_success.mp hsAn
+  have han := accounting_addI_value hchk
   clear hsAn
   peel _w2 s4 hst4
   obtain rfl := setStorage_inv hst4
   peel _r s5 hreq
   have hk : AddrKeep X (((withJ X e1 c1 r1).writeSlot IdleCDOEpochVariant.pendingWithdrawFees.slot fn).writeSlot
-      IdleCDOEpochVariant.interestForOverUnderPerformance.slot an) :=
+      IdleCDOEpochVariant.interestForOverUnderPerformance.slot (toUint256 an)) :=
     ((keep_withJ X e1 c1 r1).trans (AddrKeep.writeSlot _ _ _)).trans (AddrKeep.writeSlot _ _ _)
   have hJ := strategyRequestWithdraw_hop (href_of_keep href hk) (hw.of_keep hk) hreq
   rw [totalWithdrawFeesValue_withJ] at htfv
@@ -216,11 +213,12 @@ theorem reqNormal_success {ctx : Contracts.ExecutableCallContext} {strat tok aa 
   have hpw' : pw = X.readSlot pendingWithdrawFeesSlot := by rw [hpw]; rfl
   have hfn' : fn = reqPendingFees X strat und tr := by
     rw [hfn, hpw']; unfold reqPendingFees reqFees reqInterest; rw [htfv]
-  have han' : an = reqAdjustment X strat und tr := by rw [han, hadj']; rfl
+  have han' : toUint256 an = reqAdjustment X strat und tr := by
+    rw [han, hadj']; rfl
   have hnet' : net = reqNet X strat und tr := by
     rw [hnet, hgross]; unfold reqNet reqFees reqInterest; rw [htfv]
   have hS : ((((withJ X e1 c1 r1).writeSlot IdleCDOEpochVariant.pendingWithdrawFees.slot fn).writeSlot
-      IdleCDOEpochVariant.interestForOverUnderPerformance.slot an)) = withJ (reqPreState X strat und tr) e1 c1 r1 := by
+      IdleCDOEpochVariant.interestForOverUnderPerformance.slot (toUint256 an))) = withJ (reqPreState X strat und tr) e1 c1 r1 := by
     rw [hfn', han']; rfl
   rw [hS] at hJ
   subst hnet'
