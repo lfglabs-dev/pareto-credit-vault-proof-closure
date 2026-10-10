@@ -49,7 +49,7 @@ Verity PR #2441 MERGED 2026-09-23T23:01:37Z (squash by Th0rgal) as main commit 3
 
 Pin 2026-09-29: Verity integration commit `6171e73a62df4f75a9501c553d72d5e5b5616a59` (branch `integ/pareto-g2-links` on lfglabs-dev/verity = main `9d0d56a6` + PR #2458 head `791492c6` + PR #2459 head `7007b4cb`; both PRs open, pending merge; pin kind: PR integration branch). G1 residual, G2 residual, G25 and G27 are FIXED at this pin; see `Source/Fidelity.lean`.
 
-## G29 — deployment creation and initialization metadata (MI)
+## G29: deployment creation and initialization metadata (MI)
 
 At the fixed pin `600014d5`, `new IdleCDOTranche(name, symbol)` has no
 accepted executable DSL lowering. An internal helper with `String` parameters

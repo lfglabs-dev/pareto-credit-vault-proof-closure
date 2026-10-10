@@ -108,7 +108,7 @@ requires exactly these facts.
 (1) deployment wiring; (2) underlying ERC-20 balances ≤ supply; (3) same for
 strategy shares; (4) same for AA and BB tranches; (5) recovery initialized;
 (6) deployment allowances; (7, 8) AA/BB tranche empty or checkpoint-coherent
-(A-P1); (9) fee bound (A-P3); (10–12) APR0 principal accounting; (13) receipts
+(A-P1); (9) fee bound (A-P3); (10 to 12) APR0 principal accounting; (13) receipts
 covered by shares; (14) instant bucket = sum of instant receipts; (15) reserve
 backed by cash (`ReserveBound`); (16) CDO holds no receipts; (17) running epoch
 ⇒ paused; (18) AA ≠ BB; (19) default-phase coherence; (20) loss prices only for
@@ -362,11 +362,11 @@ core accounting, stop-epoch, and default-finalization steps).
 Conclusion: if the saved AA price at `t` is below the price at `s` across an
 `ExtendedPriceEpisode s t`, then some step of the episode is a registered loss,
 a default finalization, or a positive management-fee accrual
-(`ExtendedExceptionInEpisode s t`). -/
+(`FullLifecycleExceptionInEpisode s t`). -/
 theorem price1_full_lifecycle_episode {s t : ContractState}
     (hEpisode : G5Price.ExtendedPriceEpisode s t)
     (hDrop : Price1.priceAAOf t < Price1.priceAAOf s) :
-    G5Price.ExtendedExceptionInEpisode s t :=
+    G5Price.FullLifecycleExceptionInEpisode s t :=
   G5Price.price1_full_lifecycle_episode hEpisode hDrop
 
 /-- `PRICE-1-NO-FEE-EXCEPTIONS` witness. One state satisfies the full domain
