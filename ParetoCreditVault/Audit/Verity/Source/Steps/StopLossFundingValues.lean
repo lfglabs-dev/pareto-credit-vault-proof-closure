@@ -17,7 +17,7 @@ theorem lossRecoveryCommitState_pending (s : ContractState) (price : Uint256) :
 theorem lossRecoveryCommitState_rate (s : ContractState) (price : Uint256) :
     (lossRecoveryCommitState s price).readMapUint IdleCreditVault.lossRecoveryPriceByEpoch.slot
       (s.readSlot IdleCreditVault.epochNumber.slot) = price := by
-  simp [lossRecoveryCommitState, ContractState.readMapUint, ContractState.writeMapUint]
+  simp [lossRecoveryCommitState, ContractState.readMapUint, ContractState.storageMapUint, ContractState.writeMapUint]
 
 theorem lossCollectBasisState_pending (s : ContractState) (amount : Uint256) :
     (lossCollectBasisState s amount).readSlot IdleCreditVault.pendingWithdraws.slot =

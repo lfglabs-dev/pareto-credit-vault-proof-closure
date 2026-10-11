@@ -98,6 +98,8 @@ theorem startEpoch_nonzero_endDate {s t : ContractState} {ctx : Contracts.Execut
   rw [apr16, r16 _ (by decide) (by decide) (by decide) (by decide)] at hai hbound
   peel adjw s18 h18
   obtain ⟨rfl, e⟩ := getStorage_inv h18; subst s18
+  peel adj s18b h18b
+  obtain ⟨rfl, rfl⟩ := pure_success.mp h18b
   peel adjd s19 h19
   obtain ⟨hadj, e⟩ := addI_success.mp h19; subst s19
   split at h
