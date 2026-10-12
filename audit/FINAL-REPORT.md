@@ -70,7 +70,7 @@ These hypotheses do not ask for any code or operational change from Pareto; they
 
 ---
 
-## 3. Per-Guarantee Detailed Summary (Theorems, Counterexamples & Receipts)
+## 3. Per-Guarantee Detailed Summary (Theorems & Counterexamples)
 
 ### 3.1 `PRICE-1`: Tranche Price Preservation and Permitted Reductions
 - **What it is about**: Saved `AA` tranche price (`priceAA`) and virtual prices should not decrease across accounting, deposit, withdrawal-request, or epoch-settlement transitions except on a registered borrower loss, a default finalization, or management-fee accrual.
@@ -84,7 +84,7 @@ These hypotheses do not ask for any code or operational change from Pareto; they
   - `Price1Proof.price1_source_entrypoints_under_assumptions`
   - `G5Price.price1_fees_episode` (`Guarantees.price1_no_fee_exceptions_episode`, deriving `A-P1` and the fee bound of `A-P3` from `InvFacts`)
   - `G5Price.price1_full_lifecycle_episode` (`Guarantees.price1_full_lifecycle_episode`, extending episode closure to `depositAA`, `depositBB`, `startEpoch`, and `requestWithdraw`).
-- **Axiom & Build Receipt**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G5.lean` and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`; receipt `audit/receipts/mission-G5-build.json`.
+- **Axiom Verification**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G5.lean` and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`.
 
 ### 3.2 `APR-1`: Current-Epoch APR Stability
 - **What it is about**: Once an epoch starts (`isEpochRunning = 1`), the APR used for interest and adjustment calculations remains fixed for the duration of the epoch.
@@ -94,7 +94,7 @@ These hypotheses do not ask for any code or operational change from Pareto; they
 - **Proven Variant Theorems (`ParetoCreditVault/Audit/Verity/Source/G5Apr.lean`, `Apr1.lean`)**:
   - `Apr1.apr_used_stable_under_A7` & `G5Apr.apr1_trace_under_invfacts_A7` (`Guarantees.apr1_stable_under_A7`)
   - `Apr1.setAprsWithBuffer_rejected_caller_rolls_back`
-- **Axiom & Build Receipt**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G5.lean` and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`; receipt `audit/receipts/mission-G5-build.json`.
+- **Axiom Verification**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G5.lean` and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`.
 
 ### 3.3 `INTEREST-1`: Epoch Interest Accrual, Adjustments & Settlement
 - **What it is about**: `startEpoch` commits expected interest from active NAV and `lastApr` plus clamped signed adjustments; mid-epoch deposits/write-offs and withdrawal requests update the adjustment pro-rata; `stopEpoch` settles gross interest and fees once in both cash and minted modes without counting recalled principal as interest.
@@ -103,7 +103,7 @@ These hypotheses do not ask for any code or operational change from Pareto; they
   - `Interest1.calcInterestWithApr_faithful` & `Interest1Start.startEpoch_expectedEpochInterest`
   - `Interest1Stop.start_trace_cash_settlement` & `Interest1Stop.start_trace_minted_settlement`
   - `G5Interest.interest1_episode_cash_settlement` (`Guarantees.interest1_episode_cash_settlement`) & `G5Interest.interest1_episode_minted_settlement` (`Guarantees.interest1_episode_minted_settlement`)
-- **Axiom & Build Receipt**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G5.lean` and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`; receipt `audit/receipts/mission-G5-build.json`.
+- **Axiom Verification**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G5.lean` and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`.
 
 ### 3.4 `APR0-1`: Zero-APR Withdrawal Principal & Realized-Interest Accounting
 - **What it is about**: A withdrawal request made during a `0%` APR epoch retains its principal once and receives at most its pro-rata share of that epoch's realized interest at `stopEpoch`, without double-crediting across repeated settlements or later requests.
@@ -113,7 +113,7 @@ These hypotheses do not ask for any code or operational change from Pareto; they
   - `Apr0Full.full_domain_rounding` & `Apr0Full.full_domain_residue`
   - `G1Apr0.generated_settlement_with_realized_share` (`Guarantees.apr0_settlement_once_with_realized_share`)
   - `G1Apr0.public_stop_immediate_settlement_under_facts_fresh` (`Guarantees.apr0_public_stop_to_settlement`) & `G1Apr0.public_stop_epoch_history_settlement_under_facts_fresh`
-- **Axiom & Build Receipt**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G1Apr0.lean` and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`; receipt `audit/receipts/mission-G1-2-5af1833-build.json`.
+- **Axiom Verification**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G1Apr0.lean` and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`.
 
 ### 3.5 `LOSS-1`: Explicit Borrower Loss Allocation & `BB`-First Waterfall
 - **What it is about**: When `_stopEpoch` registers an explicit borrower loss $L > 0$ (without default), $L$ is split pro-rata between pending withdrawals $Q$ (`floor(L * Q / (A + Q))`) and active capital $A$, prior-epoch funded receipts are not re-charged, and active loss is absorbed by `BB` first and `AA` second.
@@ -125,7 +125,7 @@ These hypotheses do not ask for any code or operational change from Pareto; they
   - `G2Loss.stopEpochWithDuration_allocation` (`Guarantees.loss1_pending_active_allocation`)
   - `G2LossClosure.stopEpoch_records_loss_prices_registeredLoss`
   - `G2LossClosure.loss1_waterfall_and_accounting_conservation` (`Guarantees.loss1_bb_first_waterfall_and_conservation`)
-- **Axiom & Build Receipt**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G2Loss.lean` (128 `#print axioms` checks) and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`.
+- **Axiom Verification**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G2Loss.lean` (128 `#print axioms` checks) and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`.
 
 ### 3.6 `RECOVERY-1`: One-Time Default Finalization & Shared Recovery Rate
 - **What it is about**: `finalizeDefault` succeeds at most once after a borrower default, stores a single shared `defaultRecoveryRate` across all eligible holders (regardless of tranche seniority, as confirmed by client), and backs the recovery reserve with real underlying tokens.
@@ -134,7 +134,7 @@ These hypotheses do not ask for any code or operational change from Pareto; they
   - `G3RecoveryClosure.recovery_receipts_backed` (`Guarantees.recovery1_receipts_backed`)
   - `G3Recovery.defaultReceiptLedger_of_pending_and_zero_rate` & `G3RecoveryClosure.recovery_receipts_backed_of_pending_and_zero_rate` (`Guarantees.recovery1_receipts_backed_of_pending`)
   - `G3RecoveryClosure.cdo_finalizeDefault_receipts_backed` (`Guarantees.recovery1_cdo_finalizeDefault_receipts_backed`, lifting recovery backing directly to the public CDO `finalizeDefault` entrypoint)
-- **Axiom & Build Receipt**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G3Recovery.lean` and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`; receipt `audit/receipts/mission-G3-build.json`.
+- **Axiom Verification**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G3Recovery.lean` and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`.
 
 ### 3.7 `CLAIM-1`: Single-Use, Cross-User Isolated, Reserve-Backed Claims
 - **What it is about**: Every successful normal or instant withdrawal claim transfers the user's entitlement once, zeroes the receipt so a subsequent repeat claim under residual-clearing premises transfers `0`, preserves all other users' receipts, and never overspends the strategy's underlying reserves (`ReserveBound`).
@@ -147,7 +147,7 @@ These hypotheses do not ask for any code or operational change from Pareto; they
   - `G4Claim.strategy_claimWithdrawRequest_second_call_zero` & `G4Claim.strategy_claimInstantWithdrawRequest_second_call_zero`
   - `G4Claim.strategy_claimWithdrawRequest_other_user_frame` & `G4Claim.strategy_claimInstantWithdrawRequest_other_user_frame`
   - `G4Claim.strategy_claimWithdrawRequest_reserve_backed` & `G4Claim.strategy_claimInstantWithdrawRequest_reserve_backed`
-- **Axiom & Build Receipt**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G4Claim.lean` (38 `#print axioms` checks) and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`; receipt `audit/receipts/mission-G4-build.json`.
+- **Axiom Verification**: `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/G4Claim.lean` (38 `#print axioms` checks) and `ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean`.
 
 ### 3.8 `INV-1`: 23-Clause Cross-Contract Invariant (`InvFacts`)
 - **What it is about**: `InvFacts` (`ParetoCreditVault/Audit/Verity/Source/InvInterface.lean`) packages the 23-clause cross-contract storage, reserve-backing, checkpoint, and receipt-ledger invariant linking `IdleCDOEpochVariant`, `IdleCreditVault`, `IdleCDOTranche`, and `ERC20`.
