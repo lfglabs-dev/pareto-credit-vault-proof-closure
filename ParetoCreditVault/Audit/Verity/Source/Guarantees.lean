@@ -1182,4 +1182,546 @@ theorem inv1_preserved_by_ledger_step (obligations : InvLedger.InvFactsStepOblig
     InvFacts t :=
   InvLedger.InvFacts_step_facts obligations hInv hStep
 
+/-! ## Constrained Boundary & Counterexample Theorems -/
+
+set_option maxRecDepth 20000
+set_option maxHeartbeats 8000000
+
+/-- `LOSS-1` constrained counterexample on full generated `_stopEpoch`:
+In `_stopEpoch` with `_lossAmount > 0` (`20`) and positive interest (`DualWitness.state`),
+step 1 (`_updateAccounting` at L436) distributes epoch interest and performance fees before
+step 2 (`_forceUpdateAccounting` at L499) burns `_lossAmount` from `BB` first (`activeLoss = 19`).
+Consequently, `lastNAVBB` after the stop remains `40` (rather than `40 - 19 = 21`), refuting
+the unguarded literal subtraction formula `lastNAVBB_after = lastNAVBB_before - activeLoss`
+when positive epoch interest and fees settle in the same `_stopEpoch`. -/
+theorem loss1_interest_before_loss_counterexample_stopEpoch :
+    IdleCDOEpochVariant._stopEpoch StopFundedWitness.ctx 7 0 20 Loss1Full.DualWitness.state =
+      .success () Loss1Full.DualWitness.finished ∧
+    Loss1Full.DualWitness.state.readSlot IdleCDOEpochVariant.lastNAVBB.slot = 40 ∧
+    stopLossPreviewValue
+      (stopNormalCashPrefixState Loss1Full.DualWitness.state
+        StopWitness.stratAddr StopWitness.tokAddr)
+      StopWitness.stratAddr StopWitness.tokAddr 20 = (19, 19) ∧
+    Loss1Full.DualWitness.finished.readSlot IdleCDOEpochVariant.lastNAVBB.slot = 40 ∧
+    Loss1Full.DualWitness.finished.readSlot IdleCDOEpochVariant.lastNAVBB.slot ≠
+      EVM.Uint256.sub (Loss1Full.DualWitness.state.readSlot IdleCDOEpochVariant.lastNAVBB.slot)
+        (stopLossPreviewValue
+          (stopNormalCashPrefixState Loss1Full.DualWitness.state
+            StopWitness.stratAddr StopWitness.tokAddr)
+          StopWitness.stratAddr StopWitness.tokAddr 20).2 :=
+  G2LossClosure.literal_unguarded_loss1_counterexample_stopEpoch
+
+/-- `CE-4` constrained configuration gate (`isAYSActive` enabled):
+In Pareto's intended 2-tranche configuration where `isAYSActive` is enabled
+(`(s.readSlot IdleCDOEpochVariant.isAYSActive.slot == 0) = false`, i.e. `_isAYSActive != 0`),
+`IdleCDOEpochVariant.depositDuringEpoch` always reverts at the L658–669 `_checkNotAllowed`
+gate (`_isAYSActive != 0`) and never succeeds. -/
+theorem ce4_depositDuringEpoch_reverts_when_AYS_active
+    (ctx : Contracts.ExecutableCallContext) (amount : Uint256) (tr : Address)
+    (s t : ContractState) (v : Uint256)
+    (hAYS : (s.readSlot IdleCDOEpochVariant.isAYSActive.slot == 0) = false) :
+    IdleCDOEpochVariant.depositDuringEpoch ctx amount tr s ≠ .success v t := by
+  open ParetoCreditVault.Audit.Common.Exec in
+  intro h
+  unfold IdleCDOEpochVariant.depositDuringEpoch at h
+  peel _c1 s1 hc1
+  obtain ⟨_, hs1⟩ := Steps.checkTranche_success hc1
+  obtain rfl := hs1.symm
+  gaddrK bbT hbb
+  ggetK e1 h1
+  ggetK e2 h2
+  ggetK e3 h3
+  ggetK e4 h4
+  ggetK e5 h5
+  ggetK e6 h6
+  peel now s2 hnow
+  obtain ⟨_, hs2⟩ := ParetoCreditVault.Audit.Common.Exec.blockTimestamp_inv hnow
+  obtain rfl := hs2.symm
+  ggetK eed heed
+  peel _g s3 hg
+  obtain ⟨hgb, _⟩ := Steps.checkNotAllowed_success hg
+  have h5_ne : (e5 != 0) = true := by
+    rw [h5]
+    simpa [bne] using hAYS
+  simp [h5_ne] at hgb
+
+/-- `CE-4` constrained accounting preservation (`lastNAVAA` updated by `amount` without reading `priceAA`):
+1. General projection (`Steps.depositDuringEpoch_lastNAVAA`): for any successful
+   `IdleCDOEpochVariant.depositDuringEpoch ctx amount tr s = .success v t` on a wired CDO with
+   zero keyring, `t.readSlot lastNAVAASlot` is updated from the pre-deposit accounting checkpoint
+   `uaNewNavAA (skimState s tok) strat tok` by adding `amount` on an AA deposit (and `0` on a BB
+   deposit), while `t.readSlot priceAASlot` remains at the pre-deposit accounting value
+   (`Steps.depositDuringEpoch_priceAA`) because `_mintShares` updates `lastNAVAA` by `amount`
+   without reading or repricing `priceAA`.
+2. Concrete `CE-4` witness (`Invariant.depositDuringEpoch_can_break_AP1`): on the `CE-4` witness
+   where `depositDuringEpoch` of `1e6` into AA breaks the `A-P1` checkpoint
+   (`lastNAVAA * 1e18 < priceAA * supplyAA`) due to interest-bearing share minting, `lastNAVAA`
+   still increases by the exact `amount` (`1e6`), explaining why at `managementFee = 0` a transient
+   saved-price drop does not reduce `stopEpoch` settlement NAV. -/
+theorem ce4_depositDuringEpoch_preserves_lastNAVAA_accounting :
+    (∀ {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}
+      {amount : Uint256} {tr : Address} {s t : ContractState} {v : Uint256},
+      RefinesPareto ctx s.thisAddress strat tok →
+      CdoWired strat tok aa bb s →
+      s.readAddrSlot keyringSlot = zeroAddress →
+      IdleCDOEpochVariant.depositDuringEpoch ctx amount tr s = .success v t →
+      t.readSlot lastNAVAASlot =
+        (if amount == 0 then s.readSlot lastNAVAASlot
+         else if tr == s.readAddrSlot aaTrancheSlot then
+           EVM.Uint256.add (uaNewNavAA (skimState s tok) strat tok) amount
+         else uaNewNavAA (skimState s tok) strat tok) ∧
+      t.readSlot priceAASlot =
+        (if amount == 0 then s.readSlot priceAASlot
+         else if uaShutdown (skimState s tok) strat tok && uaNav (skimState s tok) strat tok == 0 then 0
+         else (uaAA (skimState s tok) strat tok).1)) ∧
+    (∃ s t v,
+      RefinesPareto Steps.Witness.ctx s.thisAddress Steps.Witness.strat Steps.Witness.tok ∧
+      CdoWired Steps.Witness.strat Steps.Witness.tok Steps.Witness.aa Steps.Witness.bb s ∧
+      DeploymentWiring s ∧
+      Checkpoint s Steps.Witness.aa Steps.priceAASlot Steps.lastNAVAASlot ∧
+      IdleCDOEpochVariant.depositDuringEpoch Steps.Witness.ctx 1000000 Steps.Witness.aa s = .success v t ∧
+      t.readSlot Steps.lastNAVAASlot =
+        EVM.Uint256.add
+          (uaNewNavAA (skimState s Steps.Witness.tok) Steps.Witness.strat Steps.Witness.tok)
+          1000000 ∧
+      0 < (Price1Proof.supplyOf t Steps.Witness.aa).val ∧
+      (t.readSlot Steps.lastNAVAASlot).val * 10 ^ 18 <
+        (t.readSlot Steps.priceAASlot).val * (Price1Proof.supplyOf t Steps.Witness.aa).val ∧
+      ¬ Checkpoint t Steps.Witness.aa Steps.priceAASlot Steps.lastNAVAASlot) := by
+  refine ⟨?_, ?_⟩
+  · intro ctx strat tok aa bb amount tr s t v href hw hkey h
+    exact ⟨Steps.depositDuringEpoch_lastNAVAA href hw hkey h,
+      Steps.depositDuringEpoch_priceAA href hw hkey h⟩
+  · obtain ⟨v, t, hrun⟩ := Steps.Witness.ok_of_okB Invariant.CE4.succeeds_true
+    have h := ParetoCreditVault.Audit.Common.Exec.run_success_iff.mp hrun
+    have href := Steps.pareto_refines Steps.Witness.cdo Steps.Witness.strat Steps.Witness.tok
+    have hkey : Invariant.CE4.before.readAddrSlot Steps.keyringSlot = (0 : Address) := by decide +kernel
+    have hnav := Steps.depositDuringEpoch_lastNAVAA href Invariant.CE4.before_wired hkey h
+    have haa : (Steps.Witness.aa == Invariant.CE4.before.readAddrSlot Steps.aaTrancheSlot) = true := by
+      decide +kernel
+    have hnz : ((1000000 : Uint256) == 0) = false := by decide +kernel
+    rw [if_neg (by simpa using hnz), if_pos haa] at hnav
+    have hJ := (Steps.depositDuringEpoch_success href Invariant.CE4.before_wired hkey h).2.2.2.2
+    refine ⟨Invariant.CE4.before, t, v, href, Invariant.CE4.before_wired,
+      Invariant.CE4.before_deployment, Invariant.CE4.before_checkpoint, h, hnav, ?_, ?_, ?_⟩
+    · rw [hJ]; exact Invariant.CE4.summary_nonempty_and_inequality_violation.1
+    · rw [hJ]; exact Invariant.CE4.summary_nonempty_and_inequality_violation.2
+    · intro hc
+      apply Invariant.CE4.summary_breaks_checkpoint
+      rw [hJ] at hc
+      exact hc
+
+/-- Concrete 2-tranche buffer pre-state on `Price1.base`:
+`navBase = 2,000,000,000,054` is split into `lastNAVAA = 1,500,000,000,054` and
+`lastNAVBB = 500,000,000,000` (`> mgmtFee = 20,000,000,000`), with coherent floor
+prices `priceAA` and `priceBB` (`supplyAA = supplyBB = 26`). -/
+def preStateTwoTrancheBuffer : ContractState :=
+  let navAA : Uint256 := 1500000000054
+  let navBB : Uint256 := 500000000000
+  let s1 := ContractState.writeSlot Price1.base IdleCDOCreditVault.lastNAVAA.slot navAA
+  let s2 := ContractState.writeSlot s1 IdleCDOCreditVault.lastNAVBB.slot navBB
+  let s3 := ContractState.writeSlot s2 IdleCDOCreditVault.priceAA.slot
+    (navAA * 1000000000000000000 / Price1.supplyBase)
+  ContractState.writeSlot s3 IdleCDOCreditVault.priceBB.slot
+    (navBB * 1000000000000000000 / Price1.supplyBase)
+
+/-- Concrete 2-tranche buffer pre-state with a tiny `BB` balance on `Price1.base`:
+`navBase = 2,000,000,000,054` is split into `lastNAVAA = 2,000,000,000,000` and
+`lastNAVBB = 54` (`0 < 54 ≤ mgmtFee = 20,000,000,000`), with `skipDefaultCheck = 0`. -/
+def preStateTinyBB : ContractState :=
+  let navAA : Uint256 := 2000000000000
+  let navBB : Uint256 := 54
+  let s1 := ContractState.writeSlot Price1.base IdleCDOCreditVault.lastNAVAA.slot navAA
+  let s2 := ContractState.writeSlot s1 IdleCDOCreditVault.lastNAVBB.slot navBB
+  let s3 := ContractState.writeSlot s2 IdleCDOCreditVault.priceAA.slot
+    (navAA * 1000000000000000000 / Price1.supplyBase)
+  ContractState.writeSlot s3 IdleCDOCreditVault.priceBB.slot
+    (navBB * 1000000000000000000 / Price1.supplyBase)
+
+def twoTrancheBufferRun : ContractResult Bool :=
+  (IdleCDOCreditVault._updateAccounting Price1.ctx).run preStateTwoTrancheBuffer
+
+def twoTrancheBufferCheck : Bool :=
+  match twoTrancheBufferRun with
+  | .success b s' =>
+    !b &&
+    decide ((preStateTwoTrancheBuffer.readSlot IdleCDOCreditVault.unclaimedFees.slot).val <
+      (s'.readSlot IdleCDOCreditVault.unclaimedFees.slot).val) &&
+    decide (s'.readSlot IdleCDOCreditVault.lastNAVAA.slot =
+      preStateTwoTrancheBuffer.readSlot IdleCDOCreditVault.lastNAVAA.slot) &&
+    decide (s'.readSlot IdleCDOCreditVault.priceAA.slot =
+      preStateTwoTrancheBuffer.readSlot IdleCDOCreditVault.priceAA.slot) &&
+    decide ((s'.readSlot IdleCDOCreditVault.lastNAVBB.slot).val +
+      ((s'.readSlot IdleCDOCreditVault.unclaimedFees.slot).val -
+        (preStateTwoTrancheBuffer.readSlot IdleCDOCreditVault.unclaimedFees.slot).val) =
+      (preStateTwoTrancheBuffer.readSlot IdleCDOCreditVault.lastNAVBB.slot).val) &&
+    decide ((s'.readSlot IdleCDOCreditVault.priceBB.slot).val <
+      (preStateTwoTrancheBuffer.readSlot IdleCDOCreditVault.priceBB.slot).val)
+  | .revert _ _ => false
+
+theorem twoTrancheBufferCheck_true : twoTrancheBufferCheck = true := by decide
+
+/-- `MGMT-BB-1` witness on the generated `IdleCDOCreditVault._updateAccounting`:
+When both `AA` and `BB` tranches are active during the buffer (`0 < supplyAA`, `0 < supplyBB`)
+and `0 < mgmtFee ≤ lastNAVBB`, `_updateAccounting` accrues `mgmtFee = 20,000,000,000` into
+`unclaimedFees`, leaves `lastNAVAA` and `priceAA` completely flat (`0%` fee absorbed by `AA`),
+and deducts `100%` of `mgmtFee` from `lastNAVBB` (`priceBB` strictly drops). -/
+theorem price1_managementFee_absorbed_by_BB_witness :
+    ∃ s' : ContractState,
+      (IdleCDOCreditVault._updateAccounting Price1.ctx).run preStateTwoTrancheBuffer =
+        .success false s' ∧
+      (preStateTwoTrancheBuffer.readSlot IdleCDOCreditVault.unclaimedFees.slot).val <
+        (s'.readSlot IdleCDOCreditVault.unclaimedFees.slot).val ∧
+      s'.readSlot IdleCDOCreditVault.lastNAVAA.slot =
+        preStateTwoTrancheBuffer.readSlot IdleCDOCreditVault.lastNAVAA.slot ∧
+      s'.readSlot IdleCDOCreditVault.priceAA.slot =
+        preStateTwoTrancheBuffer.readSlot IdleCDOCreditVault.priceAA.slot ∧
+      (s'.readSlot IdleCDOCreditVault.lastNAVBB.slot).val +
+        ((s'.readSlot IdleCDOCreditVault.unclaimedFees.slot).val -
+          (preStateTwoTrancheBuffer.readSlot IdleCDOCreditVault.unclaimedFees.slot).val) =
+        (preStateTwoTrancheBuffer.readSlot IdleCDOCreditVault.lastNAVBB.slot).val ∧
+      (s'.readSlot IdleCDOCreditVault.priceBB.slot).val <
+        (preStateTwoTrancheBuffer.readSlot IdleCDOCreditVault.priceBB.slot).val := by
+  have h : twoTrancheBufferCheck = true := twoTrancheBufferCheck_true
+  unfold twoTrancheBufferCheck at h
+  revert h
+  match hr : twoTrancheBufferRun with
+  | .success b s' =>
+    intro h
+    cases b
+    · simp only [Bool.not_false, Bool.true_and, Bool.and_eq_true, decide_eq_true_eq] at h
+      rcases h with ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩
+      exact ⟨s', hr, h1, h2, h3, h4, h5⟩
+    · simp only [Bool.not_true, Bool.false_and] at h
+      exact absurd h Bool.false_ne_true
+  | .revert _ _ =>
+    intro h
+    exact absurd h Bool.false_ne_true
+
+def tinyBBRun : ContractResult Bool :=
+  (IdleCDOCreditVault._updateAccounting Price1.ctx).run preStateTinyBB
+
+def tinyBBCheck : Bool :=
+  match tinyBBRun with
+  | .success _ _ => false
+  | .revert msg _ => decide (msg = "Default()")
+
+theorem tinyBBCheck_true : tinyBBCheck = true := by decide
+
+/-- `MGMT-BB-2` witness on the generated `IdleCDOCreditVault._updateAccounting`:
+When a small positive `BB` tranche exists (`lastNAVBB = 54 > 0`) and accrued management fees
+satisfy `lastNAVBB ≤ mgmtFee` (`20,000,000,000`) with `skipDefaultCheck = false`,
+`_updateAccounting` wipes `lastNAVBB` to `0`, triggers `_emergencyShutdown()`, and reverts
+with `"Default()"` even though no borrower defaulted. -/
+theorem price1_managementFee_tiny_BB_reverts_default_witness :
+    0 < (preStateTinyBB.readSlot IdleCDOCreditVault.lastNAVBB.slot).val ∧
+    preStateTinyBB.readSlot IdleCDOCreditVault.skipDefaultCheck.slot = 0 ∧
+    ∃ s' : ContractState,
+      (IdleCDOCreditVault._updateAccounting Price1.ctx).run preStateTinyBB =
+        .revert "Default()" s' := by
+  refine ⟨by decide, by decide, ?_⟩
+  have h : tinyBBCheck = true := tinyBBCheck_true
+  unfold tinyBBCheck at h
+  revert h
+  match hr : tinyBBRun with
+  | .success _ _ =>
+    intro h
+    exact absurd h Bool.false_ne_true
+  | .revert msg s' =>
+    intro h
+    have hm : msg = "Default()" := of_decide_eq_true h
+    subst hm
+    exact ⟨s', hr⟩
+
+/-- Tightened `PRICE-1` on `_virtualPriceAux` for the senior `AA` tranche:
+Even when `nav < lastNAV` (e.g. due to management fee accrual during the buffer), as long as
+`lastNAVAA ≤ nav` (so `BB` cushions the fee deduction: `lastNAV - nav ≤ lastNAVBB`),
+`_virtualPriceAux` for `AATranche` keeps or raises the saved `AA` price (`savedPrice ≤ p`).
+Thus, management fees can only reduce `priceAA` when `nav < lastNAVAA` (i.e. when the fee
+exceeds `lastNAVBB`, such as in an `AA`-only vault where `lastNAVBB = 0`). -/
+theorem price1_virtualPriceAux_AA_ge_saved_when_bb_absorbs
+    (s : ContractState) (t : Address) (nav lastNAV ltn split : Uint256) (p : Uint256) (g : Core.Int256)
+    (s' : ContractState)
+    (ht : t = s.readAddrSlot IdleCDOCreditVault.AATranche.slot)
+    (h : IdleCDOCreditVault._virtualPriceAux t nav lastNAV ltn split s = .success (p, g) s')
+    (hnav : nav.val < 2 ^ 255)
+    (hlastb : lastNAV.val < 2 ^ 255)
+    (hltn_le_nav : ltn.val ≤ nav.val)
+    (hlast_eq : lastNAV.val = ltn.val + (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val)
+    (hfee : (s.readSlot IdleCDOCreditVault.fee.slot).val ≤ 100000)
+    (hbbw : (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val < 2 ^ 255)
+    (hsup : 0 < (Price1Proof.supplyOf s t).val)
+    (hck : Price1Proof.savedPrice s t * (Price1Proof.supplyOf s t).val ≤ ltn.val * 10 ^ 18) :
+    Price1Proof.savedPrice s t ≤ p.val := by
+  open Price1Proof in
+  have hltnb : ltn.val < 2 ^ 255 := by omega
+  have hNne : supplyOf s t ≠ 0 := by
+    intro h0; rw [h0] at hsup; exact absurd hsup (by decide)
+  suffices hsuf : savedPrice s t ≤ p.val ∨ ltn.val * 10 ^ 18 / (supplyOf s t).val ≤ p.val by
+    rcases hsuf with h1 | h1
+    · exact h1
+    · have : savedPrice s t ≤ ltn.val * 10 ^ 18 / (supplyOf s t).val :=
+        (Nat.le_div_iff_mul_le hsup).mpr hck
+      omega
+  unfold IdleCDOCreditVault._virtualPriceAux at h
+  peel sup s1 hsup'
+  obtain ⟨s1', hs1, c, r, rfl⟩ := trancheSupply_eq t s
+  rw [hs1] at hsup'
+  cases hsup'
+  have hN0 : (supplyOf s t == 0) = false := by simpa using hNne
+  simp only [hN0, Bool.false_eq_true, if_false] at h
+  peelu
+  by_cases hz : (lastNAV == 0 && nav == 0) = true
+  · rw [if_pos hz] at h
+    rw [pure_success] at h
+    obtain ⟨hp, -⟩ := h
+    cases hp
+    left
+    simp at hz
+    have hl0 : lastNAV.val = 0 := by rw [hz.1]; rfl
+    have : ltn.val = 0 := by omega
+    rw [this] at hck
+    have hm : savedPrice s t * (supplyOf s t).val = 0 := by omega
+    have : savedPrice s t = 0 := by
+      rcases Nat.mul_eq_zero.mp hm with h0 | h0
+      · exact h0
+      · omega
+    simp [this]
+  · rw [if_neg hz] at h
+    peelu
+    peel d sd hd
+    rw [subI_success] at hd
+    obtain ⟨hd1, rfl⟩ := hd
+    have hdv := safeSub_some hd1
+    rw [toInt_toInt256_of_lt nav hnav, toInt_toInt256_of_lt lastNAV hlastb] at hdv
+    peel sk ssk hsk
+    obtain ⟨rfl, rfl⟩ := getStorage_inv hsk
+    by_cases hz2 : (d == Verity.toInt256 0 && ({ s with calls := c, returndata := r } : ContractState).readSlot
+        IdleCDOCreditVault.skipDefaultCheck.slot == 0) = true
+    · rw [if_pos hz2] at h
+      peel sv ssv hsv
+      obtain ⟨s2, hs2⟩ := tranchePrice_eq t { s with calls := c, returndata := r } hNne
+      rw [hs2] at hsv
+      cases hsv
+      rw [pure_success] at h
+      obtain ⟨hp, -⟩ := h
+      cases hp
+      left
+      unfold savedPrice
+      split <;> simp_all [ContractState.readAddrSlot, ContractState.readSlot, ContractState.storageAddr, ContractState.storage]
+    · rw [if_neg hz2] at h
+      peelu
+      by_cases hpos : d > Verity.toInt256 0
+      · have hd0 : 0 ≤ (d : Int) := by
+          simp only [Verity.Core.Int256.lt_def, gt_iff_lt] at hpos
+          rw [toInt_toInt256_of_lt 0 (by decide)] at hpos
+          simp at hpos
+          omega
+        rw [if_pos hpos] at h
+        peel f sf hf
+        obtain ⟨rfl, rfl⟩ := getStorage_inv hf
+        peel fp sfp hfp
+        rw [mulI_success] at hfp
+        obtain ⟨hfp1, rfl⟩ := hfp
+        peel fc sfc hfc
+        obtain ⟨hfc0, -, rfl, rfl⟩ := divI_success hfc
+        peel T sT hTd
+        rw [subI_success] at hTd
+        obtain ⟨hTd1, rfl⟩ := hTd
+        have hfee' : (({ s with calls := c, returndata := r } : ContractState).readSlot
+            IdleCDOCreditVault.fee.slot).val ≤ 100000 := hfee
+        have hfpv := safeMul_some hfp1
+        rw [toInt_toInt256_of_lt _ (by omega)] at hfpv
+        have hfull : ((IdleCDOCreditVault.FULL_ALLOC : Verity.Core.Uint256)).val = 100000 := by decide
+        have hfI : ((Verity.toInt256 IdleCDOCreditVault.FULL_ALLOC : Verity.Core.Int256) : Int) = 100000 := by
+          rw [toInt_toInt256_of_lt _ (by rw [hfull]; decide), hfull]; rfl
+        have hcut := tdiv_of_nonneg_bound d fp (Verity.toInt256 IdleCDOCreditVault.FULL_ALLOC) _ hd0 hfpv hfI hfee'
+        have hTv := safeSub_some hTd1
+        have hT : 0 ≤ (T : Int) := by rw [hTv]; linarith [hcut.2]
+        peelu
+        peel A sA hAd
+        obtain ⟨-, rfl⟩ := getStorageAddr_inv hAd
+        right
+        by_cases hl0 : (ltn == 0) = true
+        · rw [if_pos hl0] at h
+          peelu
+          exact tail_ge hltnb (by rw [toInt_toInt256_of_lt 0 (by decide)]; simp) h
+        · rw [if_neg hl0] at h
+          by_cases he : (lastNAV == ltn) = true
+          · rw [if_pos he] at h
+            peelu
+            exact tail_ge hltnb hT h
+          · rw [if_neg he] at h
+            by_cases hTp : T > Verity.toInt256 0
+            · rw [if_pos hTp] at h
+              peel bb sb hbb
+              rw [subU_success] at hbb
+              obtain ⟨hbb1, rfl⟩ := hbb
+              obtain ⟨hsplit, hbbv⟩ := safeSubU_some hbb1
+              peel pr sp hpr
+              rw [mulI_success] at hpr
+              obtain ⟨hpr1, rfl⟩ := hpr
+              peel tb stb htb
+              obtain ⟨htb0, -, rfl, rfl⟩ := divI_success htb
+              have hfull : ((IdleCDOCreditVault.FULL_ALLOC : Verity.Core.Uint256)).val = 100000 := by decide
+              have hbbnat : bb.val ≤ 100000 := by omega
+              have hbbI : ((Verity.toInt256 bb : Verity.Core.Int256) : Int) = (bb.val : Int) :=
+                toInt_toInt256_of_lt bb (by omega)
+              have hfI : ((Verity.toInt256 IdleCDOCreditVault.FULL_ALLOC : Verity.Core.Int256) : Int) = 100000 := by
+                rw [toInt_toInt256_of_lt _ (by rw [hfull]; decide), hfull]; rfl
+              have hprv := safeMul_some hpr1
+              rw [hbbI] at hprv
+              have htbv := tdiv_of_nonneg_bound T (pr) (Verity.toInt256 IdleCDOCreditVault.FULL_ALLOC)
+                (bb.val) hT hprv hfI hbbnat
+              by_cases hA : (t == A) = true
+              · rw [if_pos hA] at h
+                peel g sg hg
+                rw [subI_success] at hg
+                obtain ⟨hg1, rfl⟩ := hg
+                have hgv := safeSub_some hg1
+                peelu
+                exact tail_ge hltnb (by rw [hgv]; linarith [htbv.2]) h
+              · rw [if_neg hA] at h
+                peelu
+                exact tail_ge hltnb htbv.1 h
+            · rw [if_neg hTp] at h
+              have hT0 : (T : Int) = 0 := by
+                simp only [Verity.Core.Int256.lt_def, gt_iff_lt] at hTp
+                rw [toInt_toInt256_of_lt 0 (by decide)] at hTp
+                simp at hTp
+                omega
+              peel lb slb hlb
+              obtain ⟨rfl, rfl⟩ := getStorage_inv hlb
+              peel mx smx hmx
+              rw [negPanic_success] at hmx
+              obtain ⟨hmx1, rfl⟩ := hmx
+              have hmxv := safeNeg_some hmx1
+              have hbbw' : (({ s with calls := c, returndata := r } : ContractState).readSlot
+                IdleCDOCreditVault.lastNAVBB.slot).val < 2 ^ 255 := hbbw
+              rw [toInt_toInt256_of_lt _ hbbw'] at hmxv
+              by_cases hgt : T > mx
+              · rw [if_pos hgt] at h
+                peelu
+                by_cases hA : (t == A) = true
+                · rw [if_pos hA] at h
+                  peel g sg hg
+                  rw [subI_success] at hg
+                  obtain ⟨hg1, rfl⟩ := hg
+                  have hgv := safeSub_some hg1
+                  peelu
+                  exact tail_ge hltnb (by rw [hgv]; omega) h
+                · rw [if_neg hA] at h
+                  peelu
+                  exact tail_ge hltnb (by omega) h
+              · rw [if_neg hgt] at h
+                peelu
+                have hmx0 : (mx : Int) = 0 := by
+                  simp only [Verity.Core.Int256.lt_def, gt_iff_lt, not_lt] at hgt
+                  omega
+                by_cases hA : (t == A) = true
+                · rw [if_pos hA] at h
+                  peel g sg hg
+                  rw [subI_success] at hg
+                  obtain ⟨hg1, rfl⟩ := hg
+                  have hgv := safeSub_some hg1
+                  peelu
+                  exact tail_ge hltnb (by rw [hgv]; omega) h
+                · rw [if_neg hA] at h
+                  peelu
+                  exact tail_ge hltnb (by omega) h
+      · rw [if_neg hpos] at h
+        peelu
+        peel A sA hAd
+        obtain ⟨hAe, rfl⟩ := getStorageAddr_inv hAd
+        have htA : (t == A) = true := by
+          rw [ht, hAe]
+          exact beq_self_eq_true _
+        right
+        generalize hd_eq : d = T at *
+        by_cases hl0 : (ltn == 0) = true
+        · rw [if_pos hl0] at h
+          peelu
+          exact tail_ge hltnb (by rw [toInt_toInt256_of_lt 0 (by decide)]; simp) h
+        · rw [if_neg hl0] at h
+          by_cases he : (lastNAV == ltn) = true
+          · rw [if_pos he] at h
+            peelu
+            have hev : lastNAV.val = ltn.val := by
+              have : lastNAV = ltn := beq_iff_eq.mp he
+              rw [this]
+            have hT0 : 0 ≤ (T : Int) := by omega
+            exact tail_ge hltnb hT0 h
+          · rw [if_neg he] at h
+            by_cases hTp : T > Verity.toInt256 0
+            · rw [if_pos hTp] at h
+              have hT : 0 ≤ (T : Int) := by
+                simp only [Verity.Core.Int256.lt_def, gt_iff_lt] at hTp
+                rw [toInt_toInt256_of_lt 0 (by decide)] at hTp
+                simp at hTp
+                omega
+              peel bb sb hbb
+              rw [subU_success] at hbb
+              obtain ⟨hbb1, rfl⟩ := hbb
+              obtain ⟨hsplit, hbbv⟩ := safeSubU_some hbb1
+              peel pr sp hpr
+              rw [mulI_success] at hpr
+              obtain ⟨hpr1, rfl⟩ := hpr
+              peel tb stb htb
+              obtain ⟨htb0, -, rfl, rfl⟩ := divI_success htb
+              have hfull : ((IdleCDOCreditVault.FULL_ALLOC : Verity.Core.Uint256)).val = 100000 := by decide
+              have hbbnat : bb.val ≤ 100000 := by omega
+              have hbbI : ((Verity.toInt256 bb : Verity.Core.Int256) : Int) = (bb.val : Int) :=
+                toInt_toInt256_of_lt bb (by omega)
+              have hfI : ((Verity.toInt256 IdleCDOCreditVault.FULL_ALLOC : Verity.Core.Int256) : Int) = 100000 := by
+                rw [toInt_toInt256_of_lt _ (by rw [hfull]; decide), hfull]; rfl
+              have hprv := safeMul_some hpr1
+              rw [hbbI] at hprv
+              have htbv := tdiv_of_nonneg_bound T (pr) (Verity.toInt256 IdleCDOCreditVault.FULL_ALLOC)
+                (bb.val) hT hprv hfI hbbnat
+              rw [if_pos htA] at h
+              peel g sg hg
+              rw [subI_success] at hg
+              obtain ⟨hg1, rfl⟩ := hg
+              have hgv := safeSub_some hg1
+              peelu
+              exact tail_ge hltnb (by rw [hgv]; linarith [htbv.2]) h
+            · rw [if_neg hTp] at h
+              peel lb slb hlb
+              obtain ⟨rfl, rfl⟩ := getStorage_inv hlb
+              peel mx smx hmx
+              rw [negPanic_success] at hmx
+              obtain ⟨hmx1, rfl⟩ := hmx
+              have hmxv := safeNeg_some hmx1
+              have hbbw' : (({ s with calls := c, returndata := r } : ContractState).readSlot
+                IdleCDOCreditVault.lastNAVBB.slot).val < 2 ^ 255 := hbbw
+              rw [toInt_toInt256_of_lt _ hbbw'] at hmxv
+              have hlb_eq : (({ s with calls := c, returndata := r } : ContractState).readSlot
+                  IdleCDOCreditVault.lastNAVBB.slot).val =
+                (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val := rfl
+              rw [hlb_eq] at hmxv
+              have hT_ge_mx : (mx : Int) ≤ (T : Int) := by omega
+              by_cases hgt : T > mx
+              · rw [if_pos hgt] at h
+                peelu
+                rw [if_pos htA] at h
+                peel g sg hg
+                rw [subI_success] at hg
+                obtain ⟨hg1, rfl⟩ := hg
+                have hgv := safeSub_some hg1
+                peelu
+                exact tail_ge hltnb (by rw [hgv]; omega) h
+              · rw [if_neg hgt] at h
+                peelu
+                have hT_eq_mx : (T : Int) = (mx : Int) := by
+                  simp only [Verity.Core.Int256.lt_def, gt_iff_lt, not_lt] at hgt
+                  omega
+                rw [if_pos htA] at h
+                peel g sg hg
+                rw [subI_success] at hg
+                obtain ⟨hg1, rfl⟩ := hg
+                have hgv := safeSub_some hg1
+                peelu
+                exact tail_ge hltnb (by rw [hgv]; omega) h
+
 end ParetoCreditVault.Audit.Verity.Source.Guarantees
+

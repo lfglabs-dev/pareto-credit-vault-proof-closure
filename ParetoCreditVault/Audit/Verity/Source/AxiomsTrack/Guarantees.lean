@@ -57,4 +57,13 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Guarantees.inv1_preserved_by_claims
 #print axioms Guarantees.inv1_preserved_by_ledger_step
 
+-- 9. Constrained Boundary & Counterexample Theorems
+#print axioms Guarantees.loss1_interest_before_loss_counterexample_stopEpoch
+#print axioms Guarantees.ce4_depositDuringEpoch_reverts_when_AYS_active
+#print axioms Guarantees.ce4_depositDuringEpoch_preserves_lastNAVAA_accounting
+#print axioms Guarantees.price1_managementFee_absorbed_by_BB_witness
+#print axioms Guarantees.price1_managementFee_tiny_BB_reverts_default_witness
+#print axioms Guarantees.price1_virtualPriceAux_AA_ge_saved_when_bb_absorbs
+
 end ParetoCreditVault.Audit.Verity.Source
+
