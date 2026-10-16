@@ -117,4 +117,170 @@ contract Price1DepositDuringEpochTest is ParetoVaultFixture {
     // material: more than 1 basis point (observed between 1 and 10 bp of the price)
     assertGt((p0 - p1) * 10000, p0, "drop > 1 bp");
   }
+
+  // ---------------------------------------------------------------------------------------------
+  // CE-4 scope nuances
+  // ---------------------------------------------------------------------------------------------
+
+  event log_named_uint(string key, uint256 val);
+
+  function _ddeAA(address user, uint256 amount) internal returns (uint256 minted) {
+    underlying.mint(user, amount);
+    vm.startPrank(user);
+    underlying.approve(address(cdo), amount);
+    minted = cdo.depositDuringEpoch(amount, cdo.AATranche());
+    vm.stopPrank();
+  }
+
+  /// CE-4 needs `isAYSActive == false`: `depositDuringEpoch` L665 rejects every call while AYS is on.
+  function test_CE_4_depositDuringEpochRevertsWhenAYSActive() public {
+    _deployVault(10e18);
+    vm.prank(manager);
+    cdo.setIsDepositDuringEpochDisabled(false);
+    vm.prank(owner);
+    cdo.setIsAYSActive(true);
+    _depositAA(alice, 100e18);
+    _startEpoch();
+    address aa = cdo.AATranche();
+    underlying.mint(bob, 10e18);
+    vm.startPrank(bob);
+    underlying.approve(address(cdo), 10e18);
+    vm.expectRevert(abi.encodeWithSignature("NotAllowed()"));
+    cdo.depositDuringEpoch(10e18, aa);
+    vm.stopPrank();
+    // Control: turning AYS off (owner setter, no epoch guard) is the only change needed.
+    vm.prank(owner);
+    cdo.setIsAYSActive(false);
+    vm.startPrank(bob);
+    assertGt(cdo.depositDuringEpoch(10e18, aa), 0, "same call succeeds with AYS off");
+    vm.stopPrank();
+  }
+
+  struct FixedSplitRun {
+    uint256 priceAfterBob;
+    uint256 priceAfterManual;
+    uint256 carolMinted;
+    uint256 navAfterCarol;
+    uint256 finalPriceAA;
+    uint256 finalNavAA;
+    uint256 aliceReceipt;
+    uint256 bobReceipt;
+    uint256 carolReceipt;
+  }
+
+  function _requestAll(address user) internal returns (uint256) {
+    address aa = cdo.AATranche();
+    uint256 bal = ERC20(aa).balanceOf(user);
+    vm.prank(user);
+    return cdo.requestWithdraw(bal, aa);
+  }
+
+  /// AA-only, fixed split (isAYSActive == false), managementFee == 0, fee == 0.
+  function _runFixedSplit(bool manualUpdate) internal returns (FixedSplitRun memory r) {
+    _deployVault(10e18);
+    vm.prank(manager);
+    cdo.setIsDepositDuringEpochDisabled(false);
+    _depositAA(alice, 1e18 + 3);
+    _startEpoch();
+    _ddeAA(bob, 1e19 + 1e18); // CE-4 rounding seed: breaks A-P1 at epoch start
+    r.priceAfterBob = cdo.priceAA();
+    if (manualUpdate) {
+      vm.prank(owner);
+      cdo.updateAccounting();
+    }
+    r.priceAfterManual = cdo.priceAA();
+    vm.warp(block.timestamp + 10 days);
+    r.carolMinted = _ddeAA(carol, 5e18);
+    r.navAfterCarol = cdo.lastNAVAA();
+    _stopEpochFunded(10e18);
+    r.finalPriceAA = cdo.priceAA();
+    r.finalNavAA = cdo.lastNAVAA();
+    r.aliceReceipt = _requestAll(alice);
+    r.bobReceipt = _requestAll(bob);
+    r.carolReceipt = _requestAll(carol);
+  }
+
+  /// The manual mid-epoch updateAccounting lowers the SAVED price only. Later minting
+  /// (`depositDuringEpoch` L717-724 uses `lastNAVAA`, not `priceAA`) and settlement (`stopEpoch` L436
+  /// recomputes `(lastNAVAA + gain) / supply`) never read the lowered saved price, so shares and
+  /// payouts are bit-identical to the run without the manual call.
+  function test_CE_4_manualUpdateLowersSavedPriceButNotMintOrPayout() public {
+    FixedSplitRun memory m = _runFixedSplit(true);
+    FixedSplitRun memory n = _runFixedSplit(false);
+    assertEq(m.priceAfterBob, n.priceAfterBob, "same state before the manual call");
+    assertGt(m.priceAfterManual, 0, "price set");
+    assertGt(n.priceAfterManual, m.priceAfterManual, "manual updateAccounting lowered saved priceAA");
+    assertEq(m.carolMinted, n.carolMinted, "later depositDuringEpoch mints identical shares");
+    assertEq(m.navAfterCarol, n.navAfterCarol, "identical lastNAVAA");
+    assertEq(m.finalPriceAA, n.finalPriceAA, "identical stopEpoch priceAA");
+    assertEq(m.finalNavAA, n.finalNavAA, "identical final lastNAVAA");
+    assertEq(m.aliceReceipt, n.aliceReceipt, "identical alice payout");
+    assertEq(m.bobReceipt, n.bobReceipt, "identical bob payout");
+    assertEq(m.carolReceipt, n.carolReceipt, "identical carol payout");
+    emit log_named_uint("saved priceAA without manual call", n.priceAfterManual);
+    emit log_named_uint("saved priceAA with manual call   ", m.priceAfterManual);
+  }
+
+  struct FeeRepriceRun {
+    uint256 p0; // saved priceAA at epoch start
+    uint256 p1; // after 1st depositDuringEpoch
+    uint256 p2; // after 2nd depositDuringEpoch (no manual updateAccounting anywhere)
+    uint256 nav1;
+    uint256 supply1;
+    uint256 fee2;
+    bool ap1BrokenAfter1;
+  }
+
+  /// managementFee = 2%/year, fee = 0, AA-only, AYS off. Two ordinary depositDuringEpoch calls.
+  function _runFeeReprice(uint256 seed, uint256 firstAmount, uint256 dt1, uint256 dt2) internal returns (FeeRepriceRun memory r) {
+    _deployVault(10e18);
+    vm.prank(owner);
+    cdo.setFeeParams(feeReceiver, 0, 0, 2000);
+    vm.prank(manager);
+    cdo.setIsDepositDuringEpochDisabled(false);
+    _depositAA(alice, seed);
+    _startEpoch();
+    r.p0 = cdo.priceAA();
+    vm.warp(block.timestamp + dt1);
+    _ddeAA(bob, firstAmount);
+    r.p1 = cdo.priceAA();
+    r.nav1 = cdo.lastNAVAA();
+    r.supply1 = _supplyAA();
+    r.ap1BrokenAfter1 = r.p1 * r.supply1 > r.nav1 * 1e18;
+    uint256 fees1 = cdo.unclaimedFees();
+    vm.warp(block.timestamp + dt2);
+    _ddeAA(carol, 1e18);
+    r.fee2 = cdo.unclaimedFees() - fees1;
+    r.p2 = cdo.priceAA();
+    emit log_named_uint("p0", r.p0);
+    emit log_named_uint("p1", r.p1);
+    emit log_named_uint("p2", r.p2);
+    emit log_named_uint("fee2", r.fee2);
+  }
+
+  /// With managementFee > 0 every depositDuringEpoch runs `_updateAccounting` (L682) on a NAV that
+  /// accrued a fee, so `totalGain = -fee < 0` skips the zero-delta keep-price branch (L309) and L336
+  /// recomputes `priceAA = (lastNAVAA - fee) * 1e18 / supply` -- the same NAV-per-share recompute that
+  /// CE-4 needed a privileged `updateAccounting()` for. Its direction depends on the A-P1 slack left
+  /// by the previous mid-epoch mint:
+  ///  (a) CE-4 seed at epoch start (A-P1 broken): the second deposit lowers priceAA, no manual call.
+  ///  (b) first deposit 5 days in (the depositor pays for interest already elapsed, A-P1 slack > 0):
+  ///      the second deposit RAISES priceAA although the only NAV change is a fee.
+  function test_CE_4_managementFeeSecondDepositDuringEpochRepricesWithoutManualUpdate() public {
+    // (a) downward: CE-4 rounding seed, first deposit at epoch start (no fee accrued -> price kept)
+    FeeRepriceRun memory a = _runFeeReprice(1e18 + 3, 1e19 + 1e18, 0, 5 days);
+    assertEq(a.p1, a.p0, "(a) 1st dde at start: zero-delta branch keeps price");
+    assertTrue(a.ap1BrokenAfter1, "(a) A-P1 broken by the 1st dde");
+    assertGt(a.fee2, 0, "(a) fee accrued -> totalGain < 0");
+    assertEq(a.p2, (a.nav1 - a.fee2) * 1e18 / a.supply1, "(a) priceAA = NAV per share, recomputed");
+    assertGt(a.p1, a.p2, "(a) 2nd dde lowered priceAA without manual updateAccounting");
+
+    // (b) upward: first deposit 5 days into the epoch
+    FeeRepriceRun memory b = _runFeeReprice(1_000e18, 1_000e18, 5 days, 5 days);
+    assertGt(b.p0, b.p1, "(b) 1st dde already repriced (fee since start)");
+    assertFalse(b.ap1BrokenAfter1, "(b) A-P1 holds with slack");
+    assertGt(b.fee2, 0, "(b) fee accrued -> totalGain < 0");
+    assertEq(b.p2, (b.nav1 - b.fee2) * 1e18 / b.supply1, "(b) priceAA = NAV per share, recomputed");
+    assertGt(b.p2, b.p1, "(b) 2nd dde RAISED priceAA on a pure fee step");
+  }
 }
