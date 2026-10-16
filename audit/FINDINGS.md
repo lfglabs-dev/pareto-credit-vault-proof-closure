@@ -12,6 +12,10 @@ Prefunded and programmable-borrower vaults are excluded (`isProgrammableBorrower
 | CE-APR-1 | Medium | Freeze scaled/unscaled APR, the settlement cap, and CDO wiring while running |
 | CE-INTEREST-2 | Medium | Check both closing-epoch APR inputs; deploy together with CE-APR-1 |
 | CE-UPGRADE-1 | Conditional operational risk | Fully fund legacy normal and instant requests before swapping implementations; validate receipt backing and verify migration |
+| MGMT-BB-1 | Low (BB-enabled vaults with `managementFee > 0`) | Document that BB pays the whole management fee, or allocate the fee pro rata to NAV; align `maxWithdrawable` |
+| MGMT-BB-2 | Medium (BB-enabled vaults with a small BB tranche and `managementFee > 0`) | Do not route fee accrual through the BB wipe/`Default()` check; keep BB NAV above accrued fees operationally |
+| MGMT-BB-3 | Low (consequence of a BB wipe) | Explicit BB-wipe resolution: burn/settle wiped BB supply or reject BB deposits with a clear error |
+| LOSS-ORDER-1 | Informational | Document that `_lossAmount` is applied after interest split and fee collection |
 
 Severity considers impact and prerequisites, not just whether a property is
 false. The manager is privileged but the stated guarantees are meant to
@@ -103,6 +107,41 @@ Lean theorem.
 `test_CE_4_forcedAccountingAfterMidEpochDepositLowersPriceAA`,
 `test_CE_4_materialDropWithJuniorAdjustment`, and
 `testFuzz_dde_forcedAccounting_dropIsRoundingOnly`.
+
+**Scope nuances (Forge, same file).**
+
+* *AYS.* `depositDuringEpoch` rejects every call while `isAYSActive` is true
+  (L665): `test_CE_4_depositDuringEpochRevertsWhenAYSActive`. CE-4 requires
+  the fixed-split configuration (`_additionalInit` L69 default). The owner can
+  toggle AYS with `setIsAYSActive` (no running-epoch guard); the control in
+  the test shows the same call then succeeds.
+* *Manual forced accounting does not change mint or payout.* With
+  `managementFee == 0`, fee 0 and AA-only,
+  `test_CE_4_manualUpdateLowersSavedPriceButNotMintOrPayout` runs the
+  rounding seed twice, with and without an owner `updateAccounting()` right
+  after the first mid-epoch deposit. The manual call lowers saved `priceAA`
+  (1e18 → 1e18 − 1 wei). A later `depositDuringEpoch` mints the same shares,
+  `stopEpoch` yields the same `priceAA` and `lastNAVAA`, and every holder's
+  `requestWithdraw` receipt is identical. Reason: the mint formula (L717–724)
+  reads `lastNAVAA` and supply, not `priceAA`, and settlement (L436) recomputes
+  `(lastNAVAA + gain) / supply`. In this configuration the CE-4 effect is a
+  transient saved-price observation, not a value transfer. This sample does
+  not cover the BB junior-adjustment variant or fee-bearing vaults.
+* *Management fee removes the "privileged call" prerequisite.* With
+  `managementFee > 0`, every `depositDuringEpoch` runs `_updateAccounting`
+  (L682) on a NAV reduced by the fee accrued since the last step, so
+  `totalGain < 0` bypasses the zero-delta keep-price branch (L309) and L336
+  recomputes NAV per current share. No owner/guardian call is required.
+  `test_CE_4_managementFeeSecondDepositDuringEpochRepricesWithoutManualUpdate`
+  shows both directions: (a) after the CE-4 rounding seed (A-P1 broken) the
+  second ordinary deposit lowers `priceAA` (1e18 → 0.999726e18, 2%/yr fee over
+  5 days, the drop including the CE-4 gap); (b) when the first deposit happens
+  5 days into the epoch (the depositor pays for elapsed interest, A-P1 holds
+  with slack) the second deposit *raises* `priceAA` (0.999726e18 →
+  1.000133e18) on a step whose only NAV change is a fee. Saved `priceAA` is
+  therefore not monotone in either direction across fee-bearing mid-epoch
+  deposits; the CE-1 exception describes the fee but not this checkpoint
+  re-basing.
 
 **Fix evaluation.** Crediting NAV by at least `ceil(minted * savedPrice / 1e18)`
 restores A-P1 immediately, but does not create assets. In the AA-only replay,
@@ -307,13 +346,137 @@ recall without counting principal as interest;
 `test_CE_INTEREST_2_fixed_inconsistentAprInputsCannotEnableOverride` rejects
 an override when either scaled or unscaled closing APR is nonzero.
 
+## MGMT-BB-1 — BB absorbs 100% of the management fee; `maxWithdrawable` assumes pro rata
+
+**Source.** `contracts/IdleCDOCreditVault.sol`: `_accrueManagementFee`
+L552–555 and `getContractValue` L125–128 (fee moved into `unclaimedFees`),
+`_updateAccounting` L222–249, `_virtualPriceAux` loss branch L329–333.
+`contracts/IdleCDOEpochVariant.sol`: `maxWithdrawable` L911–918, pro-rata fee
+deduction L913.
+
+**Mechanism.** At an accounting step with no interest, the only NAV change is
+the accrued fee, so `totalGain = -mgmtFee < 0`. With both tranches holding
+saved NAV, L329–333 treat any non-positive gain as a loss:
+`totalBBLoss = max(totalGain, -lastNAVBB)`. While `mgmtFee < lastNAVBB`,
+BB's gain is `-mgmtFee` and AA's gain is `totalGain - totalBBLoss = 0`. The
+split ratio and `isAYSActive` are not read on this branch. `maxWithdrawable`
+instead deducts `_calculateManagementFee(value, now - latestHarvestBlock)`
+from the AA holder's value, a pro-rata charge accounting never applies.
+
+**Forge replay.** `Price1ManagementFeeBB.t.sol`:
+`test_BufferDepositWithAYS_BB_AbsorbsAllManagementFee`. 900 AA / 100 BB,
+`managementFee = 2000` (2%/yr), APR 0, buffer, AYS on. After 30 days an
+ordinary 1-token `depositAA` books `fee = 1000e18 * 2000 * 30d / 3153600000000`;
+`lastNAVBB` drops by exactly that fee, `lastNAVAA` grows only by the deposit,
+`priceAA` is unchanged and `priceBB` is recomputed from BB NAV minus the full
+fee. `maxWithdrawable(alice, AA)` matches the exact source formula before and
+after, and rises across the step although nothing was gained: the fee it
+deducted for AA was charged to BB. The test reruns with AYS off and asserts
+identical numbers.
+
+**Severity: Low (secondary BB domain).** BB economically subsidizes AA's
+management fee; it is a policy question, but undocumented and inconsistent
+with the view. The CE-1 description ("fee lowers saved AA price") is false
+whenever BB has saved NAV above the fee: then the fee lowers only `priceBB`.
+
+**Recommendation.** Decide the policy. If fees should be pro rata, accrue the
+fee per tranche (or treat `-mgmtFee` outside the loss branch); otherwise
+document BB-pays-fees and align `maxWithdrawable` with it.
+
+## MGMT-BB-2 — Fee accrual can trip the BB-wipe `Default()` and block `stopEpoch`
+
+**Source.** `contracts/IdleCDOCreditVault.sol` L240–246 (wipe check:
+`_totalBBGain < 0 && -_totalBBGain >= _lastNAVBB`, then
+`if (!skipDefaultCheck) revert Default()`).
+`contracts/IdleCDOEpochVariant.sol`: `_deposit` L644–650, `requestWithdraw`
+L739–750, `_stopEpoch` L406–436 (L436 `_updateAccounting()` inside the `try`
+success block; `catch` L501–505 covers only the external
+`getFundsFromBorrower` call), `updateAccounting` L157–161 →
+`_forceUpdateAccounting` L494–501.
+
+**Mechanism.** When `0 < lastNAVBB <= mgmtFee - netGain`, the fee alone
+satisfies the BB-wipe condition. With `skipDefaultCheck == false` every
+ordinary path that calls `_updateAccounting` reverts `Default()`: the whole
+transaction rolls back, so nothing is recorded, and the next attempt reverts
+again (the fee only grows). No borrower loss or default exists.
+
+**Forge replay.** `test_TinyBB_ManagementFee_TriggersSpuriousVaultDefault_And_BlocksStopEpoch`
+(1000 AA, 0.001 BB, 2%/yr):
+(a) buffer: after 1 day `depositAA` and `requestWithdraw` revert `Default()`;
+`lastNAVBB` is unchanged. Owner `updateAccounting()` (forced, so no revert)
+sets `lastNAVBB = 0`, `priceBB = 0`, persists `skipDefaultCheck = true` and
+pauses the vault, with `defaulted == false`.
+(b) epoch with scaled APR 1% (< 2% fee): `stopEpoch` and
+`stopEpochWithDuration` revert `Default()` at L436; the epoch stays running and
+`defaulted` stays false (the revert is not caught).
+(c) APR0 epoch: same revert; the only exit shown is an owner forced
+`updateAccounting()` mid-epoch (BB wipe + shutdown), after which `stopEpoch`
+succeeds but leaves the vault paused until `restoreOperations`.
+
+**Severity: Medium in BB-enabled vaults with a small BB tranche and a
+non-zero management fee; not applicable to AA-only vaults** (with BB supply
+0, `_virtualPriceAux` returns `(oneToken, 0)` for BB at L297, so
+`_totalBBGain == 0` and the L240 BB clause is false; AA takes the fee via the
+single-class branch L321–322). Ordinary user actions and epoch settlement become
+unavailable until the owner wipes BB on a pure fee event. Prerequisites:
+BB enabled, small BB NAV relative to fee accrual, low or zero APR.
+
+**Recommendation.** Exclude the management fee from the loss/wipe test (or
+check it against a registered loss only); operationally, do not run a
+fee-bearing BB vault whose BB NAV can fall below accrued fees between steps.
+
+## MGMT-BB-3 — A wiped BB tranche is permanently priced at zero
+
+**Source.** `contracts/IdleCDOCreditVault.sol` L319–320
+(`if (_lastTrancheNAV == 0) _totalTrancheGain = 0`), L321–322 (single-class
+branch gives AA the full gain), `_tranchePrice` L422–427, `_mintSharesAtCurrPrice`
+L344–348 (L346 division).
+
+**Mechanism.** Once `lastNAVBB == 0` while BB supply is non-zero (reachable via
+MGMT-BB-2 with `skipDefaultCheck == true`, or any BB-exhausting loss), later
+gains never reach BB and `priceBB` stays 0. `_tranchePrice(BB)` returns the
+saved 0 (supply is non-zero), so `depositBB` reverts with Panic(0x12).
+
+**Forge replay.** `test_WipedBB_PermanentlyBricksBBTranche`: BB wiped by fee,
+`restoreOperations`, two profitable epochs: `priceAA` rises, `lastNAVBB`,
+`priceBB` and `virtualPrice(BB)` stay 0, and `depositBB` reverts
+`Panic(0x12)`.
+
+**Severity: Low.** The source comment (L317–318) states this is intended
+("cannot be revived"); the defect is the untyped division-by-zero failure and
+the absence of a path to retire wiped BB supply.
+
+## LOSS-ORDER-1 — `_stopEpoch` charges fees on gross interest before burning the loss
+
+**Source.** `contracts/IdleCDOEpochVariant.sol` `_stopEpoch`: L436
+`_updateAccounting()` (gain split at `trancheAPRSplitRatio`, performance fee
+into `unclaimedFees`), L439–460 fee transfer, L463–466 `lastEpochInterest`,
+then L496–500 `burnStrategyTokens(_lossAmount)` + `_forceUpdateAccounting()`.
+
+**Forge replay.** `test_StopEpoch_WithLossAmount_DistributesInterestAndFeeBeforeBurningLoss`:
+900 AA / 100 BB, 10% performance fee, `stopEpochWithDuration` with
+`_lossAmount = expectedEpochInterest` (economic net zero). The owner receives
+10% of the gross interest; `lastEpochInterest` is gross minus that fee; AA
+NAV ends at `start + 80% of net gain`; BB NAV at `start + 20% of net gain −
+full loss`; total NAV falls by the fee. `priceAA` rises and `priceBB` falls in a
+net-zero epoch.
+
+**Severity: Informational.** Consistent with the source comments and with the
+LOSS-1 Lean statement (gross explicit loss vs net post-interest/fee delta),
+but it means performance fees are charged on epochs with zero or negative
+net result, and the waterfall transfers interest to AA before BB absorbs the
+loss. Document it, or net the loss against interest before L436 if that is the
+intended economics.
+
 ## Reproduction and proof boundary
 
 Run `python3 tests/solidity/fixes/verify_copies.py` to apply each patch to a
 temporary copy of the vendored file and compare it to the compiled copy
 (after import relocation only). Run
 `forge test --root . -vvv` for original replays, invariant tests and fix
-tests (34 passed, 0 failed across 9 suites). The committed, ANSI-stripped
+tests (34 passed, 0 failed across 9 suites at the time the committed log was
+captured; this branch adds `Price1ManagementFeeBB.t.sol` (4 tests) and three
+CE-4 nuance tests, run with `--match-path`). The committed, ANSI-stripped
 output is `tests/solidity/fixes/forge-test-run.log`. Patches apply from the repository
 root with `git apply`; never apply them to the vendored source for this test run.
 The NAV-only patch is a negative experiment, not a deployable recommendation.

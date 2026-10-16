@@ -103,7 +103,8 @@
       "classification": "named assumption (PRICE-1 revised)",
       "producer": "closure (Source/Price1Proof.lean, PriceAssumptions; Source/G5Price.lean)",
       "client_alignment": "ISSUE-MASKING ASSUMPTION ON MID-EPOCH DEPOSIT + FORCED ACCOUNTING (CE-4)",
-      "client_note_2026_10_07": "Holds across standard transitions (discharged by InvFacts), but depositDuringEpoch followed by a mid-epoch forced updateAccounting() lowers priceAA by <= 1 ppm in bounded AA-only fuzzing or > 1 bp (~6.9 bps in concrete witness) with BB negative adjustment (see Foundry PoC tests/solidity/Price1DepositDuringEpoch.t.sol). Recommendation: avoid mid-epoch forced updateAccounting or cap minted shares."
+      "client_note_2026_10_07": "Holds across standard transitions (discharged by InvFacts), but depositDuringEpoch followed by a mid-epoch forced updateAccounting() lowers priceAA by <= 1 ppm in bounded AA-only fuzzing or > 1 bp (~6.9 bps in concrete witness) with BB negative adjustment (see Foundry PoC tests/solidity/Price1DepositDuringEpoch.t.sol). Recommendation: avoid mid-epoch forced updateAccounting or cap minted shares.",
+      "forge_nuances_ce4": "Constrained by Foundry replays in tests/solidity/Price1DepositDuringEpoch.t.sol: (1) CE-4 needs isAYSActive == false, since depositDuringEpoch reverts NotAllowed() while AYS is active (L665; test_CE_4_depositDuringEpochRevertsWhenAYSActive). (2) In the AA-only example with fee = 0 and managementFee = 0, the manual mid-epoch updateAccounting lowers saved priceAA by 1 wei, but the later depositDuringEpoch mint and the stopEpoch price/NAV/withdrawal receipts are identical to the run without it, because both use lastNAVAA and supply, not priceAA (test_CE_4_manualUpdateLowersSavedPriceButNotMintOrPayout). (3) With managementFee > 0 no privileged call is needed: every depositDuringEpoch runs _updateAccounting with totalGain = -fee < 0, bypasses the L309 keep-price branch and recomputes NAV per current share; a second ordinary depositDuringEpoch lowers priceAA after the CE-4 seed and raises it when the first deposit left A-P1 slack (test_CE_4_managementFeeSecondDepositDuringEpochRepricesWithoutManualUpdate). The operational rule 'no forced updateAccounting mid-epoch' therefore only masks CE-4 in fee-free vaults."
     },
     {
       "id": "A-P2",
@@ -122,6 +123,33 @@
       "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)",
       "client_alignment": "EXPECTED (Fee <= FULL_ALLOC and lastNAVBB < 2^255)",
       "client_note_2026_10_07": "Discharged by InvFacts and setFeeParams cap."
+    },
+    {
+      "id": "A-MGMT-BB",
+      "title": "Management fee does not exhaust BB (two-tranche vaults only)",
+      "statement": "Constrained hypothesis for BB-enabled vaults with managementFee > 0: at every accounting step lastNAVBB is either 0 with BB supply 0 (AA-only) or strictly greater than the management fee accrued since the previous step minus the net gain of that step. Under it the fee is absorbed by BB alone (IdleCDOCreditVault._virtualPriceAux loss branch L329-333: AA gain 0, BB gain -mgmtFee, independent of trancheAPRSplitRatio and isAYSActive), and the BB-wipe check L240-242 is not triggered by fees. Violating it with skipDefaultCheck == false makes depositAA/depositBB/requestWithdraw and stopEpoch/stopEpochWithDuration (L436, inside the try success block, not caught by the L501 catch) revert Default() although no loss or borrower default exists; the only exit is a forced owner/guardian updateAccounting that wipes BB (lastNAVBB = 0, priceBB = 0) and persists the emergency shutdown. With lastNAVBB == 0 and BB supply > 0, L319 pins BB's gain to 0 forever and depositBB divides by zero at L346 (Panic 0x12). maxWithdrawable (IdleCDOEpochVariant L913) deducts a pro-rata fee from AA that accounting never charges while the hypothesis holds.",
+      "classification": "constrained hypothesis (secondary BB domain); not used by any Lean theorem",
+      "producer": "Foundry PoC tests/solidity/Price1ManagementFeeBB.t.sol: test_BufferDepositWithAYS_BB_AbsorbsAllManagementFee, test_TinyBB_ManagementFee_TriggersSpuriousVaultDefault_And_BlocksStopEpoch, test_WipedBB_PermanentlyBricksBBTranche",
+      "status": "OPEN: Forge evidence only; no Lean statement. Price1Proof.virtualPriceAux_priceBB_ge_saved assumes lastNAV <= nav and does not cover fee-driven BB drops. Not applicable to AA-only vaults (BB supply 0: _virtualPriceAux returns (oneToken, 0) for BB at L297).",
+      "findings": [
+        "MGMT-BB-1",
+        "MGMT-BB-2",
+        "MGMT-BB-3"
+      ],
+      "client_alignment": "ISSUE-MASKING ASSUMPTION (MGMT-BB-2: management fee can trip the BB-wipe Default() and block stopEpoch); policy question for MGMT-BB-1 (BB pays all management fees)",
+      "client_note_2026_10_16": "Not yet reviewed with the client. Primary AA-only domain unaffected."
+    },
+    {
+      "id": "A-LOSS-ORDER",
+      "title": "Explicit loss is applied after interest split and fee collection (documented ordering, not an assumption to discharge)",
+      "statement": "In IdleCDOEpochVariant._stopEpoch with _lossAmount > 0 on the successful path, L436 _updateAccounting splits the gross epoch interest by trancheAPRSplitRatio and books performance fees, L439-460 pay or mint those fees and L463-466 record lastEpochInterest, and only then L496-500 burn _lossAmount strategy tokens and run _forceUpdateAccounting, which applies the active loss BB-first. In a net-zero epoch (interest = loss) a performance fee is paid, AA keeps its interest share, BB absorbs the whole loss, and total NAV falls by the fee.",
+      "classification": "source-ordering fact used to interpret LOSS-1 (gross explicit loss vs net NAV delta)",
+      "producer": "Foundry PoC tests/solidity/Price1ManagementFeeBB.t.sol: test_StopEpoch_WithLossAmount_DistributesInterestAndFeeBeforeBurningLoss",
+      "status": "documented; consistent with G2LossClosure.loss1_waterfall_and_accounting_conservation",
+      "findings": [
+        "LOSS-ORDER-1"
+      ],
+      "client_alignment": "TO CONFIRM (performance fee charged on gross interest in an epoch with a registered loss)"
     },
     {
       "id": "A-KEYRING-STATIC",
