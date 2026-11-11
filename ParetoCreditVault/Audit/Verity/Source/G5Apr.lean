@@ -4,34 +4,34 @@ import ParetoCreditVault.Audit.Verity.Source.InvariantEpochStrategy
 import ParetoCreditVault.Audit.Verity.Source.G2LossWitnessFacts
 
 /-!
-# G-5 / APR-1 (under A-INV-FACTS + A7)
+# G-5 / APR-1 (under A-INV-FACTS; `CE-APR-1` remediated at `440fe500bf`)
 
 Named variant of `Spec.CurrentEpochAprStability` over ARBITRARY finite traces
-of the strategy APR surface left open by assumption A7 (`Apr1.A7Step`: rejected
-`setApr`/`setAprs`/`setAprsWithBuffer` by non-CDO non-manager callers, the
-`getApr` view, owner `setMaxApr`, owner `setManager`, manager
-`setCanTransfer(false)`), started at the actual strategy entry state of a CDO
-state satisfying `InvFacts` with a running epoch (`isEpochRunning ≠ 0`, the CDO
-view read by `epochRunning`).
+of the strategy APR surface (`Apr1.A7Step`: `setApr`/`setAprs`/`setAprsWithBuffer`
+attempted by ANY non-CDO caller — including `manager`! — on a wired strategy
+under `Links.paretoCtxAtStrategy`, the `getApr` view, owner `setMaxApr`, owner
+`setManager`, manager `setCanTransfer(false)`), started at the actual strategy
+entry state of a CDO state satisfying `InvFacts` with a running epoch
+(`isEpochRunning ≠ 0`, the CDO view read by `epochRunning`).
 
 Main theorem `apr1_trace_under_invfacts_A7`: along every such trace the APR used
 for calculations (strategy `lastApr`, slot 206) stays equal to the APR the CDO
 reads at the start of the trace (`Interest1.strategyApr`, the word the
 generated `_calcInterest` uses).
 
-Scope (named, not hidden): the trace constructors are the A7 surface of
-`Apr1`; that every OTHER generated strategy body leaves slot 206 unchanged is
-the build-time T4 writer-surface check of `Apr1` (§3), not re-proved here as a
-kernel theorem over all public bodies.
-
-Why A7 is necessary (CE-APR-1, restated unchanged): `Apr1.apr1_stability_refuted`
-— the manager's successful `setApr` moves `lastApr` while an epoch runs, so the
-unrestricted statement is false; `apr1_requires_A7` below re-exports it.
+Remediation & residual finding (`440fe500bf`):
+* `CE-APR-1` is **remediated** on wired deployments (`idleCDO ≠ 0`):
+  `Apr1.ce_manager_setApr_reverts_while_running` (`apr1_manager_setApr_reverts_while_running`)
+  proves that even `manager`'s `setApr` reverts with `"NotAllowed()"` while an
+  epoch runs.
+* `APR-BUFFER-BYPASS-1` (Low): during the buffer (`¬ epochRunning`), `manager`
+  can call 1-arg `setApr` directly to update `lastApr` without updating
+  `unscaledApr` (`apr1_buffer_bypass_witness`).
 
 Witness `apr1_joint_witness`: on the merged G-2 interface state
 (`G2Loss.Witness.before`, all InvFacts fields, `isEpochRunning = 1`) a
-two-step A7 trace (rejected foreign `setApr`, then `getApr`) is built from
-actual generated runs, with every premise discharged.
+two-step trace (non-CDO `setApr`, then `getApr`) is built from actual generated
+runs, with every premise discharged.
 -/
 
 namespace ParetoCreditVault.Audit.Verity.Source.G5Apr
@@ -43,14 +43,14 @@ open ParetoCreditVault.Audit.Verity.Source.Apr1
 open ParetoCreditVault.Audit.Verity.Source.Gate1Parity
 set_option maxRecDepth 20000
 
-/-- Finite traces of A7 steps (strategy world), each pre-state inside a
+/-- Finite traces of APR-surface steps (strategy world), each pre-state inside a
 running epoch. -/
 inductive A7Trace : ContractState → ContractState → Prop where
   | nil (s : ContractState) : A7Trace s s
   | cons {s u t : ContractState} (running : epochRunning s) (step : A7Step s u)
       (tail : A7Trace u t) : A7Trace s t
 
-/-- Every A7 trace keeps the APR used for calculations. -/
+/-- Every `A7Trace` keeps the APR used for calculations. -/
 theorem a7Trace_aprUsed {s t : ContractState} (h : A7Trace s t) : aprUsed t = aprUsed s := by
   induction h with
   | nil => rfl
@@ -83,9 +83,10 @@ theorem entry_running {s : ContractState} (caller : Address) (hi : InvFacts s)
       ContractState.withStorageWords] using h0
   exact h1
 
-/-- APR-1 (under A-INV-FACTS + A7): from any InvFacts CDO state with a running
-epoch, every A7 trace of the strategy (entered by any caller) keeps the APR
-used for calculations equal to the APR the CDO reads at the start. -/
+/-- APR-1 (under A-INV-FACTS): from any InvFacts CDO state with a running
+epoch, every `A7Trace` of the strategy (entered by any non-CDO caller, including
+`manager`!) keeps the APR used for calculations equal to the APR the CDO reads
+at the start. -/
 theorem apr1_trace_under_invfacts_A7 {s t : ContractState} (caller : Address)
     (_hi : InvFacts s)
     (_hr : s.readSlot Cdo.IdleCDOEpochVariant.isEpochRunning.slot ≠ 0)
@@ -93,12 +94,21 @@ theorem apr1_trace_under_invfacts_A7 {s t : ContractState} (caller : Address)
     aprUsed t = (Interest1.strategyApr s).val :=
   (a7Trace_aprUsed htr).trans (entry_aprUsed s caller)
 
-/-- CE-APR-1, restated unchanged: without A7 the statement is false (the
-manager's `setApr` moves `lastApr` while an epoch runs). This is why A7 is a
-premise of the variant. -/
-theorem apr1_requires_A7 :
-    ¬ ParetoCreditVault.Audit.Spec.CurrentEpochAprStability stepSetApr epochRunning aprUsed :=
-  apr1_stability_refuted
+/-- `CE-APR-1` remediated at `440fe500bf`: on the concrete running-epoch state,
+the manager's `setApr` call reverts with `"NotAllowed()"` and rolls back. -/
+theorem apr1_manager_setApr_reverts_while_running :
+    (Strategy.IdleCreditVault.setApr (ctxAt ceState) ceApr).run ceState =
+      ContractResult.revert "NotAllowed()" ceState :=
+  ce_manager_setApr_reverts_while_running
+
+/-- Residual Low finding `APR-BUFFER-BYPASS-1`: during the buffer between epochs,
+the manager's 1-arg `setApr` updates `lastApr` without updating `unscaledApr`. -/
+theorem apr1_buffer_bypass_witness :
+    ∃ s', (Strategy.IdleCreditVault.setApr (ctxAt bufferState) 100).run bufferState =
+      ContractResult.success () s' ∧
+      aprUsed s' = 100 ∧
+      unscaledAprOf s' = 1000 :=
+  apr_buffer_bypass_witness
 
 /-! ### Joint witness -/
 namespace Witness
@@ -106,7 +116,7 @@ namespace Witness
 abbrev before : ContractState := G2Loss.Witness.before
 abbrev caller : Address := 11
 abbrev q0 : ContractState := strategyEntryState before caller
-abbrev q1 : ContractState := after (Strategy.IdleCreditVault.setApr 5000) q0
+abbrev q1 : ContractState := after (Strategy.IdleCreditVault.setApr (ctxAt q0) 5000) q0
 abbrev q2 : ContractState := after Strategy.IdleCreditVault.getApr q1
 
 theorem running_cdo : before.readSlot Cdo.IdleCDOEpochVariant.isEpochRunning.slot ≠ 0 := by
@@ -114,16 +124,21 @@ theorem running_cdo : before.readSlot Cdo.IdleCDOEpochVariant.isEpochRunning.slo
 
 theorem trace : A7Trace q0 q2 := by
   have r0 : epochRunning q0 := entry_running caller G2Loss.Witness.facts running_cdo
-  have r1 : epochRunning q1 := fun h => by
-    have : q1.storageWords (.contractSlot (q1.readAddrSlot idleCDOSlot).toNat cdoIsEpochRunningSlot) ≠ 0 := by
-      decide +kernel
-    exact this h
-  refine .cons r0 (.setAprByOther 5000 (by decide +kernel) (by decide +kernel) (by decide +kernel)) ?_
+  have hrev : (Strategy.IdleCreditVault.setApr (ctxAt q0) 5000).run q0 =
+      ContractResult.revert "NotAllowed()" q0 :=
+    setApr_nonCdo_running_rolls_back
+      (q0.readAddrSlot idleCDOSlot) q0.thisAddress (q0.readAddrSlot Strategy.IdleCreditVault.token.slot)
+      q0 5000 rfl (by decide +kernel) (by decide +kernel) (by decide +kernel) r0
+  have hq1 : q1 = q0 := by
+    show (Contract.run (Strategy.IdleCreditVault.setApr (ctxAt q0) 5000) q0).snd = q0
+    rw [hrev]
+    rfl
+  have r1 : epochRunning q1 := hq1 ▸ r0
+  refine .cons r0 (.setAprByNonCdo 5000 (by decide +kernel) (by decide +kernel) (by decide +kernel)) ?_
   exact .cons r1 .getAprView (.nil q2)
 
 /-- Every premise of `apr1_trace_under_invfacts_A7` holds together, with a
-nontrivial (the G-2 interface state carries `lastApr = 0`; a nonzero-APR
-InvFacts state is not claimed here) two-step trace of actual generated runs. -/
+two-step trace of actual generated runs. -/
 theorem apr1_joint_witness :
     ∃ s t, InvFacts s ∧ s.readSlot Cdo.IdleCDOEpochVariant.isEpochRunning.slot ≠ 0 ∧
       A7Trace (strategyEntryState s caller) t ∧

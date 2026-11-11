@@ -15,7 +15,7 @@ def Stage.strict : Stage → Bool
 
 def Stage.body : Stage → Contract Unit
   | .s0 => stopS0 ctx 0 0 0
-  | .s1 => stopS1 ctx 0 0 0 false stratAddr
+  | .s1 => stopS1 ctx 0 0 0 false stratAddr 0
   | .s2 => stopS2 ctx 0 0 false stratAddr 0 0 0 0 0 false 0 0 ⟨⟩
   | .s3 => stopS3 ctx 0 false stratAddr 0 0 0 0 false 0 0 0
   | .s4 => stopS4 ctx 0 false stratAddr 0 0 0 0 false 0 0 0 0 0
@@ -51,7 +51,7 @@ theorem stages_nonvacuous (stage : Stage) : ∃ s t,
       (ParkedLoss true stratAddr) stage.body := by
     cases stage
     · exact stopS0_loss_post ctx href 0 0 0
-    · exact stopS1_loss_post ctx href 0 0 0 false stratAddr ha
+    · exact stopS1_loss_post ctx href 0 0 0 false stratAddr 0 ha
     · exact stopS2_loss_post ctx href 0 0 false stratAddr 0 0 0 0 0 false 0 0 ⟨⟩ ha
     · exact stopS3_loss_post ctx href 0 false stratAddr 0 0 0 0 false 0 0 0 ha
     · exact stopS4_loss_post ctx href 0 false stratAddr 0 0 0 0 false 0 0 0 0 ha

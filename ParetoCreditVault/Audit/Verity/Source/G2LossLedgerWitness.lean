@@ -39,24 +39,20 @@ theorem zero_override_receipt_joint_nonvacuity : ∃ s t,
     href hp hb hl hr
   exact ⟨before, publicAfter, facts, href, hp, hb, hl, by rw [apr0_sum]; decide, hr, ha⟩
 
-/-- All premises of the receipt-identified public theorem hold jointly. -/
-theorem fixed_override_receipt_joint_nonvacuity : ∃ s t,
+/-- Under `440fe500bf`, nonzero APR0 combined with fixed override (`100 > 1`) and
+registered loss (`20 ≠ 0`) holds all premises jointly and reverts at `_checkNotAllowed`. -/
+theorem fixed_override_receipt_joint_nonvacuity : ∃ s,
     InvFacts s ∧ RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
     s.storageWords (.contractSlot (strategyOf s).toNat IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0 ∧
     ((100 : Uint256) = 0 ∨ (100 : Uint256) > 1) ∧
     (20 : Uint256) ≠ 0 ∧ 0 < openAPR0Sum s ∧
-    IdleCDOEpochVariant.stopEpochWithDuration ctx 0 100 1 20 s = .success () t ∧
-    ReceiptAllocation s 100 20 := by
+    (∀ t, IdleCDOEpochVariant.stopEpochWithDuration ctx 0 100 1 20 s ≠ .success () t) := by
   have href : RefinesPareto ctx before.thisAddress (strategyOf before) (tokenOf before) :=
     pareto_refines cdoAddr stratAddr tokAddr
   have hp : before.storageWords (.contractSlot (strategyOf before).toNat
     IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0 := by decide +kernel
   have hb : (100 : Uint256) = 0 ∨ (100 : Uint256) > 1 := by decide +kernel
   have hl : (20 : Uint256) ≠ 0 := by decide +kernel
-  have hr := override_run
-  have ha := G2LossLedger.stopEpochWithDuration_receipt_allocation before facts
-    (ctx := ctx) (apr := 0) (interest := 100) (duration := 1) (loss := 20) (t := overrideAfter)
-    href hp hb hl hr
-  exact ⟨before, overrideAfter, facts, href, hp, hb, hl, by rw [apr0_sum]; decide, hr, ha⟩
+  exact ⟨before, facts, href, hp, hb, hl, by rw [apr0_sum]; decide, override_run⟩
 
 end ParetoCreditVault.Audit.Verity.Source.G2LossAPR0.Witness

@@ -38,7 +38,7 @@ elab "address_versions_callee_leaf" : tactic => withMainContext do
   else if head.isConstOf ``IdleCreditVault.deposit then
     evalTactic (← `(tactic| exact addressVersions_hop _ (strategy_financial_addressVersions (.deposit _ _))))
   else if head.isConstOf ``IdleCreditVault.setAprsWithBuffer then
-    evalTactic (← `(tactic| exact addressVersions_hop _ (strategy_financial_addressVersions (.apr _ _ _))))
+    evalTactic (← `(tactic| exact addressVersions_hop _ (strategy_financial_addressVersions (.apr _ _ _ _))))
   else if head.isConstOf ``IdleCreditVault.prepareStopEpochWithApr0 then
     evalTactic (← `(tactic| exact addressVersions_hop _ (strategy_financial_addressVersions (.prepare _ _))))
   else if head.isConstOf ``IdleCreditVault.requestWithdraw then
@@ -52,7 +52,7 @@ elab "address_versions_callee_leaf" : tactic => withMainContext do
   else if head.isConstOf ``IdleCreditVault.finalizeDefaultRecovery then
     evalTactic (← `(tactic| exact addressVersions_hop _ (strategy_request_addressVersions (.finalize _ _ _))))
   else if head.isConstOf ``IdleCreditVault.setApr then
-    evalTactic (← `(tactic| exact addressVersions_hop _ (strategy_setApr_addressVersions _)))
+    evalTactic (← `(tactic| exact addressVersions_hop _ (strategy_setApr_addressVersions _ _)))
   else if head.isConstOf ``Tokens.IdleCDOTranche.mint then
     evalTactic (← `(tactic| exact addressVersions_hop _ (tranche_addressVersions (.mint _ _))))
   else if head.isConstOf ``Tokens.IdleCDOTranche.burn then

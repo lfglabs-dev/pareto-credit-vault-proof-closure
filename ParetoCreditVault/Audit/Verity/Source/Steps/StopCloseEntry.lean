@@ -9,7 +9,8 @@ theorem stopS0_close_success {ctx : Contracts.ExecutableCallContext}
     {strat tok aa : Address} {apr : Uint256} {s t : ContractState}
     (hI : StopInv strat tok aa s)
     (h : stopS0 ctx apr 1 0 s = .success () t) :
-    ∃ u, Jrnl s u ∧ stopS1 ctx apr 1 0 true strat u = .success () t := by
+    ∃ u, Jrnl s u ∧
+      stopS1 ctx apr 1 0 true strat (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) u = .success () t := by
   unfold stopS0 at h
   peel auth s1 hauth
   obtain ⟨rd, hs1⟩ := stopEpoch_authorize_state _ _ hauth
@@ -21,8 +22,9 @@ theorem stopS0_close_success {ctx : Contracts.ExecutableCallContext}
   have hst : strategy = strat := hstrat.trans hI.base.strat_eq
   subst strategy
   peel pendingFees s3 hfees
-  obtain ⟨-, hs3⟩ := getStorage_inv hfees
+  obtain ⟨hpf, hs3⟩ := getStorage_inv hfees
   subst s3
+  subst pendingFees
   peel running s4 hrunning
   obtain ⟨-, hs4⟩ := getStorage_inv hrunning
   subst s4
@@ -48,13 +50,11 @@ theorem stopS0_close_success {ctx : Contracts.ExecutableCallContext}
     have hz : ((1 : Uint256) == 1) = true := by decide
     have hg : ¬ (1 : Uint256) > 1 := by decide
     simp only [hz, hg, if_false, if_true, pure_bind_c] at h
-    peel checkedClose w hclose
-    obtain ⟨-, hw⟩ := stopEpoch_checkNotAllowed_success _ _ _ hclose
-    subst w
     refine ⟨u, ?_, ?_⟩
     · rw [hu]
       rfl
-    · change stopS1 ctx apr 1 0 true (s.readAddrSlot strategySlot) u = .success () t at h
+    · change stopS1 ctx apr 1 0 true (s.readAddrSlot strategySlot)
+        (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) u = .success () t at h
       rw [hI.base.strat_eq] at h
       exact h
 
@@ -114,12 +114,12 @@ def stopCloseBorrowed (s : ContractState) (strat tok : Address) : Uint256 :=
 
 set_option maxHeartbeats 3000000 in
 theorem stopS1_close_success {ctx : Contracts.ExecutableCallContext}
-    {strat tok aa : Address} {apr : Uint256} {s t : ContractState}
+    {strat tok aa : Address} {apr pendingFees : Uint256} {s t : ContractState}
     (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
     (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
     (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
     (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
-    (h : stopS1 ctx apr 1 0 true strat s = .success () t) :
+    (h : stopS1 ctx apr 1 0 true strat pendingFees s = .success () t) :
     ∃ u, Jrnl (stopPreparationState s strat tok) u ∧
       stopS2 ctx apr 0 true strat 1 (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
         (EVM.Uint256.add (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot)
@@ -132,7 +132,8 @@ theorem stopS1_close_success {ctx : Contracts.ExecutableCallContext}
   unfold stopPreparationState
   generalize hX : skimState s tok = X
   generalize hY : stopPrepareEmptyState X strat = Y
-  simp only [stopS1, IdleCDOEpochVariant._beforeStopEpoch, pure_bind_c] at h
+  have hne0 : ((0 : Uint256) != 0) = false := by decide
+  simp only [stopS1, IdleCDOEpochVariant._beforeStopEpoch, hne0, Bool.false_eq_true, if_false, pure_bind_c] at h
   peel ignored v hskim
   have hj := stopSkim_success href hI hskim
   have hf := stop_skim_frame (strat := strat) (tok := tok) (aa := aa) ctx s ignored v hI hskim
@@ -151,6 +152,11 @@ theorem stopS1_close_success {ctx : Contracts.ExecutableCallContext}
   peel resolved w hresolve
   rw [stopEpoch_resolveInterest_success 1 v hf.2.base.pb0] at hresolve
   cases hresolve
+  peel isProg2 w2 hprog2
+  obtain ⟨rfl, rfl⟩ := getStorage_inv hprog2
+  rw [hf.2.base.pb0] at h
+  simp only [bne_self_eq_false] at h
+  change (IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx strat 1 >>= _) v = .success () t at h
   peel result z hprepare
   obtain ⟨hr, hjp⟩ := stopPrepareEmptyHop_success (href_of_keep href hk) hf.2 hc hp hprepare
   have hfp := stop_prepare_frame ctx 1 strat ⟨v, hf.2, hf.2.base.strat_eq.symm⟩ v result z hf.2 hprepare

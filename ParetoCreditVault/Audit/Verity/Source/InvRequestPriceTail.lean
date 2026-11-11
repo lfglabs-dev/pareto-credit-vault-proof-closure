@@ -45,17 +45,17 @@ theorem withdrawOps_preserves_selectedCheckpoint_of_floor {s t : ContractState}
     {ctx : Contracts.ExecutableCallContext} {tr : Address} {amount und : Uint256} {v : Unit}
     (hne : s.thisAddress ≠ tr) (hi : TokenConsistency s tr 0 2)
     (hcp : (selectedPrice s tr).val * (supplyAt s tr).val ≤ (selectedNav s tr).val * 10^18)
-    (hf : und.val = amount.val * (tranchePriceValue s tr).val / 10^18)
+    (hf : und.val = amount.val * (lastSavedNAVValue s tr).val / (supplyAt s tr).val)
     (h : IdleCDOEpochVariant._withdrawOps ctx amount und tr s = .success v t) :
     (selectedPrice t tr).val * (supplyAt t tr).val ≤ (selectedNav t tr).val * 10^18 := by
   have hb := withdrawOps_checked_amount_bound hne hi h
-  have hprod : amount.val * (tranchePriceValue s tr).val = amount.val * (selectedPrice s tr).val := by
-    by_cases hz : supplyAt s tr = 0
-    · have ha : amount.val = 0 := by rw [hz] at hb; change amount.val ≤ 0 at hb; omega
-      simp [ha]
-    · simp only [tranchePriceValue,savedWord,if_neg hz,selectedPrice]
-      split <;> simp_all [aaTrancheSlot,priceAASlot,priceBBSlot,IdleCDOCreditVault.AATranche,IdleCDOCreditVault.priceAA,IdleCDOCreditVault.priceBB]
-  rw [hprod] at hf
+  have hlnav : lastSavedNAVValue s tr = selectedNav s tr := by
+    simp only [lastSavedNAVValue, selectedNav]
+    split <;> simp_all [aaTrancheSlot, lastNAVAASlot, lastNAVBBSlot,
+      IdleCDOEpochVariant.AATranche, IdleCDOCreditVault.AATranche,
+      IdleCDOEpochVariant.lastNAVAA, IdleCDOCreditVault.lastNAVAA,
+      IdleCDOEpochVariant.lastNAVBB, IdleCDOCreditVault.lastNAVBB]
+  rw [hlnav] at hf
   have hbounds := request_burn_checkpoint_arithmetic hb hcp hf
   have hj := withdrawOps_success hne h
   obtain ⟨e,c,r,rfl⟩ := hj.exists'
@@ -120,7 +120,7 @@ theorem selected_checkpoint_nonvacuous : ∃ s t u v,
   obtain ⟨q,u,hq⟩ := ok_of_okB hok
   have hc := run_success_iff.mp hq
   have hqv := request_trancheToUnderlyings_checked_floor hc
-  have hx : (1000000000000000000 : Uint256).val * (tranchePriceValue s aa).val / 10^18 = 1000000 := by
+  have hx : (1000000000000000000 : Uint256).val * (lastSavedNAVValue s aa).val / (supplyAt s aa).val = 1000000 := by
     decide +kernel
   have he : q = 1000000 := by apply Core.Uint256.ext; exact hqv.trans hx
   subst q
@@ -154,7 +154,7 @@ theorem floor_nonvacuous : ∃ s t v,
     ClosureInvD s ∧ s.thisAddress ≠ aa ∧ TokenConsistency s aa 0 2 ∧
     (selectedPrice s aa).val * (supplyAt s aa).val ≤ (selectedNav s aa).val * 10^18 ∧
     (1000000000000000000 : Uint256) ≠ 0 ∧ (1000000 : Uint256) ≠ 0 ∧
-    (1000000 : Uint256).val = (1000000000000000000 : Uint256).val * (tranchePriceValue s aa).val / 10^18 ∧
+    (1000000 : Uint256).val = (1000000000000000000 : Uint256).val * (lastSavedNAVValue s aa).val / (supplyAt s aa).val ∧
     IdleCDOEpochVariant._withdrawOps ctx 1000000000000000000 1000000 aa s = .success v t ∧
     (selectedPrice t aa).val * (supplyAt t aa).val ≤ (selectedNav t aa).val * 10^18 := by
   obtain ⟨s,t,u,v,hi,hne,ht,hp,hn,hu,hc,h,hpost⟩ := selected_checkpoint_nonvacuous

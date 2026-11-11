@@ -111,7 +111,7 @@ theorem public_nonvacuous : ∃ s t v,
 theorem burn_composition_nonvacuous : ∃ s t u v,
     ClosureInvD s ∧ CdoWired (strategyOf s) (tokenOf s) (aaOf s) (bbOf s) s ∧
     aaOf s ≠ bbOf s ∧ (aa = aaOf s ∨ aa = bbOf s) ∧ CheckpointPair s ∧
-    (1000000 : Uint256).val = (1000000000000000000 : Uint256).val * (tranchePriceValue s aa).val / 10^18 ∧
+    (1000000 : Uint256).val = (1000000000000000000 : Uint256).val * (lastSavedNAVValue s aa).val / (supplyAt s aa).val ∧
     RequestPriceFrame (aaOf s) (bbOf s) s s ∧ s.thisAddress = s.thisAddress ∧
     RequestTrancheDomain (aaOf s) (bbOf s) s ∧
     (1000000000000000000 : Uint256) ≠ 0 ∧ (1000000 : Uint256) ≠ 0 ∧

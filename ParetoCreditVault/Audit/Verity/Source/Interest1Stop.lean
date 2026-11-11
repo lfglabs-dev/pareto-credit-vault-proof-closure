@@ -599,9 +599,9 @@ theorem lossMintTail_lastInterest (s : ContractState) (strat tok aa : Address)
   rw [hk.this_eq, lossMintFunding_this]
   exact hne
 
-/-- The loss path retains the committed gross interest channel while
-allocating pending/active principal losses separately. Forced accounting
-preserves the recorded net-interest slot. -/
+/-- On the registered-loss path (`loss ≠ 0`), `_stopEpoch` zeroes active
+epoch interest (`expectedEpochInterest := pendingWithdrawFees`), leaving
+`lastEpochInterest` determined by `pendingWithdrawFees`. -/
 theorem stopEpoch_loss_cash_interest {ctx : Contracts.ExecutableCallContext}
     {strat tok aa : Address} {apr loss : Uint256} {s t : ContractState}
     (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
@@ -610,26 +610,27 @@ theorem stopEpoch_loss_cash_interest {ctx : Contracts.ExecutableCallContext}
     (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
     (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
     (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
+    (hL : loss ≠ 0)
     (hReady : StopLossCashPullReady ctx s strat tok loss)
     (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
     t.readSlot IdleCDOEpochVariant.lastEpochInterest.slot =
-      lossCashNet (stopPullState (stopNormalCashPrefixState s strat tok) strat
+      lossCashNet (stopPullState (stopLossCashPrefixState s strat tok) strat
         (stopLossCashPullAmount s strat tok loss)) strat tok
-        (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).1
-        (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot)
+        (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).1
+        (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
         (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) := by
-  have hj := stopEpoch_loss_cash_success href hI hST hC hUT hP hM hReady h
+  have hj := stopEpoch_loss_cash_success href hI hST hC hUT hP hM hL hReady h
   rw [stopJrnl_readSlot hj]
   unfold stopLossCashState stopLossPulledCashState
   dsimp only
   apply lossCashTail_lastInterest
-  change (stopNormalCashPrefixState s strat tok).thisAddress ≠ strat
-  rw [(keep_stopNormalCashPrefix hI).this_eq]
+  change (stopLossCashPrefixState s strat tok).thisAddress ≠ strat
+  rw [(keep_stopLossCashPrefix hI).this_eq]
   exact hI.base.this_ne_strat
 
-/-- The loss path retains the committed gross interest channel while
-allocating pending/active principal losses separately. Forced accounting
-preserves the recorded net-interest slot. -/
+/-- On the registered-loss minted path (`loss ≠ 0`), `_stopEpoch` zeroes active
+epoch interest (`expectedEpochInterest := pendingWithdrawFees`), leaving
+`lastEpochInterest` determined by `pendingWithdrawFees`. -/
 theorem stopEpoch_loss_minted_interest {ctx : Contracts.ExecutableCallContext}
     {strat tok aa : Address} {apr loss : Uint256} {s t : ContractState}
     (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
@@ -638,24 +639,25 @@ theorem stopEpoch_loss_minted_interest {ctx : Contracts.ExecutableCallContext}
     (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
     (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
     (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0)
+    (hL : loss ≠ 0)
     (hReady : StopLossMintPullReady ctx s strat tok loss)
     (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
     t.readSlot IdleCDOEpochVariant.lastEpochInterest.slot =
-      lossMintNet (stopPullState (stopNormalCashPrefixState s strat tok) strat
+      lossMintNet (stopPullState (stopLossCashPrefixState s strat tok) strat
         (stopLossMintPullAmount s strat tok loss)) strat tok
-        (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).1
-        (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot)
+        (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).1
+        (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
         (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) := by
-  have hj := stopEpoch_loss_minted_success href hI hST hC hUT hP hM hReady h
+  have hj := stopEpoch_loss_minted_success href hI hST hC hUT hP hM hL hReady h
   rw [stopJrnl_readSlot hj]
   unfold stopLossMintState stopLossPulledMintState
   dsimp only
   apply lossMintTail_lastInterest
-  · change (stopNormalCashPrefixState s strat tok).thisAddress ≠ strat
-    rw [(keep_stopNormalCashPrefix hI).this_eq]
+  · change (stopLossCashPrefixState s strat tok).thisAddress ≠ strat
+    rw [(keep_stopLossCashPrefix hI).this_eq]
     exact hI.base.this_ne_strat
-  · change (stopNormalCashPrefixState s strat tok).thisAddress ≠ aa
-    rw [(keep_stopNormalCashPrefix hI).this_eq]
+  · change (stopLossCashPrefixState s strat tok).thisAddress ≠ aa
+    rw [(keep_stopLossCashPrefix hI).this_eq]
     exact hI.this_ne_aa
 
 theorem received_expectedInterest (s : ContractState) (strat tok aa bb : Address) (amount : Uint256)

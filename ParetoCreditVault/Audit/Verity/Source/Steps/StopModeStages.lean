@@ -6,34 +6,88 @@ open ParetoCreditVault.Audit.Verity.Source ParetoCreditVault.Audit.Verity.Source
 open ParetoCreditVault.Audit.Verity.Source.Strategy ParetoCreditVault.Audit.Verity.Source.Steps
 set_option maxHeartbeats 1000000 in
 theorem stopS0_interest0_factor (ctx : Contracts.ExecutableCallContext) (apr loss : Uint256) :
-    stopS0 ctx apr 0 loss = (stopNormalEntry >>= fun strat => stopS1 ctx apr 0 loss false strat) := by
+    stopS0 ctx apr 0 loss =
+      (stopNormalEntry >>= fun strat =>
+        getStorage IdleCDOEpochVariant.pendingWithdrawFees >>= fun pendingFees =>
+          stopS1 ctx apr 0 loss false strat pendingFees) := by
+  funext s
   have hz : ((0 : Uint256) == 1) = false := by decide
   have hg : ¬ (0 : Uint256) > 1 := by decide
   simp only [stopS0, stopNormalEntry, hz, hg, Bool.false_eq_true, if_false, pure_bind_c,
     bind_assoc_c, ite_bind_c]
+  congr 1; funext _
+  congr 1; funext _
+  congr 1; funext strat
+  simp only [getStorage, Verity.bind, Bind.bind, Verity.pure, Pure.pure]
+  by_cases hcond : ((s.readSlot IdleCDOEpochVariant.isEpochRunning.slot == 0 ||
+      decide (s.blockTimestamp < s.readSlot IdleCDOEpochVariant.epochEndDate.slot)) = true)
+  · simp [hcond, Contracts.revertCustomError, Verity.require]
+  · simp only [hcond, Bool.false_eq_true, if_false]
+    cases hp : IdleCDOEpochVariant._pendingInstant s with
+    | revert msg s1 => rfl
+    | success pending s1 =>
+      have hp' := hp
+      simp only [IdleCDOEpochVariant._pendingInstant,
+        IdleCDOEpochVariant._strategyPendingInstantWithdraws,
+        Contract.hopCallView, getStorageAddr, getStorage,
+        Verity.bind, Bind.bind, Verity.pure, Pure.pure] at hp'
+      by_cases heq : s.thisAddress = s.readAddrSlot IdleCDOEpochVariant.strategy.slot <;>
+        simp [heq] at hp' <;>
+        rcases hp' with ⟨rfl, rfl⟩ <;>
+        by_cases hpi : (pending != 0) = true <;>
+        simp [IdleCDOEpochVariant._checkNotAllowed, hpi, Contracts.revertCustomError, Verity.require,
+          ContractState.enterHop, ContractState.exitHop, ContractState.readSlot, ContractState.storage]
+
+def stopInterest0Preparation (ctx : Contracts.ExecutableCallContext) (strat : Address)
+    (loss : Uint256) : Contract StopPreparationPacket := do
+  let pendingFees ← getStorage IdleCDOEpochVariant.pendingWithdrawFees
+  IdleCDOEpochVariant._skimDonatedAssets ctx
+  let interest ← IdleCDOEpochVariant._resolveStopEpochInterest 0
+  if (loss != 0) = true then do
+    let isProg ← getStorage IdleCDOEpochVariant.isProgrammableBorrower
+    let allowed := if (isProg != 0) = true then pendingFees else 0
+    IdleCDOEpochVariant._checkNotAllowed (false || interest != allowed)
+    setStorage IdleCDOEpochVariant.expectedEpochInterest pendingFees
+  else Pure.pure ()
+  let _isProg2 ← getStorage IdleCDOEpochVariant.isProgrammableBorrower
+  let prepared ← IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0Resolved ctx strat interest (_isProg2 != 0)
+  let pending ← IdleCDOEpochVariant._strategyPendingWithdraws strat
+  let minted ← getStorage IdleCDOEpochVariant.isInterestMinted
+  Pure.pure ⟨interest, prepared.1, prepared.2, pending, minted != 0⟩
 
 set_option maxHeartbeats 1000000 in
-theorem stopS1_interest0_factor (ctx : Contracts.ExecutableCallContext) (apr loss : Uint256) (strat : Address) :
-    stopS1 ctx apr 0 loss false strat =
-      (stopNormalPreparation ctx strat >>= fun p =>
+theorem stopS1_interest0_factor (ctx : Contracts.ExecutableCallContext) (apr loss : Uint256)
+    (strat : Address) :
+    (getStorage IdleCDOEpochVariant.pendingWithdrawFees >>= fun pendingFees =>
+      stopS1 ctx apr 0 loss false strat pendingFees) =
+      (stopInterest0Preparation ctx strat loss >>= fun p =>
         stopS2 ctx apr loss false strat p.interest p.pendingFees p.expected 0 p.expected p.minted
           (if p.minted = true then 0 else p.expected) p.pending PUnit.unit) := by
-  simp only [stopS1, stopNormalPreparation, IdleCDOEpochVariant._beforeStopEpoch,
+  simp only [stopS1, stopInterest0Preparation, IdleCDOEpochVariant._beforeStopEpoch,
     Bool.false_eq_true, if_false, pure_bind_c, bind_assoc_c, beq_self_eq_true, Bool.and_true]
+  congr 1
+  funext pendingFees
   congr 1
   funext skimmed
   congr 1
   funext interest
-  congr 1
-  funext prepared
-  rcases prepared with ⟨expected, fees⟩
-  congr 1
-  funext pending
-  congr 1
-  funext minted
-  by_cases hm : (minted != 0) = true
-  · simp [hm]
-  · simp [hm]
+  by_cases hl : (loss != 0) = true
+  · simp only [hl, if_true, pure_bind_c, bind_assoc_c]
+    congr 1
+    funext isProg
+    by_cases hp : (isProg != 0) = true
+    · simp only [hp, if_true, pure_bind_c, bind_assoc_c]
+      congr 1; funext _; congr 1; funext _; congr 1; funext _
+      congr 1; funext ⟨expected, fees⟩; congr 1; funext pending; congr 1; funext minted
+      by_cases hm : (minted != 0) = true <;> simp [hm]
+    · simp only [hp, Bool.false_eq_true, if_false, pure_bind_c, bind_assoc_c]
+      congr 1; funext _; congr 1; funext _; congr 1; funext _
+      congr 1; funext ⟨expected, fees⟩; congr 1; funext pending; congr 1; funext minted
+      by_cases hm : (minted != 0) = true <;> simp [hm]
+  · simp only [hl, Bool.false_eq_true, if_false, pure_bind_c, bind_assoc_c]
+    congr 1; funext _
+    congr 1; funext ⟨expected, fees⟩; congr 1; funext pending; congr 1; funext minted
+    by_cases hm : (minted != 0) = true <;> simp [hm]
 
 
 def interest0Accrual (ctx : Contracts.ExecutableCallContext) (strat : Address)

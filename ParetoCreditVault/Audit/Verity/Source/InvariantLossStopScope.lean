@@ -143,7 +143,7 @@ elab "loss_stop_callee_leaf" : tactic => withMainContext do
   else if head.isConstOf ``IdleCreditVault.burnStrategyTokens then
     evalTactic (← `(tactic| exact lossStop_hop _ (strategy_financial_addressVersions (.burn _)) (strategy_financial_wordScope (.burn _)) (strategy_financial_lossWords (.burn _) trivial) (stop_hop_strategy (lossStop_read_stop (by assumption)) (fun x => burnStrategyTokens_frame x _))))
   else if head.isConstOf ``IdleCreditVault.setAprsWithBuffer then
-    evalTactic (← `(tactic| exact lossStop_hop _ (strategy_financial_addressVersions (.apr _ _ _)) (strategy_financial_wordScope (.apr _ _ _)) (strategy_financial_lossWords (.apr _ _ _) trivial) (stop_hop_strategy (lossStop_read_stop (by assumption)) (fun x => setAprsWithBuffer_frame x _ _ _))))
+    evalTactic (← `(tactic| exact lossStop_hop _ (strategy_financial_addressVersions (.apr _ _ _ _)) (strategy_financial_wordScope (.apr _ _ _ _)) (strategy_financial_lossWords (.apr _ _ _ _) trivial) (stop_hop_strategy (lossStop_read_stop (by assumption)) (fun x => setAprsWithBuffer_frame x _ _ _ _))))
   else if head.isConstOf ``IdleCreditVault.prepareStopEpochWithApr0 then
     evalTactic (← `(tactic| exact lossStop_hop _ (strategy_financial_addressVersions (.prepare _ _)) (strategy_financial_wordScope (.prepare _ _)) (strategy_financial_lossWords (.prepare _ _) trivial) (stop_hop_strategy (lossStop_read_stop (by assumption)) (fun x => prepareStopEpochWithApr0_frame x _ _))))
   else if head.isConstOf ``Tokens.ERC20.transfer then

@@ -257,18 +257,25 @@ theorem deposit_frame (x : Address) (ctx : Contracts.ExecutableCallContext) (amt
     IdleCreditVault._cdoIsEpochRunning]
   strat_body
 
-theorem setAprsWithBuffer_frame (x : Address) (a d b : Uint256) :
-    Hoare (stratFrm x) (IdleCreditVault.setAprsWithBuffer a d b) := by
-  simp only [IdleCreditVault.setAprsWithBuffer, IdleCreditVault.setApr]
+theorem setAprsWithBuffer_frame (x : Address) (ctx : Contracts.ExecutableCallContext) (a d b : Uint256) :
+    Hoare (stratFrm x) (IdleCreditVault.setAprsWithBuffer ctx a d b) := by
+  simp only [IdleCreditVault.setAprsWithBuffer, IdleCreditVault.setApr,
+    IdleCreditVault._cdoIsEpochRunning]
   strat_body
 
-theorem prepareStopEpochWithApr0_frame (x : Address) (ctx : Contracts.ExecutableCallContext)
-    (i : Uint256) : Hoare (stratFrm x) (IdleCreditVault.prepareStopEpochWithApr0 ctx i) := by
-  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0, IdleCreditVault._onlyIdleCDO,
+theorem prepareStopEpochWithApr0Resolved_frame (x : Address) (ctx : Contracts.ExecutableCallContext)
+    (i : Uint256) (res : Bool) : Hoare (stratFrm x) (IdleCreditVault.prepareStopEpochWithApr0Resolved ctx i res) := by
+  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0Resolved, IdleCreditVault._onlyIdleCDO,
     IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
     IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee]
   repeat' (first | apply_assumption | hoare_jp | hoare_step)
-  all_goals first | strat_hop | exact stratFrm_writeSlot _ _ _ | exact stratFrm_writeMapUint _ _ _ _ | exact stratFrm_writeMap2 _ _ _ _ _ | exact stratFrm_mapState _ _ _ _ | exact stratFrm_withEvent _ | exact stratFrm_withCallsRd _ | exact fun s n w hI => stratFrm_writeSlot _ n w s hI | exact stratFrm_writeMapChain _
+  all_goals first | strat_hop | exact stratFrm_writeSlot _ _ _ | exact stratFrm_writeMapUint _ _ _ _ | exact stratFrm_writeMap2 _ _ _ _ _ | exact stratFrm_mapState _ _ _ _ | exact stratFrm_withEvent _ | exact stratFrm_withCallsRd _
+
+theorem prepareStopEpochWithApr0_frame (x : Address) (ctx : Contracts.ExecutableCallContext)
+    (i : Uint256) : Hoare (stratFrm x) (IdleCreditVault.prepareStopEpochWithApr0 ctx i) := by
+  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0]
+  have hr := prepareStopEpochWithApr0Resolved_frame x ctx i false
+  repeat' (first | apply_assumption | hoare_jp | hoare_step)
 
 /-! ### From the CDO: a strategy hop restores the CDO's own world -/
 

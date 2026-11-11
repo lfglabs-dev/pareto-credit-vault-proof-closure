@@ -233,18 +233,20 @@ theorem toInner_eq_scoped {me cal t : Nat} {q k : StorageKey} (hw : WfKey k) (ht
 
 
 /-- Scalar slots written by the accounting step (including the shutdown hook of
-the epoch variant: `_paused`, `allowBBWithdrawRequest`, `skipDefaultCheck`). -/
+the epoch variant: `_paused`, `allowBBWithdrawRequest`, `skipDefaultCheck`, and
+`pendingManagementFees`). -/
 def AccW (k : StorageKey) : Prop :=
   k = .slot unclaimedFeesSlot ∨ k = .slot latestHarvestBlockSlot ∨ k = .slot lastNAVAASlot ∨
   k = .slot lastNAVBBSlot ∨ k = .slot priceAASlot ∨ k = .slot priceBBSlot ∨
-  k = .slot pausedSlot ∨ k = .slot allowBBWithdrawRequestSlot ∨ k = .slot skipDefaultCheckSlot
+  k = .slot pausedSlot ∨ k = .slot allowBBWithdrawRequestSlot ∨ k = .slot skipDefaultCheckSlot ∨
+  k = .slot pendingManagementFeesSlot
 
 theorem sdParent_sw (u : ContractState) (k : StorageKey) : (sdParent u).storageWords k = u.storageWords k := rfl
 
 theorem sdEpoch_sw (u : ContractState) (k : StorageKey) (hk : ¬ AccW k) :
     (sdEpoch u).storageWords k = u.storageWords k := by
   simp only [AccW, not_or] at hk
-  obtain ⟨-, -, -, -, -, -, h7, h8, h9⟩ := hk
+  obtain ⟨-, -, -, -, -, -, h7, h8, h9, -⟩ := hk
   unfold sdEpoch
   simp only [ContractState.writeSlot]
   rw [if_neg (by simpa using h9), if_neg (by simpa using h8)]
@@ -258,18 +260,18 @@ theorem updateAccounting_sw (sd : ContractState → ContractState)
     (updateAccountingState sd s strat tok).storageWords k = s.storageWords k := by
   have hk' := hk
   simp only [AccW, not_or] at hk'
-  obtain ⟨h1, h2, h3, h4, h5, h6, -, -, -⟩ := hk'
+  obtain ⟨h1, h2, h3, h4, h5, h6, -, -, -, h10⟩ := hk'
   unfold updateAccountingState uaNavState
   dsimp only
   simp only [ContractState.writeSlot]
   rw [if_neg (by simpa using h6), if_neg (by simpa using h5)]
-  have hn : (((uaFeeState s strat tok).writeSlot lastNAVAASlot (uaNewNavAA s strat tok)).writeSlot lastNAVBBSlot
-      (uaNewNavBB s strat tok)).storageWords k = s.storageWords k := by
+  have hn : ((((uaFeeState s strat tok).writeSlot lastNAVAASlot (uaNewNavAA s strat tok)).writeSlot lastNAVBBSlot
+      (uaNewNavBB s strat tok)).writeSlot pendingManagementFeesSlot 0).storageWords k = s.storageWords k := by
     simp only [ContractState.writeSlot]
-    rw [if_neg (by simpa using h4), if_neg (by simpa using h3)]
+    rw [if_neg (by simpa using h10), if_neg (by simpa using h4), if_neg (by simpa using h3)]
     unfold uaFeeState managementAccruedState
     dsimp only
-    split <;> simp [ContractState.writeSlot, h1, h2]
+    split <;> simp [ContractState.writeSlot, h1, h2, h10]
   split
   · rw [hsd _ _ hk]; exact hn
   · exact hn

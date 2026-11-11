@@ -5,7 +5,7 @@ import ParetoCreditVault.Audit.Verity.Source.Strategy.IdleCreditVault
 import ParetoCreditVault.Audit.Verity.Source.Tokens.IdleCDOTranche
 
 /-!
-Source: `contracts/IdleCDOCreditVault.sol` (idle-tranches 54502d1), lines 18-627.
+Source: `contracts/IdleCDOCreditVault.sol` (idle-tranches 440fe50), lines 19-645.
 Solidity: `contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradable,
 IdleCDOStorage`. Storage: inherited only (see the parents for the slot map).
 
@@ -82,6 +82,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
       function approve(Address, Uint256) returns (Bool)
     end
     interface IIdleCDOStrategy where
+      function epochNumber() view returns (Uint256)
       function setAprsWithBuffer(Uint256, Uint256, Uint256)
       function strategyToken() view returns (Address)
       function getApr() view returns (Uint256)
@@ -163,6 +164,10 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
       (_s : IIdleCDOStrategy, _apr : Uint256, _duration : Uint256,
        _buffer : Uint256) : Unit := do
     _s.setAprsWithBuffer _apr _duration _buffer
+
+  function internal _strategyEpochNumber (_strategy : IIdleCDOStrategy) : Uint256 := do
+    let ep ← _strategy.epochNumber
+    return ep
 
   function internal _strategyGetApr (_strategy : IIdleCDOStrategy) : Uint256 := do
     let apr ← _strategy.getApr
@@ -318,8 +323,21 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     else
       return 0
 
-  -- L558-561: `_calculateManagementFee(uint256 _nav, uint256 _duration) internal view`
-  function internal _calculateManagementFee (_nav : Uint256, _duration : Uint256) : Uint256 := do
+  -- L569-571: `_performanceFee(uint256 gain) internal view`
+  function internal _performanceFee (gain : Uint256) : Uint256 := do
+    let _fee ← getStorage fee
+    let prod ← mulPanic gain _fee
+    let r ← divPanic prod FULL_ALLOC
+    return r
+
+  -- L575-579: `_calculateManagementFee(uint256 _nav, uint256 _duration) internal view`
+  function allow_post_interaction_writes internal _calculateManagementFee (_nav : Uint256, _duration : Uint256) : Uint256 := do
+    let _strategy ← getStorageAddr strategy
+    let ep ← _strategyEpochNumber _strategy
+    if ep == 0 then
+      return 0
+    else
+      pure ()
     let _managementFee ← getStorage managementFee
     let prod1 ← mulPanic _nav _managementFee
     let prod2 ← mulPanic prod1 _duration
@@ -327,136 +345,146 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     let r ← divPanic prod2 3153600000000
     return r
 
-  -- L552-555: `_accrueManagementFee() internal`
+  -- L559-564: `_accrueManagementFee() internal`
   function allow_post_interaction_writes internal _accrueManagementFee () : Unit := do
     let nav ← _managedContractValue()
     let now ← blockTimestamp
     let _latestHarvestBlock ← getStorage latestHarvestBlock
     let elapsed ← subPanic now _latestHarvestBlock
-    let accrued ← _calculateManagementFee nav elapsed
+    let accruedFee ← _calculateManagementFee nav elapsed
+    let _pendingManagementFees ← getStorage pendingManagementFees
+    let newPending ← addPanic _pendingManagementFees accruedFee
+    setStorage pendingManagementFees newPending
     let _unclaimedFees ← getStorage unclaimedFees
-    let newFees ← addPanic _unclaimedFees accrued
+    let newFees ← addPanic _unclaimedFees accruedFee
     setStorage unclaimedFees newFees
     setStorage latestHarvestBlock now
 
-  -- L287-337: `_virtualPriceAux(...) internal virtual view returns (uint256 _virtualPrice, int256 _totalTrancheGain)`
-  function allow_post_interaction_writes internal virtual _virtualPriceAux (_tranche : IdleCDOTranche, _nav : Uint256, _lastNAV : Uint256, _lastTrancheNAV : Uint256, _trancheAPRSplitRatio : Uint256) : Tuple [Uint256, Int256] := do
-    -- L296-298
+  -- L289-345: `_virtualPriceAux(...) internal virtual view returns (uint256 _virtualPrice, int256 _totalTrancheGain)`
+  function allow_post_interaction_writes internal virtual _virtualPriceAux (_tranche : IdleCDOTranche, _nav : Uint256, _lastNAV : Uint256, _lastTrancheNAV : Uint256, _managementFees : Uint256) : Tuple [Uint256, Int256] := do
+    -- L298-300
     let trancheSupply ← _trancheSupply _tranche
     if trancheSupply == 0 then
       let _oneToken ← getStorage oneToken
       return (_oneToken, toInt256 0)
     else
       pure ()
-    if _lastNAV == 0 && _nav == 0 then
+    if _lastTrancheNAV == 0 then
       return (0, toInt256 0)
     else
       pure ()
-    -- L306: `int256 totalGain = int256(_nav) - int256(_lastNAV);`
+    -- L308: `int256 totalGain = int256(_nav) - int256(_lastNAV);`
     let totalGain0 ← subPanic (toInt256 _nav) (toInt256 _lastNAV)
     let mut totalGain := totalGain0
-    -- L309
+    -- L312
     let _skipDefaultCheck ← getStorage skipDefaultCheck
-    if totalGain == toInt256 0 && _skipDefaultCheck == 0 then
+    if totalGain == toInt256 0 && _managementFees == 0 && _skipDefaultCheck == 0 then
       let saved ← _tranchePrice _tranche
       return (saved, toInt256 0)
     else
       pure ()
-    -- L312-314: `totalGain -= totalGain * int256(fee) / int256(FULL_ALLOC);`
+    -- L315-318: `unchecked { totalGain -= int256(_performanceFee(uint256(totalGain))); }`
     if totalGain > toInt256 0 then
-      let _fee ← getStorage fee
-      let feeProd ← mulPanic totalGain (toInt256 _fee)
-      let feeCut ← divPanic feeProd (toInt256 FULL_ALLOC)
-      let net ← subPanic totalGain feeCut
+      let perfFee ← _performanceFee (toUint256 totalGain)
+      let net := sub totalGain (toInt256 perfFee)
       totalGain := net
     else
       pure ()
-    -- L316
+    -- L321-324
+    let withMgmt ← addPanic totalGain (toInt256 _managementFees)
+    totalGain := withMgmt
     let _AATranche ← getStorageAddr AATranche
     let _isAATranche := _tranche == _AATranche
-    -- L319-334
-    let mut _totalTrancheGain := toInt256 0
-    if _lastTrancheNAV == 0 then
-      _totalTrancheGain := toInt256 0
+    let mut bbNav := _lastTrancheNAV
+    if _isAATranche then
+      let b ← subPanic _lastNAV _lastTrancheNAV
+      bbNav := b
     else
-      if _lastNAV == _lastTrancheNAV then
-        _totalTrancheGain := totalGain
-      else
-        if totalGain > toInt256 0 then
-          -- L326: `totalGain * int256(FULL_ALLOC - _trancheAPRSplitRatio) / int256(FULL_ALLOC)`
-          let bbShare ← subPanic FULL_ALLOC _trancheAPRSplitRatio
-          let prod ← mulPanic totalGain (toInt256 bbShare)
-          let totalBBGain ← divPanic prod (toInt256 FULL_ALLOC)
-          if _isAATranche then
-            let g ← subPanic totalGain totalBBGain
-            _totalTrancheGain := g
-          else
-            _totalTrancheGain := totalBBGain
+      bbNav := _lastTrancheNAV
+    let bbFeeProd ← mulPanic _managementFees bbNav
+    let bbFee ← divPanic bbFeeProd _lastNAV
+    -- L327-342
+    let mut _totalTrancheGain := toInt256 0
+    if _lastNAV == _lastTrancheNAV then
+      _totalTrancheGain := totalGain
+    else
+      if totalGain > toInt256 0 then
+        -- L331: `int256(uint256(totalGain) * (FULL_ALLOC - trancheAPRSplitRatio) / FULL_ALLOC)`
+        let _trancheAPRSplitRatio ← getStorage trancheAPRSplitRatio
+        let bbShare ← subPanic FULL_ALLOC _trancheAPRSplitRatio
+        let prod ← mulPanic (toUint256 totalGain) bbShare
+        let totalBBGainUint ← divPanic prod FULL_ALLOC
+        let totalBBGain := toInt256 totalBBGainUint
+        if _isAATranche then
+          let g := sub totalGain totalBBGain
+          _totalTrancheGain := g
         else
-          -- L330-332
-          let _lastNAVBB ← getStorage lastNAVBB
-          let maxBBLoss ← negPanic (toInt256 _lastNAVBB)
-          let mut totalBBLoss := maxBBLoss
-          if totalGain > maxBBLoss then
-            totalBBLoss := totalGain
-          else
-            pure ()
-          if _isAATranche then
-            let g ← subPanic totalGain totalBBLoss
-            _totalTrancheGain := g
-          else
-            _totalTrancheGain := totalBBLoss
-    -- L336: `uint256(int256(_lastTrancheNAV) + _totalTrancheGain) * ONE_TRANCHE_TOKEN / trancheSupply`
+          _totalTrancheGain := totalBBGain
+      else
+        -- L336-339
+        let maxBBLoss ← subPanic (toInt256 bbFee) (toInt256 bbNav)
+        let mut totalBBLoss := maxBBLoss
+        if totalGain > maxBBLoss then
+          totalBBLoss := totalGain
+        else
+          pure ()
+        if _isAATranche then
+          let g := sub totalGain totalBBLoss
+          _totalTrancheGain := g
+        else
+          _totalTrancheGain := totalBBLoss
+    -- L342: `_totalTrancheGain -= int256(_isAATranche ? _managementFees - bbFee : bbFee);`
+    let mut trancheFee := bbFee
+    if _isAATranche then
+      let af ← subPanic _managementFees bbFee
+      trancheFee := af
+    else
+      trancheFee := bbFee
+    let afterFee ← subPanic _totalTrancheGain (toInt256 trancheFee)
+    _totalTrancheGain := afterFee
+    -- L344: `uint256(int256(_lastTrancheNAV) + _totalTrancheGain) * ONE_TRANCHE_TOKEN / trancheSupply`
     let newTrancheNAV ← addPanic (toInt256 _lastTrancheNAV) _totalTrancheGain
     let scaled ← mulPanic (toUint256 newTrancheNAV) ONE_TRANCHE_TOKEN
     let _virtualPrice ← divPanic scaled trancheSupply
     return (_virtualPrice, _totalTrancheGain)
 
-  -- L172-180: `virtualPrice(address _tranche) public virtual view`
+  -- L174-184: `virtualPrice(address _tranche) public virtual view`
   function allow_post_interaction_writes virtual virtualPrice (_tranche : IdleCDOTranche) : Uint256 := do
     let nav ← _managedContractValue()
+    let now ← blockTimestamp
+    let _latestHarvestBlock ← getStorage latestHarvestBlock
+    let elapsed ← subPanic now _latestHarvestBlock
+    let elapsedFee ← _calculateManagementFee nav elapsed
+    let netNav ← subPanic nav elapsedFee
     let _lastNAVAA ← getStorage lastNAVAA
     let _lastNAVBB ← getStorage lastNAVBB
     let lastNAV ← addPanic _lastNAVAA _lastNAVBB
     let lastTrancheNAV ← _lastSavedNAV _tranche
-    let _trancheAPRSplitRatio ← getStorage trancheAPRSplitRatio
-    let (_virtualPrice, _gain) ← _virtualPriceAux _tranche nav lastNAV lastTrancheNAV _trancheAPRSplitRatio
+    let _pendingManagementFees ← getStorage pendingManagementFees
+    let totalMgmtFees ← addPanic _pendingManagementFees elapsedFee
+    let (_virtualPrice, _gain) ← _virtualPriceAux _tranche netNav lastNAV lastTrancheNAV totalMgmtFees
     return _virtualPrice
 
-  -- L254-257: `_virtualBalance(address _tranche) internal view`
-  function allow_post_interaction_writes internal _virtualBalance (_tranche : IdleCDOTranche) : Uint256 := do
+  -- L264-266: `_virtualBalance(address _tranche, bool _instant) internal view`
+  function allow_post_interaction_writes internal _virtualBalance (_tranche : IdleCDOTranche, _instant : Bool) : Uint256 := do
     let supply ← _trancheSupply _tranche
-    let price ← virtualPrice _tranche
+    let mut price := 0
+    if _instant then
+      let p ← _tranchePrice _tranche
+      price := p
+    else
+      let p ← virtualPrice _tranche
+      price := p
     let prod ← mulPanic supply price
     let r ← divPanic prod ONE_TRANCHE_TOKEN
     return r
 
-  -- L262-264: `_instantBalance(address _tranche) internal view`
-  function allow_post_interaction_writes internal _instantBalance (_tranche : IdleCDOTranche) : Uint256 := do
-    let supply ← _trancheSupply _tranche
-    let price ← _tranchePrice _tranche
-    let prod ← mulPanic supply price
-    let r ← divPanic prod ONE_TRANCHE_TOKEN
-    return r
-
-  -- L408-418: `_getAARatio(bool _instant) internal view`
-  -- The function pointer `_getNAV = _instant ? _instantBalance : _virtualBalance`
-  -- becomes two explicit branches with the same call order (AA then BB).
+  -- L417-425: `_getAARatio(bool _instant) internal view`
   function allow_post_interaction_writes internal _getAARatio (_instant : Bool) : Uint256 := do
     let _AATranche ← getStorageAddr AATranche
     let _BBTranche ← getStorageAddr BBTranche
-    let mut AABal := 0
-    let mut BBBal := 0
-    if _instant then
-      let a ← _instantBalance _AATranche
-      AABal := a
-      let b ← _instantBalance _BBTranche
-      BBBal := b
-    else
-      let a ← _virtualBalance _AATranche
-      AABal := a
-      let b ← _virtualBalance _BBTranche
-      BBBal := b
+    let AABal ← _virtualBalance _AATranche _instant
+    let BBBal ← _virtualBalance _BBTranche _instant
     let contractVal ← addPanic AABal BBBal
     if contractVal == 0 then
       return 0
@@ -545,11 +573,20 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
       let next ← addPanic nav _underlyings
       setStorage lastNAVBB next
 
-  -- L344-348: `_mintSharesAtCurrPrice(uint256 _amount, address _to, address _tranche) internal virtual`
+  -- L352-357: `_mintSharesAtCurrPrice(uint256 _amount, address _to, address _tranche) internal virtual`
   function internal reentrancy_trusted allow_post_interaction_writes virtual _mintSharesAtCurrPrice (_amount : Uint256, _to : Address, _tranche : IdleCDOTranche) : Uint256 := do
-    let price ← _tranchePrice _tranche
-    let scaled ← mulPanic _amount ONE_TRANCHE_TOKEN
-    let _minted ← divPanic scaled price
+    let supply ← _trancheSupply _tranche
+    let mut _minted := 0
+    if supply == 0 then
+      let _oneToken ← getStorage oneToken
+      let scaled ← mulPanic _amount ONE_TRANCHE_TOKEN
+      let m ← divPanic scaled _oneToken
+      _minted := m
+    else
+      let savedNav ← _lastSavedNAV _tranche
+      let prod ← mulPanic _amount supply
+      let m ← divPanic prod savedNav
+      _minted := m
     _mintShares _tranche _to _minted _amount
     return _minted
 
@@ -573,51 +610,44 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
   function internal virtual _emergencyShutdown (isAAWithdrawAllowed : Bool) : Unit := do
     pure ()
 
-  -- L222-249: `_updateAccounting() internal virtual returns (bool shutdown)`
+  -- L226-258: `_updateAccounting() internal virtual returns (bool shutdown)`
   function internal reentrancy_trusted allow_post_interaction_writes virtual _updateAccounting () : Bool := do
     _accrueManagementFee()
     let _lastNAVAA ← getStorage lastNAVAA
     let _lastNAVBB ← getStorage lastNAVBB
     let _lastNAV ← addPanic _lastNAVAA _lastNAVBB
     let nav ← getContractValue()
-    let _aprSplitRatio ← getStorage trancheAPRSplitRatio
-    -- L230-232
+    -- L235-237
     if nav > _lastNAV then
       let gain ← subPanic nav _lastNAV
-      let _fee ← getStorage fee
-      let feeProd ← mulPanic gain _fee
-      let feeAmount ← divPanic feeProd FULL_ALLOC
+      let feeAmount ← _performanceFee gain
       let _unclaimedFees ← getStorage unclaimedFees
       let next ← addPanic _unclaimedFees feeAmount
       setStorage unclaimedFees next
     else
       pure ()
-    -- L233-236
+    -- L238-244
+    let _pendingManagementFees ← getStorage pendingManagementFees
     let _AATranche ← getStorageAddr AATranche
     let _BBTranche ← getStorageAddr BBTranche
-    let (_priceAA0, _totalAAGain) ← _virtualPriceAux _AATranche nav _lastNAV _lastNAVAA _aprSplitRatio
-    let (_priceBB, _totalBBGain) ← _virtualPriceAux _BBTranche nav _lastNAV _lastNAVBB _aprSplitRatio
+    let (_priceAA0, _totalAAGain) ← _virtualPriceAux _AATranche nav _lastNAV _lastNAVAA _pendingManagementFees
+    let (_priceBB, _totalBBGain) ← _virtualPriceAux _BBTranche nav _lastNAV _lastNAVBB _pendingManagementFees
     let mut _priceAA := _priceAA0
     let newNAVAA ← addPanic (toInt256 _lastNAVAA) _totalAAGain
-    setStorage lastNAVAA (toUint256 newNAVAA)
+    let nextNAVAA := toUint256 newNAVAA
+    setStorage lastNAVAA nextNAVAA
     let newNAVBB ← addPanic (toInt256 _lastNAVBB) _totalBBGain
-    setStorage lastNAVBB (toUint256 newNAVBB)
-    -- L240: `(_totalBBGain < 0 && -_totalBBGain >= int256(_lastNAVBB)) || (_lastNAV != 0 && nav == 0)`
+    let nextNAVBB := toUint256 newNAVBB
+    setStorage lastNAVBB nextNAVBB
+    setStorage pendingManagementFees 0
+    -- L249: `(_lastNAVBB != 0 && lastNAVBB == 0) || (_lastNAV != 0 && nav == 0)`
     let mut shutdown := 0
-    if _totalBBGain < toInt256 0 then
-      let negBBGain ← negPanic _totalBBGain
-      if negBBGain >= toInt256 _lastNAVBB then
-        shutdown := 1
-      else
-        pure ()
-    else
-      pure ()
-    if _lastNAV != 0 && nav == 0 then
+    if (_lastNAVBB != 0 && nextNAVBB == 0) || (_lastNAV != 0 && nav == 0) then
       shutdown := 1
     else
       pure ()
     if shutdown != 0 then
-      -- L242-245
+      -- L251-254
       let _skipDefaultCheck ← getStorage skipDefaultCheck
       if _skipDefaultCheck == 0 then
         revert Default()

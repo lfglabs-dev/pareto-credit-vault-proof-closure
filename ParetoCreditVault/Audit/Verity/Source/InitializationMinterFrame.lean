@@ -380,7 +380,7 @@ macro "initialize_minter_observation" kind:num : tactic => `(tactic| (
        clear hs)
     | (minter_head hs "hopCall"; guard_hyp hm : _; obtain ⟨hcallThis, hm⟩ := root_success tranche cdo _
          (root_uniform tranche cdo htr _ (fun _ => InitializationAddressFrame.profile_hop _ _
-           (InitializationAddressFrame.profile_setAprs _ _ _))) hs
+           (InitializationAddressFrame.profile_setAprs _ _ _ _))) hs
          (by first | assumption | simpa only [ContractState.writeSlot, ContractState.writeAddrSlot,
            ContractState.withStorageWords] using hthis)
          (by exact hm)

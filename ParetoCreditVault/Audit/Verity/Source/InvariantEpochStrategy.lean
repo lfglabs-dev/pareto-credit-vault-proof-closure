@@ -33,7 +33,7 @@ inductive StrategyEpochEntry where
   | mint (amount : Uint256)
   | burn (amount : Uint256)
   | deposit (ctx : Contracts.ExecutableCallContext) (amount : Uint256)
-  | apr (apr duration buffer : Uint256)
+  | apr (ctx : Contracts.ExecutableCallContext) (apr duration buffer : Uint256)
   | prepare (ctx : Contracts.ExecutableCallContext) (interest : Uint256)
 
 def StrategyEpochEntry.resultType : StrategyEpochEntry → Type
@@ -49,7 +49,7 @@ def StrategyEpochEntry.body : (e : StrategyEpochEntry) → Contract e.resultType
   | .mint a => IdleCreditVault.mintStrategyTokens a
   | .burn a => IdleCreditVault.burnStrategyTokens a
   | .deposit ctx a => IdleCreditVault.deposit ctx a
-  | .apr a d b => IdleCreditVault.setAprsWithBuffer a d b
+  | .apr ctx a d b => IdleCreditVault.setAprsWithBuffer ctx a d b
   | .prepare ctx a => IdleCreditVault.prepareStopEpochWithApr0 ctx a
 
 theorem strategy_epoch_body_frame (e : StrategyEpochEntry) (x : Address) :
@@ -62,7 +62,7 @@ theorem strategy_epoch_body_frame (e : StrategyEpochEntry) (x : Address) :
   · exact mintStrategyTokens_frame _ _
   · exact burnStrategyTokens_frame _ _
   · exact StepsStrategy.deposit_frame _ _ _
-  · exact setAprsWithBuffer_frame _ _ _ _
+  · exact setAprsWithBuffer_frame _ _ _ _ _
   · exact prepareStopEpochWithApr0_frame _ _ _
 
 theorem strategy_epoch_preserves_RunningEndDate (e : StrategyEpochEntry) (caller : Address)
@@ -80,7 +80,7 @@ def before := EpochEndWitness.before
 
 def entries : List StrategyEpochEntry :=
   [.send ctx 0,.instant ctx 0,.collect ctx 0,.reserve 1,.mint 1,.burn 1,
-   .deposit ctx 0,.apr 1 1 0,.prepare ctx 0]
+   .deposit ctx 0,.apr ctx 1 1 0,.prepare ctx 0]
 
 theorem entries_nonvacuous : ∀ e ∈ entries, ∃ (s q : ContractState) (v : e.resultType) (caller : Address),
     DeploymentWiring s ∧ RunningEndDate s ∧

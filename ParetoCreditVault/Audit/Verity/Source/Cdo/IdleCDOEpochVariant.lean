@@ -3,7 +3,7 @@ import ParetoCreditVault.Audit.Verity.Source.Strategy.IdleCreditVault
 import ParetoCreditVault.Audit.Verity.Source.Tokens.IdleCDOTranche
 
 /-!
-Source: `contracts/IdleCDOEpochVariant.sol` (idle-tranches 54502d1), lines 18-1009.
+Source: `contracts/IdleCDOEpochVariant.sol` (idle-tranches 440fe50), lines 18-1031.
 Solidity: `contract IdleCDOEpochVariant is IdleCDOCreditVault`. Storage: slots
 286..301 (solc 0.8.10 layout). Packed slots use the logical-slot scheme of
 `IdleCDOStorage` (`1000000 + slot * 1000 + offset` for members at offset > 0):
@@ -87,7 +87,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     -- name public storage fields of the bound strategy (`manager` 208 and
     -- `borrower` 207 are `Address`, the others `Uint256` words at 212, 211,
     -- 213, 217, 221), so each typed call lowers to a view hop reading that
-    -- field in the strategy's own (namespaced) storage.
+    -- Public getters of the strategy (G23: view hops reading its storage).
     interface IIdleCreditVault where
       function manager() view returns (Address)
       function borrower() view returns (Address)
@@ -97,7 +97,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
       function unscaledApr() view returns (Uint256)
       function maxApr() view returns (Uint256)
       function previewLossAdjustedWithdrawFunds(Uint256) view returns (Uint256, Uint256)
-      function prepareStopEpochWithApr0(Uint256) returns (Uint256, Uint256)
+      function prepareStopEpochWithApr0Resolved(Uint256, Bool) returns (Uint256, Uint256)
       function sendInterestAndDeposits(Uint256)
       function collectInstantWithdrawFunds(Uint256)
       function collectWithdrawFunds(Uint256)
@@ -171,10 +171,10 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     let (pendingToFund, activeLoss) ← _s.previewLossAdjustedWithdrawFunds _lossAmount
     return (pendingToFund, activeLoss)
 
-  -- L360-364 two-value state-changing call (G14 mutable typed tuple call on the
+  -- L366-369 two-value state-changing call (G14 mutable typed tuple call on the
   -- bound strategy; the context is forwarded, G26).
-  function internal reentrancy_trusted _strategyPrepareStopEpochWithApr0 (_s : IIdleCreditVault, _interest : Uint256) : Tuple [Uint256, Uint256] := do
-    let (prepared, adjustedFees) ← _s.prepareStopEpochWithApr0 _interest
+  function internal reentrancy_trusted _strategyPrepareStopEpochWithApr0Resolved (_s : IIdleCreditVault, _interest : Uint256, _resolved : Bool) : Tuple [Uint256, Uint256] := do
+    let (prepared, adjustedFees) ← _s.prepareStopEpochWithApr0Resolved _interest _resolved
     return (prepared, adjustedFees)
 
   function internal reentrancy_trusted _strategySendInterestAndDeposits (_s : IIdleCreditVault, _amount : Uint256) : Unit := do
@@ -256,13 +256,13 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     else
       pure ()
 
-  -- L827-829: `_borrower() internal view`
+  -- L847-849: `_borrower() internal view`
   function internal _borrower () : Address := do
     let _strategy ← getStorageAddr strategy
     let b ← _strategyBorrower _strategy
     return b
 
-  -- L833-835: `_pendingInstant() internal view`
+  -- L859-861: `_pendingInstant() internal view`
   function internal _pendingInstant () : Uint256 := do
     let _strategy ← getStorageAddr strategy
     let p ← _strategyPendingInstantWithdraws _strategy
@@ -299,14 +299,14 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     let ok ← _keyringCheckCredential _keyring _keyringPolicyId _user
     return ok
 
-  -- L794-796: `_skimDonatedAssets() internal`
+  -- L801-803: `_skimDonatedAssets() internal`
   function allow_post_interaction_writes internal reentrancy_trusted _skimDonatedAssets () : Unit := do
     let _feeReceiver ← getStorageAddr feeReceiver
     let _token ← getStorageAddr token
     let bal ← _contractTokenBalance _token
     _transferUnderlyings _feeReceiver bal
 
-  -- L807-809: `_calcInterestWithApr(uint256 _amount, uint256 _apr) internal view`
+  -- L826-828: `_calcInterestWithApr(uint256 _amount, uint256 _apr) internal view`
   function internal _calcInterestWithApr (_amount : Uint256, _apr : Uint256) : Uint256 := do
     let aprPct ← divPanic _apr 100
     let prod1 ← mulPanic _amount aprPct
@@ -317,26 +317,31 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     let r ← divPanic prod2 denom
     return r
 
-  -- L800-802: `_calcInterest(uint256 _amount) internal view`
+  -- L819-821: `_calcInterest(uint256 _amount) internal view`
   function allow_post_interaction_writes internal _calcInterest (_amount : Uint256) : Uint256 := do
     let apr ← _getStrategyApr
     let r ← _calcInterestWithApr _amount apr
     return r
 
-  -- L815-817: `_trancheToUnderlyings(uint256 _amount, address _tranche) internal view`
-  function internal _trancheToUnderlyings (_amount : Uint256, _tranche : IdleCDOTranche) : Uint256 := do
-    let price ← _tranchePrice _tranche
-    let prod ← mulPanic _amount price
-    let r ← divPanic prod ONE_TRANCHE_TOKEN
+  -- L834-837: `_trancheToUnderlyings(uint256 _amount, address _tranche) internal view`
+  function allow_post_interaction_writes internal _trancheToUnderlyings (_amount : Uint256, _tranche : IdleCDOTranche) : Uint256 := do
+    if _amount == 0 then
+      return 0
+    else
+      pure ()
+    let savedNav ← _lastSavedNAV _tranche
+    let supply ← _trancheSupply _tranche
+    let prod ← mulPanic _amount savedNav
+    let r ← divPanic prod supply
     return r
 
-  -- L821-823: `_checkTranche(address _tranche) internal view`
+  -- L841-843: `_checkTranche(address _tranche) internal view`
   function internal _checkTranche (_tranche : Address) : Unit := do
     let _AATranche ← getStorageAddr AATranche
     let _BBTranche ← getStorageAddr BBTranche
     _checkNotAllowed (_tranche != _AATranche && _tranche != _BBTranche)
 
-  -- L883-886: `_calcTrancheInterestShare(uint256 _totalInterest, address _tranche) internal view`
+  -- L909-912: `_calcTrancheInterestShare(uint256 _totalInterest, address _tranche) internal view`
   function internal _calcTrancheInterestShare (_totalInterest : Uint256, _tranche : Address) : Uint256 := do
     let ratio ← getStorage trancheAPRSplitRatio
     let _AATranche ← getStorageAddr AATranche
@@ -350,20 +355,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     let r ← divPanic prod FULL_ALLOC
     return r
 
-  -- L889-894: `_netGainAfterFees(uint256 _gain, uint256 _managementFee) private view`
-  function internal _netGainAfterFees (_gain : Uint256, _managementFee : Uint256) : Uint256 := do
-    if _managementFee >= _gain then
-      return 0
-    else
-      pure ()
-    let gain ← subPanic _gain _managementFee
-    let _fee ← getStorage fee
-    let feeProd ← mulPanic gain _fee
-    let feeAmount ← divPanic feeProd FULL_ALLOC
-    let net ← subPanic gain feeAmount
-    return net
-
-  -- L925-931: `_withdrawRequestManagementFeeDuration() private view`
+  -- L944-950: `_withdrawRequestManagementFeeDuration() private view`
   function internal _withdrawRequestManagementFeeDuration () : Uint256 := do
     let _epochEndDate ← getStorage epochEndDate
     let _bufferPeriod ← getStorage bufferPeriod
@@ -379,7 +371,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
       pure ()
     return _duration
 
-  -- L900-906: `_totalWithdrawFees(uint256 _principal, uint256 _interest) private view`
+  -- L918-922: `_totalWithdrawFees(uint256 _principal, uint256 _interest) private view`
   function allow_post_interaction_writes internal _totalWithdrawFees (_principal : Uint256, _interest : Uint256) : Uint256 := do
     let feeDuration ← _withdrawRequestManagementFeeDuration
     let _mgmtFee ← _calculateManagementFee _principal feeDuration
@@ -387,9 +379,28 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
       return _mgmtFee
     else
       pure ()
-    let net ← _netGainAfterFees _interest _mgmtFee
-    let total ← subPanic _interest net
+    let rem ← subPanic _interest _mgmtFee
+    let perf ← _performanceFee rem
+    let total ← addPanic _mgmtFee perf
     return total
+
+  -- L734-740: `_projectedTrancheNAV(uint256 interest, address tranche, uint256 amount) internal view returns (uint256)`
+  function allow_post_interaction_writes internal _projectedTrancheNAV (interest : Uint256, tranche : IdleCDOTranche, amount : Uint256) : Uint256 := do
+    let _lastNAVAA ← getStorage lastNAVAA
+    let _lastNAVBB ← getStorage lastNAVBB
+    let savedSum ← addPanic _lastNAVAA _lastNAVBB
+    let nav ← addPanic savedSum amount
+    let lastTranche ← _lastSavedNAV tranche
+    let trancheNAV ← addPanic lastTranche amount
+    let _epochEndDate ← getStorage epochEndDate
+    let now ← blockTimestamp
+    let rem ← subPanic _epochEndDate now
+    let managementFees ← _calculateManagementFee nav rem
+    let navWithInt ← addPanic nav interest
+    let netNav ← subPanic navWithInt managementFees
+    let (_vp, gain) ← _virtualPriceAux tranche netNav nav trancheNAV managementFees
+    let projected ← addPanic (toInt256 trancheNAV) gain
+    return (toUint256 projected)
 
   -- L856-878: `_calcInterestWithdrawRequest(uint256 _amount, address _tranche) internal view returns (uint256 _interest, int256 _diff)`
   function allow_post_interaction_writes internal _calcInterestWithdrawRequest (_amount : Uint256, _tranche : Address) : Tuple [Uint256, Int256] := do
@@ -481,14 +492,16 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     else
       pure ()
 
-  -- L1001-1008: `_resolveStopEpochInterest(uint256 _interest) internal view`
+  -- L1022-1030: `_resolveStopEpochInterest(uint256 _interest) internal view`
   function allow_post_interaction_writes internal _resolveStopEpochInterest (_interest : Uint256) : Uint256 := do
     let _isProgrammableBorrower ← getStorage isProgrammableBorrower
     if _isProgrammableBorrower != 0 then
       _checkNotAllowed (_interest > 1)
       let b ← _borrower
       let due ← _borrowerTotalInterestDueNow b
-      return due
+      let feeFloor ← getStorage pendingWithdrawFees
+      let resolved ← addPanic due feeFloor
+      return resolved
     else
       pure ()
     return _interest
@@ -670,15 +683,16 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     else
       setStorage isProgrammableBorrower 0
 
-  -- L194-225: `finalizeDefault(uint256 _recoveredAmount, address _recoverySource) external`
+  -- L194-226: `finalizeDefault(uint256 _recoveredAmount, address _recoverySource) external`
   function reentrancy_trusted allow_post_interaction_writes finalizeDefault (_recoveredAmount : Uint256, _recoverySource : Address) : Unit := do
     _checkOnlyOwnerOrManager
     _skimDonatedAssets()
     let _strategy ← getStorageAddr strategy
     let defaultBBNav ← _strategyFinalizeDefaultRecovery _strategy _recoveredAmount _recoverySource
-    -- L202-205
+    -- L202-206
     setStorage fee 0
     setStorage managementFee 0
+    setStorage pendingManagementFees 0
     setStorage unclaimedFees 0
     let now ← blockTimestamp
     setStorage latestHarvestBlock now
@@ -701,12 +715,12 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     setStorage epochEndDate 0
     _setScaledApr 0
 
-  -- L233-304: `startEpoch() external`
+  -- L234-306: `startEpoch() external`
   function reentrancy_trusted allow_post_interaction_writes startEpoch ()
     local_obligations [manual_low_level_refinement := assumed "tryCall/selfCall compilation model is CALL-with-status to self; selector encoding is a documented gap."]
     : Unit := do
     _checkOnlyOwnerOrManager
-    -- L238-239 (short-circuit order preserved: the checked sum is only
+    -- L239-240 (short-circuit order preserved: the checked sum is only
     -- evaluated when `defaulted` is false)
     let _epochDuration ← getStorage epochDuration
     let _defaulted ← getStorage defaulted
@@ -720,13 +734,15 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
       _checkNotAllowed (now < bufferEnd || _epochDuration == 0)
     _checkProgrammableBorrowerMode
     _skimDonatedAssets()
-    -- L244-250
+    -- L245-252
+    let _unclaimedFees0 ← getStorage unclaimedFees
+    setStorage openingUnclaimedFees _unclaimedFees0
     setStorage isEpochRunning 1
     _pause
     setStorage allowAAWithdrawRequest 0
     setStorage allowBBWithdrawRequest 0
     let _strategy ← getStorageAddr strategy
-    -- L260-263
+    -- L262-265
     let contractValue ← getContractValue()
     let activeInterest ← _calcInterest contractValue
     let adjustment ← getStorage interestForOverUnderPerformance
@@ -740,14 +756,14 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     let expected ← addPanic _pendingWithdrawFees (toUint256 adjustedActiveInterest)
     setStorage expectedEpochInterest expected
     setStorage interestForOverUnderPerformance (toInt256 0)
-    -- L266-268
+    -- L268-270
     let now ← blockTimestamp
     let endDate ← addPanic now _epochDuration
     setStorage epochEndDate endDate
     let _instantWithdrawDelay ← getStorage instantWithdrawDelay
     let deadline ← addPanic now _instantWithdrawDelay
     setStorage instantWithdrawDeadline deadline
-    -- L271-274
+    -- L273-276
     let _totEpochDeposits ← _strategyTotEpochDeposits _strategy
     let _isInterestMinted ← getStorage isInterestMinted
     let mut _toSend := _totEpochDeposits
@@ -758,7 +774,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
       let s ← addPanic _lastEpochInterest _totEpochDeposits
       _toSend := s
     _strategySendInterestAndDeposits _strategy _toSend
-    -- L279-282
+    -- L281-284
     let pendingInstant ← _pendingInstant
     let _token ← getStorageAddr token
     let totUnderlyings ← _contractTokenBalance _token
@@ -793,7 +809,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
   function internal virtual _afterStopEpochWithDuration () : Unit := do
     pure ()
 
-  -- L330-506: `_stopEpoch(uint256 _newApr, uint256 _interest, uint256 _lossAmount) private`
+  -- L332-512: `_stopEpoch(uint256 _newApr, uint256 _interest, uint256 _lossAmount) private`
   function internal reentrancy_trusted allow_post_interaction_writes _stopEpoch (_newApr : Uint256, _interest0 : Uint256, _lossAmount0 : Uint256)
     local_obligations [manual_low_level_refinement := assumed "tryCall/selfCall compilation model is CALL-with-status to self; selector encoding is a documented gap."]
     : Unit := do
@@ -803,7 +819,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     let _strategy ← getStorageAddr strategy
     let _pendingWithdrawFees0 ← getStorage pendingWithdrawFees
     let mut _pendingWithdrawFees := _pendingWithdrawFees0
-    -- L338-351
+    -- L340-351
     let _isEpochRunning ← getStorage isEpochRunning
     let now ← blockTimestamp
     let _epochEndDate ← getStorage epochEndDate
@@ -818,19 +834,27 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
       _checkNotAllowed (_interest0 < _pendingWithdrawFees || _newApr != 0)
     else
       pure ()
-    if _isRequestingAllFunds then
-      _checkNotAllowed (_lossAmount0 != 0)
-    else
-      pure ()
-    -- L353-357
+    -- L353-363
     let mut _totBorrowed := 0
     let beforeStop ← _beforeStopEpoch _isRequestingAllFunds
     _totBorrowed := beforeStop
     _skimDonatedAssets()
     let resolved ← _resolveStopEpochInterest _interest0
     let _interest := resolved
-    -- L360-364 (typed two-value call on the bound strategy; a callee revert bubbles)
-    let (prepared, adjustedFees) ← _strategyPrepareStopEpochWithApr0 _strategy _interest
+    if _lossAmount0 != 0 then
+      let _isProg ← getStorage isProgrammableBorrower
+      let mut allowedLossInterest := 0
+      if _isProg != 0 then
+        allowedLossInterest := _pendingWithdrawFees
+      else
+        allowedLossInterest := 0
+      _checkNotAllowed (_isRequestingAllFunds || _interest != allowedLossInterest)
+      setStorage expectedEpochInterest _pendingWithdrawFees
+    else
+      pure ()
+    -- L366-371 (typed two-value call on the bound strategy; a callee revert bubbles)
+    let _isProg2 ← getStorage isProgrammableBorrower
+    let (prepared, adjustedFees) ← _strategyPrepareStopEpochWithApr0Resolved _strategy _interest (_isProg2 != 0)
     let mut _expectedInterest := prepared
     _pendingWithdrawFees := adjustedFees
     let _pendingWithdraws0 ← _strategyPendingWithdraws _strategy
@@ -921,7 +945,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
            _transferUnderlyings _strategy _totBorrowed
          else
            pure ()
-         -- L428-433
+         -- L434-439
          if _mintInterest then
            if _grossInterest != 0 then
              _strategyMintStrategyTokens _strategy _grossInterest
@@ -1018,7 +1042,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
          -- L495
          let accrued ← subPanic _expectedInterest _totBorrowed
          emit "AccrueInterest" [accrued, _totalFees]
-         -- L496-500
+         -- L502-506
          if _lossAmount != 0 then
            _strategyBurnStrategyTokens _strategy _lossAmount
            _forceUpdateAccounting()
@@ -1069,10 +1093,10 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
   -- User methods (L656-979)
   -- ---------------------------------------------------------------------------
 
-  -- L656-733: `depositDuringEpoch(uint256 _amount, address _tranche) external virtual returns (uint256 _minted)`
+  -- L664-727: `depositDuringEpoch(uint256 _amount, address _tranche) external virtual returns (uint256 _minted)`
   function reentrancy_trusted allow_post_interaction_writes virtual depositDuringEpoch (_amount : Uint256, _tranche : IdleCDOTranche) : Uint256 := do
     _checkTranche _tranche
-    -- L658-669
+    -- L666-677
     let _BBTranche ← getStorageAddr BBTranche
     let _isBBDepositEnabled ← getStorage isBBDepositEnabled
     let _isDepositDuringEpochDisabled ← getStorage isDepositDuringEpochDisabled
@@ -1089,24 +1113,24 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
       pure ()
     else
       revert NotAllowed()
-    -- L671-673
+    -- L679-681
     if _amount == 0 then
       return 0
     else
       pure ()
-    -- L675-677
+    -- L683-685
     let _trancheTotSupply ← _trancheSupply _tranche
     _checkNotAllowed (_trancheTotSupply == 0)
-    -- L679-682
+    -- L687-690
     _skimDonatedAssets()
     _guarded _amount
     let _accountingOk3 ← _updateAccounting()
-    -- L685
+    -- L693
     let self ← contractAddress
     _transferUnderlyingsFrom sender self _amount
-    -- L691-697
+    -- L699-705
     let buffer ← getStorage bufferPeriod
-    -- L692 re-reads `epochEndDate` from storage (no cached local in the source)
+    -- L700 re-reads `epochEndDate` from storage (no cached local in the source)
     let _epochEndDate2 ← getStorage epochEndDate
     let remaining ← subPanic _epochEndDate2 now
     let baseInterest ← _calcInterest _amount
@@ -1115,34 +1139,23 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     let _epochDuration ← getStorage epochDuration
     let fullPeriod ← addPanic _epochDuration buffer
     let interest ← divPanic scaled fullPeriod
-    -- L699-709
-    let expectedInt ← getStorage expectedEpochInterest
+    -- L707-719
+    let expectedInt0 ← getStorage expectedEpochInterest
     let pendingFees ← getStorage pendingWithdrawFees
-    let mut trancheExpected := 0
-    if expectedInt > pendingFees then
-      let netExpected ← subPanic expectedInt pendingFees
-      let _lastNAVAA ← getStorage lastNAVAA
-      let _lastNAVBB ← getStorage lastNAVBB
-      let savedNAV ← addPanic _lastNAVAA _lastNAVBB
-      let mgmt ← _calculateManagementFee savedNAV remaining
-      let netGain ← _netGainAfterFees netExpected mgmt
-      let share ← _calcTrancheInterestShare netGain _tranche
-      trancheExpected := share
+    let mut expectedInt := 0
+    if expectedInt0 > pendingFees then
+      let netExpected ← subPanic expectedInt0 pendingFees
+      expectedInt := netExpected
     else
-      pure ()
-    -- L711-714
-    let mgmtDeposit ← _calculateManagementFee _amount remaining
-    let netDeposit ← _netGainAfterFees interest mgmtDeposit
-    let trancheInterest ← _calcTrancheInterestShare netDeposit _tranche
-    -- L717
-    let lastTrancheNAV ← _lastSavedNAV _tranche
-    let expectedFinal ← addPanic lastTrancheNAV trancheExpected
-    -- L724-725
-    let principalPlusInterest ← addPanic _amount trancheInterest
-    let numerator ← mulPanic principalPlusInterest _trancheTotSupply
+      expectedInt := 0
+    let expectedFinal ← _projectedTrancheNAV expectedInt _tranche 0
+    let totalExpectedInt ← addPanic expectedInt interest
+    let postProjected ← _projectedTrancheNAV totalExpectedInt _tranche _amount
+    let deltaProjected ← subPanic postProjected expectedFinal
+    let numerator ← mulPanic deltaProjected _trancheTotSupply
     let _minted ← divPanic numerator expectedFinal
     _mintShares _tranche sender _minted _amount
-    -- L728-732
+    -- L722-726
     let expectedNow ← getStorage expectedEpochInterest
     let expectedNext ← addPanic expectedNow interest
     setStorage expectedEpochInterest expectedNext
@@ -1233,7 +1246,7 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     let currentUnderlyings ← subPanic gross fees
     return currentUnderlyings
 
-  -- L936-963: `writeOffDeposit(uint256 _amount, address _tranche) external`
+  -- L955-984: `writeOffDeposit(uint256 _amount, address _tranche) external`
   function reentrancy_trusted allow_post_interaction_writes writeOffDeposit (_amount : Uint256, _tranche : IdleCDOTranche) : Unit := do
     let b ← _borrower
     let sender ← msgSender
@@ -1241,23 +1254,40 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     _checkNotAllowed (b != sender || _isEpochRunning == 0)
     _checkTranche _tranche
     _skimDonatedAssets()
-    -- L944-946
+    let _accountingOk5 ← _updateAccounting()
+    -- L964-971
     let _underlyings ← _trancheToUnderlyings _amount _tranche
-    let (interest0, diff) ← _calcInterestWithdrawRequest _underlyings _tranche
-    let _epochDuration ← getStorage epochDuration
-    -- L954: `uint256(int256(interest) + diff) * (_epochDuration + bufferPeriod) / _epochDuration`
-    let interestWithDiff ← addPanic (toInt256 interest0) diff
-    let _bufferPeriod ← getStorage bufferPeriod
-    let fullPeriod ← addPanic _epochDuration _bufferPeriod
-    let scaled ← mulPanic (toUint256 interestWithDiff) fullPeriod
-    let interest ← divPanic scaled _epochDuration
-    -- L957-962
+    let expectedInterest ← getStorage expectedEpochInterest
+    let feeFloor ← getStorage pendingWithdrawFees
+    let mut interest := 0
+    if _underlyings == 0 || expectedInterest <= feeFloor then
+      interest := 0
+    else
+      let activeExpected ← subPanic expectedInterest feeFloor
+      let prod ← mulPanic _underlyings activeExpected
+      let _lastNAVAA ← getStorage lastNAVAA
+      let _lastNAVBB ← getStorage lastNAVBB
+      let savedSum ← addPanic _lastNAVAA _lastNAVBB
+      let _unclaimedFees ← getStorage unclaimedFees
+      let withUnclaimed ← addPanic savedSum _unclaimedFees
+      let _openingUnclaimedFees ← getStorage openingUnclaimedFees
+      let base ← subPanic withUnclaimed _openingUnclaimedFees
+      let i ← divPanic prod base
+      interest := i
+    -- L974-976
     _withdrawOps _amount _underlyings _tranche
     let _strategy ← getStorageAddr strategy
     _strategyBurnStrategyTokens _strategy _underlyings
-    let expected ← getStorage expectedEpochInterest
-    let expectedNext ← subPanic expected interest
-    setStorage expectedEpochInterest expectedNext
+    -- L979-983
+    if expectedInterest <= feeFloor then
+      setStorage expectedEpochInterest feeFloor
+    else
+      let remExpected ← subPanic expectedInterest feeFloor
+      if interest >= remExpected then
+        setStorage expectedEpochInterest feeFloor
+      else
+        let expectedNext ← subPanic expectedInterest interest
+        setStorage expectedEpochInterest expectedNext
 
   -- L967-971: `claimWithdrawRequest() external`
   function reentrancy_trusted claimWithdrawRequest () : Unit := do
@@ -1272,5 +1302,27 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     let _strategy ← getStorageAddr strategy
     let sender ← msgSender
     _strategyClaimInstantWithdrawRequest _strategy sender
+
+abbrev IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0
+    (ctx : Contracts.ExecutableCallContext) (_s : Address) (_interest : Uint256) :
+    Verity.Contract (Uint256 × Uint256) :=
+  IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0Resolved ctx _s _interest false
+
+abbrev IdleCDOEpochVariant._pendingWithdrawals : Verity.Contract Uint256 := do
+  let _strategy ← getStorageAddr IdleCDOEpochVariant.strategy
+  let p ← IdleCDOEpochVariant._strategyPendingWithdraws _strategy
+  return p
+
+abbrev IdleCDOEpochVariant._mintStrategyTokens
+    (ctx : Contracts.ExecutableCallContext) (amount : Uint256) :
+    Verity.Contract Unit := do
+  let _strategy ← getStorageAddr IdleCDOEpochVariant.strategy
+  IdleCDOEpochVariant._strategyMintStrategyTokens ctx _strategy amount
+
+abbrev IdleCDOEpochVariant._burnStrategyTokens
+    (ctx : Contracts.ExecutableCallContext) (amount : Uint256) :
+    Verity.Contract Unit := do
+  let _strategy ← getStorageAddr IdleCDOEpochVariant.strategy
+  IdleCDOEpochVariant._strategyBurnStrategyTokens ctx _strategy amount
 
 end ParetoCreditVault.Audit.Verity.Source.Cdo

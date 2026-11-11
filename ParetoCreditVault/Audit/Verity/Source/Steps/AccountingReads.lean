@@ -106,4 +106,51 @@ theorem tranchePrice_value {tranche : Address} {s t : ContractState} {v : Uint25
   · exact ⟨by simp [tranchePriceValue, hz.1, hz.2], hf⟩
   · exact ⟨by simp [tranchePriceValue, hn.1, hn.2], hf⟩
 
+/-- The saved NAV word `_lastSavedNAV` returns for `t`. -/
+def lastSavedNAVValue (s : ContractState) (t : Address) : Uint256 :=
+  if t == s.readAddrSlot IdleCDOCreditVault.AATranche.slot then s.readSlot IdleCDOCreditVault.lastNAVAA.slot
+  else s.readSlot IdleCDOCreditVault.lastNAVBB.slot
+
+theorem lastSavedNAV_value {tranche : Address} {s t : ContractState} {v : Uint256}
+    (h : IdleCDOCreditVault._lastSavedNAV tranche s = .success v t) :
+    v = lastSavedNAVValue s tranche ∧ t = s := by
+  unfold IdleCDOCreditVault._lastSavedNAV at h
+  rw [bindM_success] at h
+  obtain ⟨A, s1, h1, h⟩ := h
+  obtain ⟨rfl, rfl⟩ := getStorageAddr_inv h1
+  unfold lastSavedNAVValue
+  split at h
+  · rename_i hA
+    rw [bindM_success] at h
+    obtain ⟨n, s2, h2, h⟩ := h
+    obtain ⟨rfl, rfl⟩ := getStorage_inv h2
+    obtain ⟨rfl, rfl⟩ := pure_success.mp h
+    rw [if_pos hA]; exact ⟨rfl, rfl⟩
+  · rename_i hA
+    rw [bindM_success] at h
+    obtain ⟨n, s2, h2, h⟩ := h
+    obtain ⟨rfl, rfl⟩ := getStorage_inv h2
+    obtain ⟨rfl, rfl⟩ := pure_success.mp h
+    rw [if_neg hA]; exact ⟨rfl, rfl⟩
+
+/-- The strategy's `epochNumber` observed across a view hop from `s`. -/
+def strategyEpochNumberAt (s : ContractState) (strat : Address) : Uint256 :=
+  if s.thisAddress = strat then s.readSlot Strategy.IdleCreditVault.epochNumber.slot
+  else s.storageWords (.contractSlot strat.toNat Strategy.IdleCreditVault.epochNumber.slot)
+
+theorem strategyEpochNumber_inv {strat : Address} {s st : ContractState} {x : Uint256}
+    (h : IdleCDOCreditVault._strategyEpochNumber strat s = ContractResult.success x st) :
+    x = strategyEpochNumberAt s strat ∧ Frame s st := by
+  unfold IdleCDOCreditVault._strategyEpochNumber Contract.hopCallView strategyEpochNumberAt at *
+  by_cases hs : s.thisAddress = strat
+  · simp [hs, Strategy.IdleCreditVault.epochNumber, Verity.bind, Bind.bind, Pure.pure, Verity.pure,
+      getStorage] at h
+    obtain ⟨rfl, rfl⟩ := h
+    refine ⟨by simp [hs]; rfl, s.calls, [], ?_⟩
+    subst hs; rfl
+  · simp [hs, Strategy.IdleCreditVault.epochNumber, Verity.bind, Bind.bind, Pure.pure, Verity.pure,
+      getStorage] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨by simp [hs]; rfl, _, _, rfl⟩
+
 end ParetoCreditVault.Audit.Verity.Source.Steps

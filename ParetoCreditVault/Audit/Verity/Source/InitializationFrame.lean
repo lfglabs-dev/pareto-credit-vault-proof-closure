@@ -306,11 +306,14 @@ theorem maps_whitelist (cdo : Address) : Hoare mapsFrm (Strategy.IdleCreditVault
     rw [hk k hn]; exact hi.1 k hl
   · intro c k hl; rw [hk _ (by simp)]; exact hi.2 c k hl
 
-theorem maps_setAprs (apr duration buffer : Uint256) :
-    Hoare mapsFrm (Strategy.IdleCreditVault.setAprsWithBuffer apr duration buffer) := by
-  simp -zeta only [Strategy.IdleCreditVault.setAprsWithBuffer, Strategy.IdleCreditVault.setApr]
-  repeat' hoare_step
-  all_goals exact fun s hi => ⟨trivial, maps_writeSlot s _ _ hi⟩
+theorem maps_setAprs (ctx : ExecutableCallContext) (apr duration buffer : Uint256) :
+    Hoare mapsFrm (Strategy.IdleCreditVault.setAprsWithBuffer ctx apr duration buffer) := by
+  simp -zeta only [Strategy.IdleCreditVault.setAprsWithBuffer, Strategy.IdleCreditVault.setApr,
+    Strategy.IdleCreditVault._cdoIsEpochRunning]
+  repeat' maps_step
+  all_goals first
+    | exact fun s hi => ⟨trivial, maps_writeSlot s _ _ hi⟩
+    | exact fun s c r hi => ⟨trivial, hi⟩
 
 theorem maps_initializeCdo (cdo strategy token aa bb : Address) (decimals : Uint256)
     (limit : Uint256) (fund owner : Address) (split : Uint256) :
@@ -325,7 +328,7 @@ theorem maps_initializeCdo (cdo strategy token aa bb : Address) (decimals : Uint
     Cdo.IdleCDOEpochVariant._initStrategySetAprsWithBuffer]
   repeat' first
     | with_reducible exact maps_addr _ _
-    | with_reducible exact maps_hop _ _ (maps_setAprs _ _ _)
+    | with_reducible exact maps_hop _ _ (maps_setAprs _ _ _ _)
     | maps_step
   all_goals first
     | exact maps_external _ _ _ _ _ _ (maps_transition cdo strategy token aa bb decimals)

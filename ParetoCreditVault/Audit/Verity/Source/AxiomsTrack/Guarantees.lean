@@ -17,7 +17,8 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Guarantees.price1_no_fee_exceptions_witness
 
 -- 2. APR-1
-#print axioms Guarantees.apr1_unrestricted_setter_counterexample
+#print axioms Guarantees.apr1_manager_setApr_reverts_while_running
+#print axioms Guarantees.apr1_buffer_bypass_witness
 #print axioms Guarantees.apr1_stable_under_A7
 #print axioms Guarantees.apr1_stable_under_A7_witness
 
@@ -61,8 +62,8 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Guarantees.loss1_interest_before_loss_counterexample_stopEpoch
 #print axioms Guarantees.ce4_depositDuringEpoch_reverts_when_AYS_active
 #print axioms Guarantees.ce4_depositDuringEpoch_preserves_lastNAVAA_accounting
-#print axioms Guarantees.price1_managementFee_absorbed_by_BB_witness
-#print axioms Guarantees.price1_managementFee_tiny_BB_reverts_default_witness
+#print axioms Guarantees.price1_managementFee_pro_rata_split_witness
+#print axioms Guarantees.price1_managementFee_tiny_BB_survives_witness
 #print axioms Guarantees.price1_virtualPriceAux_AA_ge_saved_when_bb_absorbs
 
 end ParetoCreditVault.Audit.Verity.Source

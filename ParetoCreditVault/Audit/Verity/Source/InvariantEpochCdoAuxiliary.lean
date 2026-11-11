@@ -30,7 +30,7 @@ elab "default_words_callee_leaf" : tactic => withMainContext do
   else if head.isConstOf ``IdleCreditVault.deposit then
     evalTactic (← `(tactic| exact defaultWords_hop _ (strategy_financial_defaultWords (.deposit _ _))))
   else if head.isConstOf ``IdleCreditVault.setAprsWithBuffer then
-    evalTactic (← `(tactic| exact defaultWords_hop _ (strategy_financial_defaultWords (.apr _ _ _))))
+    evalTactic (← `(tactic| exact defaultWords_hop _ (strategy_financial_defaultWords (.apr _ _ _ _))))
   else if head.isConstOf ``IdleCreditVault.prepareStopEpochWithApr0 then
     evalTactic (← `(tactic| exact defaultWords_hop _ (strategy_financial_defaultWords (.prepare _ _))))
   else if head.isConstOf ``IdleCreditVault.requestWithdraw then
@@ -44,7 +44,7 @@ elab "default_words_callee_leaf" : tactic => withMainContext do
   else if head.isConstOf ``IdleCreditVault.finalizeDefaultRecovery then
     evalTactic (← `(tactic| exact defaultWords_hop _ (strategy_request_defaultWords (.finalize _ _ _))))
   else if head.isConstOf ``IdleCreditVault.setApr then
-    evalTactic (← `(tactic| exact defaultWords_hop _ (strategy_setApr_defaultWords _)))
+    evalTactic (← `(tactic| exact defaultWords_hop _ (strategy_setApr_defaultWords _ _)))
   else if head.isConstOf ``Tokens.IdleCDOTranche.mint then
     evalTactic (← `(tactic| exact defaultWords_hop _ (tranche_defaultWords (.mint _ _))))
   else if head.isConstOf ``Tokens.IdleCDOTranche.burn then

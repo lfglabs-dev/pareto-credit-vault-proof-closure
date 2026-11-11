@@ -361,7 +361,6 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.stop_tranchePrice_frame
 #print axioms Steps.stop_virtualPriceView_frame
 #print axioms Steps.stop_virtualBalance_frame
-#print axioms Steps.stop_instantBalance_frame
 #print axioms Steps.stop_getAARatio_frame
 #print axioms Steps.stop_updateSplitRatio_frame
 #print axioms Steps.stop_mintSharesAtCurrPrice_frame
@@ -638,7 +637,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.lastSavedNAV_value
 #print axioms Steps.calcTrancheInterestShare_value
 #print axioms Steps.calcInterestWithApr_value
-#print axioms Steps.netGainAfterFees_value
+#print axioms Steps.projectedTrancheNAV_value
 #print axioms Steps.withdrawRequestManagementFeeDuration_value
 #print axioms Steps.totalWithdrawFees_value
 #print axioms Steps.viewHop_read
@@ -650,7 +649,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.lastSavedNAVValue_withJ
 #print axioms Steps.trancheInterestShareValue_withJ
 #print axioms Steps.calcInterestWithAprValue_withJ
-#print axioms Steps.netGainAfterFeesValue_withJ
+#print axioms Steps.projectedTrancheNAVValue_withJ
 #print axioms Steps.withdrawFeeDurationValue_withJ
 #print axioms Steps.totalWithdrawFeesValue_withJ
 #print axioms Steps.trancheBalanceValue_withJ
@@ -711,7 +710,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Steps.mintSharesState_readSlot_other
 #print axioms Steps.ddRemaining_withJ
 #print axioms Steps.ddInterest_withJ
-#print axioms Steps.ddTrancheExpected_withJ
+#print axioms Steps.ddExpectedInt_withJ
 #print axioms Steps.ddMinted_withJ
 #print axioms Steps.ddTail_success
 #print axioms Steps.skimState_withJ

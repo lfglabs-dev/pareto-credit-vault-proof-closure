@@ -77,13 +77,15 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Price1Proof.price1_source_entrypoints_under_assumptions
 #print axioms Price1Proof.ce1_satisfies_assumptions
 #print axioms Price1Proof.noFee_satisfies_assumptions
--- APR-1 (brief `audit/briefs/guarantee-apr-1.md`): counterexample and theorem under A7
-#print axioms Apr1.manager_setApr_writes_lastApr
-#print axioms Apr1.manager_can_move_apr_while_epoch_runs
+-- APR-1 (brief `audit/briefs/guarantee-apr-1.md`): remediation and buffer-bypass witnesses + theorem under A7
+#print axioms Apr1.setApr_nonCdo_running_reverts
+#print axioms Apr1.setApr_nonCdo_running_rolls_back
+#print axioms Apr1.setAprs_nonCdo_running_rolls_back
+#print axioms Apr1.setAprsWithBuffer_nonCdo_running_rolls_back
 #print axioms Apr1.ce_epoch_running
-#print axioms Apr1.ce_manager_setApr_moves_apr
-#print axioms Apr1.ce_exists_move
-#print axioms Apr1.apr1_stability_refuted
+#print axioms Apr1.ce_manager_setApr_reverts_while_running
+#print axioms Apr1.manager_setApr_buffer_bypasses_unscaled
+#print axioms Apr1.apr_buffer_bypass_witness
 #print axioms Apr1.owner_setMaxApr_run
 #print axioms Apr1.owner_setManager_run
 #print axioms Apr1.manager_setCanTransfer_run

@@ -99,9 +99,10 @@ abbrev bbTrancheSlot : Nat := IdleCDOCreditVault.BBTranche.slot
 
 
 theorem managementAccruedState_readSlot (s : ContractState) (strat : Address) (n : Nat)
-    (h1 : n ≠ unclaimedFeesSlot) (h2 : n ≠ latestHarvestBlockSlot) :
+    (h1 : n ≠ unclaimedFeesSlot) (h2 : n ≠ latestHarvestBlockSlot)
+    (h3 : n ≠ pendingManagementFeesSlot := by decide) :
     (managementAccruedState s strat).readSlot n = s.readSlot n := by
-  simp [managementAccruedState, ContractState.readSlot_writeSlot_other, h1, h2]
+  simp [managementAccruedState, ContractState.readSlot_writeSlot_other, h1, h2, h3]
 
 @[simp] theorem managementAccruedState_readAddrSlot (s : ContractState) (strat : Address) (n : Nat) :
     (managementAccruedState s strat).readAddrSlot n = s.readAddrSlot n := by
@@ -130,12 +131,12 @@ def uaFeeState (s : ContractState) (strat tok : Address) : ContractState :=
 /-- AA price and signed gain as `_virtualPriceAux` returns them. -/
 def uaAA (s : ContractState) (strat tok : Address) : Uint256 × Int256 :=
   virtualPriceValue (uaFeeState s strat tok) (s.readAddrSlot aaTrancheSlot) (uaNav s strat tok)
-    (uaLastNAV s) (s.readSlot lastNAVAASlot) (s.readSlot trancheAPRSplitRatioSlot)
+    (uaLastNAV s) (s.readSlot lastNAVAASlot) (accruedPendingManagementFees s strat)
 
 /-- BB price and signed gain as `_virtualPriceAux` returns them. -/
 def uaBB (s : ContractState) (strat tok : Address) : Uint256 × Int256 :=
   virtualPriceValue (uaFeeState s strat tok) (s.readAddrSlot bbTrancheSlot) (uaNav s strat tok)
-    (uaLastNAV s) (s.readSlot lastNAVBBSlot) (s.readSlot trancheAPRSplitRatioSlot)
+    (uaLastNAV s) (s.readSlot lastNAVBBSlot) (accruedPendingManagementFees s strat)
 
 /-- Saved AA NAV after the signed gain. -/
 def uaNewNavAA (s : ContractState) (strat tok : Address) : Uint256 :=
@@ -145,10 +146,10 @@ def uaNewNavAA (s : ContractState) (strat tok : Address) : Uint256 :=
 def uaNewNavBB (s : ContractState) (strat tok : Address) : Uint256 :=
   toUint256 (Core.Int256.add (toInt256 (s.readSlot lastNAVBBSlot)) (uaBB s strat tok).2)
 
-/-- The shutdown decision of `_updateAccounting` (L240). -/
+/-- The shutdown decision of `_updateAccounting` (L249):
+    `(_lastNAVBB != 0 && nextNAVBB == 0) || (_lastNAV != 0 && nav == 0)`. -/
 def uaShutdown (s : ContractState) (strat tok : Address) : Bool :=
-  (if (uaBB s strat tok).2 < toInt256 0 ∧
-      Core.Int256.neg (uaBB s strat tok).2 ≥ toInt256 (s.readSlot lastNAVBBSlot) then true else false) ||
+  (s.readSlot lastNAVBBSlot != 0 && uaNewNavBB s strat tok == 0) ||
   (uaLastNAV s != 0 && uaNav s strat tok == 0)
 
 
@@ -170,10 +171,10 @@ def sdEpoch (u : ContractState) : ContractState :=
   ((if u.readSlot pausedSlot != 0 then u else u.writeSlot pausedSlot 1).writeSlot
     allowBBWithdrawRequestSlot 0).writeSlot skipDefaultCheckSlot 1
 
-/-- Storage after both saved NAVs have been updated. -/
+/-- Storage after both saved NAVs have been updated and `pendingManagementFees` reset to `0`. -/
 def uaNavState (s : ContractState) (strat tok : Address) : ContractState :=
-  ((uaFeeState s strat tok).writeSlot lastNAVAASlot (uaNewNavAA s strat tok)).writeSlot
-    lastNAVBBSlot (uaNewNavBB s strat tok)
+  (((uaFeeState s strat tok).writeSlot lastNAVAASlot (uaNewNavAA s strat tok)).writeSlot
+    lastNAVBBSlot (uaNewNavBB s strat tok)).writeSlot pendingManagementFeesSlot 0
 
 /-- Post-storage of the accounting step, up to the shutdown hook `sd`. -/
 def updateAccountingState (sd : ContractState → ContractState) (s : ContractState)
@@ -193,10 +194,9 @@ theorem Jrnl.write {X t : ContractState} (h : Jrnl X t) (n : Nat) (v : Uint256) 
   rfl
 
 theorem uaShutdown_of_12 {s : ContractState} {strat tok : Address}
-    (h1 : (uaBB s strat tok).2 < toInt256 0)
-    (h2 : Core.Int256.neg (uaBB s strat tok).2 ≥ toInt256 (s.readSlot lastNAVBBSlot)) :
-    uaShutdown s strat tok = true := by
-  unfold uaShutdown; rw [if_pos ⟨h1, h2⟩]; rfl
+    (h12 : ((s.readSlot lastNAVBBSlot != 0 && uaNewNavBB s strat tok == 0) ||
+      (uaLastNAV s != 0 && uaNav s strat tok == 0)) = true) :
+    uaShutdown s strat tok = true := h12
 
 theorem uaShutdown_of_3 {s : ContractState} {strat tok : Address}
     (h3 : (uaLastNAV s != 0 && uaNav s strat tok == 0) = true) :
@@ -204,12 +204,10 @@ theorem uaShutdown_of_3 {s : ContractState} {strat tok : Address}
   unfold uaShutdown; rw [h3]; simp
 
 theorem uaShutdown_false {s : ContractState} {strat tok : Address}
-    (h12 : ¬ ((uaBB s strat tok).2 < toInt256 0 ∧
-      Core.Int256.neg (uaBB s strat tok).2 ≥ toInt256 (s.readSlot lastNAVBBSlot)))
-    (h3 : ¬ (uaLastNAV s != 0 && uaNav s strat tok == 0) = true) :
+    (h : ¬ (((s.readSlot lastNAVBBSlot != 0 && uaNewNavBB s strat tok == 0) ||
+      (uaLastNAV s != 0 && uaNav s strat tok == 0)) = true)) :
     uaShutdown s strat tok = false := by
-  unfold uaShutdown; rw [if_neg h12]
-  simpa using h3
+  unfold uaShutdown; simpa using h
 
 @[simp] theorem uaFeeState_thisAddress (s : ContractState) (strat tok : Address) :
     (uaFeeState s strat tok).thisAddress = s.thisAddress := by
@@ -220,11 +218,19 @@ theorem uaShutdown_false {s : ContractState} {strat tok : Address}
   unfold uaFeeState; dsimp only; split <;> simp [readAddrSlot_writeSlot]
 
 theorem uaFeeState_readSlot (s : ContractState) (strat tok : Address) (n : Nat)
-    (h1 : n ≠ unclaimedFeesSlot) (h2 : n ≠ latestHarvestBlockSlot) :
+    (h1 : n ≠ unclaimedFeesSlot) (h2 : n ≠ latestHarvestBlockSlot)
+    (h3 : n ≠ pendingManagementFeesSlot := by decide) :
     (uaFeeState s strat tok).readSlot n = s.readSlot n := by
   unfold uaFeeState; dsimp only; split
-  · rw [ContractState.readSlot_writeSlot_other _ h1, managementAccruedState_readSlot s strat n h1 h2]
-  · exact managementAccruedState_readSlot s strat n h1 h2
+  · rw [ContractState.readSlot_writeSlot_other _ h1, managementAccruedState_readSlot s strat n h1 h2 h3]
+  · exact managementAccruedState_readSlot s strat n h1 h2 h3
+
+theorem uaFeeState_pendingManagementFees (s : ContractState) (strat tok : Address) :
+    (uaFeeState s strat tok).readSlot pendingManagementFeesSlot = accruedPendingManagementFees s strat := by
+  unfold uaFeeState; dsimp only; split
+  · rw [ContractState.readSlot_writeSlot_other _ (by decide)]
+    simp [managementAccruedState, ContractState.readSlot_writeSlot_other, ContractState.readSlot_writeSlot_same]
+  · simp [managementAccruedState, ContractState.readSlot_writeSlot_other, ContractState.readSlot_writeSlot_same]
 
 /-- The body of `_updateAccounting`, parametric in the shutdown hook. -/
 def uaBody (E : Bool → Contract Unit) (x : Contracts.ExecutableCallContext) : Contract Bool := do
@@ -233,36 +239,29 @@ def uaBody (E : Bool → Contract Unit) (x : Contracts.ExecutableCallContext) : 
   let _lastNAVBB ← getStorage IdleCDOCreditVault.lastNAVBB
   let _lastNAV ← Stdlib.Math.addPanic _lastNAVAA _lastNAVBB
   let nav ← IdleCDOCreditVault.getContractValue x
-  let _aprSplitRatio ← getStorage IdleCDOCreditVault.trancheAPRSplitRatio
   if nav > _lastNAV then
     let gain ← Stdlib.Math.subPanic nav _lastNAV
-    let _fee ← getStorage IdleCDOCreditVault.fee
-    let feeProd ← Stdlib.Math.mulPanic gain _fee
-    let feeAmount ← Stdlib.Math.divPanic feeProd IdleCDOCreditVault.FULL_ALLOC
+    let feeAmount ← IdleCDOCreditVault._performanceFee gain
     let _unclaimedFees ← getStorage IdleCDOCreditVault.unclaimedFees
     let next ← Stdlib.Math.addPanic _unclaimedFees feeAmount
     setStorage IdleCDOCreditVault.unclaimedFees next
   else
     Pure.pure ()
+  let _pendingManagementFees ← getStorage IdleCDOCreditVault.pendingManagementFees
   let _AATranche ← getStorageAddr IdleCDOCreditVault.AATranche
   let _BBTranche ← getStorageAddr IdleCDOCreditVault.BBTranche
-  let (_priceAA0, _totalAAGain) ← IdleCDOCreditVault._virtualPriceAux _AATranche nav _lastNAV _lastNAVAA _aprSplitRatio
-  let (_priceBB, _totalBBGain) ← IdleCDOCreditVault._virtualPriceAux _BBTranche nav _lastNAV _lastNAVBB _aprSplitRatio
+  let (_priceAA0, _totalAAGain) ← IdleCDOCreditVault._virtualPriceAux _AATranche nav _lastNAV _lastNAVAA _pendingManagementFees
+  let (_priceBB, _totalBBGain) ← IdleCDOCreditVault._virtualPriceAux _BBTranche nav _lastNAV _lastNAVBB _pendingManagementFees
   let mut _priceAA := _priceAA0
   let newNAVAA ← Stdlib.Math.addPanic (toInt256 _lastNAVAA) _totalAAGain
-  setStorage IdleCDOCreditVault.lastNAVAA (toUint256 newNAVAA)
+  let nextNAVAA := toUint256 newNAVAA
+  setStorage IdleCDOCreditVault.lastNAVAA nextNAVAA
   let newNAVBB ← Stdlib.Math.addPanic (toInt256 _lastNAVBB) _totalBBGain
-  setStorage IdleCDOCreditVault.lastNAVBB (toUint256 newNAVBB)
+  let nextNAVBB := toUint256 newNAVBB
+  setStorage IdleCDOCreditVault.lastNAVBB nextNAVBB
+  setStorage IdleCDOCreditVault.pendingManagementFees 0
   let mut shutdown := 0
-  if _totalBBGain < toInt256 0 then
-    let negBBGain ← Stdlib.Math.negPanic _totalBBGain
-    if negBBGain ≥ toInt256 _lastNAVBB then
-      shutdown := 1
-    else
-      Pure.pure ()
-  else
-    Pure.pure ()
-  if _lastNAV != 0 && nav == 0 then
+  if (_lastNAVBB != 0 && nextNAVBB == 0) || (_lastNAV != 0 && nav == 0) then
     shutdown := 1
   else
     Pure.pure ()
@@ -296,8 +295,10 @@ theorem uaBody_epoch : IdleCDOEpochVariant._updateAccounting = uaBody IdleCDOEpo
 theorem uaNavState_readSlot_skip (s : ContractState) (strat tok : Address) :
     (uaNavState s strat tok).readSlot skipDefaultCheckSlot = s.readSlot skipDefaultCheckSlot := by
   unfold uaNavState
-  rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_other _ (by decide)]
-  exact uaFeeState_readSlot s strat tok _ (by decide) (by decide)
+  rw [ContractState.readSlot_writeSlot_other _ (by decide),
+      ContractState.readSlot_writeSlot_other _ (by decide),
+      ContractState.readSlot_writeSlot_other _ (by decide)]
+  exact uaFeeState_readSlot s strat tok _ (by decide) (by decide) (by decide)
 
 theorem ua_finish_noshut (sd : ContractState → ContractState) {s : ContractState} {strat tok : Address}
     (hsd : uaShutdown s strat tok = false) (c r) :
@@ -345,8 +346,7 @@ macro "ua_shut" : tactic => `(tactic| (
       peel y5 s5 hy5
       obtain rfl := setStorage_inv hy5
       obtain ⟨hb, rfl⟩ := pure_success.mp h
-      have hsd : uaShutdown s strat tok = true := by
-        first | exact uaShutdown_of_3 hf3 | exact uaShutdown_of_12 hf1 hf2
+      have hsd : uaShutdown s strat tok = true := uaShutdown_of_12 hshut
       refine ⟨by rw [← hb, hsd]; rfl, fun _ => ?_, ua_finish_shut sd hsd hJ 0 (by rw [if_pos hf5])⟩
       intro h0
       apply hf4
@@ -362,8 +362,7 @@ macro "ua_shut" : tactic => `(tactic| (
       peel y5 s5 hy5
       obtain rfl := setStorage_inv hy5
       obtain ⟨hb, rfl⟩ := pure_success.mp h
-      have hsd : uaShutdown s strat tok = true := by
-        first | exact uaShutdown_of_3 hf3 | exact uaShutdown_of_12 hf1 hf2
+      have hsd : uaShutdown s strat tok = true := uaShutdown_of_12 hshut
       refine ⟨by rw [← hb, hsd]; rfl, fun _ => ?_, ua_finish_shut sd hsd hJ _ (by rw [if_neg hf5])⟩
       intro h0
       apply hf4
@@ -380,10 +379,7 @@ macro "ua_noshut" : tactic => `(tactic| (
   peel y5 s5 hy5
   obtain rfl := setStorage_inv hy5
   obtain ⟨hb, rfl⟩ := pure_success.mp h
-  have hsd : uaShutdown s strat tok = false := by
-    first
-    | exact uaShutdown_false (fun h => hf2 h.2) hf3
-    | exact uaShutdown_false (fun h => hf1 h.1) hf3
+  have hsd : uaShutdown s strat tok = false := uaShutdown_false hshut
   exact ⟨by rw [← hb, hsd]; rfl, (fun h => by rw [hsd] at h; cases h), ua_finish_noshut sd hsd _ _⟩))
 
 
@@ -393,6 +389,11 @@ macro "ua_noshut" : tactic => `(tactic| (
 set_option hygiene false in
 /-- Everything after the performance-fee step of `_updateAccounting`. -/
 macro "ua_tail" : tactic => `(tactic| (
+  gget pmf hpmf
+  have hpmf' : pmf = accruedPendingManagementFees s strat :=
+    hpmf.trans (by rw [withCallsRd_readSlot, uaFeeState_pendingManagementFees])
+  clear hpmf
+  subst hpmf'
   gaddr A hA
   gaddr B hB
   have hA' : A = s.readAddrSlot aaTrancheSlot := hA.trans (by simp)
@@ -414,43 +415,23 @@ macro "ua_tail" : tactic => `(tactic| (
   astepE nB hnB
   peel y2 sy2 hy2
   obtain rfl := setStorage_inv hy2
+  peel ypmf sypmf hypmf
+  obtain rfl := setStorage_inv hypmf
   simp only [withCallsRd_withCallsRd, request_calls_slot] at h
-  have hQ : ((uaFeeState s strat tok).writeSlot IdleCDOCreditVault.lastNAVAA.slot (toUint256 nA)).writeSlot
-      IdleCDOCreditVault.lastNAVBB.slot (toUint256 nB) = uaNavState s strat tok := by
+  have hBval : toUint256 nB = uaNewNavBB s strat tok := by subst hnB; rfl
+  have hQ : (((uaFeeState s strat tok).writeSlot IdleCDOCreditVault.lastNAVAA.slot (toUint256 nA)).writeSlot
+      IdleCDOCreditVault.lastNAVBB.slot (toUint256 nB)).writeSlot
+      IdleCDOCreditVault.pendingManagementFees.slot 0 = uaNavState s strat tok := by
     subst hnA hnB; rfl
-  rw [hQ] at h
-  by_cases hf1 : (uaBB s strat tok).2 < toInt256 0
-  · rw [if_pos hf1] at h
-    astepE nb hnb
-    subst hnb
-    by_cases hf2 : Core.Int256.neg (uaBB s strat tok).2 ≥ toInt256 (s.readSlot lastNAVBBSlot)
-    · rw [if_pos hf2] at h
-      peelu
-      by_cases hf3 : (uaLastNAV s != 0 && uaNav s strat tok == 0) = true
-      · rw [if_pos hf3] at h
-        peelu
-        ua_shut
-      · rw [if_neg hf3] at h
-        peelu
-        ua_shut
-    · rw [if_neg hf2] at h
-      peelu
-      by_cases hf3 : (uaLastNAV s != 0 && uaNav s strat tok == 0) = true
-      · rw [if_pos hf3] at h
-        peelu
-        ua_shut
-      · rw [if_neg hf3] at h
-        peelu
-        ua_noshut
-  · rw [if_neg hf1] at h
-    peelu
-    by_cases hf3 : (uaLastNAV s != 0 && uaNav s strat tok == 0) = true
-    · rw [if_pos hf3] at h
-      peelu
-      ua_shut
-    · rw [if_neg hf3] at h
-      peelu
-      ua_noshut))
+  rw [hQ, hBval] at h
+  by_cases hshut : ((s.readSlot lastNAVBBSlot != 0 && uaNewNavBB s strat tok == 0) ||
+      (uaLastNAV s != 0 && uaNav s strat tok == 0)) = true
+  · rw [if_pos hshut] at h
+    repeat peelu
+    ua_shut
+  · rw [if_neg hshut] at h
+    repeat peelu
+    ua_noshut))
 
 theorem uaBody_success (E : Bool → Contract Unit) (sd : ContractState → ContractState)
     (hE : ∀ {u u' : ContractState} {x : Unit}, E true u = .success x u' → Jrnl (sd u) u')
@@ -476,21 +457,32 @@ theorem uaBody_success (E : Bool → Contract Unit) (sd : ContractState → Cont
   obtain ⟨hnav1, c1, r1, rfl⟩ := contractValue_value href (by simpa using hne) (by simpa using hnt) hst
     (by simpa using hs) (by simpa using ht) hnav
   clear hnav
-  gget sp hsp
-  have hlA' : lA = s.readSlot lastNAVAASlot := hlA.trans (managementAccruedState_readSlot s strat lastNAVAASlot (by decide) (by decide))
-  have hlB' : lB = s.readSlot lastNAVBBSlot := hlB.trans (managementAccruedState_readSlot s strat lastNAVBBSlot (by decide) (by decide))
-  have hsp' : sp = s.readSlot trancheAPRSplitRatioSlot := hsp.trans (managementAccruedState_readSlot s strat trancheAPRSplitRatioSlot (by decide) (by decide))
+  have hlA' : lA = s.readSlot lastNAVAASlot := hlA.trans (managementAccruedState_readSlot s strat lastNAVAASlot (by decide) (by decide) (by decide))
+  have hlB' : lB = s.readSlot lastNAVBBSlot := hlB.trans (managementAccruedState_readSlot s strat lastNAVBBSlot (by decide) (by decide) (by decide))
   have hL' : L = uaLastNAV s := by rw [hL, hlA', hlB']; rfl
   have hnav' : nav = uaNav s strat tok := hnav1
-  clear hlA hlB hsp hL hnav1
-  subst hlA' hlB' hsp' hL' hnav'
+  clear hlA hlB hL hnav1
+  subst hlA' hlB' hL' hnav'
   dsimp only at h
   by_cases hgt : uaNav s strat tok > uaLastNAV s
   · rw [if_pos hgt] at h
     astepE gain hgain
-    gget fee hfee
-    astepE fp hfp
-    astepE fa hfa
+    rw [bindM_success] at h
+    obtain ⟨fa, sfa, hfa0, h⟩ := h
+    unfold IdleCDOCreditVault._performanceFee at hfa0
+    rw [bindM_success] at hfa0
+    obtain ⟨fee, _, hfee0, hfa0⟩ := hfa0
+    obtain ⟨hfee, rfl⟩ := getStorage_inv hfee0
+    rw [bindM_success] at hfa0
+    obtain ⟨fp, _, hfp0, hfa0⟩ := hfa0
+    obtain ⟨hfp1, rfl⟩ := mulU_success.mp hfp0
+    obtain rfl := request_mul_value hfp1
+    rw [bindM_success] at hfa0
+    obtain ⟨fa', _, hfa1, hfa0⟩ := hfa0
+    obtain ⟨hfa2, rfl⟩ := divU_success.mp hfa1
+    obtain rfl := request_div_value hfa2
+    obtain ⟨rfl, rfl⟩ := pure_success.mp hfa0
+    clear hfee0 hfp0 hfp1 hfa1 hfa2 hfa0
     gget uf huf
     astepE nx hnx
     peel y sy hy
@@ -502,7 +494,7 @@ theorem uaBody_success (E : Bool → Contract Unit) (sd : ContractState → Cont
       unfold uaFeeState
       dsimp only
       rw [if_pos hgt]
-      subst hnx hfa hfp hgain huf hfee
+      subst hnx hgain huf hfee
       rfl
     rw [hF] at h
     ua_tail

@@ -21,11 +21,37 @@ def stopNormalEntry : Contract Address := do
 
 set_option maxHeartbeats 1000000 in
 theorem stopS0_normal_factor (ctx : Contracts.ExecutableCallContext) (apr : Uint256) :
-    stopS0 ctx apr 0 0 = (stopNormalEntry >>= fun strat => stopS1 ctx apr 0 0 false strat) := by
+    stopS0 ctx apr 0 0 =
+      (stopNormalEntry >>= fun strat =>
+        getStorage IdleCDOEpochVariant.pendingWithdrawFees >>= fun pendingFees =>
+          stopS1 ctx apr 0 0 false strat pendingFees) := by
+  funext s
   have hz : ((0 : Uint256) == 1) = false := by decide
   have hg : ¬ (0 : Uint256) > 1 := by decide
   simp only [stopS0, stopNormalEntry, hz, hg, Bool.false_eq_true, if_false, pure_bind_c,
     bind_assoc_c, ite_bind_c]
+  congr 1; funext _
+  congr 1; funext _
+  congr 1; funext strat
+  simp only [getStorage, Verity.bind, Bind.bind, Verity.pure, Pure.pure]
+  by_cases hcond : ((s.readSlot IdleCDOEpochVariant.isEpochRunning.slot == 0 ||
+      decide (s.blockTimestamp < s.readSlot IdleCDOEpochVariant.epochEndDate.slot)) = true)
+  · simp [hcond, Contracts.revertCustomError, Verity.require]
+  · simp only [hcond, Bool.false_eq_true, if_false]
+    cases hp : IdleCDOEpochVariant._pendingInstant s with
+    | revert msg s1 => rfl
+    | success pending s1 =>
+      have hp' := hp
+      simp only [IdleCDOEpochVariant._pendingInstant,
+        IdleCDOEpochVariant._strategyPendingInstantWithdraws,
+        Contract.hopCallView, getStorageAddr, getStorage,
+        Verity.bind, Bind.bind, Verity.pure, Pure.pure] at hp'
+      by_cases heq : s.thisAddress = s.readAddrSlot IdleCDOEpochVariant.strategy.slot <;>
+        simp [heq] at hp' <;>
+        rcases hp' with ⟨rfl, rfl⟩ <;>
+        by_cases hpi : (pending != 0) = true <;>
+        simp [IdleCDOEpochVariant._checkNotAllowed, hpi, Contracts.revertCustomError, Verity.require,
+          ContractState.enterHop, ContractState.exitHop, ContractState.readSlot, ContractState.storage]
 
 structure StopPreparationPacket where
   interest : Uint256
@@ -39,23 +65,32 @@ def stopNormalPreparation (ctx : Contracts.ExecutableCallContext) (strat : Addre
     Contract StopPreparationPacket := do
   IdleCDOEpochVariant._skimDonatedAssets ctx
   let interest ← IdleCDOEpochVariant._resolveStopEpochInterest 0
-  let prepared ← IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx strat interest
+  let _isProg2 ← getStorage IdleCDOEpochVariant.isProgrammableBorrower
+  let prepared ← IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0Resolved ctx strat interest (_isProg2 != 0)
   let pending ← IdleCDOEpochVariant._strategyPendingWithdraws strat
   let minted ← getStorage IdleCDOEpochVariant.isInterestMinted
   Pure.pure ⟨interest, prepared.1, prepared.2, pending, minted != 0⟩
 
 set_option maxHeartbeats 1000000 in
 theorem stopS1_normal_factor (ctx : Contracts.ExecutableCallContext) (apr : Uint256) (strat : Address) :
-    stopS1 ctx apr 0 0 false strat =
+    (getStorage IdleCDOEpochVariant.pendingWithdrawFees >>= fun pendingFees =>
+      stopS1 ctx apr 0 0 false strat pendingFees) =
       (stopNormalPreparation ctx strat >>= fun p =>
         stopS2 ctx apr 0 false strat p.interest p.pendingFees p.expected 0 p.expected p.minted
           (if p.minted = true then 0 else p.expected) p.pending PUnit.unit) := by
+  funext s
+  have hne : ((0 : Uint256) != 0) = false := by decide
+  change stopS1 ctx apr 0 0 false strat (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) s = _
+  revert s
+  rw [← funext_iff]
   simp only [stopS1, stopNormalPreparation, IdleCDOEpochVariant._beforeStopEpoch,
-    Bool.false_eq_true, if_false, pure_bind_c, bind_assoc_c, beq_self_eq_true, Bool.and_true]
+    hne, Bool.false_eq_true, if_false, pure_bind_c, bind_assoc_c, beq_self_eq_true, Bool.and_true]
   congr 1
   funext skimmed
   congr 1
   funext interest
+  congr 1
+  funext isProg2
   congr 1
   funext prepared
   rcases prepared with ⟨expected, fees⟩

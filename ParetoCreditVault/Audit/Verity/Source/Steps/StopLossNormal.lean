@@ -5,22 +5,22 @@ open ParetoCreditVault.Audit.Verity.Source ParetoCreditVault.Audit.Verity.Source
 open ParetoCreditVault.Audit.Verity.Source.Strategy ParetoCreditVault.Audit.Verity.Source.StepsCdo
 
 def stopLossCashPullAmount (s : ContractState) (strat tok : Address) (loss : Uint256) : Uint256 :=
-  EVM.Uint256.add (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot)
-    (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).1
+  EVM.Uint256.add (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
+    (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).1
 
 def stopLossCashState (s : ContractState) (strat tok : Address) (apr loss : Uint256) : ContractState :=
-  let pref := stopNormalCashPrefixState s strat tok
+  let pref := stopLossCashPrefixState s strat tok
   let preview := stopLossPreviewValue pref strat tok loss
   stopLossPulledCashState pref strat tok apr preview.1
     (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
-    (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot) preview.2 (stopLossCashPullAmount s strat tok loss)
+    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) preview.2 (stopLossCashPullAmount s strat tok loss)
 
 /-- Selects the successful borrower CALL for each representation of the exact loss prefix. -/
 def StopLossCashPullReady (ctx : Contracts.ExecutableCallContext) (s : ContractState)
     (strat tok : Address) (loss : Uint256) : Prop :=
   ∀ e c r, ∃ u, Contract.selfCall
     (IdleCDOEpochVariant.getFundsFromBorrower ctx (stopLossCashPullAmount s strat tok loss))
-    (withJ (stopNormalCashPrefixState s strat tok) e c r) = .success () u
+    (withJ (stopLossCashPrefixState s strat tok) e c r) = .success () u
 
 set_option maxHeartbeats 2500000 in
 theorem stopEpoch_loss_cash_success {ctx : Contracts.ExecutableCallContext}
@@ -31,14 +31,15 @@ theorem stopEpoch_loss_cash_success {ctx : Contracts.ExecutableCallContext}
     (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
     (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
     (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
+    (hL : loss ≠ 0)
     (hReady : StopLossCashPullReady ctx s strat tok loss)
     (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
     Jrnl (stopLossCashState s strat tok apr loss) t := by
-  obtain ⟨v, hjv, h3⟩ := stopEpoch_loss_cash_prefix_success href hI hST hC hP hM h
-  have hk := (keep_stopNormalCashPrefix hI).of_jrnl hjv
+  obtain ⟨v, hjv, h3⟩ := stopEpoch_loss_cash_prefix_success href hI hST hC hP hM hL h
+  have hk := (keep_stopLossCashPrefix hI).of_jrnl hjv
   have hiv : StopInv strat tok aa v := by
     apply stopInv_of_keep hI hk
-    rw [stopJrnl_readSlot hjv, stopNormalCashPrefix_pb0 hI]
+    rw [stopJrnl_readSlot hjv, stopLossCashPrefix_pb0 hI]
   have hstv : v.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat := by
     change wordToAddress _ = strat
     rw [hk.keys (.addr IdleCDOEpochVariant.strategyToken.slot) trivial]
@@ -64,21 +65,21 @@ theorem stopEpoch_loss_cash_success {ctx : Contracts.ExecutableCallContext}
 
 def stopLossMintPullAmount (s : ContractState) (strat tok : Address) (loss : Uint256) : Uint256 :=
   EVM.Uint256.add ((0 : Uint256))
-    (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).1
+    (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).1
 
 def stopLossMintState (s : ContractState) (strat tok aa : Address) (apr loss : Uint256) : ContractState :=
-  let pref := stopNormalCashPrefixState s strat tok
+  let pref := stopLossCashPrefixState s strat tok
   let preview := stopLossPreviewValue pref strat tok loss
   stopLossPulledMintState pref strat tok aa apr preview.1
     (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
-    (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot) preview.2 (stopLossMintPullAmount s strat tok loss)
+    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) preview.2 (stopLossMintPullAmount s strat tok loss)
 
 /-- Selects the successful borrower CALL for each representation of the exact loss prefix. -/
 def StopLossMintPullReady (ctx : Contracts.ExecutableCallContext) (s : ContractState)
     (strat tok : Address) (loss : Uint256) : Prop :=
   ∀ e c r, ∃ u, Contract.selfCall
     (IdleCDOEpochVariant.getFundsFromBorrower ctx (stopLossMintPullAmount s strat tok loss))
-    (withJ (stopNormalCashPrefixState s strat tok) e c r) = .success () u
+    (withJ (stopLossCashPrefixState s strat tok) e c r) = .success () u
 
 set_option maxHeartbeats 2500000 in
 theorem stopEpoch_loss_minted_success {ctx : Contracts.ExecutableCallContext}
@@ -89,14 +90,15 @@ theorem stopEpoch_loss_minted_success {ctx : Contracts.ExecutableCallContext}
     (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
     (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
     (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0)
+    (hL : loss ≠ 0)
     (hReady : StopLossMintPullReady ctx s strat tok loss)
     (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
     Jrnl (stopLossMintState s strat tok aa apr loss) t := by
-  obtain ⟨v, hjv, h3⟩ := stopEpoch_loss_minted_prefix_success href hI hST hC hP hM h
-  have hk := (keep_stopNormalCashPrefix hI).of_jrnl hjv
+  obtain ⟨v, hjv, h3⟩ := stopEpoch_loss_minted_prefix_success href hI hST hC hP hM hL h
+  have hk := (keep_stopLossCashPrefix hI).of_jrnl hjv
   have hiv : StopInv strat tok aa v := by
     apply stopInv_of_keep hI hk
-    rw [stopJrnl_readSlot hjv, stopNormalCashPrefix_pb0 hI]
+    rw [stopJrnl_readSlot hjv, stopLossCashPrefix_pb0 hI]
   have hstv : v.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat := by
     change wordToAddress _ = strat
     rw [hk.keys (.addr IdleCDOEpochVariant.strategyToken.slot) trivial]

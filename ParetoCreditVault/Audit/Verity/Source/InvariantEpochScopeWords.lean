@@ -132,7 +132,7 @@ theorem strategy_request_wordScope (e : StrategyRequestEntry) : Hoare wordScopeF
   all_goals intros
   all_goals exact ⟨⟨rfl,fun _ _ => rfl,fun _ _ _ _ => rfl⟩,trivial⟩
 
-theorem strategy_setApr_wordScope (apr : Uint256) : Hoare wordScopeFrm (IdleCreditVault.setApr apr) := by
+theorem strategy_setApr_wordScope (ctx : Contracts.ExecutableCallContext) (apr : Uint256) : Hoare wordScopeFrm (IdleCreditVault.setApr ctx apr) := by
   repeat' (first
     | word_scope_write_leaf
     | word_scope_token_leaf
@@ -195,12 +195,12 @@ theorem strategy_request_wordScope_nonvacuous : ∀ e ∈ EpochStrategyRequestWi
     (strategy_request_wordScope e _ _ _ trivial h).1⟩
 
 theorem strategy_setApr_wordScope_nonvacuous : ∃ (s q : ContractState) (v : Unit) (a : Address),
-    wordScopeFrm.I (strategyEntryState s a) ∧ Hoare wordScopeFrm (IdleCreditVault.setApr 1) ∧
-    IdleCreditVault.setApr 1 (strategyEntryState s a) = .success v q ∧ WordScope (strategyEntryState s a) q := by
-  obtain ⟨s,q,v,a,hw,hi,hI,hF,h,hpost⟩ := EpochStrategyScalarWitness.entries_nonvacuous (.setApr 1)
+    wordScopeFrm.I (strategyEntryState s a) ∧ Hoare wordScopeFrm (IdleCreditVault.setApr Steps.Witness.ctx 1) ∧
+    IdleCreditVault.setApr Steps.Witness.ctx 1 (strategyEntryState s a) = .success v q ∧ WordScope (strategyEntryState s a) q := by
+  obtain ⟨s,q,v,a,hw,hi,hI,hF,h,hpost⟩ := EpochStrategyScalarWitness.entries_nonvacuous (.setApr Steps.Witness.ctx 1)
     (by simp [EpochStrategyScalarWitness.entries])
-  exact ⟨s,q,v,a,trivial,strategy_setApr_wordScope 1,h,
-    (strategy_setApr_wordScope 1 _ _ _ trivial h).1⟩
+  exact ⟨s,q,v,a,trivial,strategy_setApr_wordScope Steps.Witness.ctx 1,h,
+    (strategy_setApr_wordScope Steps.Witness.ctx 1 _ _ _ trivial h).1⟩
 
 theorem tranche_wordScope_nonvacuous (isBB : Bool) : ∀ e ∈ EpochTrancheWitness.entries,
     ∃ (s q : ContractState) (v : e.resultType) (a tr : Address),

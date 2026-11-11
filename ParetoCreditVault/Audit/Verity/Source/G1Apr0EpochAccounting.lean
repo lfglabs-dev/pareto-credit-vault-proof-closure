@@ -293,7 +293,7 @@ theorem generated_running_nondefault_prepared_stop_epoch_nat
 
 theorem stopS1_running_nonempty_cash_epoch_nat
     {ctx : Contracts.ExecutableCallContext} {strat tok aa : Address}
-    {interest : Uint256} {s t : ContractState}
+    {interest pendingFees : Uint256} {s t : ContractState}
     (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
     (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
     (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
@@ -302,7 +302,7 @@ theorem stopS1_running_nonempty_cash_epoch_nat
     (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
     (hrunning : s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0)
     (hnd : t.readSlot IdleCDOEpochVariant.defaulted.slot = 0)
-    (h : stopS1 ctx 0 interest 0 false strat s = .success () t) :
+    (h : stopS1 ctx 0 interest 0 false strat pendingFees s = .success () t) :
     (strategySlot t strat 216).val = (strategySlot s strat 216).val + 1 := by
   simp only [stopS1, IdleCDOEpochVariant._beforeStopEpoch, pure_bind_c] at h
   peel ignored v hskim

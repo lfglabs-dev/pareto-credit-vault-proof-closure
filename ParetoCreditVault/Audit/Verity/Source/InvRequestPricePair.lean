@@ -14,7 +14,7 @@ theorem withdrawOps_preserves_checkpointPair_of_floor {s t : ContractState}
     (hna : s.thisAddress ≠ aaOf s) (hnb : s.thisAddress ≠ bbOf s)
     (ht : aaOf s ≠ bbOf s) (htr : tr = aaOf s ∨ tr = bbOf s)
     (hi : TrancheConsistency s) (hcp : CheckpointPair s)
-    (hf : und.val = amount.val * (tranchePriceValue s tr).val / 10^18)
+    (hf : und.val = amount.val * (lastSavedNAVValue s tr).val / (supplyAt s tr).val)
     (h : IdleCDOEpochVariant._withdrawOps ctx amount und tr s = .success v t) :
     CheckpointPair t := by
   have hne : s.thisAddress ≠ tr := by rcases htr with rfl | rfl <;> assumption
@@ -122,7 +122,7 @@ theorem nonvacuous : ∃ s t u v,
   obtain ⟨q,u,hq⟩ := ok_of_okB hok
   have hc := run_success_iff.mp hq
   have hqv := request_trancheToUnderlyings_checked_floor hc
-  have hx : (1000000000000000000 : Uint256).val * (tranchePriceValue s aa).val / 10^18 = 1000000 := by
+  have hx : (1000000000000000000 : Uint256).val * (lastSavedNAVValue s aa).val / (supplyAt s aa).val = 1000000 := by
     decide +kernel
   have he : q = 1000000 := by apply Core.Uint256.ext; exact hqv.trans hx
   subst q
@@ -137,7 +137,7 @@ theorem floor_nonvacuous : ∃ s t v,
     aaOf s ≠ bbOf s ∧ (aa = aaOf s ∨ aa = bbOf s) ∧
     TrancheConsistency s ∧ CheckpointPair s ∧
     (1000000000000000000 : Uint256) ≠ 0 ∧ (1000000 : Uint256) ≠ 0 ∧
-    (1000000 : Uint256).val = (1000000000000000000 : Uint256).val * (tranchePriceValue s aa).val / 10^18 ∧
+    (1000000 : Uint256).val = (1000000000000000000 : Uint256).val * (lastSavedNAVValue s aa).val / (supplyAt s aa).val ∧
     IdleCDOEpochVariant._withdrawOps ctx 1000000000000000000 1000000 aa s = .success v t ∧
     CheckpointPair t := by
   obtain ⟨s,t,u,v,hi,hna,hnb,ht,htr,hb,hcp,hn,hu,hc,h,hpost⟩ := nonvacuous

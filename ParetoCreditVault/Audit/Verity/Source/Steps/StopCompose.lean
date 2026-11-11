@@ -332,65 +332,87 @@ fun x _newApr _lossAmount0 _isRequestingAllFunds _strategy _interest _pendingWit
     let y ← Pure.pure ()
     __do_jp _pendingWithdraws y
 def stopS1 : Contracts.ExecutableCallContext →
-  Verity.Uint256 → Verity.Uint256 → Verity.Uint256 → Bool → Verity.Address → Verity.Contract Unit :=
-fun x _newApr _interest0 _lossAmount0 _isRequestingAllFunds _strategy => do
+  Verity.Uint256 → Verity.Uint256 → Verity.Uint256 → Bool → Verity.Address → Verity.Uint256 → Verity.Contract Unit :=
+fun x _newApr _interest0 _lossAmount0 _isRequestingAllFunds _strategy _pendingWithdrawFees => do
   let beforeStop ← IdleCDOEpochVariant._beforeStopEpoch _isRequestingAllFunds
   have _totBorrowed : Verity.Uint256 := beforeStop
   IdleCDOEpochVariant._skimDonatedAssets x
   let resolved ← IdleCDOEpochVariant._resolveStopEpochInterest _interest0
   have _interest : Verity.Uint256 := resolved
-  let __discr ←
-    IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 x _strategy
-        _interest
-  match __discr with
-    | (prepared, adjustedFees) =>
-      have _expectedInterest := prepared;
-      have _pendingWithdrawFees := adjustedFees;
-      do
-      let _pendingWithdraws0 ←
-        IdleCDOEpochVariant._strategyPendingWithdraws _strategy
-      have _pendingWithdraws : Verity.Uint256 := _pendingWithdraws0
-      have __do_jp : Verity.Uint256 → Verity.Uint256 → Verity.Uint256 → PUnit.{1} → Verity.Contract Unit :=
-        fun _expectedInterest _pendingWithdraws _totBorrowed y =>
-        have _grossInterest := _expectedInterest;
-        have __do_jp := fun _grossInterest _pendingWithdraws y => do
-          let _isInterestMinted ←
-            Verity.getStorage IdleCDOEpochVariant.isInterestMinted
-          have _mintInterest : Bool := _isInterestMinted != 0 && _isRequestingAllFunds == Bool.false
-          have _amountToPullFromBorrower : Verity.Uint256 := _expectedInterest
-          have __do_jp : Verity.Uint256 → Verity.Uint256 → PUnit.{1} → Verity.Contract Unit :=
-            stopS2 x _newApr _lossAmount0 _isRequestingAllFunds _strategy
-              _interest _pendingWithdrawFees _expectedInterest _totBorrowed _grossInterest _mintInterest
-          if _mintInterest = Bool.true then
-              have _amountToPullFromBorrower := 0;
-              do
-              let y ← Pure.pure PUnit.unit
-              __do_jp _amountToPullFromBorrower _pendingWithdraws y
-            else do
-              let y ← Pure.pure ()
-              __do_jp _amountToPullFromBorrower _pendingWithdraws y;
+  have __do_jp : Unit → Verity.Contract Unit := fun y => do
+    let _isProg2 ← Verity.getStorage IdleCDOEpochVariant.isProgrammableBorrower
+    let __discr ←
+      IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0Resolved x _strategy
+          _interest (_isProg2 != 0)
+    match __discr with
+      | (prepared, adjustedFees) =>
+        have _expectedInterest := prepared;
+        have _pendingWithdrawFees := adjustedFees;
+        do
+        let _pendingWithdraws0 ←
+          IdleCDOEpochVariant._strategyPendingWithdraws _strategy
+        have _pendingWithdraws : Verity.Uint256 := _pendingWithdraws0
+        have __do_jp : Verity.Uint256 → Verity.Uint256 → Verity.Uint256 → PUnit.{1} → Verity.Contract Unit :=
+          fun _expectedInterest _pendingWithdraws _totBorrowed y =>
+          have _grossInterest := _expectedInterest;
+          have __do_jp := fun _grossInterest _pendingWithdraws y => do
+            let _isInterestMinted ←
+              Verity.getStorage IdleCDOEpochVariant.isInterestMinted
+            have _mintInterest : Bool := _isInterestMinted != 0 && _isRequestingAllFunds == Bool.false
+            have _amountToPullFromBorrower : Verity.Uint256 := _expectedInterest
+            have __do_jp : Verity.Uint256 → Verity.Uint256 → PUnit.{1} → Verity.Contract Unit :=
+              stopS2 x _newApr _lossAmount0 _isRequestingAllFunds _strategy
+                _interest _pendingWithdrawFees _expectedInterest _totBorrowed _grossInterest _mintInterest
+            if _mintInterest = Bool.true then
+                have _amountToPullFromBorrower := 0;
+                do
+                let y ← Pure.pure PUnit.unit
+                __do_jp _amountToPullFromBorrower _pendingWithdraws y
+              else do
+                let y ← Pure.pure ()
+                __do_jp _amountToPullFromBorrower _pendingWithdraws y;
+          if _isRequestingAllFunds = Bool.true then do
+            let g ← Verity.Stdlib.Math.SubPanic.subPanic _expectedInterest _totBorrowed
+            have _grossInterest : Verity.Uint256 := g
+            let y ← Pure.pure PUnit.unit
+            __do_jp _grossInterest _pendingWithdraws y
+          else do
+            let y ← Pure.pure ()
+            __do_jp _grossInterest _pendingWithdraws y
         if _isRequestingAllFunds = Bool.true then do
-          let g ← Verity.Stdlib.Math.SubPanic.subPanic _expectedInterest _totBorrowed
-          have _grossInterest : Verity.Uint256 := g
-          let y ← Pure.pure PUnit.unit
-          __do_jp _grossInterest _pendingWithdraws y
-        else do
-          let y ← Pure.pure ()
-          __do_jp _grossInterest _pendingWithdraws y
-      if _isRequestingAllFunds = Bool.true then do
-          let _strategyToken ←
-            Verity.getStorageAddr IdleCDOEpochVariant.strategyToken
-          let strategyTokenBalance ←
-            IdleCDOEpochVariant._contractTokenBalance x _strategyToken
-          let tb ← Verity.Stdlib.Math.AddPanic.addPanic _totBorrowed strategyTokenBalance
-          have _totBorrowed : Verity.Uint256 := tb
-          let ei ← Verity.Stdlib.Math.AddPanic.addPanic _expectedInterest _totBorrowed
-          have _expectedInterest : Verity.Uint256 := ei
-          let y ← Pure.pure PUnit.unit
-          __do_jp _expectedInterest _pendingWithdraws _totBorrowed y
-        else do
-          let y ← Pure.pure ()
-          __do_jp _expectedInterest _pendingWithdraws _totBorrowed y
+            let _strategyToken ←
+              Verity.getStorageAddr IdleCDOEpochVariant.strategyToken
+            let strategyTokenBalance ←
+              IdleCDOEpochVariant._contractTokenBalance x _strategyToken
+            let tb ← Verity.Stdlib.Math.AddPanic.addPanic _totBorrowed strategyTokenBalance
+            have _totBorrowed : Verity.Uint256 := tb
+            let ei ← Verity.Stdlib.Math.AddPanic.addPanic _expectedInterest _totBorrowed
+            have _expectedInterest : Verity.Uint256 := ei
+            let y ← Pure.pure PUnit.unit
+            __do_jp _expectedInterest _pendingWithdraws _totBorrowed y
+          else do
+            let y ← Pure.pure ()
+            __do_jp _expectedInterest _pendingWithdraws _totBorrowed y
+  if (_lossAmount0 != 0) = Bool.true then do
+    let _isProg ← Verity.getStorage IdleCDOEpochVariant.isProgrammableBorrower
+    have allowedLossInterest := 0;
+    have __do_jp_1 := fun allowedLossInterest y => do
+      IdleCDOEpochVariant._checkNotAllowed (_isRequestingAllFunds || _interest != allowedLossInterest)
+      let y ← Verity.setStorage IdleCDOEpochVariant.expectedEpochInterest _pendingWithdrawFees
+      __do_jp y;
+    if (_isProg != 0) = Bool.true then
+      have allowedLossInterest := _pendingWithdrawFees;
+      do
+      let y ← Pure.pure PUnit.unit
+      __do_jp_1 allowedLossInterest y
+    else
+      have allowedLossInterest := 0;
+      do
+      let y ← Pure.pure PUnit.unit
+      __do_jp_1 allowedLossInterest y
+  else do
+    let y ← Pure.pure ()
+    __do_jp y
 def stopS0 : Contracts.ExecutableCallContext →
   Verity.Uint256 → Verity.Uint256 → Verity.Uint256 → Verity.Contract Unit :=
 fun x _newApr _interest0 _lossAmount0 => do
@@ -406,16 +428,9 @@ fun x _newApr _interest0 _lossAmount0 => do
   let _epochEndDate ← Verity.getStorage IdleCDOEpochVariant.epochEndDate
   have __do_jp : Verity.Uint256 → Unit → Verity.Contract Unit := fun _pendingWithdrawFees y =>
     have __do_jp := fun _pendingWithdrawFees y =>
-      have __do_jp := fun _pendingWithdrawFees y =>
-        have _totBorrowed := 0;
-        stopS1 x _newApr _interest0 _lossAmount0 _isRequestingAllFunds
-          _strategy;
-      if _isRequestingAllFunds = Bool.true then do
-        let y ← IdleCDOEpochVariant._checkNotAllowed (_lossAmount0 != 0)
-        __do_jp _pendingWithdrawFees y
-      else do
-        let y ← Pure.pure ()
-        __do_jp _pendingWithdrawFees y;
+      have _totBorrowed := 0;
+      stopS1 x _newApr _interest0 _lossAmount0 _isRequestingAllFunds
+        _strategy _pendingWithdrawFees;
     if _interest0 > 1 then do
       let y ←
         IdleCDOEpochVariant._checkNotAllowed
@@ -707,8 +722,9 @@ theorem stopS1_frame {strat tok aa : Address}
     (_lossAmount0 : Verity.Uint256)
     (_isRequestingAllFunds : Bool)
     (_strategy : Verity.Address)
+    (_pendingWithdrawFees : Verity.Uint256)
     (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ _strategy = s.readAddrSlot strategySlot)
-    : Hoare (stopFrm strat tok aa stopKeep) (stopS1 x _newApr _interest0 _lossAmount0 _isRequestingAllFunds _strategy) := by
+    : Hoare (stopFrm strat tok aa stopKeep) (stopS1 x _newApr _interest0 _lossAmount0 _isRequestingAllFunds _strategy _pendingWithdrawFees) := by
   simp -zeta only [stopS1]
   repeat' (first
     | stop_zeta_scalar
@@ -718,6 +734,8 @@ theorem stopS1_frame {strat tok aa : Address}
     | exact stop_beforeStop_frame _
     | exact stop_skim_frame _
     | exact stop_of_cdo (stopEpoch_resolveInterest_frame _ _ _ _)
+    | exact stop_checkNotAllowed_frame _
+    | exact stop_prepareResolved_frame _ _ _ _ ha
     | exact stop_prepare_frame _ _ _ ha
     | exact stop_stratPending_frame _
     | exact stop_contractTokenBalance_frame _ _

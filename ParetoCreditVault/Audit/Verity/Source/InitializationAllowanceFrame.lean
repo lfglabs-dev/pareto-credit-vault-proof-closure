@@ -126,12 +126,15 @@ theorem profile_constructor :
   simp only [Tokens.IdleCDOTranche._constructor]
   repeat' first | with_reducible exact profile_addr _ _ | hoare_step
 
-theorem profile_setAprs (apr duration buffer : Uint256) :
+theorem profile_setAprs (ctx : ExecutableCallContext) (apr duration buffer : Uint256) :
     Hoare (valueFrm n account spender values)
-      (Strategy.IdleCreditVault.setAprsWithBuffer apr duration buffer) := by
-  simp -zeta only [Strategy.IdleCreditVault.setAprsWithBuffer, Strategy.IdleCreditVault.setApr]
+      (Strategy.IdleCreditVault.setAprsWithBuffer ctx apr duration buffer) := by
+  simp -zeta only [Strategy.IdleCreditVault.setAprsWithBuffer, Strategy.IdleCreditVault.setApr,
+    Strategy.IdleCreditVault._cdoIsEpochRunning]
   repeat' hoare_step
-  all_goals exact fun s hi => ⟨rfl, profile_writeSlot s _ _ hi⟩
+  all_goals first
+    | exact fun s hi => ⟨rfl, profile_writeSlot s _ _ hi⟩
+    | exact fun s c r hi => ⟨rfl, hi⟩
 
 /-- Successful generated underlying approval writes precisely its sender row. -/
 theorem approve_observations {s t : ContractState} {a : Address} {w : Uint256} {v : Bool}
@@ -732,7 +735,7 @@ macro "initialize_allowance_observation" install:tactic : tactic => `(tactic| (
     | (minter_head hs "hopCall"; guard_hyp hr : _;
        obtain ⟨hcallThis, hr⟩ := uniform_point_success
          (n := rowIndex) (account := cdo) (spender := strategy) world cdo amount _
-         (fun _ => profile_hop _ _ (profile_setAprs _ _ _)) hs hthis hworld hr
+         (fun _ => profile_hop _ _ (profile_setAprs _ _ _ _)) hs hthis hworld hr
        have hthis := hcallThis.trans hthis; clear hs)
     | (guard_hyp hs : _; obtain ⟨rfl, rfl⟩ := pure_success.mp hs)
     | vprim! hs
@@ -850,7 +853,7 @@ macro "initialize_reverse_observation" : tactic => `(tactic| (
        obtain ⟨hcallThis, hi⟩ := profile_success _ (profile_view _ _) hs hi
        have hthis := hcallThis.trans hthis; clear hs)
     | (minter_head hs "hopCall";
-       obtain ⟨hcallThis, hi⟩ := profile_success _ (profile_hop _ _ (profile_setAprs _ _ _)) hs hi
+       obtain ⟨hcallThis, hi⟩ := profile_success _ (profile_hop _ _ (profile_setAprs _ _ _ _)) hs hi
        have hthis := hcallThis.trans hthis; clear hs)
     | (guard_hyp hs : _; obtain ⟨rfl, rfl⟩ := pure_success.mp hs)
     | vprim! hs

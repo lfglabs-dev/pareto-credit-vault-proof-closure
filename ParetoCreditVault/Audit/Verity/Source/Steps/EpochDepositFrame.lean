@@ -93,7 +93,7 @@ theorem ddX4_frame {strat tok aa bb tr : Address} {s : ContractState} (amount : 
   obtain ⟨hA, hEx, hSk, ⟨hT1, hT2, hT3⟩, ⟨hR1, hR2, hR3⟩, hS1, hS2⟩ := hn
   have hA' := hA
   simp only [AccW, not_or] at hA'
-  obtain ⟨-, -, hA3, hA4, -, -, -, -, -⟩ := hA'
+  obtain ⟨-, -, hA3, hA4, -, -, -, -, -, -⟩ := hA'
   rw [ddX4_relU (tr := tr) amount hw htr mi enx k hk hwf hA3 hA4 hEx hT1 hT2 hT3 hR1 hR2 hR3 hS1 hS2]
   exact prelude_frame hw k hk hwf hA hSk
 

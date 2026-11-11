@@ -221,7 +221,7 @@ theorem epochDepositState_frame {strat tok aa bb tr : Address} {s : ContractStat
     · simp only [DepositCoreW, not_or]
       have hA' := hA
       simp only [AccW, not_or] at hA'
-      obtain ⟨-, -, hA3, hA4, -, -, -, -, -⟩ := hA'
+      obtain ⟨-, -, hA3, hA4, -, -, -, -, -, -⟩ := hA'
       rw [hsend, hthis]
       exact ⟨hA3, hA4, hSp, hT1, hT2, hT3, hT4, hT5, hR1, hR2, hR3, hS1, hS2, hS3, hS4⟩
 

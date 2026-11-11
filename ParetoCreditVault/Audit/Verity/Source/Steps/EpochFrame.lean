@@ -201,7 +201,7 @@ theorem requestWithdrawState_frame {strat tok aa bb tr : Address} {s : ContractS
   obtain ⟨hA, hSp, hPf, hAd, hSk, hB, hSt⟩ := hn'
   have hAcc := hA
   simp only [AccW, not_or] at hAcc
-  obtain ⟨-, -, hA3, hA4, -, -, -, -, -⟩ := hAcc
+  obtain ⟨-, -, hA3, hA4, -, -, -, -, -, -⟩ := hAcc
   have hpre := prelude_frame hw k hk hwf hA hSk
   have hkU' : ¬ OwnAlias (epochPrelude s strat tok).thisAddress.toNat k := by rw [hthis]; exact hk
   have hne : (epochPrelude s strat tok).thisAddress ≠ strat := by rw [hthis]; exact hw.ne_strat

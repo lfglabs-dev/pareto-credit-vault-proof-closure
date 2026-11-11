@@ -56,19 +56,20 @@ open Steps.StopWitness Steps.StopFundedWitness Steps.StopValuesSupport
 
 /-- Counterexample 1 (Full generated `_stopEpoch` on `DualWitness`):
 In `Loss1Full.DualWitness`, `lastNAVAA = 60`, `lastNAVBB = 40` (so `totalTrancheNAV_before = 100`),
-registered `loss = 20`, and active remainder is `19 ≤ 40 = lastNAVBB`.
-Yet after a successful generated `IdleCDOEpochVariant._stopEpoch ctx 7 0 20`, epoch interest and
-fee accounting make net gain positive (`uaNav = 162 > 100 = uaLastNAV`), so `lastNAVBB` after
-the stop is `40` (not `40 - 20 = 20` and not `40 - 19 = 21`), refuting the unguarded literal
-tranche NAV subtraction formula on `_stopEpoch`. -/
+registered `loss = 20`, and active remainder is `17 ≤ 40 = lastNAVBB` (at `440fe500bf`, loss is
+applied on pending requests before interest accrual).
+Yet after a successful generated `IdleCDOEpochVariant._stopEpoch ctx 7 0 20`, without nonzero
+tranche supply in the generated `.contractSlot` channel, `_virtualPriceAux` hits its zero-supply
+guard so `lastNAVBB` after the stop is `40` (not `40 - 20 = 20` and not `40 - 17 = 23`), refuting
+the unguarded literal tranche NAV subtraction formula on `_stopEpoch`. -/
 theorem literal_unguarded_loss1_counterexample_stopEpoch :
     IdleCDOEpochVariant._stopEpoch ctx 7 0 20 DualWitness.state = .success () DualWitness.finished ∧
     DualWitness.state.readSlot IdleCDOEpochVariant.lastNAVBB.slot = 40 ∧
-    stopLossPreviewValue (stopNormalCashPrefixState DualWitness.state stratAddr tokAddr) stratAddr tokAddr 20 = (19, 19) ∧
+    stopLossPreviewValue (stopLossCashPrefixState DualWitness.state stratAddr tokAddr) stratAddr tokAddr 20 = (17, 17) ∧
     DualWitness.finished.readSlot IdleCDOEpochVariant.lastNAVBB.slot = 40 ∧
     DualWitness.finished.readSlot IdleCDOEpochVariant.lastNAVBB.slot ≠
       EVM.Uint256.sub (DualWitness.state.readSlot IdleCDOEpochVariant.lastNAVBB.slot)
-        (stopLossPreviewValue (stopNormalCashPrefixState DualWitness.state stratAddr tokAddr) stratAddr tokAddr 20).2 :=
+        (stopLossPreviewValue (stopLossCashPrefixState DualWitness.state stratAddr tokAddr) stratAddr tokAddr 20).2 :=
   ⟨DualWitness.run,
     DualWitness.retainedBB.1, DualWitness.bases.2.2,
     DualWitness.retainedBB.2.1, DualWitness.unconditionalBB_debit_false⟩
@@ -78,7 +79,7 @@ In `Loss1.bbState`, `lastNAVBB = 40`, `lastNAVAA = 100` (`lastNAV = 140`). When 
 offsets a registered loss so `nav = 150 > 140 = lastNAV`, generated `IdleCDOCreditVault._virtualPriceAux`
 computes positive tranche gains rather than subtracting `loss` from `lastNAVBB`. -/
 def positiveNetGainCheck : Bool :=
-  match IdleCDOCreditVault._virtualPriceAux (2 : Address) 150 140 40 50000 Loss1.bbState with
+  match IdleCDOCreditVault._virtualPriceAux (2 : Address) 150 140 40 0 Loss1.bbState with
   | .success (_, gBB) _ =>
     gBB == _root_.Verity.Core.Int256.ofInt 5
   | .revert _ _ => false
@@ -99,7 +100,7 @@ def emptyBBSupplyState : ContractState :=
 
 def emptyBBSupplyCheck : Bool :=
   emptyBBSupplyState.readSlot IdleCDOCreditVault.lastNAVBB.slot == (40 : Uint256) &&
-  match IdleCDOCreditVault._virtualPriceAux (2 : Address) 110 140 40 50000 emptyBBSupplyState with
+  match IdleCDOCreditVault._virtualPriceAux (2 : Address) 110 140 40 0 emptyBBSupplyState with
   | .success (pBB, gBB) _ =>
     pBB == (1000000 : Uint256) && gBB == _root_.Verity.Core.Int256.ofInt 0
   | .revert _ _ => false
@@ -177,7 +178,7 @@ theorem stopEpoch_records_loss_prices_registeredLoss :
         s.storageWords (.contractSlot (strategyOf s).toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0 →
         s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0 →
         StopLossCashPullReady ctx s (strategyOf s) (tokenOf s) loss →
-        (stopLossPreviewValue (stopNormalCashPrefixState s (strategyOf s) (tokenOf s))
+        (stopLossPreviewValue (stopLossCashPrefixState s (strategyOf s) (tokenOf s))
           (strategyOf s) (tokenOf s) loss).2 ≠ 0 →
         IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t →
         (∀ n keys offset, t.storageWords (.scoped (strategyOf s).toNat (.mapChain n keys offset)) =
@@ -245,9 +246,9 @@ theorem loss1_waterfall_and_accounting_conservation :
         ExplicitLossAllocation loss.val (normalQ s)
           (activeBasis s (strategyOf s) (tokenOf s)).val
           (normalQ s - (stopLossPreviewValue
-            (stopNormalCashPrefixState s (strategyOf s) (tokenOf s))
+            (stopLossCashPrefixState s (strategyOf s) (tokenOf s))
             (strategyOf s) (tokenOf s) loss).1.val)
-          (stopLossPreviewValue (stopNormalCashPrefixState s (strategyOf s) (tokenOf s))
+          (stopLossPreviewValue (stopLossCashPrefixState s (strategyOf s) (tokenOf s))
             (strategyOf s) (tokenOf s) loss).2.val) ∧
     -- (5b) Public stopEpochWithDuration explicit loss allocation (nonzero APR0, normal + APR0 + net interest ledger)
     (∀ (s : ContractState), InvFacts s →

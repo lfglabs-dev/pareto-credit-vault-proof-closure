@@ -157,13 +157,21 @@ theorem mintSharesState_withJ (X : ContractState) e c r tr dst sh und :
   simp only [withJ_readAddrSlot, withJ_readSlot]
   split <;> rfl
 
-/-- The shares `_mintSharesAtCurrPrice` mints for `amount` underlyings. -/
+/-- The shares `_mintSharesAtCurrPrice` mints for `amount` underlyings:
+    when `supply == 0`, `amount * 1e18 / oneToken`; otherwise `amount * supply / _lastSavedNAV(tr)`. -/
 def mintedValue (s : ContractState) (amount : Uint256) (tr : Address) : Uint256 :=
-  EVM.Uint256.div (EVM.Uint256.mul amount IdleCDOCreditVault.ONE_TRANCHE_TOKEN) (tranchePriceValue s tr)
+  if supplyAt s tr == 0 then
+    EVM.Uint256.div (EVM.Uint256.mul amount IdleCDOCreditVault.ONE_TRANCHE_TOKEN)
+      (s.readSlot IdleCDOCreditVault.oneToken.slot)
+  else
+    EVM.Uint256.div (EVM.Uint256.mul amount (supplyAt s tr)) (lastSavedNAVValue s tr)
 
 /-- Post-state of `_mintSharesAtCurrPrice`. -/
 def mintAtPriceState (s : ContractState) (amount : Uint256) (dst tr : Address) : ContractState :=
   mintSharesState s tr dst (mintedValue s amount tr) amount
+
+@[simp] theorem lastSavedNAVValue_withCallsRd (s : ContractState) (c r) (tr : Address) :
+    lastSavedNAVValue (withCallsRd s c r) tr = lastSavedNAVValue s tr := rfl
 
 theorem mintSharesAtCurrPrice_success {ctx : Contracts.ExecutableCallContext}
     {amount : Uint256} {dst tr : Address} {s t : ContractState} {v : Uint256}
@@ -171,33 +179,64 @@ theorem mintSharesAtCurrPrice_success {ctx : Contracts.ExecutableCallContext}
     (h : IdleCDOCreditVault._mintSharesAtCurrPrice ctx amount dst tr s = .success v t) :
     v = mintedValue s amount tr ∧ Jrnl (mintAtPriceState s amount dst tr) t := by
   unfold IdleCDOCreditVault._mintSharesAtCurrPrice at h
-  peel p s1 hp
-  obtain ⟨hpv, c1, r1, rfl⟩ := tranchePrice_value hp
-  astepE sc hsc
-  astepE mn hmn
-  peel _y s2 hms
-  have hJ := mintShares_success (by simpa using hne) hms
-  obtain ⟨rfl, rfl⟩ := pure_success.mp h
-  have hmn' : mn = mintedValue s amount tr := by
-    subst hmn hsc hpv; rfl
-  refine ⟨hmn', ?_⟩
-  subst hmn'
-  have : withCallsRd s c1 r1 = withJ s s.events c1 r1 := rfl
-  rw [this, mintSharesState_withJ] at hJ
-  exact hJ.of_withJ
+  peel sup s1 hsup
+  obtain ⟨rfl, c1, r1, rfl⟩ := trancheSupply_inv hsup
+  clear hsup
+  by_cases hz : (supplyAt s tr == 0) = true
+  · rw [if_pos hz] at h
+    gget ot hot
+    rw [withCallsRd_readSlot] at hot
+    subst hot
+    astepE sc hsc
+    astepE mn hmn
+    repeat peelu
+    peel _y s2 hms
+    have hJ := mintShares_success (by simpa using hne) hms
+    obtain ⟨rfl, rfl⟩ := pure_success.mp h
+    have hmn' : mn = mintedValue s amount tr := by
+      subst hmn hsc
+      unfold mintedValue
+      rw [if_pos hz]
+    refine ⟨hmn', ?_⟩
+    subst hmn'
+    have : withCallsRd s c1 r1 = withJ s s.events c1 r1 := rfl
+    rw [this, mintSharesState_withJ] at hJ
+    exact hJ.of_withJ
+  · rw [if_neg hz] at h
+    peel nav snav hnav
+    obtain ⟨hnavv, rfl⟩ := lastSavedNAV_value hnav
+    rw [lastSavedNAVValue_withCallsRd] at hnavv
+    subst hnavv
+    astepE pr hpr
+    astepE mn hmn
+    repeat peelu
+    peel _y s2 hms
+    have hJ := mintShares_success (by simpa using hne) hms
+    obtain ⟨rfl, rfl⟩ := pure_success.mp h
+    have hmn' : mn = mintedValue s amount tr := by
+      subst hmn hpr
+      unfold mintedValue
+      rw [if_neg hz]
+      rfl
+    refine ⟨hmn', ?_⟩
+    subst hmn'
+    have : withCallsRd s c1 r1 = withJ s s.events c1 r1 := rfl
+    rw [this, mintSharesState_withJ] at hJ
+    exact hJ.of_withJ
 
 
-/-- `_instantBalance`: tranche supply times its saved price. -/
+/-- `_virtualBalance(_, true)`: tranche supply times its saved price. -/
 def instantBalanceValue (s : ContractState) (tr : Address) : Uint256 :=
   EVM.Uint256.div (EVM.Uint256.mul (supplyAt s tr) (tranchePriceValue s tr))
     IdleCDOCreditVault.ONE_TRANCHE_TOKEN
 
-theorem instantBalance_value {tr : Address} {s t : ContractState} {v : Uint256}
-    (h : IdleCDOCreditVault._instantBalance tr s = .success v t) :
+theorem instantBalance_value {ctx : Contracts.ExecutableCallContext} {tr : Address} {s t : ContractState} {v : Uint256}
+    (h : IdleCDOCreditVault._virtualBalance ctx tr true s = .success v t) :
     v = instantBalanceValue s tr ∧ Frame s t := by
-  unfold IdleCDOCreditVault._instantBalance at h
+  unfold IdleCDOCreditVault._virtualBalance at h
   peel sup s1 hs
   obtain ⟨hsv, c1, r1, rfl⟩ := trancheSupply_inv hs
+  rw [if_pos rfl] at h
   peel p s2 hp
   obtain ⟨hpv, c2, r2, rfl⟩ := tranchePrice_value hp
   astepE pr hpr
@@ -227,12 +266,10 @@ theorem getAARatio_instant_value {ctx : Contracts.ExecutableCallContext}
   unfold IdleCDOCreditVault._getAARatio at h
   gaddr A hA
   gaddr B hB
-  rw [if_pos rfl] at h
   peel a s1 ha
   obtain ⟨hav, c1, r1, rfl⟩ := instantBalance_value ha
   peel b s2 hb
   obtain ⟨hbv, c2, r2, rfl⟩ := instantBalance_value hb
-  peelu
   astepE cv hcv
   by_cases hz : (cv == 0) = true
   · rw [if_pos hz] at h

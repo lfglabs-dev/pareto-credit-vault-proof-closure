@@ -268,7 +268,7 @@ non-closing stop segment. Intermediate address wiring and final funding are
 derived; no preparation-to-exit account transport is assumed. -/
 theorem stopS1_nonempty_cash_preparation_final_account
     {ctx : Contracts.ExecutableCallContext} {strat tok aa : Address}
-    {interest : Uint256} {s t : ContractState}
+    {interest pendingFees : Uint256} {s t : ContractState}
     (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
     (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
     (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
@@ -276,7 +276,7 @@ theorem stopS1_nonempty_cash_preparation_final_account
     (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0)
     (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
     (hnd : t.readSlot IdleCDOEpochVariant.defaulted.slot = 0)
-    (h : stopS1 ctx 0 interest 0 false strat s = .success () t) :
+    (h : stopS1 ctx 0 interest 0 false strat pendingFees s = .success () t) :
     ∃ (v z : ContractState),
       Jrnl (skimState s tok) v ∧
       IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx strat interest v =

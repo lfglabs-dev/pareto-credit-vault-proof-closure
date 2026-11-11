@@ -1,7 +1,7 @@
 import Contracts.Common
 
 /-!
-Source: `contracts/IdleCDOStorage.sol` (idle-tranches 54502d1), lines 6-149.
+Source: `contracts/IdleCDOStorage.sol` (idle-tranches 440fe50), lines 6-153.
 CDO chain layout (solc 0.8.10 storage layout, `IdleCDOEpochVariant`): slots
 203..285. Every declared slot below is the physical slot of the Solidity
 variable. Deviations, all recorded in `audit/source-map.yaml`:
@@ -19,7 +19,7 @@ variable. Deviations, all recorded in `audit/source-map.yaml`:
   storage); it is never read by the analysed contracts.
 * `address[] incentiveTokens` is deprecated and unused; declared as a dynamic
   address array at slot 206.
-* `uint256[43] __gap` (slots 243..285) is not declarable (`FixedArray Uint256`
+* `uint256[41] __gap` (slots 245..285) is not declarable (`FixedArray Uint256`
   storage unsupported); the slots stay unused.
 * The `stkAave`, `AAVE`, `STK_IDLE` address constants are unused by the
   analysed contracts and omitted.
@@ -80,6 +80,8 @@ verity_contract IdleCDOStorage where
     isProgrammableBorrower : Uint256 := slot 240
     managementFee : Uint256 := slot 241
     isBBDepositEnabled : Uint256 := slot 242
+    pendingManagementFees : Uint256 := slot 243
+    openingUnclaimedFees : Uint256 := slot 244
 
   event_defs
     event Referral(_amount : Uint256, _ref : Address)

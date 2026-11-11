@@ -179,12 +179,12 @@ theorem reqNormal_success {ctx : Contracts.ExecutableCallContext} {strat tok aa 
   subst hsnd
   peel dsc s1 hci
   obtain ⟨hciv, hcij⟩ := calcInterestWithdrawRequest_value href hw hci
-  obtain ⟨e1, c1, r1, rfl⟩ := hcij.exists'
+  obtain ⟨e1a, c1a, r1a, rfl⟩ := hcij.exists'
   subst hciv
   dsimp only at h
   peel tf s2 htf
-  obtain ⟨htfv, htft⟩ := totalWithdrawFees_value htf
-  obtain rfl := htft
+  obtain ⟨htfv, htff⟩ := totalWithdrawFees_value htf
+  obtain ⟨e1, c1, r1, rfl⟩ := ((jrnl_withJ X e1a c1a r1a).trans (frame_jrnl htff)).exists'
   astepE gross hgross
   astepE net hnet
   gget pw hpw

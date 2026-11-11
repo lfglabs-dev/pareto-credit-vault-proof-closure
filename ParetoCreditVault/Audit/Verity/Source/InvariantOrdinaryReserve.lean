@@ -117,11 +117,12 @@ theorem cashFrm_accrueManagementFee (tok strat : Address) (ctx : Contracts.Execu
     Hoare (cashFrm tok strat) (IdleCDOCreditVault._accrueManagementFee ctx) := by
   simp -zeta only [IdleCDOCreditVault._accrueManagementFee,
     IdleCDOCreditVault._managedContractValue, IdleCDOCreditVault._contractTokenBalance,
-    IdleCDOCreditVault._calculateManagementFee]
+    IdleCDOCreditVault._calculateManagementFee, IdleCDOCreditVault._strategyEpochNumber]
   repeat' (first | apply_assumption | hoare_jp | hoare_step)
   all_goals first
     | exact cashFrm_writeSlot _ _ _ _ (by decide +kernel)
     | exact cashFrm_withCallsRd _ _
+    | exact cashFrm_viewRet _ _
 
 
 theorem cashFrm_getContractValue (tok strat : Address) (ctx : Contracts.ExecutableCallContext) :
@@ -135,14 +136,15 @@ theorem cashFrm_virtualPriceAux (tok strat tr : Address)
     (nav lastNav lastTrancheNav split : Uint256) :
     Hoare (cashFrm tok strat) (IdleCDOCreditVault._virtualPriceAux tr nav lastNav lastTrancheNav split) := by
   simp -zeta only [IdleCDOCreditVault._virtualPriceAux, IdleCDOCreditVault._trancheSupply,
-    IdleCDOCreditVault._tranchePrice]
+    IdleCDOCreditVault._tranchePrice, IdleCDOCreditVault._performanceFee]
   repeat' (first | exact cashFrm_mulI _ _ _ _ | exact cashFrm_divI _ _ _ _ | apply_assumption | hoare_jp | hoare_step)
   all_goals first | exact cashFrm_withCallsRd _ _ | exact cashFrm_viewRet _ _
 
 
 theorem cashFrm_updateAccounting (tok strat : Address) (ctx : Contracts.ExecutableCallContext) :
     Hoare (cashFrm tok strat) (IdleCDOCreditVault._updateAccounting ctx) := by
-  simp -zeta only [IdleCDOCreditVault._updateAccounting, IdleCDOCreditVault._emergencyShutdown]
+  simp -zeta only [IdleCDOCreditVault._updateAccounting, IdleCDOCreditVault._emergencyShutdown,
+    IdleCDOCreditVault._performanceFee]
   repeat' (first
     | exact cashFrm_accrueManagementFee _ _ _
     | exact cashFrm_getContractValue _ _ _
@@ -151,18 +153,18 @@ theorem cashFrm_updateAccounting (tok strat : Address) (ctx : Contracts.Executab
   all_goals exact cashFrm_writeSlot _ _ _ _ (by decide +kernel)
 
 
-theorem cashFrm_instantBalance (tok strat tr : Address) :
-    Hoare (cashFrm tok strat) (IdleCDOCreditVault._instantBalance tr) := by
-  simp -zeta only [IdleCDOCreditVault._instantBalance, IdleCDOCreditVault._trancheSupply,
-    IdleCDOCreditVault._tranchePrice]
+theorem cashFrm_instantBalance (tok strat tr : Address) (ctx : Contracts.ExecutableCallContext) :
+    Hoare (cashFrm tok strat) (IdleCDOCreditVault._virtualBalance ctx tr true) := by
+  simp -zeta only [IdleCDOCreditVault._virtualBalance, IdleCDOCreditVault._trancheSupply,
+    IdleCDOCreditVault._tranchePrice, ↓reduceIte]
   repeat' (first | apply_assumption | hoare_jp | hoare_step)
   all_goals first | exact cashFrm_withCallsRd _ _ | exact cashFrm_viewRet _ _
 
 
 theorem cashFrm_getAARatio_instant (tok strat : Address) (ctx : Contracts.ExecutableCallContext) :
     Hoare (cashFrm tok strat) (IdleCDOCreditVault._getAARatio ctx true) := by
-  simp -zeta only [IdleCDOCreditVault._getAARatio, ↓reduceIte]
-  repeat' (first | with_reducible exact cashFrm_instantBalance _ _ _ | apply_assumption | hoare_jp | hoare_step)
+  simp -zeta only [IdleCDOCreditVault._getAARatio]
+  repeat' (first | with_reducible exact cashFrm_instantBalance _ _ _ _ | apply_assumption | hoare_jp | hoare_step)
 
 
 theorem cashFrm_updateSplitRatio (tok strat : Address) (ratio : Uint256) :
@@ -178,18 +180,18 @@ theorem cashFrm_guarded (tok strat : Address) (ctx : Contracts.ExecutableCallCon
   repeat' (first | with_reducible exact cashFrm_getContractValue _ _ _ | with_reducible hoare_step)
 
 
-theorem cashFrm_epoch_instantBalance (tok strat tr : Address) :
-    Hoare (cashFrm tok strat) (IdleCDOEpochVariant._instantBalance tr) := by
-  simp -zeta only [IdleCDOEpochVariant._instantBalance, IdleCDOEpochVariant._trancheSupply,
-    IdleCDOEpochVariant._tranchePrice]
+theorem cashFrm_epoch_instantBalance (tok strat tr : Address) (ctx : Contracts.ExecutableCallContext) :
+    Hoare (cashFrm tok strat) (IdleCDOEpochVariant._virtualBalance ctx tr true) := by
+  simp -zeta only [IdleCDOEpochVariant._virtualBalance, IdleCDOEpochVariant._trancheSupply,
+    IdleCDOEpochVariant._tranchePrice, ↓reduceIte]
   repeat' (first | apply_assumption | hoare_jp | hoare_step)
   all_goals first | exact cashFrm_withCallsRd _ _ | exact cashFrm_viewRet _ _
 
 
 theorem cashFrm_epoch_getAARatio_instant (tok strat : Address) (ctx : Contracts.ExecutableCallContext) :
     Hoare (cashFrm tok strat) (IdleCDOEpochVariant._getAARatio ctx true) := by
-  simp -zeta only [IdleCDOEpochVariant._getAARatio, ↓reduceIte]
-  repeat' (first | with_reducible exact cashFrm_epoch_instantBalance _ _ _ | apply_assumption | hoare_jp | hoare_step)
+  simp -zeta only [IdleCDOEpochVariant._getAARatio]
+  repeat' (first | with_reducible exact cashFrm_epoch_instantBalance _ _ _ _ | apply_assumption | hoare_jp | hoare_step)
 
 
 theorem cashFrm_epoch_updateSplitRatio (tok strat : Address) (ratio : Uint256) :
@@ -211,8 +213,8 @@ theorem cashFixedFrm_mintShares (cdo tok strat tr dst : Address)
 theorem cashFixedFrm_mintSharesAtCurrPrice (cdo tok strat tr dst : Address)
     (ctx : Contracts.ExecutableCallContext) (amount : Uint256) (hne : cdo ≠ tr) :
     Hoare (cashFixedFrm cdo tok strat) (IdleCDOCreditVault._mintSharesAtCurrPrice ctx amount dst tr) := by
-  simp -zeta only [IdleCDOCreditVault._mintSharesAtCurrPrice, IdleCDOCreditVault._tranchePrice, IdleCDOCreditVault._trancheSupply]
-  repeat' (first | with_reducible exact cashFixedFrm_mintShares _ _ _ _ _ _ _ _ hne | with_reducible hoare_step)
+  simp -zeta only [IdleCDOCreditVault._mintSharesAtCurrPrice, IdleCDOCreditVault._lastSavedNAV, IdleCDOCreditVault._trancheSupply]
+  repeat' (first | with_reducible exact cashFixedFrm_mintShares _ _ _ _ _ _ _ _ hne | apply_assumption | hoare_jp | with_reducible hoare_step)
   all_goals exact cashFixedFrm_viewRet _ _ _
 
 
@@ -484,7 +486,7 @@ def ordinaryCashSupportChecks (s : ContractState) : List Bool := [
     okB ((IdleCDOCreditVault.getContractValue ctx).run s),
     okB ((IdleCDOCreditVault._virtualPriceAux aa 0 0 0 0).run s),
     okB ((IdleCDOCreditVault._updateAccounting ctx).run s),
-    okB ((IdleCDOCreditVault._instantBalance aa).run s),
+    okB ((IdleCDOCreditVault._virtualBalance ctx aa true).run s),
     okB ((IdleCDOCreditVault._getAARatio ctx true).run s),
     okB ((IdleCDOCreditVault._updateSplitRatio 100000).run s),
     okB ((IdleCDOCreditVault._guarded ctx 0).run s),
@@ -498,7 +500,7 @@ def ordinaryCashSupportChecks (s : ContractState) : List Bool := [
     okB ((IdleCDOEpochVariant.getContractValue ctx).run s),
     okB ((IdleCDOEpochVariant._virtualPriceAux aa 0 0 0 0).run s),
     okB ((IdleCDOEpochVariant._updateAccounting ctx).run s),
-    okB ((IdleCDOEpochVariant._instantBalance aa).run s),
+    okB ((IdleCDOEpochVariant._virtualBalance ctx aa true).run s),
     okB ((IdleCDOEpochVariant._getAARatio ctx true).run s),
     okB ((IdleCDOEpochVariant._updateSplitRatio 100000).run s),
     okB ((IdleCDOEpochVariant._guarded ctx 0).run s),

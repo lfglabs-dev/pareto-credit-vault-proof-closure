@@ -86,13 +86,17 @@ def base : ContractState :=
   let s9 := ContractState.writeAddrSlot s8 IdleCDOCreditVault.AATranche.slot (1 : Address)
   let s10 := ContractState.writeAddrSlot s9 IdleCDOCreditVault.BBTranche.slot (2 : Address)
   let s11 := ContractState.writeAddrSlot s10 IdleCDOCreditVault.strategyToken.slot (3 : Address)
-  let s12 := ContractState.writeAddrSlot s11 IdleCDOCreditVault.token.slot (4 : Address)
+  let s11b := ContractState.writeAddrSlot s11 IdleCDOCreditVault.strategy.slot (3 : Address)
+  let s12 := ContractState.writeAddrSlot s11b IdleCDOCreditVault.token.slot (4 : Address)
   let s13 := { s12 with blockTimestamp := 31536000, thisAddress := cdoAddr }
   let s14 := Links.writeKey s13 (.scoped tokenAddr.toNat (.map 0 cdoAddr)) 1000000000027
   let s15 := Links.writeKey s14 (.scoped strategyTokenAddr.toNat (.map 101 cdoAddr)) 1000000000027
+  -- strategy `epochNumber` (IdleCreditVault slot 216) >= 1 so `_accrueManagementFee`
+  -- accrues management fees at `440fe500bf` (`epochNumber == 0` waives fees).
+  let s15b := ContractState.writeContractSlot s15 strategyTokenAddr.toNat 216 1
   -- the two tranche tokens' `_totalSupply` (ERC-20 slot 2) in their own
   -- namespaced worlds: 26 each (the supply word of the pre-#2458 runs)
-  let s16 := ContractState.writeContractSlot s15 (1 : Address).toNat 2 26
+  let s16 := ContractState.writeContractSlot s15b (1 : Address).toNat 2 26
   ContractState.writeContractSlot s16 (2 : Address).toNat 2 26
 
 /-- The faithful call context of this deployment. The CDO's only `deferred`
@@ -205,19 +209,20 @@ def keptCheck : Bool :=
 
 theorem no_management_fee_keeps_priceAA : keptCheck = true := by decide
 
-/-- A positive gain (`nav > lastNAV`, net of the 10% performance fee) yields
-a virtual price at or above the saved price (L312-314, L336). -/
+/-- A positive gain (`nav > lastNAV`, net of the 10% performance fee, zero
+management fees) yields a virtual price at or above the saved price (L312-314,
+L336). -/
 def gainCheck : Bool :=
-  match IdleCDOCreditVault._virtualPriceAux (1 : Address) (navBase + 1000000) navBase navBase 100000 preState with
+  match IdleCDOCreditVault._virtualPriceAux (1 : Address) (navBase + 1000000) navBase navBase 0 preState with
   | .success (p, _) _ => decide (priceAAOf preState ≤ p.val)
   | .revert _ _ => false
 
 theorem positive_gain_keeps_or_raises_priceAA : gainCheck = true := by decide
 
-/-- A zero delta under ordinary accounting returns the saved price itself
-(L309). -/
+/-- A zero delta under ordinary accounting (`_managementFees == 0`) returns the
+saved price itself (L309). -/
 def zeroDeltaCheck : Bool :=
-  match IdleCDOCreditVault._virtualPriceAux (1 : Address) navBase navBase navBase 100000 preState with
+  match IdleCDOCreditVault._virtualPriceAux (1 : Address) navBase navBase navBase 0 preState with
   | .success (p, _) _ => decide (p.val = priceAAOf preState)
   | .revert _ _ => false
 
@@ -242,16 +247,24 @@ same step keeps the price (`no_management_fee_no_accrual` with
 state under the named assumptions A-P1/A-P2/A-P3 in `Source/Price1Proof.lean`
 (`price1_revised_under_assumptions`). -/
 
-/-- `unclaimedFees` word of a state. -/
+/-- `pendingManagementFees` word of a state (`440fe500bf` stages accrued
+management fees into both `unclaimedFees` and `pendingManagementFees`, and
+`_updateAccounting` clears `pendingManagementFees` after applying the
+BB-first / AA-spillover waterfall). -/
 abbrev unclaimedFeesOf (s : ContractState) : Nat :=
   (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val
 
-/-- The management fee the accounting step accrues on pre-state `s`: the
-`unclaimedFees` increment of the generated `_accrueManagementFee` (L552-555)
-run on `s` (0 if it reverts, in which case the step reverts too). -/
+abbrev pendingManagementFeesOf (s : ContractState) : Nat :=
+  (s.readSlot IdleCDOCreditVault.pendingManagementFees.slot).val
+
+/-- The management fee settled by the accounting step on pre-state `s`: any
+staged `pendingManagementFees` carried into `s` (e.g. from `setFeeParams`) plus
+the `unclaimedFees` increment of the generated `_accrueManagementFee`
+(L559-564) run on `s` (`0` if `_accrueManagementFee` reverts, in which case the
+step reverts too). -/
 def managementFeeAccruedOf (s : ContractState) : Nat :=
   match (IdleCDOCreditVault._accrueManagementFee ctx).run s with
-  | .success _ s1 => unclaimedFeesOf s1 - unclaimedFeesOf s
+  | .success _ s1 => pendingManagementFeesOf s + (unclaimedFeesOf s1 - unclaimedFeesOf s)
   | .revert _ _ => 0
 
 /-- The third permitted reduction of the revised statement. -/

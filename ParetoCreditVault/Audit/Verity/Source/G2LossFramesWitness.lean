@@ -17,7 +17,7 @@ theorem pull_ready : StopLossCashPullReady ctx before stratAddr tokAddr 20 := by
   exact ⟨_, rfl⟩
 
 theorem active_remainder :
-    (stopLossPreviewValue (stopNormalCashPrefixState before stratAddr tokAddr)
+    (stopLossPreviewValue (stopLossCashPrefixState before stratAddr tokAddr)
       stratAddr tokAddr 20).2 ≠ 0 := by decide +kernel
 
 /-- All additional post-burn repricing and receipt-frame hypotheses jointly,
@@ -28,7 +28,7 @@ theorem frames_joint_nonvacuity : ∃ s t,
     s.storageWords (.contractSlot (strategyOf s).toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0 ∧
     s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0 ∧
     StopLossCashPullReady ctx s (strategyOf s) (tokenOf s) 20 ∧
-    (stopLossPreviewValue (stopNormalCashPrefixState s (strategyOf s) (tokenOf s))
+    (stopLossPreviewValue (stopLossCashPrefixState s (strategyOf s) (tokenOf s))
       (strategyOf s) (tokenOf s) 20).2 ≠ 0 ∧
     IdleCDOEpochVariant._stopEpoch ctx 7 0 20 s = .success () t ∧
     (∀ n keys offset, t.storageWords (.scoped (strategyOf s).toNat (.mapChain n keys offset)) =

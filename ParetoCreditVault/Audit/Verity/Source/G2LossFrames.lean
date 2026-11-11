@@ -35,7 +35,7 @@ theorem cash_receipts_repricing (s : ContractState) (hi : InvFacts s)
       IdleCreditVault.apr0TotalPrincipal.slot) = 0)
     (hcash : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
     (hpull : StopLossCashPullReady ctx s (strategyOf s) (tokenOf s) loss)
-    (hactive : (stopLossPreviewValue (stopNormalCashPrefixState s (strategyOf s) (tokenOf s))
+    (hactive : (stopLossPreviewValue (stopLossCashPrefixState s (strategyOf s) (tokenOf s))
       (strategyOf s) (tokenOf s) loss).2 ≠ 0)
     (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
     (∀ n keys offset, t.storageWords (.scoped (strategyOf s).toNat (.mapChain n keys offset)) =

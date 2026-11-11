@@ -14,9 +14,13 @@
       "repository": "Idle-Labs/idle-tranches",
       "private": false,
       "default_branch": "master",
-      "commit": "54502d162e58fef706e7c3dfd24e59c442ae5576",
-      "tree": "1555e6aaab66a686f8018793642c998c741f2a2f",
-      "resolved_at": "2026-09-15T18:38:59.273212+00:00"
+      "commit": "440fe500bf1c0bab0b6c09100a701e849d016c97",
+      "tree": "1177e788dad7dbf52cb422a22de37de0c68fdcab",
+      "resolved_at": "2026-11-10T16:00:00+00:00",
+      "previous_commit": "54502d162e58fef706e7c3dfd24e59c442ae5576",
+      "previous_tree": "1555e6aaab66a686f8018793642c998c741f2a2f",
+      "pull_request": "https://github.com/Idle-Labs/idle-tranches/pull/112",
+      "branch": "fixes-and-updated"
     },
     {
       "repository": "lfglabs-dev/verity",

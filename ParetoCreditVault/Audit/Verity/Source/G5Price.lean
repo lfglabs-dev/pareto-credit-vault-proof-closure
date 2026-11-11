@@ -166,8 +166,9 @@ def lifecycleNoUnregisteredNavDrop (ctx : Contracts.ExecutableCallContext) (s : 
 def lifecycleManagementFeeAccrual (s : ContractState) : Prop :=
   ∃ ctx u v, lifecycleAccountingEntry s u ∧
     IdleCDOCreditVault._accrueManagementFee ctx u = .success () v ∧
-    (u.readSlot IdleCDOCreditVault.unclaimedFees.slot).val <
-      (v.readSlot IdleCDOCreditVault.unclaimedFees.slot).val
+    0 < (u.readSlot IdleCDOCreditVault.pendingManagementFees.slot).val +
+      ((v.readSlot IdleCDOCreditVault.unclaimedFees.slot).val -
+        (u.readSlot IdleCDOCreditVault.unclaimedFees.slot).val)
 
 inductive FullLifecyclePriceStep : ContractState → ContractState → Prop where
   | existing {s t} (h : sourcePriceStep s t) : FullLifecyclePriceStep s t

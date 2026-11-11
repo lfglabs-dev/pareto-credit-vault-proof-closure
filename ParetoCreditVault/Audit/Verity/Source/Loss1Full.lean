@@ -15,12 +15,12 @@ open ParetoCreditVault.Audit.Verity.Source.StepsCdo
 
 /-- Eligible active basis at the exact prefix passed to the loss preview. -/
 def activeBasis (s : ContractState) (strat tok : Address) : Uint256 :=
-  let pref := stopNormalCashPrefixState s strat tok
+  let pref := stopLossCashPrefixState s strat tok
   lossActiveBasisValue (pref.enterHop pref.thisAddress strat) pref.thisAddress strat tok
 
 /-- Pending basis at that same prefix, rather than an independent helper input. -/
 def pendingBasis (s : ContractState) (strat tok : Address) : Uint256 :=
-  let pref := stopNormalCashPrefixState s strat tok
+  let pref := stopLossCashPrefixState s strat tok
   (pref.enterHop pref.thisAddress strat).readSlot IdleCreditVault.pendingWithdraws.slot
 
 /-- Normal registered-loss Q is exactly the real strategy pendingWithdraws
@@ -29,10 +29,10 @@ the distinct pendingInstantWithdraws channel. -/
 theorem pendingBasis_entry {strat tok aa : Address} {s : ContractState}
     (hI : StopInv strat tok aa s) :
     pendingBasis s strat tok = s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot) := by
-  change (stopNormalCashPrefixState s strat tok).storageWords
+  change (stopLossCashPrefixState s strat tok).storageWords
     (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot) = _
-  simpa [stopNormalCashPrefixState, stopAccrualState, managementAccruedState, ContractState.writeSlot]
-    using stopPreparationState_stratSlot hI IdleCreditVault.pendingWithdraws.slot
+  simpa [stopLossCashPrefixState, stopAccrualState, managementAccruedState, ContractState.writeSlot]
+    using stopLossPreparationState_stratSlot hI IdleCreditVault.pendingWithdraws.slot
 
 
 /-- Checked addition exposes the exact natural-number basis, including overflow rejection. -/
@@ -415,8 +415,8 @@ theorem cash_explicitAllocation {ctx : Contracts.ExecutableCallContext}
     Spec.ExplicitLossAllocation loss.val (pendingBasis s strat tok).val
       (activeBasis s strat tok).val
       ((pendingBasis s strat tok).val -
-        (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).1.val)
-      (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).2.val := by
+        (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).1.val)
+      (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).2.val := by
   rw [stopEpoch_segments] at h
   obtain ⟨u, hju, h1⟩ := stopS0_loss_success hI h
   obtain ⟨e, c, r, hu⟩ := hju.exists'
@@ -424,14 +424,13 @@ theorem cash_explicitAllocation {ctx : Contracts.ExecutableCallContext}
   have hiu : StopInv strat tok aa (withJ s e c r) :=
     stopInv_of_keep hI (keep_withJ s e c r) hI.base.pb0
   obtain ⟨v, hjv, h2⟩ := stopS1_loss_cash_success
-    (href_of_keep href (keep_withJ s e c r)) hiu hC hP hM h1
-  rw [stopPreparationState_withJ] at hjv
+    (href_of_keep href (keep_withJ s e c r)) hiu hC hP hM hL h1
+  rw [stopLossPreparationState_withJ] at hjv
   have hjv' := hjv.of_withJ
-  have hk := (keep_stopPreparation hI).of_jrnl hjv'
+  have hk := (keep_stopLossPreparation hI).of_jrnl hjv'
   have hiv : StopInv strat tok aa v := by
     apply stopInv_of_keep hI hk
-    rw [stopJrnl_readSlot hjv', stopPreparationState_readSlot hI]
-    exact hI.base.pb0
+    rw [stopJrnl_readSlot hjv', stopLossPreparationState_pb0 hI]
   have hstv : v.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat := by
     change wordToAddress _ = strat
     rw [hk.keys (.addr IdleCDOEpochVariant.strategyToken.slot) trivial]
@@ -459,8 +458,8 @@ theorem minted_explicitAllocation {ctx : Contracts.ExecutableCallContext}
     Spec.ExplicitLossAllocation loss.val (pendingBasis s strat tok).val
       (activeBasis s strat tok).val
       ((pendingBasis s strat tok).val -
-        (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).1.val)
-      (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).2.val := by
+        (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).1.val)
+      (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).2.val := by
   rw [stopEpoch_segments] at h
   obtain ⟨u, hju, h1⟩ := stopS0_loss_success hI h
   obtain ⟨e, c, r, hu⟩ := hju.exists'
@@ -468,14 +467,13 @@ theorem minted_explicitAllocation {ctx : Contracts.ExecutableCallContext}
   have hiu : StopInv strat tok aa (withJ s e c r) :=
     stopInv_of_keep hI (keep_withJ s e c r) hI.base.pb0
   obtain ⟨v, hjv, h2⟩ := stopS1_loss_minted_success
-    (href_of_keep href (keep_withJ s e c r)) hiu hC hP hM h1
-  rw [stopPreparationState_withJ] at hjv
+    (href_of_keep href (keep_withJ s e c r)) hiu hC hP hM hL h1
+  rw [stopLossPreparationState_withJ] at hjv
   have hjv' := hjv.of_withJ
-  have hk := (keep_stopPreparation hI).of_jrnl hjv'
+  have hk := (keep_stopLossPreparation hI).of_jrnl hjv'
   have hiv : StopInv strat tok aa v := by
     apply stopInv_of_keep hI hk
-    rw [stopJrnl_readSlot hjv', stopPreparationState_readSlot hI]
-    exact hI.base.pb0
+    rw [stopJrnl_readSlot hjv', stopLossPreparationState_pb0 hI]
   have hstv : v.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat := by
     change wordToAddress _ = strat
     rw [hk.keys (.addr IdleCDOEpochVariant.strategyToken.slot) trivial]
@@ -683,16 +681,16 @@ open StopValuesSupport
 
 /-- Actual settlement state immediately before the registered-loss burn. -/
 def cashBeforeLoss (s : ContractState) (strat tok : Address) (apr loss : Uint256) : ContractState :=
-  let pref := stopNormalCashPrefixState s strat tok
+  let pref := stopLossCashPrefixState s strat tok
   let preview := stopLossPreviewValue pref strat tok loss
   lossCashBeforeFinalState (stopPullState pref strat (stopLossCashPullAmount s strat tok loss))
     strat tok apr preview.1 (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
-    (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot)
+    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
 
 /-- The actual preview remainder is burned before forced accounting. -/
 def cashRepricingInput (s : ContractState) (strat tok : Address) (apr loss : Uint256) : ContractState :=
   (stopLossBurnState (cashBeforeLoss s strat tok apr loss) strat
-    (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).2).writeSlot
+    (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).2).writeSlot
       IdleCDOEpochVariant.skipDefaultCheck.slot 1
 
 /-- Both tranche NAVs and prices in the successful full cash loss stop come
@@ -706,7 +704,7 @@ theorem cash_repricing {ctx : Contracts.ExecutableCallContext}
     (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
     (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
     (hReady : StopLossCashPullReady ctx s strat tok loss)
-    (hR : (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).2 ≠ 0)
+    (hR : (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).2 ≠ 0)
     (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
     let burned := cashRepricingInput s strat tok apr loss
     t.readSlot IdleCDOEpochVariant.lastNAVAA.slot = uaNewNavAA burned strat tok ∧
@@ -714,25 +712,30 @@ theorem cash_repricing {ctx : Contracts.ExecutableCallContext}
     t.readSlot IdleCDOEpochVariant.priceAA.slot =
       (if uaShutdown burned strat tok && uaNav burned strat tok == 0 then 0 else (uaAA burned strat tok).1) ∧
     t.readSlot IdleCDOEpochVariant.priceBB.slot = (uaBB burned strat tok).1 := by
-  have hx := stopEpoch_loss_cash_values href hI hST hC hUT hP hM hReady h
+  have hL : loss ≠ 0 := by
+    intro h0
+    subst h0
+    apply hR
+    simp [stopLossPreviewValue, lossPreviewValue]
+  have hx := stopEpoch_loss_cash_values href hI hST hC hUT hP hM hL hReady h
   simp only [LossCashEndValues] at hx
-  have hr : ((stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).2 != 0) = true :=
+  have hr : ((stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).2 != 0) = true :=
     bne_iff_ne.mpr hR
   simp only [hr, if_true] at hx
   exact ⟨hx.2.2.1, hx.2.2.2.1, hx.2.2.2.2.1, hx.2.2.2.2.2.1⟩
 
 /-- Actual settlement state immediately before the registered-loss burn. -/
 def mintBeforeLoss (s : ContractState) (strat tok aa : Address) (apr loss : Uint256) : ContractState :=
-  let pref := stopNormalCashPrefixState s strat tok
+  let pref := stopLossCashPrefixState s strat tok
   let preview := stopLossPreviewValue pref strat tok loss
   lossMintBeforeFinalState (stopPullState pref strat (stopLossMintPullAmount s strat tok loss))
     strat tok aa apr preview.1 (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
-    (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot)
+    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
 
 /-- The actual preview remainder is burned before forced accounting. -/
 def mintRepricingInput (s : ContractState) (strat tok aa : Address) (apr loss : Uint256) : ContractState :=
   (stopLossBurnState (mintBeforeLoss s strat tok aa apr loss) strat
-    (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).2).writeSlot
+    (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).2).writeSlot
       IdleCDOEpochVariant.skipDefaultCheck.slot 1
 
 /-- Both tranche NAVs and prices in the successful full minted loss stop come
@@ -746,7 +749,7 @@ theorem mint_repricing {ctx : Contracts.ExecutableCallContext}
     (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
     (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0)
     (hReady : StopLossMintPullReady ctx s strat tok loss)
-    (hR : (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).2 ≠ 0)
+    (hR : (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).2 ≠ 0)
     (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
     let burned := mintRepricingInput s strat tok aa apr loss
     t.readSlot IdleCDOEpochVariant.lastNAVAA.slot = uaNewNavAA burned strat tok ∧
@@ -754,9 +757,14 @@ theorem mint_repricing {ctx : Contracts.ExecutableCallContext}
     t.readSlot IdleCDOEpochVariant.priceAA.slot =
       (if uaShutdown burned strat tok && uaNav burned strat tok == 0 then 0 else (uaAA burned strat tok).1) ∧
     t.readSlot IdleCDOEpochVariant.priceBB.slot = (uaBB burned strat tok).1 := by
-  have hx := stopEpoch_loss_minted_values href hI hST hC hUT hP hM hReady h
+  have hL : loss ≠ 0 := by
+    intro h0
+    subst h0
+    apply hR
+    simp [stopLossPreviewValue, lossPreviewValue]
+  have hx := stopEpoch_loss_minted_values href hI hST hC hUT hP hM hL hReady h
   simp only [LossMintEndValues] at hx
-  have hr : ((stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).2 != 0) = true :=
+  have hr : ((stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).2 != 0) = true :=
     bne_iff_ne.mpr hR
   simp only [hr, if_true] at hx
   exact ⟨hx.2.2.1, hx.2.2.2.1, hx.2.2.2.2.1, hx.2.2.2.2.2.1⟩
@@ -768,15 +776,15 @@ set_option maxHeartbeats 6000000
 set_option Elab.async false
 
 /-- Nonzero actual A, Q and L; floor rounding leaves one unit pending loss. -/
-theorem bases : activeBasis state stratAddr tokAddr = 181 ∧
+theorem bases : activeBasis state stratAddr tokAddr = 100 ∧
     pendingBasis state stratAddr tokAddr = 20 ∧
-    stopLossPreviewValue (stopNormalCashPrefixState state stratAddr tokAddr)
-      stratAddr tokAddr 20 = (19, 19) := by decide +kernel
+    stopLossPreviewValue (stopLossCashPrefixState state stratAddr tokAddr)
+      stratAddr tokAddr 20 = (17, 17) := by decide +kernel
 
 /-- Independent specification instantiated with the actual summary bases and
 actual preview output of a successful generated registered-loss stop. -/
 theorem explicitAllocation :
-    let preview := stopLossPreviewValue (stopNormalCashPrefixState state stratAddr tokAddr)
+    let preview := stopLossPreviewValue (stopLossCashPrefixState state stratAddr tokAddr)
       stratAddr tokAddr 20
     Spec.ExplicitLossAllocation 20 (pendingBasis state stratAddr tokAddr).val
       (activeBasis state stratAddr tokAddr).val
@@ -816,19 +824,19 @@ def collectionState : ContractState :=
   StopRegisteredLossWitness.pulled.enterHop StopRegisteredLossWitness.pulled.thisAddress stratAddr
 
 def collectionFinished : ContractState :=
-  StopWitness.runStagePost (IdleCreditVault.collectWithdrawFunds ctx 19) collectionState
+  StopWitness.runStagePost (IdleCreditVault.collectWithdrawFunds ctx 17) collectionState
 
 theorem collection_check :
-    StopWitness.runStageCheck (IdleCreditVault.collectWithdrawFunds ctx 19) () collectionState = true := by
+    StopWitness.runStageCheck (IdleCreditVault.collectWithdrawFunds ctx 17) () collectionState = true := by
   decide +kernel
 
 /-- All collection hypotheses are inhabited, with nonzero actual loss bases
 and a successful complete registered-loss stop from the same prestate. -/
 theorem collection_nonvacuous :
     collectionState.thisAddress ≠ collectionState.readAddrSlot IdleCreditVault.underlyingToken.slot ∧
-    IdleCreditVault.collectWithdrawFunds ctx 19 collectionState = .success () collectionFinished ∧
+    IdleCreditVault.collectWithdrawFunds ctx 17 collectionState = .success () collectionFinished ∧
     collectionState.readSlot IdleCreditVault.pendingWithdraws.slot = 20 ∧
-    activeBasis state stratAddr tokAddr = 181 ∧ pendingBasis state stratAddr tokAddr = 20 ∧
+    activeBasis state stratAddr tokAddr = 100 ∧ pendingBasis state stratAddr tokAddr = 20 ∧
     IdleCDOEpochVariant._stopEpoch ctx 7 0 20 state = .success () StopRegisteredLossWitness.finished := by
   refine ⟨?_, StopWitness.runStage_success collection_check, ?_, bases.1, bases.2.1,
     StopRegisteredLossWitness.run⟩ <;> decide +kernel
@@ -836,7 +844,7 @@ theorem collection_nonvacuous :
 theorem collection_differentEpoch : (1 : Uint256) ≠ collectionState.readSlot IdleCreditVault.epochNumber.slot := by
   decide +kernel
 
-theorem collection_partial : (19 : Uint256) < collectionState.readSlot IdleCreditVault.pendingWithdraws.slot := by
+theorem collection_partial : (17 : Uint256) < collectionState.readSlot IdleCreditVault.pendingWithdraws.slot := by
   rw [collection_nonvacuous.2.2.1]
   decide +kernel
 
@@ -851,7 +859,7 @@ theorem collection_zeroPrice_case :
 
 /-- Non-vacuity of the additional active-burn selector in cash_repricing. -/
 theorem cashRemainder_nonzero :
-    (stopLossPreviewValue (stopNormalCashPrefixState state stratAddr tokAddr) stratAddr tokAddr 20).2 ≠ 0 := by
+    (stopLossPreviewValue (stopLossCashPrefixState state stratAddr tokAddr) stratAddr tokAddr 20).2 ≠ 0 := by
   rw [bases.2.2]
   decide +kernel
 
@@ -895,32 +903,32 @@ set_option Elab.async false
 
 def state := StopMintedWitness.state
 def entry := runStagePost (stopNormalEntry) state
-def preparation := runStagePost (stopNormalPreparation ctx stratAddr) entry
-def accrual := runStagePost (interest0Accrual ctx stratAddr 20 100 10) preparation
-def pulled := runStagePost (stopNormalPull ctx 0 19) accrual
-def funding := runStagePost (stopMintFunding ctx stratAddr 19 10 100) pulled
+def preparation := runStagePost (stopInterest0Preparation ctx stratAddr 20) entry
+def accrual := runStagePost (interest0Accrual ctx stratAddr 20 10 10) preparation
+def pulled := runStagePost (stopNormalPull ctx 0 17) accrual
+def funding := runStagePost (stopMintFunding ctx stratAddr 17 10 10) pulled
 def accounting := runStagePost (stopMintAccounting ctx) funding
-def netted := runStagePost (stopMintNet 100 19) accounting
-def finish := runStagePost (stopFinishWithDeposit ctx 7 stratAddr 100 0 19 81 0) netted
-def finished := runStagePost (stopLossFinal ctx stratAddr 19) finish
+def netted := runStagePost (stopMintNet 10 10) accounting
+def finish := runStagePost (stopFinishWithDeposit ctx 7 stratAddr 10 0 10 0 0) netted
+def finished := runStagePost (stopLossFinal ctx stratAddr 17) finish
 
 theorem entry_check : runStageCheck (stopNormalEntry) stratAddr state = true := by decide +kernel
 
-theorem preparation_check : runStageCheck (stopNormalPreparation ctx stratAddr) (⟨0, 100, 10, 20, true⟩ : StopPreparationPacket) entry = true := by decide +kernel
+theorem preparation_check : runStageCheck (stopInterest0Preparation ctx stratAddr 20) (⟨0, 10, 10, 20, true⟩ : StopPreparationPacket) entry = true := by decide +kernel
 
-theorem accrual_check : runStageCheck (interest0Accrual ctx stratAddr 20 100 10) (19, 19) preparation = true := by decide +kernel
+theorem accrual_check : runStageCheck (interest0Accrual ctx stratAddr 20 10 10) (17, 17) preparation = true := by decide +kernel
 
-theorem pulled_check : runStageCheck (stopNormalPull ctx 0 19) () accrual = true := by decide +kernel
+theorem pulled_check : runStageCheck (stopNormalPull ctx 0 17) () accrual = true := by decide +kernel
 
-theorem funding_check : runStageCheck (stopMintFunding ctx stratAddr 19 10 100) () pulled = true := by decide +kernel
+theorem funding_check : runStageCheck (stopMintFunding ctx stratAddr 17 10 10) () pulled = true := by decide +kernel
 
-theorem accounting_check : runStageCheck (stopMintAccounting ctx) 19 funding = true := by decide +kernel
+theorem accounting_check : runStageCheck (stopMintAccounting ctx) 10 funding = true := by decide +kernel
 
-theorem netted_check : runStageCheck (stopMintNet 100 19) 81 accounting = true := by decide +kernel
+theorem netted_check : runStageCheck (stopMintNet 10 10) 0 accounting = true := by decide +kernel
 
-theorem finish_check : runStageCheck (stopFinishWithDeposit ctx 7 stratAddr 100 0 19 81 0) () netted = true := by decide +kernel
+theorem finish_check : runStageCheck (stopFinishWithDeposit ctx 7 stratAddr 10 0 10 0 0) () netted = true := by decide +kernel
 
-theorem finished_check : runStageCheck (stopLossFinal ctx stratAddr 19) () finish = true := by decide +kernel
+theorem finished_check : runStageCheck (stopLossFinal ctx stratAddr 17) () finish = true := by decide +kernel
 
 theorem accrual_pb0 : accrual.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0 := by decide +kernel
 
@@ -930,11 +938,11 @@ theorem run : IdleCDOEpochVariant._stopEpoch ctx 7 0 20 state = .success () fini
   refine ⟨stratAddr, entry, runStage_success entry_check, ?_⟩
   rw [stopS1_interest0_factor]
   apply bindM_success.mpr
-  refine ⟨⟨0, 100, 10, 20, true⟩, preparation, runStage_success preparation_check, ?_⟩
+  refine ⟨⟨0, 10, 10, 20, true⟩, preparation, runStage_success preparation_check, ?_⟩
   dsimp only
   rw [stopS2_interest0_factor]
   apply bindM_success.mpr
-  refine ⟨(19, 19), accrual, runStage_success accrual_check, ?_⟩
+  refine ⟨(17, 17), accrual, runStage_success accrual_check, ?_⟩
   dsimp only
   apply stopS3_interest0_of_pull accrual_pb0 (runStage_success pulled_check)
   rw [stopS5_loss_minted_factor]
@@ -942,10 +950,10 @@ theorem run : IdleCDOEpochVariant._stopEpoch ctx 7 0 20 state = .success () fini
   refine ⟨(), funding, runStage_success funding_check, ?_⟩
   rw [stopS6_loss_minted_factor]
   apply bindM_success.mpr
-  refine ⟨19, accounting, runStage_success accounting_check, ?_⟩
+  refine ⟨10, accounting, runStage_success accounting_check, ?_⟩
   rw [stopS7_loss_minted_factor]
   apply bindM_success.mpr
-  refine ⟨81, netted, runStage_success netted_check, ?_⟩
+  refine ⟨0, netted, runStage_success netted_check, ?_⟩
   apply bindM_success.mpr
   exact ⟨(), finish, runStage_success finish_check, runStage_success finished_check⟩
 
@@ -966,13 +974,13 @@ theorem pullReady : StopLossMintPullReady ctx state stratAddr tokAddr 20 := by
   intro e c r
   exact ⟨_, rfl⟩
 
-theorem bases : activeBasis state stratAddr tokAddr = 200 ∧
+theorem bases : activeBasis state stratAddr tokAddr = 110 ∧
     pendingBasis state stratAddr tokAddr = 20 ∧
-    stopLossPreviewValue (stopNormalCashPrefixState state stratAddr tokAddr)
-      stratAddr tokAddr 20 = (19, 19) := by decide +kernel
+    stopLossPreviewValue (stopLossCashPrefixState state stratAddr tokAddr)
+      stratAddr tokAddr 20 = (17, 17) := by decide +kernel
 
 theorem explicitAllocation :
-    let preview := stopLossPreviewValue (stopNormalCashPrefixState state stratAddr tokAddr)
+    let preview := stopLossPreviewValue (stopLossCashPrefixState state stratAddr tokAddr)
       stratAddr tokAddr 20
     Spec.ExplicitLossAllocation 20 (pendingBasis state stratAddr tokAddr).val
       (activeBasis state stratAddr tokAddr).val
@@ -1006,7 +1014,7 @@ theorem composedHypotheses :
   · rw [bases.2.1]; decide +kernel
 
 theorem remainder_nonzero :
-    (stopLossPreviewValue (stopNormalCashPrefixState state stratAddr tokAddr) stratAddr tokAddr 20).2 ≠ 0 := by
+    (stopLossPreviewValue (stopLossCashPrefixState state stratAddr tokAddr) stratAddr tokAddr 20).2 ≠ 0 := by
   rw [bases.2.2]
   decide +kernel
 
@@ -1063,8 +1071,8 @@ theorem allocationNonvacuous :
       Spec.ExplicitLossAllocation (20 : Uint256).val (pendingBasis s stratAddr tokAddr).val
         (activeBasis s stratAddr tokAddr).val
         ((pendingBasis s stratAddr tokAddr).val -
-          (stopLossPreviewValue (stopNormalCashPrefixState s stratAddr tokAddr) stratAddr tokAddr 20).1.val)
-        (stopLossPreviewValue (stopNormalCashPrefixState s stratAddr tokAddr) stratAddr tokAddr 20).2.val := by
+          (stopLossPreviewValue (stopLossCashPrefixState s stratAddr tokAddr) stratAddr tokAddr 20).1.val)
+        (stopLossPreviewValue (stopLossCashPrefixState s stratAddr tokAddr) stratAddr tokAddr 20).2.val := by
   obtain ⟨href, hi, hst, hc, hut, hp, hm, hready, hr, ha, hq⟩ := composedHypotheses
   have hl : (20 : Uint256) ≠ 0 := by decide +kernel
   exact ⟨state, StopRegisteredLossWitness.finished, href, hi, hst, hc, hp, hm, hl, hr,
@@ -1091,8 +1099,8 @@ theorem allocationNonvacuous :
       Spec.ExplicitLossAllocation (20 : Uint256).val (pendingBasis s stratAddr tokAddr).val
         (activeBasis s stratAddr tokAddr).val
         ((pendingBasis s stratAddr tokAddr).val -
-          (stopLossPreviewValue (stopNormalCashPrefixState s stratAddr tokAddr) stratAddr tokAddr 20).1.val)
-        (stopLossPreviewValue (stopNormalCashPrefixState s stratAddr tokAddr) stratAddr tokAddr 20).2.val := by
+          (stopLossPreviewValue (stopLossCashPrefixState s stratAddr tokAddr) stratAddr tokAddr 20).1.val)
+        (stopLossPreviewValue (stopLossCashPrefixState s stratAddr tokAddr) stratAddr tokAddr 20).2.val := by
   obtain ⟨href, hi, hst, hc, hut, hp, hm, hready, hr, ha, hq⟩ := composedHypotheses
   have hl : (20 : Uint256) ≠ 0 := by decide +kernel
   exact ⟨state, finished, href, hi, hst, hc, hp, hm, hl, hr,
@@ -1111,7 +1119,7 @@ set_option Elab.async false
 def zeroWorld := stopState.enterHop cdoAddr stratAddr
 
 /-- Actual strategy coordinates of the nonzero cash-loss prefix. -/
-def cashPreviewWorld := (stopNormalCashPrefixState state stratAddr tokAddr).enterHop cdoAddr stratAddr
+def cashPreviewWorld := (stopLossCashPrefixState state stratAddr tokAddr).enterHop cdoAddr stratAddr
 
 
 /-- Every rejection premise is inhabited in the generated strategy world. -/
@@ -1169,32 +1177,32 @@ def state := word
     IdleCDOEpochVariant.lastNAVBB.slot 40)
   (.scoped bbAddr.toNat (.slot Tokens.IdleCDOTranche._totalSupply.slot)) 100
 def entry := runStagePost (stopNormalEntry) state
-def preparation := runStagePost (stopNormalPreparation ctx stratAddr) entry
-def accrual := runStagePost (interest0Accrual ctx stratAddr 20 100 10) preparation
-def pulled := runStagePost (stopNormalPull ctx 100 19) accrual
-def funding := runStagePost (stopCashFunding ctx stratAddr 19 10) pulled
-def accounting := runStagePost (stopCashAccounting ctx 100 10) funding
-def netted := runStagePost (stopCashNet 100 10 9) accounting
-def finish := runStagePost (stopCashFinish ctx 7 stratAddr 100 0 19 81) netted
-def finished := runStagePost (stopLossFinal ctx stratAddr 19) finish
+def preparation := runStagePost (stopInterest0Preparation ctx stratAddr 20) entry
+def accrual := runStagePost (interest0Accrual ctx stratAddr 20 10 10) preparation
+def pulled := runStagePost (stopNormalPull ctx 10 17) accrual
+def funding := runStagePost (stopCashFunding ctx stratAddr 17 10) pulled
+def accounting := runStagePost (stopCashAccounting ctx 10 10) funding
+def netted := runStagePost (stopCashNet 10 10 0) accounting
+def finish := runStagePost (stopCashFinish ctx 7 stratAddr 10 0 10 0) netted
+def finished := runStagePost (stopLossFinal ctx stratAddr 17) finish
 
 theorem entry_check : runStageCheck (stopNormalEntry) stratAddr state = true := by decide +kernel
 
-theorem preparation_check : runStageCheck (stopNormalPreparation ctx stratAddr) (⟨0, 100, 10, 20, false⟩ : StopPreparationPacket) entry = true := by decide +kernel
+theorem preparation_check : runStageCheck (stopInterest0Preparation ctx stratAddr 20) (⟨0, 10, 10, 20, false⟩ : StopPreparationPacket) entry = true := by decide +kernel
 
-theorem accrual_check : runStageCheck (interest0Accrual ctx stratAddr 20 100 10) (19, 19) preparation = true := by decide +kernel
+theorem accrual_check : runStageCheck (interest0Accrual ctx stratAddr 20 10 10) (17, 17) preparation = true := by decide +kernel
 
-theorem pulled_check : runStageCheck (stopNormalPull ctx 100 19) () accrual = true := by decide +kernel
+theorem pulled_check : runStageCheck (stopNormalPull ctx 10 17) () accrual = true := by decide +kernel
 
-theorem funding_check : runStageCheck (stopCashFunding ctx stratAddr 19 10) () pulled = true := by decide +kernel
+theorem funding_check : runStageCheck (stopCashFunding ctx stratAddr 17 10) () pulled = true := by decide +kernel
 
-theorem accounting_check : runStageCheck (stopCashAccounting ctx 100 10) 9 funding = true := by decide +kernel
+theorem accounting_check : runStageCheck (stopCashAccounting ctx 10 10) 0 funding = true := by decide +kernel
 
-theorem netted_check : runStageCheck (stopCashNet 100 10 9) (19, 81) accounting = true := by decide +kernel
+theorem netted_check : runStageCheck (stopCashNet 10 10 0) (10, 0) accounting = true := by decide +kernel
 
-theorem finish_check : runStageCheck (stopCashFinish ctx 7 stratAddr 100 0 19 81) () netted = true := by decide +kernel
+theorem finish_check : runStageCheck (stopCashFinish ctx 7 stratAddr 10 0 10 0) () netted = true := by decide +kernel
 
-theorem finished_check : runStageCheck (stopLossFinal ctx stratAddr 19) () finish = true := by decide +kernel
+theorem finished_check : runStageCheck (stopLossFinal ctx stratAddr 17) () finish = true := by decide +kernel
 
 theorem accrual_pb0 : accrual.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0 := by decide +kernel
 
@@ -1204,11 +1212,11 @@ theorem run : IdleCDOEpochVariant._stopEpoch ctx 7 0 20 state = .success () fini
   refine ⟨stratAddr, entry, runStage_success entry_check, ?_⟩
   rw [stopS1_interest0_factor]
   apply bindM_success.mpr
-  refine ⟨⟨0, 100, 10, 20, false⟩, preparation, runStage_success preparation_check, ?_⟩
+  refine ⟨⟨0, 10, 10, 20, false⟩, preparation, runStage_success preparation_check, ?_⟩
   dsimp only
   rw [stopS2_interest0_factor]
   apply bindM_success.mpr
-  refine ⟨(19, 19), accrual, runStage_success accrual_check, ?_⟩
+  refine ⟨(17, 17), accrual, runStage_success accrual_check, ?_⟩
   dsimp only
   apply stopS3_interest0_of_pull accrual_pb0 (runStage_success pulled_check)
   rw [stopS5_loss_cash_factor]
@@ -1216,10 +1224,10 @@ theorem run : IdleCDOEpochVariant._stopEpoch ctx 7 0 20 state = .success () fini
   refine ⟨(), funding, runStage_success funding_check, ?_⟩
   rw [stopS6_loss_cash_factor]
   apply bindM_success.mpr
-  refine ⟨9, accounting, runStage_success accounting_check, ?_⟩
+  refine ⟨0, accounting, runStage_success accounting_check, ?_⟩
   rw [stopS7_loss_cash_factor]
   apply bindM_success.mpr
-  refine ⟨(19, 81), netted, runStage_success netted_check, ?_⟩
+  refine ⟨(10, 0), netted, runStage_success netted_check, ?_⟩
   apply bindM_success.mpr
   exact ⟨(), finish, runStage_success finish_check, runStage_success finished_check⟩
 
@@ -1240,18 +1248,18 @@ theorem pullReady : StopLossCashPullReady ctx state stratAddr tokAddr 20 := by
   intro e c r
   exact ⟨_, rfl⟩
 
-theorem bases : activeBasis state stratAddr tokAddr = 181 ∧
+theorem bases : activeBasis state stratAddr tokAddr = 100 ∧
     pendingBasis state stratAddr tokAddr = 20 ∧
-    stopLossPreviewValue (stopNormalCashPrefixState state stratAddr tokAddr)
-      stratAddr tokAddr 20 = (19, 19) := by decide +kernel
+    stopLossPreviewValue (stopLossCashPrefixState state stratAddr tokAddr)
+      stratAddr tokAddr 20 = (17, 17) := by decide +kernel
 
-/-- Nonzero registered active loss need not make total accounting gain negative:
-this successful stop retains BB NAV 40 although its active remainder is 19. -/
+/-- Without nonzero tranche supply in the generated `.contractSlot` channel,
+`_virtualPriceAux` hits its zero-supply guard and retains BB NAV 40 despite active remainder 17. -/
 theorem retainedBB : state.readSlot IdleCDOEpochVariant.lastNAVBB.slot = 40 ∧
     finished.readSlot IdleCDOEpochVariant.lastNAVBB.slot = 40 ∧
     (cashRepricingInput state stratAddr tokAddr 7 20).readSlot IdleCDOEpochVariant.lastNAVBB.slot = 40 ∧
     uaLastNAV (cashRepricingInput state stratAddr tokAddr 7 20) = 100 ∧
-    uaNav (cashRepricingInput state stratAddr tokAddr 7 20) stratAddr tokAddr = 162 := by
+    uaNav (cashRepricingInput state stratAddr tokAddr 7 20) stratAddr tokAddr = 83 := by
   decide +kernel
 
 /-- The literal unconditional "BB absorbs active remainder first" formula
@@ -1259,7 +1267,7 @@ is false for this generated successful stop; its net accounting gain is positive
 theorem unconditionalBB_debit_false :
     finished.readSlot IdleCDOEpochVariant.lastNAVBB.slot ≠
       EVM.Uint256.sub (state.readSlot IdleCDOEpochVariant.lastNAVBB.slot)
-        (stopLossPreviewValue (stopNormalCashPrefixState state stratAddr tokAddr)
+        (stopLossPreviewValue (stopLossCashPrefixState state stratAddr tokAddr)
           stratAddr tokAddr 20).2 := by
   rw [retainedBB.1, retainedBB.2.1, bases.2.2]
   decide +kernel
@@ -1460,12 +1468,22 @@ theorem strategyDeposit (s : ContractState) (v : Uint256)
 theorem strategyDepositHop (s : ContractState) (strat : Address) (v : Uint256)
     (hn : s.thisAddress ≠ strat) (hu : strat ≠ StepsCdo.stratTok s strat 204) : ChainFrame s (stopStrategyDepositState s strat v) :=
   ChainFrame.hop hn (strategyDeposit _ v hu)
-theorem prepared (s : ContractState) (strat tok : Address)
+theorem normalPrepared (s : ContractState) (strat tok : Address)
     (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot) : ChainFrame s (stopPreparationState s strat tok) := by
   have h := toUnderlying s (s.readAddrSlot feeReceiverSlot) (s.storageWords (.scoped tok.toNat (.map 0 s.thisAddress))) ht
   exact h.trans (ChainFrame.hop (h.ne_addr strat hn) (ChainFrame.refl _))
-theorem prefixed (s : ContractState) (strat tok : Address)
+theorem normalPrefixed (s : ContractState) (strat tok : Address)
     (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot) : ChainFrame s (stopNormalCashPrefixState s strat tok) :=
+  ((((normalPrepared s strat tok hn ht).trans (managed _ _)).trans (ChainFrame.writeSlot _ _ _)).trans (ChainFrame.writeSlot _ _ _))
+theorem prepared (s : ContractState) (strat tok : Address)
+    (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot) : ChainFrame s (stopLossPreparationState s strat tok) := by
+  have h := (toUnderlying s (s.readAddrSlot feeReceiverSlot)
+    (s.storageWords (.scoped tok.toNat (.map 0 s.thisAddress))) ht).trans
+    (ChainFrame.writeSlot _ IdleCDOEpochVariant.expectedEpochInterest.slot
+      (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot))
+  exact h.trans (ChainFrame.hop (h.ne_addr strat hn) (ChainFrame.refl _))
+theorem prefixed (s : ContractState) (strat tok : Address)
+    (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot) : ChainFrame s (stopLossCashPrefixState s strat tok) :=
   ((((prepared s strat tok hn ht).trans (managed _ _)).trans (ChainFrame.writeSlot _ _ _)).trans (ChainFrame.writeSlot _ _ _))
 theorem pulled (s : ContractState) (strat : Address) (v : Uint256)
     (hn : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot) : ChainFrame s (stopPullState s strat v) := by
@@ -1585,29 +1603,51 @@ theorem mintTail (s : ContractState) (strat tok aa : Address) (apr p f g loss : 
   have h := hfund.trans hacc
   have hfinish := finished acc strat apr net 0 (h.ne_addr _ hn) (h.underlying _ hn hu)
   exact (h.trans hfinish).trans (lossFinal _ strat tok loss ((h.trans hfinish).ne_addr _ hn))
+theorem normalCashState (s : ContractState) (strat tok : Address) (apr : Uint256)
+    (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot)
+    (hu : strat ≠ StepsCdo.stratTok s strat 204) : ChainFrame s (stopNormalCashState s strat tok apr) := by
+  let pref := stopNormalCashPrefixState s strat tok
+  have hp := normalPrefixed s strat tok hn ht
+  have hl := pulled pref strat (stopNormalCashPullAmount s strat tok) (hp.ne_readAddr _ ht)
+  have h := hp.trans hl
+  exact h.trans (cashTail _ strat tok apr (stopNormalPreviewValue pref strat)
+    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
+    (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot) 0
+    (h.ne_addr _ hn) (h.ne_readAddr _ ht) (h.underlying _ hn hu))
+theorem normalMintState (s : ContractState) (strat tok aa : Address) (apr : Uint256)
+    (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot)
+    (ha : s.thisAddress ≠ aa) (hu : strat ≠ StepsCdo.stratTok s strat 204) : ChainFrame s (stopNormalMintState s strat tok aa apr) := by
+  let pref := stopNormalCashPrefixState s strat tok
+  have hp := normalPrefixed s strat tok hn ht
+  have hl := pulled pref strat (stopNormalPreviewValue pref strat) (hp.ne_readAddr _ ht)
+  have h := hp.trans hl
+  exact h.trans (mintTail _ strat tok aa apr (stopNormalPreviewValue pref strat)
+    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
+    (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot) 0
+    (h.ne_addr _ hn) (h.ne_addr _ ha) (h.underlying _ hn hu))
 theorem cashState (s : ContractState) (strat tok : Address) (apr loss : Uint256)
     (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot)
     (hu : strat ≠ StepsCdo.stratTok s strat 204) : ChainFrame s (stopLossCashState s strat tok apr loss) := by
-  let pref := stopNormalCashPrefixState s strat tok
+  let pref := stopLossCashPrefixState s strat tok
   let preview := stopLossPreviewValue pref strat tok loss
   have hp := prefixed s strat tok hn ht
   have hl := pulled pref strat (stopLossCashPullAmount s strat tok loss) (hp.ne_readAddr _ ht)
   have h := hp.trans hl
   exact h.trans (cashTail _ strat tok apr preview.1
     (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
-    (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot) preview.2
+    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) preview.2
     (h.ne_addr _ hn) (h.ne_readAddr _ ht) (h.underlying _ hn hu))
 theorem mintState (s : ContractState) (strat tok aa : Address) (apr loss : Uint256)
     (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot)
     (ha : s.thisAddress ≠ aa) (hu : strat ≠ StepsCdo.stratTok s strat 204) : ChainFrame s (stopLossMintState s strat tok aa apr loss) := by
-  let pref := stopNormalCashPrefixState s strat tok
+  let pref := stopLossCashPrefixState s strat tok
   let preview := stopLossPreviewValue pref strat tok loss
   have hp := prefixed s strat tok hn ht
   have hl := pulled pref strat (stopLossMintPullAmount s strat tok loss) (hp.ne_readAddr _ ht)
   have h := hp.trans hl
   exact h.trans (mintTail _ strat tok aa apr preview.1
     (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
-    (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot) preview.2
+    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) preview.2
     (h.ne_addr _ hn) (h.ne_addr _ ha) (h.underlying _ hn hu))
 
 end ReceiptFrame
@@ -1624,15 +1664,24 @@ theorem cash_receipts {ctx : Contracts.ExecutableCallContext}
     (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
     t.storageWords (.scoped strat.toNat (.mapChain n keys offset)) =
       s.storageWords (.scoped strat.toNat (.mapChain n keys offset)) := by
-  have hj := stopEpoch_loss_cash_success href hI hST hC hUT hP hM hReady h
   have ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot := by
     change s.thisAddress ≠ s.readAddrSlot tokenSlot
     rw [hI.base.tok_eq]
     exact hI.base.this_ne_tok
-  have hf := ReceiptFrame.cashState s strat tok apr loss
-    hI.base.this_ne_strat ht hUT
-  rw [hj.sw]
-  exact hf.parked strat.toNat n keys offset (natne hI.base.this_ne_strat.symm)
+  by_cases hL : loss = 0
+  · subst hL
+    have hReady0 : StopNormalCashPullReady ctx s strat tok := by
+      intro e c r
+      simpa [StopNormalCashPullReady, StopLossCashPullReady, stopNormalCashPullAmount,
+        stopLossCashPullAmount, stopNormalPreviewValue, stopLossPreviewValue, lossPreviewValue] using hReady e c r
+    have hj := stopEpoch_normal_cash_success href hI hST hC hUT hP hM hReady0 h
+    have hf := ReceiptFrame.normalCashState s strat tok apr hI.base.this_ne_strat ht hUT
+    rw [hj.sw]
+    exact hf.parked strat.toNat n keys offset (natne hI.base.this_ne_strat.symm)
+  · have hj := stopEpoch_loss_cash_success href hI hST hC hUT hP hM hL hReady h
+    have hf := ReceiptFrame.cashState s strat tok apr loss hI.base.this_ne_strat ht hUT
+    rw [hj.sw]
+    exact hf.parked strat.toNat n keys offset (natne hI.base.this_ne_strat.symm)
 
 theorem cash_fullDomain_sums {ctx : Contracts.ExecutableCallContext}
     {strat tok aa : Address} {apr loss : Uint256} {s t : ContractState}
@@ -1673,15 +1722,24 @@ theorem mint_receipts {ctx : Contracts.ExecutableCallContext}
     (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
     t.storageWords (.scoped strat.toNat (.mapChain n keys offset)) =
       s.storageWords (.scoped strat.toNat (.mapChain n keys offset)) := by
-  have hj := stopEpoch_loss_minted_success href hI hST hC hUT hP hM hReady h
   have ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot := by
     change s.thisAddress ≠ s.readAddrSlot tokenSlot
     rw [hI.base.tok_eq]
     exact hI.base.this_ne_tok
-  have hf := ReceiptFrame.mintState s strat tok aa apr loss
-    hI.base.this_ne_strat ht hI.this_ne_aa hUT
-  rw [hj.sw]
-  exact hf.parked strat.toNat n keys offset (natne hI.base.this_ne_strat.symm)
+  by_cases hL : loss = 0
+  · subst hL
+    have hReady0 : StopNormalMintPullReady ctx s strat tok := by
+      intro e c r
+      simpa [StopNormalMintPullReady, StopLossMintPullReady, stopNormalPreviewValue,
+        stopLossMintPullAmount, stopLossPreviewValue, lossPreviewValue] using hReady e c r
+    have hj := stopEpoch_normal_minted_success href hI hST hC hUT hP hM hReady0 h
+    have hf := ReceiptFrame.normalMintState s strat tok aa apr hI.base.this_ne_strat ht hI.this_ne_aa hUT
+    rw [hj.sw]
+    exact hf.parked strat.toNat n keys offset (natne hI.base.this_ne_strat.symm)
+  · have hj := stopEpoch_loss_minted_success href hI hST hC hUT hP hM hL hReady h
+    have hf := ReceiptFrame.mintState s strat tok aa apr loss hI.base.this_ne_strat ht hI.this_ne_aa hUT
+    rw [hj.sw]
+    exact hf.parked strat.toNat n keys offset (natne hI.base.this_ne_strat.symm)
 
 theorem mint_fullDomain_sums {ctx : Contracts.ExecutableCallContext}
     {strat tok aa : Address} {apr loss : Uint256} {s t : ContractState}
@@ -1817,7 +1875,7 @@ theorem cash_waterfall {ctx : Contracts.ExecutableCallContext}
     (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
     (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
     (hReady : StopLossCashPullReady ctx s strat tok loss)
-    (hR : (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).2 ≠ 0)
+    (hR : (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).2 ≠ 0)
     (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
     let burned := cashRepricingInput s strat tok apr loss
     BBFirstAccounting burned strat tok ∧
@@ -1837,7 +1895,7 @@ theorem mint_waterfall {ctx : Contracts.ExecutableCallContext}
     (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
     (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0)
     (hReady : StopLossMintPullReady ctx s strat tok loss)
-    (hR : (stopLossPreviewValue (stopNormalCashPrefixState s strat tok) strat tok loss).2 ≠ 0)
+    (hR : (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).2 ≠ 0)
     (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
     let burned := mintRepricingInput s strat tok aa apr loss
     BBFirstAccounting burned strat tok ∧
@@ -1863,7 +1921,7 @@ def state := word (word
   (.contractSlot aaAddr.toNat Tokens.IdleCDOTranche._totalSupply.slot) 100)
   (.contractSlot bbAddr.toNat Tokens.IdleCDOTranche._totalSupply.slot) 100
 def entry := runStagePost (stopNormalEntry) state
-def preparation := runStagePost (stopNormalPreparation ctx stratAddr) entry
+def preparation := runStagePost (stopInterest0Preparation ctx stratAddr 20) entry
 def accrual := runStagePost (interest0Accrual ctx stratAddr 20 0 0) preparation
 def pulled := runStagePost (stopNormalPull ctx 0 17) accrual
 def funding := runStagePost (stopCashFunding ctx stratAddr 17 0) pulled
@@ -1874,7 +1932,7 @@ def finished := runStagePost (stopLossFinal ctx stratAddr 17) finish
 
 theorem entry_check : runStageCheck (stopNormalEntry) stratAddr state = true := by decide +kernel
 
-theorem preparation_check : runStageCheck (stopNormalPreparation ctx stratAddr) (⟨0, 0, 0, 20, false⟩ : StopPreparationPacket) entry = true := by decide +kernel
+theorem preparation_check : runStageCheck (stopInterest0Preparation ctx stratAddr 20) (⟨0, 0, 0, 20, false⟩ : StopPreparationPacket) entry = true := by decide +kernel
 
 theorem accrual_check : runStageCheck (interest0Accrual ctx stratAddr 20 0 0) (17, 17) preparation = true := by decide +kernel
 
@@ -1936,7 +1994,7 @@ theorem pullReady : StopLossCashPullReady ctx state stratAddr tokAddr 20 := by
 
 theorem bases : activeBasis state stratAddr tokAddr = 100 ∧
     pendingBasis state stratAddr tokAddr = 20 ∧
-    stopLossPreviewValue (stopNormalCashPrefixState state stratAddr tokAddr)
+    stopLossPreviewValue (stopLossCashPrefixState state stratAddr tokAddr)
       stratAddr tokAddr 20 = (17, 17) := by decide +kernel
 
 /-- A full nonzero loss stop whose net accounting gain is negative:
@@ -1982,7 +2040,7 @@ set_option Elab.async false
 
 def state := NegativeWitness.state.writeSlot IdleCDOEpochVariant.isInterestMinted.slot 1
 def entry := runStagePost (stopNormalEntry) state
-def preparation := runStagePost (stopNormalPreparation ctx stratAddr) entry
+def preparation := runStagePost (stopInterest0Preparation ctx stratAddr 20) entry
 def accrual := runStagePost (interest0Accrual ctx stratAddr 20 0 0) preparation
 def pulled := runStagePost (stopNormalPull ctx 0 17) accrual
 def funding := runStagePost (stopMintFunding ctx stratAddr 17 0 0) pulled
@@ -1993,7 +2051,7 @@ def finished := runStagePost (stopLossFinal ctx stratAddr 17) finish
 
 theorem entry_check : runStageCheck (stopNormalEntry) stratAddr state = true := by decide +kernel
 
-theorem preparation_check : runStageCheck (stopNormalPreparation ctx stratAddr) (⟨0, 0, 0, 20, true⟩ : StopPreparationPacket) entry = true := by decide +kernel
+theorem preparation_check : runStageCheck (stopInterest0Preparation ctx stratAddr 20) (⟨0, 0, 0, 20, true⟩ : StopPreparationPacket) entry = true := by decide +kernel
 
 theorem accrual_check : runStageCheck (interest0Accrual ctx stratAddr 20 0 0) (17, 17) preparation = true := by decide +kernel
 
@@ -2055,7 +2113,7 @@ theorem pullReady : StopLossMintPullReady ctx state stratAddr tokAddr 20 := by
 
 theorem bases : activeBasis state stratAddr tokAddr = 100 ∧
     pendingBasis state stratAddr tokAddr = 20 ∧
-    stopLossPreviewValue (stopNormalCashPrefixState state stratAddr tokAddr)
+    stopLossPreviewValue (stopLossCashPrefixState state stratAddr tokAddr)
       stratAddr tokAddr 20 = (17, 17) := by decide +kernel
 
 /-- A full nonzero loss stop whose net accounting gain is negative:
@@ -2115,12 +2173,12 @@ theorem waterfallNonvacuous :
       s.storageWords (.contractSlot stratAddr.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0 ∧
       s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0 ∧
       StopLossCashPullReady ctx s stratAddr tokAddr 20 ∧
-      (stopLossPreviewValue (stopNormalCashPrefixState s stratAddr tokAddr) stratAddr tokAddr 20).2 ≠ 0 ∧
+      (stopLossPreviewValue (stopLossCashPrefixState s stratAddr tokAddr) stratAddr tokAddr 20).2 ≠ 0 ∧
       IdleCDOEpochVariant._stopEpoch ctx 7 0 20 s = .success () t ∧
       NegativeWaterfallEnabled (cashRepricingInput s stratAddr tokAddr 7 20) stratAddr tokAddr ∧
       BBFirstAccounting (cashRepricingInput s stratAddr tokAddr 7 20) stratAddr tokAddr := by
   obtain ⟨href, hi, hst, hc, hut, hp, hm, hready, hr, ha, hq⟩ := composedHypotheses
-  have hrem : (stopLossPreviewValue (stopNormalCashPrefixState state stratAddr tokAddr) stratAddr tokAddr 20).2 ≠ 0 := by
+  have hrem : (stopLossPreviewValue (stopLossCashPrefixState state stratAddr tokAddr) stratAddr tokAddr 20).2 ≠ 0 := by
     rw [bases.2.2]
     decide +kernel
   exact ⟨state, finished, href, hi, hst, hc, hut, hp, hm, hready, hrem, hr,
@@ -2148,12 +2206,12 @@ theorem waterfallNonvacuous :
       s.storageWords (.contractSlot stratAddr.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0 ∧
       s.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0 ∧
       StopLossMintPullReady ctx s stratAddr tokAddr 20 ∧
-      (stopLossPreviewValue (stopNormalCashPrefixState s stratAddr tokAddr) stratAddr tokAddr 20).2 ≠ 0 ∧
+      (stopLossPreviewValue (stopLossCashPrefixState s stratAddr tokAddr) stratAddr tokAddr 20).2 ≠ 0 ∧
       IdleCDOEpochVariant._stopEpoch ctx 7 0 20 s = .success () t ∧
       NegativeWaterfallEnabled (mintRepricingInput s stratAddr tokAddr aaAddr 7 20) stratAddr tokAddr ∧
       BBFirstAccounting (mintRepricingInput s stratAddr tokAddr aaAddr 7 20) stratAddr tokAddr := by
   obtain ⟨href, hi, hst, hc, hut, hp, hm, hready, hr, ha, hq⟩ := composedHypotheses
-  have hrem : (stopLossPreviewValue (stopNormalCashPrefixState state stratAddr tokAddr) stratAddr tokAddr 20).2 ≠ 0 := by
+  have hrem : (stopLossPreviewValue (stopLossCashPrefixState state stratAddr tokAddr) stratAddr tokAddr 20).2 ≠ 0 := by
     rw [bases.2.2]
     decide +kernel
   exact ⟨state, finished, href, hi, hst, hc, hut, hp, hm, hready, hrem, hr,

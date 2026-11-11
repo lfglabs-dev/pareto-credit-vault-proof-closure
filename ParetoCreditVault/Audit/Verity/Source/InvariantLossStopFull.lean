@@ -262,8 +262,9 @@ theorem stopS1_loss_post {cdo strat tok aa : Address}
     (_lossAmount0 : Verity.Uint256)
     (_isRequestingAllFunds : Bool)
     (_strategy : Verity.Address)
+    (_pendingWithdrawFees : Verity.Uint256)
     (ha : ∃ s, (lossStopFrm cdo strat tok aa true true).I s ∧ _strategy = s.readAddrSlot strategySlot)
-    : StopPost (lossStopFrm cdo strat tok aa true true) (ParkedLoss true strat) (stopS1 x _newApr _interest0 _lossAmount0 _isRequestingAllFunds _strategy) := by
+    : StopPost (lossStopFrm cdo strat tok aa true true) (ParkedLoss true strat) (stopS1 x _newApr _interest0 _lossAmount0 _isRequestingAllFunds _strategy _pendingWithdrawFees) := by
   simp -zeta only [stopS1]
   repeat' (first
     | (apply stopS2_loss_post _ href; first | exact ha | assumption)

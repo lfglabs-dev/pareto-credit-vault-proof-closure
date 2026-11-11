@@ -98,36 +98,6 @@ abbrev allowAAWithdrawRequestSlot : Nat := IdleCDOEpochVariant.allowAAWithdrawRe
 abbrev adjustmentSlot : Nat := IdleCDOEpochVariant.interestForOverUnderPerformance.slot
 abbrev expectedEpochInterestSlot : Nat := IdleCDOEpochVariant.expectedEpochInterest.slot
 
-/-- `_trancheToUnderlyings`: amount times the saved price, per tranche unit. -/
-def trancheToUnderlyingsValue (s : ContractState) (amount : Uint256) (tr : Address) : Uint256 :=
-  EVM.Uint256.div (EVM.Uint256.mul amount (tranchePriceValue s tr)) IdleCDOCreditVault.ONE_TRANCHE_TOKEN
-
-theorem trancheToUnderlyings_value {amount : Uint256} {tr : Address} {s t : ContractState} {v : Uint256}
-    (h : IdleCDOEpochVariant._trancheToUnderlyings amount tr s = .success v t) :
-    v = trancheToUnderlyingsValue s amount tr ∧ Frame s t := by
-  unfold IdleCDOEpochVariant._trancheToUnderlyings at h
-  peel p s1 hp
-  obtain ⟨hpv, c1, r1, rfl⟩ := tranchePrice_value hp
-  astepE pr hpr
-  astepE q hq
-  obtain ⟨rfl, rfl⟩ := pure_success.mp h
-  refine ⟨?_, c1, r1, rfl⟩
-  subst hq hpr hpv; rfl
-
-/-- `_isInstantWithdrawEnabled`. -/
-def instantEnabledValue (s : ContractState) : Bool :=
-  (s.readSlot disableInstantWithdrawSlot == 0 && s.readSlot isProgrammableBorrowerSlot == 0)
-
-theorem isInstantWithdrawEnabled_value {s t : ContractState} {v : Bool}
-    (h : IdleCDOEpochVariant._isInstantWithdrawEnabled s = .success v t) :
-    v = instantEnabledValue s ∧ t = s := by
-  unfold IdleCDOEpochVariant._isInstantWithdrawEnabled at h
-  gget a ha
-  gget b hb
-  obtain ⟨rfl, rfl⟩ := pure_success.mp h
-  subst ha hb
-  exact ⟨rfl, rfl⟩
-
 /-- `_lastSavedNAV`. -/
 def lastSavedNAVValue (s : ContractState) (tr : Address) : Uint256 :=
   if tr = s.readAddrSlot IdleCDOCreditVault.AATranche.slot then s.readSlot lastNAVAASlot
@@ -154,6 +124,49 @@ theorem lastSavedNAV_value {tr : Address} {s t : ContractState} {v : Uint256}
     refine ⟨?_, ht.symm⟩
     rw [if_neg (show ¬ tr = s.readAddrSlot IdleCDOCreditVault.AATranche.slot from fun e => hA (e.trans ha.symm))]
     exact hn
+
+/-- `_trancheToUnderlyings`: exact pro-rata share of `_lastSavedNAV` (`0` when `amount == 0`). -/
+def trancheToUnderlyingsValue (s : ContractState) (amount : Uint256) (tr : Address) : Uint256 :=
+  if amount == 0 then 0
+  else EVM.Uint256.div (EVM.Uint256.mul amount (lastSavedNAVValue s tr)) (supplyAt s tr)
+
+theorem trancheToUnderlyings_value {amount : Uint256} {tr : Address} {s t : ContractState} {v : Uint256}
+    (h : IdleCDOEpochVariant._trancheToUnderlyings amount tr s = .success v t) :
+    v = trancheToUnderlyingsValue s amount tr ∧ Frame s t := by
+  unfold IdleCDOEpochVariant._trancheToUnderlyings at h
+  by_cases hz : (amount == 0) = true
+  · rw [if_pos hz] at h
+    obtain ⟨rfl, rfl⟩ := pure_success.mp h
+    refine ⟨?_, s.callEvents, s.returndata, rfl⟩
+    unfold trancheToUnderlyingsValue
+    rw [if_pos hz]
+  · rw [if_neg hz] at h
+    simp only [pure_bind_c] at h
+    peel nav s1 hnav
+    obtain ⟨hnavv, rfl⟩ := lastSavedNAV_value hnav
+    peel sup s2 hsup
+    obtain ⟨hsupv, c1, r1, rfl⟩ := trancheSupply_inv hsup
+    astepE pr hpr
+    astepE q hq
+    obtain ⟨rfl, rfl⟩ := pure_success.mp h
+    refine ⟨?_, c1, r1, rfl⟩
+    unfold trancheToUnderlyingsValue
+    rw [if_neg hz]
+    subst hq hpr hnavv hsupv; rfl
+
+/-- `_isInstantWithdrawEnabled`. -/
+def instantEnabledValue (s : ContractState) : Bool :=
+  (s.readSlot disableInstantWithdrawSlot == 0 && s.readSlot isProgrammableBorrowerSlot == 0)
+
+theorem isInstantWithdrawEnabled_value {s t : ContractState} {v : Bool}
+    (h : IdleCDOEpochVariant._isInstantWithdrawEnabled s = .success v t) :
+    v = instantEnabledValue s ∧ t = s := by
+  unfold IdleCDOEpochVariant._isInstantWithdrawEnabled at h
+  gget a ha
+  gget b hb
+  obtain ⟨rfl, rfl⟩ := pure_success.mp h
+  subst ha hb
+  exact ⟨rfl, rfl⟩
 
 
 abbrev trancheAPRSplitRatioSlot' : Nat := IdleCDOEpochVariant.trancheAPRSplitRatio.slot
@@ -215,32 +228,6 @@ theorem calcInterestWithApr_value {amount apr : Uint256} {s t : ContractState} {
   refine ⟨?_, ht.symm⟩
   subst hr hdn hp2 hed hp1 hax; rfl
 
-/-- `_netGainAfterFees`: the gain net of the management fee and the performance fee. -/
-def netGainAfterFeesValue (s : ContractState) (gain mgmt : Uint256) : Uint256 :=
-  if mgmt >= gain then 0
-  else EVM.Uint256.sub (EVM.Uint256.sub gain mgmt)
-    (EVM.Uint256.div (EVM.Uint256.mul (EVM.Uint256.sub gain mgmt) (s.readSlot feeSlot')) IdleCDOCreditVault.FULL_ALLOC)
-
-theorem netGainAfterFees_value {gain mgmt : Uint256} {s t : ContractState} {v : Uint256}
-    (h : IdleCDOEpochVariant._netGainAfterFees gain mgmt s = .success v t) :
-    v = netGainAfterFeesValue s gain mgmt ∧ t = s := by
-  unfold IdleCDOEpochVariant._netGainAfterFees at h
-  unfold netGainAfterFeesValue
-  by_cases hg : mgmt >= gain
-  · simp only [hg, if_true] at h ⊢
-    obtain ⟨hv, ht⟩ := pure_success.mp h
-    exact ⟨hv.symm, ht.symm⟩
-  · simp only [hg, if_false, pure_bind_c] at h ⊢
-    astepE g hg'
-    ggetK f hf
-    astepE p hp
-    astepE q hq
-    astepE n hn
-    obtain ⟨hv, ht⟩ := pure_success.mp h
-    subst hv
-    refine ⟨?_, ht.symm⟩
-    subst hn hq hp hf hg'; rfl
-
 /-- `_withdrawRequestManagementFeeDuration`: epoch length plus the remaining buffer. -/
 def withdrawFeeDurationValue (s : ContractState) : Uint256 :=
   if s.blockTimestamp < EVM.Uint256.add (s.readSlot epochEndDateSlot) (s.readSlot bufferPeriodSlot) then
@@ -257,38 +244,43 @@ theorem withdrawRequestManagementFeeDuration_value {s t : ContractState} {v : Ui
   all_goals (refine ⟨?_, rfl⟩; simp_all [withdrawFeeDurationValue, epochEndDateSlot, bufferPeriodSlot, epochDurationSlot])
 
 
-/-- `_totalWithdrawFees`: management fee, or the whole interest when it does not cover it. -/
+/-- `_totalWithdrawFees`: management fee, or management fee plus performance fee on remaining interest. -/
 def totalWithdrawFeesValue (s : ContractState) (principal interest : Uint256) : Uint256 :=
-  if managementFeeValue s principal (withdrawFeeDurationValue s) >= interest then
-    managementFeeValue s principal (withdrawFeeDurationValue s)
-  else EVM.Uint256.sub interest
-    (netGainAfterFeesValue s interest (managementFeeValue s principal (withdrawFeeDurationValue s)))
+  let mgmt := managementFeeValue s principal (withdrawFeeDurationValue s)
+  if mgmt >= interest then
+    mgmt
+  else
+    let rem := EVM.Uint256.sub interest mgmt
+    let perf := EVM.Uint256.div (EVM.Uint256.mul rem (s.readSlot feeSlot')) IdleCDOCreditVault.FULL_ALLOC
+    EVM.Uint256.add mgmt perf
 
 theorem totalWithdrawFees_value {principal interest : Uint256} {s t : ContractState} {v : Uint256}
     (h : IdleCDOEpochVariant._totalWithdrawFees principal interest s = .success v t) :
-    v = totalWithdrawFeesValue s principal interest ∧ t = s := by
+    v = totalWithdrawFeesValue s principal interest ∧ Frame s t := by
   unfold IdleCDOEpochVariant._totalWithdrawFees at h
   peel d s1 hd
   obtain ⟨hdv, hh1⟩ := withdrawRequestManagementFeeDuration_value hd
   obtain rfl := hh1.symm
   peel m s2 hm
-  obtain ⟨hmv, hh2⟩ := calculateManagementFee_value _ _ hm
-  obtain rfl := hh2.symm
+  obtain ⟨hmv, c1, r1, rfl⟩ := calculateManagementFee_value _ _ hm
   unfold totalWithdrawFeesValue
   subst hdv hmv
   by_cases hc : managementFeeValue s principal (withdrawFeeDurationValue s) >= interest
   · simp only [hc, if_true] at h ⊢
-    obtain ⟨hv, ht⟩ := pure_success.mp h
-    exact ⟨hv.symm, ht.symm⟩
+    obtain ⟨hv, rfl⟩ := pure_success.mp h
+    exact ⟨hv.symm, c1, r1, rfl⟩
   · simp only [hc, if_false, pure_bind_c] at h ⊢
-    peel n s3 hn
-    obtain ⟨hnv, hh3⟩ := netGainAfterFees_value hn
-    obtain rfl := hh3.symm
+    astepE rem hrem
+    unfold IdleCDOEpochVariant._performanceFee at h
+    ggetK f hf
+    astepE p hp
+    astepE perf hperf
     astepE tot htot
-    obtain ⟨hv, ht⟩ := pure_success.mp h
-    subst hv
-    refine ⟨?_, ht.symm⟩
-    subst htot hnv; rfl
+    obtain ⟨hv, rfl⟩ := pure_success.mp h
+    refine ⟨?_, c1, r1, rfl⟩
+    subst hv htot hperf hp hrem
+    simp only [withCallsRd_readSlot] at hf
+    subst hf; rfl
 
 /-- Reading a plain-slot view of `callee` through a bound view hop. -/
 theorem viewHop_read {α : Type} {callee : Address} {body : Contract α} {f : ContractState → α}
@@ -385,8 +377,6 @@ theorem strategyUnscaledApr_value {strat : Address} {s t : ContractState} {v : U
     trancheInterestShareValue (withJ X e c r) a tr = trancheInterestShareValue X a tr := rfl
 @[simp] theorem calcInterestWithAprValue_withJ (X : ContractState) e c r a b :
     calcInterestWithAprValue (withJ X e c r) a b = calcInterestWithAprValue X a b := rfl
-@[simp] theorem netGainAfterFeesValue_withJ (X : ContractState) e c r a b :
-    netGainAfterFeesValue (withJ X e c r) a b = netGainAfterFeesValue X a b := rfl
 @[simp] theorem withdrawFeeDurationValue_withJ (X : ContractState) e c r :
     withdrawFeeDurationValue (withJ X e c r) = withdrawFeeDurationValue X := rfl
 @[simp] theorem totalWithdrawFeesValue_withJ (X : ContractState) e c r a b :

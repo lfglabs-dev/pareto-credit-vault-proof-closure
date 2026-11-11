@@ -96,7 +96,7 @@ elab "lifecycle_scope_callee_leaf" : tactic => withMainContext do
   else if head.isConstOf ``IdleCreditVault.deposit then
     evalTactic (← `(tactic| exact lifecycleScope_hop _ (strategy_financial_addressVersions (.deposit _ _)) (strategy_financial_wordScope (.deposit _ _))))
   else if head.isConstOf ``IdleCreditVault.setAprsWithBuffer then
-    evalTactic (← `(tactic| exact lifecycleScope_hop _ (strategy_financial_addressVersions (.apr _ _ _)) (strategy_financial_wordScope (.apr _ _ _))))
+    evalTactic (← `(tactic| exact lifecycleScope_hop _ (strategy_financial_addressVersions (.apr _ _ _ _)) (strategy_financial_wordScope (.apr _ _ _ _))))
   else if head.isConstOf ``IdleCreditVault.prepareStopEpochWithApr0 then
     evalTactic (← `(tactic| exact lifecycleScope_hop _ (strategy_financial_addressVersions (.prepare _ _)) (strategy_financial_wordScope (.prepare _ _))))
   else if head.isConstOf ``IdleCreditVault.requestWithdraw then
@@ -110,7 +110,7 @@ elab "lifecycle_scope_callee_leaf" : tactic => withMainContext do
   else if head.isConstOf ``IdleCreditVault.finalizeDefaultRecovery then
     evalTactic (← `(tactic| exact lifecycleScope_hop _ (strategy_request_addressVersions (.finalize _ _ _)) (strategy_request_wordScope (.finalize _ _ _))))
   else if head.isConstOf ``IdleCreditVault.setApr then
-    evalTactic (← `(tactic| exact lifecycleScope_hop _ (strategy_setApr_addressVersions _) (strategy_setApr_wordScope _)))
+    evalTactic (← `(tactic| exact lifecycleScope_hop _ (strategy_setApr_addressVersions _ _) (strategy_setApr_wordScope _ _)))
   else if head.isConstOf ``Tokens.IdleCDOTranche.mint then
     evalTactic (← `(tactic| exact lifecycleScope_hop _ (tranche_addressVersions (.mint _ _)) (tranche_wordScope (.mint _ _))))
   else if head.isConstOf ``Tokens.IdleCDOTranche.burn then

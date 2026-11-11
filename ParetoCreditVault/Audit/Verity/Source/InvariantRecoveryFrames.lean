@@ -115,7 +115,7 @@ theorem strategy_financial_recoveryWords (e : StrategyEpochEntry) : Hoare recove
   all_goals intros
   all_goals exact ⟨⟨rfl,fun _ _ => rfl,fun _ _ _ _ => rfl⟩,trivial⟩
 
-theorem strategy_setApr_recoveryWords (apr : Uint256) : Hoare recoveryWordsFrm (IdleCreditVault.setApr apr) := by
+theorem strategy_setApr_recoveryWords (ctx : Contracts.ExecutableCallContext) (apr : Uint256) : Hoare recoveryWordsFrm (IdleCreditVault.setApr ctx apr) := by
   repeat' (first
     | recovery_words_write_leaf
     | recovery_words_token_leaf
@@ -169,12 +169,12 @@ theorem strategy_financial_recoveryWords_nonvacuous : ∀ e ∈ EpochStrategyWit
     (strategy_financial_recoveryWords e _ _ _ trivial h).1⟩
 
 theorem strategy_setApr_recoveryWords_nonvacuous : ∃ (s q : ContractState) (v : Unit) (a : Address),
-    recoveryWordsFrm.I (strategyEntryState s a) ∧ Hoare recoveryWordsFrm (IdleCreditVault.setApr 1) ∧
-    IdleCreditVault.setApr 1 (strategyEntryState s a) = .success v q ∧ RecoveryWords (strategyEntryState s a) q := by
-  obtain ⟨s,q,v,a,hw,hi,hI,hF,h,hpost⟩ := EpochStrategyScalarWitness.entries_nonvacuous (.setApr 1)
+    recoveryWordsFrm.I (strategyEntryState s a) ∧ Hoare recoveryWordsFrm (IdleCreditVault.setApr Steps.Witness.ctx 1) ∧
+    IdleCreditVault.setApr Steps.Witness.ctx 1 (strategyEntryState s a) = .success v q ∧ RecoveryWords (strategyEntryState s a) q := by
+  obtain ⟨s,q,v,a,hw,hi,hI,hF,h,hpost⟩ := EpochStrategyScalarWitness.entries_nonvacuous (.setApr Steps.Witness.ctx 1)
     (by simp [EpochStrategyScalarWitness.entries])
-  exact ⟨s,q,v,a,trivial,strategy_setApr_recoveryWords 1,h,
-    (strategy_setApr_recoveryWords 1 _ _ _ trivial h).1⟩
+  exact ⟨s,q,v,a,trivial,strategy_setApr_recoveryWords Steps.Witness.ctx 1,h,
+    (strategy_setApr_recoveryWords Steps.Witness.ctx 1 _ _ _ trivial h).1⟩
 
 theorem tranche_recoveryWords_nonvacuous (isBB : Bool) : ∀ e ∈ EpochTrancheWitness.entries,
     ∃ (s q : ContractState) (v : e.resultType) (a tr : Address),
@@ -264,11 +264,11 @@ elab "recovery_scope_callee_leaf" : tactic => withMainContext do
   else if head.isConstOf ``IdleCreditVault.deposit then
     evalTactic (← `(tactic| exact recovery_hop _ (strategy_financial_addressVersions (.deposit _ _)) (strategy_financial_wordScope (.deposit _ _)) (strategy_financial_recoveryWords (.deposit _ _))))
   else if head.isConstOf ``IdleCreditVault.setAprsWithBuffer then
-    evalTactic (← `(tactic| exact recovery_hop _ (strategy_financial_addressVersions (.apr _ _ _)) (strategy_financial_wordScope (.apr _ _ _)) (strategy_financial_recoveryWords (.apr _ _ _))))
+    evalTactic (← `(tactic| exact recovery_hop _ (strategy_financial_addressVersions (.apr _ _ _ _)) (strategy_financial_wordScope (.apr _ _ _ _)) (strategy_financial_recoveryWords (.apr _ _ _ _))))
   else if head.isConstOf ``IdleCreditVault.prepareStopEpochWithApr0 then
     evalTactic (← `(tactic| exact recovery_hop _ (strategy_financial_addressVersions (.prepare _ _)) (strategy_financial_wordScope (.prepare _ _)) (strategy_financial_recoveryWords (.prepare _ _))))
   else if head.isConstOf ``IdleCreditVault.setApr then
-    evalTactic (← `(tactic| exact recovery_hop _ (strategy_setApr_addressVersions _) (strategy_setApr_wordScope _) (strategy_setApr_recoveryWords _)))
+    evalTactic (← `(tactic| exact recovery_hop _ (strategy_setApr_addressVersions _ _) (strategy_setApr_wordScope _ _) (strategy_setApr_recoveryWords _ _)))
   else if head.isConstOf ``Tokens.IdleCDOTranche.mint then
     evalTactic (← `(tactic| exact recovery_hop _ (tranche_addressVersions (.mint _ _)) (tranche_wordScope (.mint _ _)) (tranche_recoveryWords (.mint _ _))))
   else if head.isConstOf ``Tokens.IdleCDOTranche.burn then

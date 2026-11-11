@@ -12,13 +12,13 @@ def stopApr0PreparedValues (s : ContractState) (strat tok : Address) : Uint256 �
 
 set_option maxHeartbeats 3000000 in
 theorem stopS1_apr0_cash_success {ctx : Contracts.ExecutableCallContext}
-    {strat tok aa : Address} {apr : Uint256} {s t : ContractState}
+    {strat tok aa : Address} {apr pendingFees : Uint256} {s t : ContractState}
     (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
     (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
     (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
     (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0)
     (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0)
-    (h : stopS1 ctx apr 0 0 false strat s = .success () t) :
+    (h : stopS1 ctx apr 0 0 false strat pendingFees s = .success () t) :
     ∃ u, Jrnl (stopApr0PreparationState s strat tok) u ∧
       stopS2 ctx apr 0 false strat 0
         (stopApr0PreparedValues s strat tok).2.1 (stopApr0PreparedValues s strat tok).2.2 0
@@ -28,7 +28,8 @@ theorem stopS1_apr0_cash_success {ctx : Contracts.ExecutableCallContext}
   unfold stopApr0PreparationState
   generalize hX : skimState s tok = X
   generalize hY : stopPrepareApr0HopState X strat tok 0 = Y
-  simp only [stopS1, IdleCDOEpochVariant._beforeStopEpoch, pure_bind_c] at h
+  have hne0 : ((0 : Uint256) != 0) = false := by decide
+  simp only [stopS1, IdleCDOEpochVariant._beforeStopEpoch, hne0, Bool.false_eq_true, if_false, pure_bind_c] at h
   peel ignored v hskim
   have hj := stopSkim_success href hI hskim
   have hf := stop_skim_frame (strat := strat) (tok := tok) (aa := aa) ctx s ignored v hI hskim
@@ -47,6 +48,11 @@ theorem stopS1_apr0_cash_success {ctx : Contracts.ExecutableCallContext}
   peel resolved w hresolve
   rw [stopEpoch_resolveInterest_success 0 v hf.2.base.pb0] at hresolve
   cases hresolve
+  peel isProg2 w2 hprog2
+  obtain ⟨rfl, rfl⟩ := getStorage_inv hprog2
+  rw [hf.2.base.pb0] at h
+  simp only [bne_self_eq_false] at h
+  change (IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx strat 0 >>= _) v = .success () t at h
   peel result z hprepare
   obtain ⟨hr, hjp⟩ := stopPrepareApr0Hop_success (href_of_keep href hk) hf.2 hc
     ((hf.1.addr_eq _).trans hST) hp hprepare

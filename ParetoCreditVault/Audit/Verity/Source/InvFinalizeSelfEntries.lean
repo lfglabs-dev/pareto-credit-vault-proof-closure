@@ -491,15 +491,22 @@ theorem selfTokenFrm_reserveDefaultRecovery (cdo strat tok : Address) (amount : 
   all_goals first
     | exact selfTokenFrm_writeSlot _ _ _ _ _ (by decide +kernel) (by decide +kernel)
 
-theorem selfTokenFrm_prepareStopEpochWithApr0 (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (interest : Uint256) :
-    Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.prepareStopEpochWithApr0 ctx interest) := by
-  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0, IdleCreditVault._onlyIdleCDO, IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue, IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee]
+theorem selfTokenFrm_prepareStopEpochWithApr0Resolved (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (interest : Uint256) (resolved : Bool) :
+    Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.prepareStopEpochWithApr0Resolved ctx interest resolved) := by
+  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0Resolved, IdleCreditVault._onlyIdleCDO, IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue, IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee]
   repeat' (first
     | apply_assumption | hoare_jp | hoare_step)
   all_goals first
     | exact selfTokenFrm_writeSlot _ _ _ _ _ (by decide +kernel) (by decide +kernel)
     | exact selfTokenFrm_writeMapUint _ _ _ _ _ _
     | exact selfTokenFrm_withCallsRd _ _ _
+
+theorem selfTokenFrm_prepareStopEpochWithApr0 (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (interest : Uint256) :
+    Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.prepareStopEpochWithApr0 ctx interest) := by
+  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0]
+  repeat' (first
+    | exact selfTokenFrm_prepareStopEpochWithApr0Resolved _ _ _ _ _ _
+    | apply_assumption | hoare_jp | hoare_step)
 
 theorem selfTokenFrm_sendInterestAndDeposits (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (amount : Uint256) :
     Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.sendInterestAndDeposits ctx amount) := by
@@ -508,27 +515,28 @@ theorem selfTokenFrm_sendInterestAndDeposits (cdo strat tok : Address) (ctx : Co
     | (apply selfTokenFrm_safeTransfer_read_token; assumption)
     | apply_assumption | hoare_jp | hoare_step)
 
-theorem selfTokenFrm_setApr (cdo strat tok : Address) (apr : Uint256) :
-    Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.setApr apr) := by
-  simp -zeta only [IdleCreditVault.setApr]
+theorem selfTokenFrm_setApr (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (apr : Uint256) :
+    Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.setApr ctx apr) := by
+  simp -zeta only [IdleCreditVault.setApr, IdleCreditVault._cdoIsEpochRunning]
   repeat' (first
     | apply_assumption | hoare_jp | hoare_step)
   all_goals first
     | exact selfTokenFrm_writeSlot _ _ _ _ _ (by decide +kernel) (by decide +kernel)
+    | exact selfTokenFrm_withCallsRd _ _ _
 
-theorem selfTokenFrm_setAprs (cdo strat tok : Address) (unscaled apr : Uint256) :
-    Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.setAprs unscaled apr) := by
+theorem selfTokenFrm_setAprs (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (unscaled apr : Uint256) :
+    Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.setAprs ctx unscaled apr) := by
   simp -zeta only [IdleCreditVault.setAprs]
   repeat' (first
-    | exact selfTokenFrm_setApr _ _ _ _
+    | exact selfTokenFrm_setApr _ _ _ _ _
     | apply_assumption | hoare_jp | hoare_step)
   all_goals exact selfTokenFrm_writeSlot _ _ _ _ _ (by decide +kernel) (by decide +kernel)
 
-theorem selfTokenFrm_setAprsWithBuffer (cdo strat tok : Address) (unscaled duration buffer : Uint256) :
-    Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.setAprsWithBuffer unscaled duration buffer) := by
+theorem selfTokenFrm_setAprsWithBuffer (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (unscaled duration buffer : Uint256) :
+    Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.setAprsWithBuffer ctx unscaled duration buffer) := by
   simp -zeta only [IdleCreditVault.setAprsWithBuffer]
   repeat' (first
-    | exact selfTokenFrm_setApr _ _ _ _
+    | exact selfTokenFrm_setApr _ _ _ _ _
     | apply_assumption | hoare_jp | hoare_step)
   all_goals exact selfTokenFrm_writeSlot _ _ _ _ _ (by decide +kernel) (by decide +kernel)
 

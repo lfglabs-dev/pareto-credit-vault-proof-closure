@@ -87,9 +87,9 @@ theorem internal_allocation (s : ContractState) (hi : InvFacts s)
     Spec.ExplicitLossAllocation loss.val (normalQ s)
       (Loss1Full.activeBasis s (strategyOf s) (tokenOf s)).val
       (normalQ s - (stopLossPreviewValue
-        (stopNormalCashPrefixState s (strategyOf s) (tokenOf s))
+        (stopLossCashPrefixState s (strategyOf s) (tokenOf s))
         (strategyOf s) (tokenOf s) loss).1.val)
-      (stopLossPreviewValue (stopNormalCashPrefixState s (strategyOf s) (tokenOf s))
+      (stopLossPreviewValue (stopLossCashPrefixState s (strategyOf s) (tokenOf s))
         (strategyOf s) (tokenOf s) loss).2.val := by
   have hI := deployment_stopInv hi.deployment
   have hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strategyOf s :=
@@ -118,9 +118,9 @@ theorem stopEpochWithDuration_allocation (s : ContractState) (hi : InvFacts s)
     Spec.ExplicitLossAllocation loss.val (normalQ s)
       (Loss1Full.activeBasis s (strategyOf s) (tokenOf s)).val
       (normalQ s - (stopLossPreviewValue
-        (stopNormalCashPrefixState s (strategyOf s) (tokenOf s))
+        (stopLossCashPrefixState s (strategyOf s) (tokenOf s))
         (strategyOf s) (tokenOf s) loss).1.val)
-      (stopLossPreviewValue (stopNormalCashPrefixState s (strategyOf s) (tokenOf s))
+      (stopLossPreviewValue (stopLossCashPrefixState s (strategyOf s) (tokenOf s))
         (strategyOf s) (tokenOf s) loss).2.val := by
   obtain ⟨u, hu, _⟩ := stopEpoch_duration_success ctx apr 0 duration loss s t h
   exact internal_allocation s hi href hprincipal hloss hu

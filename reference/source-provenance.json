@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "repository": "Idle-Labs/idle-tranches",
-  "commit": "54502d162e58fef706e7c3dfd24e59c442ae5576",
+  "commit": "440fe500bf1c0bab0b6c09100a701e849d016c97",
   "roots": [
     "contracts/IdleCDOCreditVault.sol",
     "contracts/IdleCDOEpochVariant.sol",
@@ -94,7 +94,8 @@
       "contracts/interfaces/IERC20Detailed.sol",
       "contracts/GuardedLaunchUpgradable.sol",
       "contracts/IdleCDOTranche.sol",
-      "contracts/IdleCDOStorage.sol"
+      "contracts/IdleCDOStorage.sol",
+      "contracts/strategies/idle/IdleCreditVault.sol"
     ],
     "contracts/IdleCDOEpochVariant.sol": [
       "contracts/IdleCDOCreditVault.sol",
@@ -127,171 +128,171 @@
   "files": [
     {
       "path": "packages/openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol",
+      "source_unit": "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol",
       "sha256": "2d9e57d2a4b0775334be2968019c1939377d45b69e8b724fe6bb80af47e28419",
-      "package": "@openzeppelin/contracts-upgradeable",
-      "source_unit": "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol"
+      "package": "@openzeppelin/contracts-upgradeable"
     },
     {
       "path": "packages/openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol",
+      "source_unit": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol",
       "sha256": "a2c4e5c274a586f145d278293ae33198cd8f412ab7e6d26f2394c8949b32b24b",
-      "package": "@openzeppelin/contracts-upgradeable",
-      "source_unit": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol"
+      "package": "@openzeppelin/contracts-upgradeable"
     },
     {
       "path": "packages/openzeppelin/contracts-upgradeable/security/PausableUpgradeable.sol",
+      "source_unit": "@openzeppelin/contracts-upgradeable/security/PausableUpgradeable.sol",
       "sha256": "75f05e967778c82f77388aab6cd9523400e894de0247156935f827b3ad5830a9",
-      "package": "@openzeppelin/contracts-upgradeable",
-      "source_unit": "@openzeppelin/contracts-upgradeable/security/PausableUpgradeable.sol"
+      "package": "@openzeppelin/contracts-upgradeable"
     },
     {
       "path": "packages/openzeppelin/contracts-upgradeable/security/ReentrancyGuardUpgradeable.sol",
+      "source_unit": "@openzeppelin/contracts-upgradeable/security/ReentrancyGuardUpgradeable.sol",
       "sha256": "82789e6bdc1d6b5d8348a741281ec7a1e46c602017e1e4b7ae805bd55bfed26b",
-      "package": "@openzeppelin/contracts-upgradeable",
-      "source_unit": "@openzeppelin/contracts-upgradeable/security/ReentrancyGuardUpgradeable.sol"
+      "package": "@openzeppelin/contracts-upgradeable"
     },
     {
       "path": "packages/openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol",
+      "source_unit": "@openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol",
       "sha256": "41b11f70764d014fd808bcaa33aa16dbad5554263c4e7e9ef1f3359ada116a11",
-      "package": "@openzeppelin/contracts-upgradeable",
-      "source_unit": "@openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol"
+      "package": "@openzeppelin/contracts-upgradeable"
     },
     {
       "path": "packages/openzeppelin/contracts-upgradeable/token/ERC20/IERC20Upgradeable.sol",
+      "source_unit": "@openzeppelin/contracts-upgradeable/token/ERC20/IERC20Upgradeable.sol",
       "sha256": "78a6bc84bbb417f0d8a6b12e181e0f783151774f4f0c054c5d3f920e70d69f8c",
-      "package": "@openzeppelin/contracts-upgradeable",
-      "source_unit": "@openzeppelin/contracts-upgradeable/token/ERC20/IERC20Upgradeable.sol"
+      "package": "@openzeppelin/contracts-upgradeable"
     },
     {
       "path": "packages/openzeppelin/contracts-upgradeable/token/ERC20/extensions/IERC20MetadataUpgradeable.sol",
+      "source_unit": "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/IERC20MetadataUpgradeable.sol",
       "sha256": "68bcca423fc72ec9625e219c9e36306c726a347e43f3711467c579bd3f6500c8",
-      "package": "@openzeppelin/contracts-upgradeable",
-      "source_unit": "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/IERC20MetadataUpgradeable.sol"
+      "package": "@openzeppelin/contracts-upgradeable"
     },
     {
       "path": "packages/openzeppelin/contracts-upgradeable/token/ERC20/extensions/IERC20PermitUpgradeable.sol",
+      "source_unit": "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/IERC20PermitUpgradeable.sol",
       "sha256": "d04c39cbfbc33e17a6ec68df23f0ad97f8830330bcfd4b0be74b1d1ce6101600",
-      "package": "@openzeppelin/contracts-upgradeable",
-      "source_unit": "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/IERC20PermitUpgradeable.sol"
+      "package": "@openzeppelin/contracts-upgradeable"
     },
     {
       "path": "packages/openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol",
+      "source_unit": "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol",
       "sha256": "53e882762222514d0f4ffe2c0c28fd59709987197ba11f0f3a8f35b72fd33bb6",
-      "package": "@openzeppelin/contracts-upgradeable",
-      "source_unit": "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol"
+      "package": "@openzeppelin/contracts-upgradeable"
     },
     {
       "path": "packages/openzeppelin/contracts-upgradeable/utils/AddressUpgradeable.sol",
+      "source_unit": "@openzeppelin/contracts-upgradeable/utils/AddressUpgradeable.sol",
       "sha256": "db92fc1b515decad3a783b1422190877d2d70b907c6e36fb0998d9465aee42db",
-      "package": "@openzeppelin/contracts-upgradeable",
-      "source_unit": "@openzeppelin/contracts-upgradeable/utils/AddressUpgradeable.sol"
+      "package": "@openzeppelin/contracts-upgradeable"
     },
     {
       "path": "packages/openzeppelin/contracts-upgradeable/utils/ContextUpgradeable.sol",
+      "source_unit": "@openzeppelin/contracts-upgradeable/utils/ContextUpgradeable.sol",
       "sha256": "2d3d7dc6e116cb8ebb8517208141cb3d0950b337a285f15f8476ec3df29d824e",
-      "package": "@openzeppelin/contracts-upgradeable",
-      "source_unit": "@openzeppelin/contracts-upgradeable/utils/ContextUpgradeable.sol"
+      "package": "@openzeppelin/contracts-upgradeable"
     },
     {
       "path": "packages/openzeppelin/contracts/token/ERC20/ERC20.sol",
+      "source_unit": "@openzeppelin/contracts/token/ERC20/ERC20.sol",
       "sha256": "d20d52b4be98738b8aa52b5bb0f88943f62128969b33d654fbca731539a7fe0a",
-      "package": "@openzeppelin/contracts",
-      "source_unit": "@openzeppelin/contracts/token/ERC20/ERC20.sol"
+      "package": "@openzeppelin/contracts"
     },
     {
       "path": "packages/openzeppelin/contracts/token/ERC20/IERC20.sol",
+      "source_unit": "@openzeppelin/contracts/token/ERC20/IERC20.sol",
       "sha256": "7ebde70853ccafcf1876900dad458f46eb9444d591d39bfc58e952e2582f5587",
-      "package": "@openzeppelin/contracts",
-      "source_unit": "@openzeppelin/contracts/token/ERC20/IERC20.sol"
+      "package": "@openzeppelin/contracts"
     },
     {
       "path": "packages/openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol",
+      "source_unit": "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol",
       "sha256": "af5c8a77965cc82c33b7ff844deb9826166689e55dc037a7f2f790d057811990",
-      "package": "@openzeppelin/contracts",
-      "source_unit": "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol"
+      "package": "@openzeppelin/contracts"
     },
     {
       "path": "packages/openzeppelin/contracts/utils/Context.sol",
+      "source_unit": "@openzeppelin/contracts/utils/Context.sol",
       "sha256": "b2cfee351bcafd0f8f27c72d76c054df9b571b62cfac4781ed12c86354e2a56c",
-      "package": "@openzeppelin/contracts",
-      "source_unit": "@openzeppelin/contracts/utils/Context.sol"
+      "package": "@openzeppelin/contracts"
     },
     {
       "path": "packages/uniswap/v2-periphery/LICENSE",
+      "source_unit": "@uniswap/v2-periphery/LICENSE",
       "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
-      "package": "@uniswap/v2-periphery",
-      "source_unit": "@uniswap/v2-periphery/LICENSE"
+      "package": "@uniswap/v2-periphery"
     },
     {
       "path": "packages/uniswap/v2-periphery/contracts/interfaces/IUniswapV2Router01.sol",
+      "source_unit": "@uniswap/v2-periphery/contracts/interfaces/IUniswapV2Router01.sol",
       "sha256": "0439ffe0fd4a5e1f4e22d71ddbda76d63d61679947d158cba4ee0a1da60cf663",
-      "package": "@uniswap/v2-periphery",
-      "source_unit": "@uniswap/v2-periphery/contracts/interfaces/IUniswapV2Router01.sol"
+      "package": "@uniswap/v2-periphery"
     },
     {
       "path": "packages/uniswap/v2-periphery/contracts/interfaces/IUniswapV2Router02.sol",
+      "source_unit": "@uniswap/v2-periphery/contracts/interfaces/IUniswapV2Router02.sol",
       "sha256": "a2900701961cb0b6152fc073856b972564f7c798797a4a044e83d2ab8f0e8d38",
-      "package": "@uniswap/v2-periphery",
-      "source_unit": "@uniswap/v2-periphery/contracts/interfaces/IUniswapV2Router02.sol"
+      "package": "@uniswap/v2-periphery"
     },
     {
       "path": "contracts/GuardedLaunchUpgradable.sol",
+      "source_unit": "contracts/GuardedLaunchUpgradable.sol",
       "sha256": "4609c365ebd1b689a93992e8b31130fc759f3946e57061737dc9636f83ef357a",
-      "git_blob": "9d3cf20b97904f5430acd36b2641497cd405638f",
-      "source_unit": "contracts/GuardedLaunchUpgradable.sol"
+      "git_blob": "9d3cf20b97904f5430acd36b2641497cd405638f"
     },
     {
       "path": "contracts/IdleCDOCreditVault.sol",
-      "sha256": "8d88cc817d985580116576d9562bab3c82f6a45e7b8c3e6d12dea81d203465f9",
-      "git_blob": "fe45693f47481613a186e7eba35397bd52be9304",
-      "source_unit": "contracts/IdleCDOCreditVault.sol"
+      "source_unit": "contracts/IdleCDOCreditVault.sol",
+      "sha256": "88572d2d4be4f7f9aa8c861f95979dc37b9d22daf6b2f78a77f538d7368ac89f",
+      "git_blob": "8460c6a51cc91108f15214b90013ef5068841a57"
     },
     {
       "path": "contracts/IdleCDOEpochVariant.sol",
-      "sha256": "9707cd2a4fef1001f9438754a2dfa0fe1d2c4816c2460c7afee7665006ec6d59",
-      "git_blob": "946a6bb92b221886eb559e424ad0ae1557e40854",
-      "source_unit": "contracts/IdleCDOEpochVariant.sol"
+      "source_unit": "contracts/IdleCDOEpochVariant.sol",
+      "sha256": "588fc5ca69bfbbadce236af2fb07e77cf023ec5b6d08c950bd84e3c383c7cde3",
+      "git_blob": "87e9e8836760c06862d66d0854e383a21af0902f"
     },
     {
       "path": "contracts/IdleCDOStorage.sol",
-      "sha256": "b242df1ecae064e9830eda35e89b295c8c7039433d7fd09ce2fb7b177af3c783",
-      "git_blob": "ffd93cae710ce1ee656cfac69eed9eb873ecfc46",
-      "source_unit": "contracts/IdleCDOStorage.sol"
+      "source_unit": "contracts/IdleCDOStorage.sol",
+      "sha256": "9b3a610bfa32b067ed25ba7315cb2d783b1ac16d85125a8957256958e8793152",
+      "git_blob": "6330711142de5fe94a30bf8c1fb8f6be127d4fc7"
     },
     {
       "path": "contracts/IdleCDOTranche.sol",
+      "source_unit": "contracts/IdleCDOTranche.sol",
       "sha256": "8fc1246456c28778bdf1841476fdf6f52fef8ee938f4b0025bd4006e5659e1ef",
-      "git_blob": "44554e1681dbb9469223eeedc290311909f20b2f",
-      "source_unit": "contracts/IdleCDOTranche.sol"
+      "git_blob": "44554e1681dbb9469223eeedc290311909f20b2f"
     },
     {
       "path": "contracts/interfaces/IERC20Detailed.sol",
+      "source_unit": "contracts/interfaces/IERC20Detailed.sol",
       "sha256": "33e7e434e9571e5dd2a220a399b51cdb385db6292d87ef91f1e0bf08b11ece2b",
-      "git_blob": "cffef6bf7697116e3917fe96811b0971276845fd",
-      "source_unit": "contracts/interfaces/IERC20Detailed.sol"
+      "git_blob": "cffef6bf7697116e3917fe96811b0971276845fd"
     },
     {
       "path": "contracts/interfaces/IIdleCDOStrategy.sol",
+      "source_unit": "contracts/interfaces/IIdleCDOStrategy.sol",
       "sha256": "85b2d01871784da352a691b3b95ff05fd050f613c89598740fe3b441ad199ad5",
-      "git_blob": "fbb992abd0788e1df2810ce5b915dd710b450cab",
-      "source_unit": "contracts/interfaces/IIdleCDOStrategy.sol"
+      "git_blob": "fbb992abd0788e1df2810ce5b915dd710b450cab"
     },
     {
       "path": "contracts/interfaces/IProgrammableBorrower.sol",
+      "source_unit": "contracts/interfaces/IProgrammableBorrower.sol",
       "sha256": "523785fe316901252b02207fcc3e4ee1cf8908c417b9b3dbf2e35806a160d65b",
-      "git_blob": "ca11a895a71c959f0f95d39daf7314ec04c219d9",
-      "source_unit": "contracts/interfaces/IProgrammableBorrower.sol"
+      "git_blob": "ca11a895a71c959f0f95d39daf7314ec04c219d9"
     },
     {
       "path": "contracts/interfaces/keyring/IKeyring.sol",
+      "source_unit": "contracts/interfaces/keyring/IKeyring.sol",
       "sha256": "d32edcf036514e8c80da34386b15963bbd383471becc5aa8b6298d104a6c0bea",
-      "git_blob": "934d005e3f09f03ed6f512b962b68ea316805df1",
-      "source_unit": "contracts/interfaces/keyring/IKeyring.sol"
+      "git_blob": "934d005e3f09f03ed6f512b962b68ea316805df1"
     },
     {
       "path": "contracts/strategies/idle/IdleCreditVault.sol",
-      "sha256": "eabd44b467a450b39dde044a1b84de0849ab5f5b570ca0928bb5c09c3a4bf8c5",
-      "git_blob": "b589e27cee2e2912785fb25e368a561ce60d1a26",
-      "source_unit": "contracts/strategies/idle/IdleCreditVault.sol"
+      "source_unit": "contracts/strategies/idle/IdleCreditVault.sol",
+      "sha256": "6bedea7e3d28a2e6549f6e5070dabdfbbb39526d1e752f0097d73b26794a12ee",
+      "git_blob": "d19af497d6e616538d61172995f8fcfac31347ae"
     }
   ],
   "boundary": "Exact build import closure. Inclusion does not claim modeled behavior."

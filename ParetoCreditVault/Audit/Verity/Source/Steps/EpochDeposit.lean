@@ -111,25 +111,62 @@ def ddInterest (X : ContractState) (strat : Address) (amount now : Uint256) : Ui
       (EVM.Uint256.add (ddRemaining X now) (X.readSlot bufferPeriodSlot)))
     (EVM.Uint256.add (X.readSlot epochDurationSlot) (X.readSlot bufferPeriodSlot))
 
-/-- The tranche's share of the net expected epoch interest (zero if none is expected). -/
-def ddTrancheExpected (X : ContractState) (tr : Address) (now : Uint256) : Uint256 :=
+/-- Net expected epoch interest (`expectedEpochInterest - pendingWithdrawFees`, floored at 0). -/
+def ddExpectedInt (X : ContractState) : Uint256 :=
   if X.readSlot expectedEpochInterestSlot > X.readSlot pendingWithdrawFeesSlot then
-    trancheInterestShareValue X
-      (netGainAfterFeesValue X
-        (EVM.Uint256.sub (X.readSlot expectedEpochInterestSlot) (X.readSlot pendingWithdrawFeesSlot))
-        (managementFeeValue X (EVM.Uint256.add (X.readSlot lastNAVAASlot) (X.readSlot lastNAVBBSlot))
-          (ddRemaining X now))) tr
+    EVM.Uint256.sub (X.readSlot expectedEpochInterestSlot) (X.readSlot pendingWithdrawFeesSlot)
   else 0
 
-/-- Shares minted by a mid-epoch deposit. -/
+/-- `_projectedTrancheNAV(interest, tranche, amount)`. -/
+def projectedTrancheNAVValue (X : ContractState) (interest : Uint256) (tr : Address) (amount : Uint256) : Uint256 :=
+  let savedSum := EVM.Uint256.add (X.readSlot lastNAVAASlot) (X.readSlot lastNAVBBSlot)
+  let nav := EVM.Uint256.add savedSum amount
+  let trancheNAV := EVM.Uint256.add (lastSavedNAVValue X tr) amount
+  let rem := ddRemaining X X.blockTimestamp
+  let managementFees := managementFeeValue X nav rem
+  let netNav := EVM.Uint256.sub (EVM.Uint256.add nav interest) managementFees
+  let gain := (virtualPriceValue X tr netNav nav trancheNAV managementFees).2
+  Core.Int256.toUint256 (Core.Int256.add (toInt256 trancheNAV) gain)
+
+theorem projectedTrancheNAV_value {interest : Uint256} {tr : Address} {amount : Uint256}
+    {s t : ContractState} {v : Uint256}
+    (h : IdleCDOEpochVariant._projectedTrancheNAV interest tr amount s = .success v t) :
+    v = projectedTrancheNAVValue s interest tr amount ∧ Frame s t := by
+  unfold IdleCDOEpochVariant._projectedTrancheNAV at h
+  ggetK la hla
+  ggetK lb hlb
+  astepK ss hss
+  astepK nv hnv
+  peel lt s1 hlt
+  obtain ⟨hltv, rfl⟩ := lastSavedNAV_value hlt
+  astepK tn htn
+  ggetK eed heed
+  peel now s2 hnow
+  obtain ⟨hnowv, rfl⟩ := blockTimestamp_inv hnow
+  astepK rm hrm
+  peel mf s3 hmf
+  obtain ⟨hmfv, c0, r0, rfl⟩ := calculateManagementFee_value _ _ hmf
+  astepK nwi hnwi
+  astepK nn hnn
+  peel vpg s4 hvpg
+  obtain ⟨hvpgv, c1, r1, rfl⟩ := virtualPrice_value hvpg
+  astepE pr hpr
+  obtain ⟨hv, rfl⟩ := pure_success.mp h
+  refine ⟨?_, _, _, withCallsRd_withCallsRd s c0 r0 c1 r1⟩
+  subst hv
+  simp only [virtualPriceValue_withCallsRd] at hvpgv
+  have hgain : vpg.2 = (virtualPriceValue s tr nn nv tn mf).2 := congrArg Prod.snd hvpgv
+  rw [hpr, hgain, hnn, hnwi, hmfv, hrm, heed, hnowv, htn, hltv, hnv, hss, hla, hlb]
+  rfl
+
+/-- Shares minted by a mid-epoch deposit (`depositDuringEpoch`). -/
 def ddMinted (X : ContractState) (strat tr : Address) (amount now ts : Uint256) : Uint256 :=
-  EVM.Uint256.div
-    (EVM.Uint256.mul
-      (EVM.Uint256.add amount
-        (trancheInterestShareValue X
-          (netGainAfterFeesValue X (ddInterest X strat amount now)
-            (managementFeeValue X amount (ddRemaining X now))) tr)) ts)
-    (EVM.Uint256.add (lastSavedNAVValue X tr) (ddTrancheExpected X tr now))
+  let expectedInt := ddExpectedInt X
+  let expectedFinal := projectedTrancheNAVValue X expectedInt tr 0
+  let totalExpectedInt := EVM.Uint256.add expectedInt (ddInterest X strat amount now)
+  let postProjected := projectedTrancheNAVValue X totalExpectedInt tr amount
+  let deltaProjected := EVM.Uint256.sub postProjected expectedFinal
+  EVM.Uint256.div (EVM.Uint256.mul deltaProjected ts) expectedFinal
 
 /-- Post-state of the part of `depositDuringEpoch` after the deposit was received. -/
 def ddTailState (X : ContractState) (strat tr snd : Address) (amount now ts : Uint256) : ContractState :=
@@ -141,7 +178,9 @@ def ddTailState (X : ContractState) (strat tr snd : Address) (amount now ts : Ui
 
 @[simp] theorem ddRemaining_withJ (X : ContractState) e c r n : ddRemaining (withJ X e c r) n = ddRemaining X n := rfl
 @[simp] theorem ddInterest_withJ (X : ContractState) e c r a b c' : ddInterest (withJ X e c r) a b c' = ddInterest X a b c' := rfl
-@[simp] theorem ddTrancheExpected_withJ (X : ContractState) e c r a b : ddTrancheExpected (withJ X e c r) a b = ddTrancheExpected X a b := rfl
+@[simp] theorem ddExpectedInt_withJ (X : ContractState) e c r : ddExpectedInt (withJ X e c r) = ddExpectedInt X := rfl
+@[simp] theorem projectedTrancheNAVValue_withJ (X : ContractState) e c r a b c' :
+    projectedTrancheNAVValue (withJ X e c r) a b c' = projectedTrancheNAVValue X a b c' := rfl
 @[simp] theorem ddMinted_withJ (X : ContractState) e c r a b c' d f : ddMinted (withJ X e c r) a b c' d f = ddMinted X a b c' d f := rfl
 
 theorem ddTail_success {ctx : Contracts.ExecutableCallContext} {strat tok aa bb tr : Address}
@@ -158,27 +197,19 @@ theorem ddTail_success {ctx : Contracts.ExecutableCallContext} {strat tok aa bb 
       let _epochDuration ← getStorage IdleCDOEpochVariant.epochDuration
       let fullPeriod ← Stdlib.Math.addPanic _epochDuration buffer
       let interest ← Stdlib.Math.divPanic scaled fullPeriod
-      let expectedInt ← getStorage IdleCDOEpochVariant.expectedEpochInterest
+      let expectedInt0 ← getStorage IdleCDOEpochVariant.expectedEpochInterest
       let pendingFees ← getStorage IdleCDOEpochVariant.pendingWithdrawFees
-      let mut trancheExpected := 0
-      if expectedInt > pendingFees then
-        let netExpected ← Stdlib.Math.subPanic expectedInt pendingFees
-        let _lastNAVAA ← getStorage IdleCDOEpochVariant.lastNAVAA
-        let _lastNAVBB ← getStorage IdleCDOEpochVariant.lastNAVBB
-        let savedNAV ← Stdlib.Math.addPanic _lastNAVAA _lastNAVBB
-        let mgmt ← IdleCDOEpochVariant._calculateManagementFee savedNAV remaining
-        let netGain ← IdleCDOEpochVariant._netGainAfterFees netExpected mgmt
-        let share ← IdleCDOEpochVariant._calcTrancheInterestShare netGain tr
-        trancheExpected := share
+      let mut expectedInt := 0
+      if expectedInt0 > pendingFees then
+        let netExpected ← Stdlib.Math.subPanic expectedInt0 pendingFees
+        expectedInt := netExpected
       else
-        Pure.pure ()
-      let mgmtDeposit ← IdleCDOEpochVariant._calculateManagementFee amount remaining
-      let netDeposit ← IdleCDOEpochVariant._netGainAfterFees interest mgmtDeposit
-      let trancheInterest ← IdleCDOEpochVariant._calcTrancheInterestShare netDeposit tr
-      let lastTrancheNAV ← IdleCDOEpochVariant._lastSavedNAV tr
-      let expectedFinal ← Stdlib.Math.addPanic lastTrancheNAV trancheExpected
-      let principalPlusInterest ← Stdlib.Math.addPanic amount trancheInterest
-      let numerator ← Stdlib.Math.mulPanic principalPlusInterest ts
+        expectedInt := 0
+      let expectedFinal ← IdleCDOEpochVariant._projectedTrancheNAV expectedInt tr 0
+      let totalExpectedInt ← Stdlib.Math.addPanic expectedInt interest
+      let postProjected ← IdleCDOEpochVariant._projectedTrancheNAV totalExpectedInt tr amount
+      let deltaProjected ← Stdlib.Math.subPanic postProjected expectedFinal
+      let numerator ← Stdlib.Math.mulPanic deltaProjected ts
       let _minted ← Stdlib.Math.divPanic numerator expectedFinal
       IdleCDOEpochVariant._mintShares ctx tr snd _minted amount
       let expectedNow ← getStorage IdleCDOEpochVariant.expectedEpochInterest
@@ -213,59 +244,37 @@ theorem ddTail_success {ctx : Contracts.ExecutableCallContext} {strat tok aa bb 
   on_goal 1 =>
     rw [if_pos hgt] at h
     astepK ne hne
-    ggetK la hla
-    ggetK lb hlb
-    astepK sv hsv
-    peel mg s2 hmg
-    obtain ⟨hmgv, hmgt⟩ := calculateManagementFee_value _ _ hmg
-    obtain rfl := hmgt
-    peel ng s3 hng
-    obtain ⟨hngv, hngt⟩ := netGainAfterFees_value hng
-    obtain rfl := hngt
-    peel sh s4 hsh
-    obtain ⟨hshv, hsht⟩ := calcTrancheInterestShare_value hsh
-    obtain rfl := hsht
     peelu
-    obtain ⟨te, hte0⟩ : ∃ te, te = sh := ⟨_, rfl⟩
+    obtain ⟨te, hte0⟩ : ∃ te, te = ne := ⟨_, rfl⟩
     rw [← hte0] at h
-    have hte : te = ddTrancheExpected X tr now := by
+    have hte : te = ddExpectedInt X := by
       have hgt' : X.readSlot expectedEpochInterestSlot > X.readSlot pendingWithdrawFeesSlot := by
         rw [hei, hpf] at hgt; exact hgt
-      unfold ddTrancheExpected
-      rw [if_pos hgt', hte0, hshv, hngv, hmgv, hsv, hla, hlb, hne, hei, hpf, hrem']
-      simp only [withJ_readSlot, trancheInterestShareValue_withJ, netGainAfterFeesValue_withJ,
-        managementFeeValue_withJ]
-      try rfl
+      unfold ddExpectedInt
+      rw [if_pos hgt', hte0, hne, hei, hpf]
+      simp only [withJ_readSlot]
   on_goal 2 =>
     rw [if_neg hgt] at h
     peelu
     obtain ⟨te, hte0⟩ : ∃ te : Uint256, te = 0 := ⟨_, rfl⟩
     rw [← hte0] at h
-    have hte : te = ddTrancheExpected X tr now := by
+    have hte : te = ddExpectedInt X := by
       have hgt' : ¬ X.readSlot expectedEpochInterestSlot > X.readSlot pendingWithdrawFeesSlot := by
         rw [hei, hpf] at hgt; exact hgt
-      unfold ddTrancheExpected
+      unfold ddExpectedInt
       rw [if_neg hgt', hte0]
   all_goals
-    peel md s5 hmd
-    obtain ⟨hmdv, hmdt⟩ := calculateManagementFee_value _ _ hmd
-    obtain rfl := hmdt
-    peel nd s6 hnd
-    obtain ⟨hndv, hndt⟩ := netGainAfterFees_value hnd
-    obtain rfl := hndt
-    peel ti s7 hti
-    obtain ⟨htiv, htit⟩ := calcTrancheInterestShare_value hti
-    obtain rfl := htit
-    peel ln s8 hln
-    obtain ⟨hlnv, hlnt⟩ := lastSavedNAV_value hln
-    obtain rfl := hlnt
-    astepK ef hef
-    astepK ppi hppi
+    peel ef s5 hef
+    obtain ⟨hefv, c5, r5, rfl⟩ := projectedTrancheNAV_value hef
+    astepK tei htei
+    peel pp s6 hpp
+    obtain ⟨hppv, c6, r6, rfl⟩ := projectedTrancheNAV_value hpp
+    astepK dp hdp
     astepK nu hnu
     astepK mi hmi
     peel _m s9 hmint
     have hJm := mintShares_success (ctx := ctx) (by exact htr) hmint
-    rw [mintSharesState_withJ] at hJm
+    rw [mintSharesState_withJ, mintSharesState_withJ, mintSharesState_withJ] at hJm
     obtain ⟨e2, c2, r2, rfl⟩ := hJm.of_withJ.exists'
     ggetK en hen
     astepK enx henx
@@ -303,9 +312,8 @@ theorem ddTail_success {ctx : Contracts.ExecutableCallContext} {strat tok aa bb 
     have hJt' := hJt.of_withJ
     subst hbov
     have hmi' : mi = ddMinted X strat tr amount now ts := by
-      rw [hmi, hnu, hppi, htiv, hndv, hmdv, hef, hlnv, hte, hitr', hrem']
-      simp only [ddMinted, trancheInterestShareValue_withJ, netGainAfterFeesValue_withJ,
-        managementFeeValue_withJ, lastSavedNAVValue_withJ]
+      rw [hmi, hnu, hdp, hppv, htei, hefv, hte, hitr']
+      simp only [ddMinted, projectedTrancheNAVValue_withJ]
     have henx' : enx = EVM.Uint256.add (X.readSlot expectedEpochInterestSlot) (ddInterest X strat amount now) := by
       rw [henx, hen, hitr']
       simp only [withJ_readSlot]

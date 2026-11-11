@@ -72,12 +72,14 @@ theorem finalizeDefault_success_hop {ctx : Contracts.ExecutableCallContext} {str
     (by simpa only [hAddrS,hAddrU] using
       fun e => hw.strat_ne_tok (Core.Address.toNat_injective _ _ e)) hz
   simp only [IdleCDOEpochVariant.fee,IdleCDOEpochVariant.managementFee,
+    IdleCDOEpochVariant.pendingManagementFees,
     IdleCDOEpochVariant.unclaimedFees,IdleCDOEpochVariant.latestHarvestBlock,
     IdleCDOEpochVariant.lastNAVAA,IdleCDOEpochVariant.lastNAVBB,IdleCDOEpochVariant.strategyToken,
     IdleCDOEpochVariant.expectedEpochInterest,IdleCDOEpochVariant.pendingWithdrawFees,
     IdleCDOEpochVariant.allowAAWithdrawRequest,IdleCDOEpochVariant.allowBBWithdrawRequest,
     IdleCDOEpochVariant.allowInstantWithdraw,IdleCDOEpochVariant.disableInstantWithdraw,
     IdleCDOEpochVariant.epochDuration,IdleCDOEpochVariant.epochEndDate] at h
+  default_set
   default_set
   default_set
   default_set

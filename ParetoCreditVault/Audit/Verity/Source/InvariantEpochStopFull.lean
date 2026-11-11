@@ -405,8 +405,9 @@ theorem stopS1_stopped {strat tok aa : Address}
     (_lossAmount0 : Verity.Uint256)
     (_isRequestingAllFunds : Bool)
     (_strategy : Verity.Address)
+    (_pendingWithdrawFees : Verity.Uint256)
     (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ _strategy = s.readAddrSlot strategySlot)
-    : StopPost (stopFrm strat tok aa stopKeep) EpochStopped (stopS1 x _newApr _interest0 _lossAmount0 _isRequestingAllFunds _strategy) := by
+    : StopPost (stopFrm strat tok aa stopKeep) EpochStopped (stopS1 x _newApr _interest0 _lossAmount0 _isRequestingAllFunds _strategy _pendingWithdrawFees) := by
   simp -zeta only [stopS1]
   repeat' (first
     | post_zeta_scalar
@@ -422,6 +423,7 @@ theorem stopS1_stopped {strat tok aa : Address}
     | exact stop_prepare_frame _ _ _ ha
     | exact stop_stratPending_frame _
     | exact stop_contractTokenBalance_frame _ _
+    | exact stop_checkNotAllowed_frame _
     | stop_slot
     | apply_assumption
     | hoare_step)

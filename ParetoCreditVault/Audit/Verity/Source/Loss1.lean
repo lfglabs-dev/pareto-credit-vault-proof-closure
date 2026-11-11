@@ -93,7 +93,8 @@ def bbState : ContractState :=
   let s3 := ContractState.writeSlot s2 skipDefaultCheckSlot 0
   let s4 := ContractState.writeSlot s3 lastNAVAASlot 100
   let s5 := ContractState.writeSlot s4 lastNAVBBSlot 40
-  let s6 := ContractState.writeAddrSlot s5 IdleCDOCreditVault.AATranche.slot (1 : Address)
+  let s5b := ContractState.writeSlot s5 IdleCDOCreditVault.trancheAPRSplitRatio.slot 50000
+  let s6 := ContractState.writeAddrSlot s5b IdleCDOCreditVault.AATranche.slot (1 : Address)
   let s7 := ContractState.writeAddrSlot s6 IdleCDOCreditVault.BBTranche.slot (2 : Address)
   -- both tranche tokens hold 26 units (`_totalSupply`, ERC-20 slot 2 of their
   -- own namespaced worlds; read by the real tranche body since Verity PR #2458)
@@ -101,9 +102,9 @@ def bbState : ContractState :=
   ContractState.writeContractSlot s8 (2 : Address).toNat 2 26
 
 def bbFirstCheck : Bool :=
-  match IdleCDOCreditVault._virtualPriceAux (2 : Address) 70 140 40 50000 bbState with
+  match IdleCDOCreditVault._virtualPriceAux (2 : Address) 70 140 40 0 bbState with
   | .success (_, gBB) _ =>
-    match IdleCDOCreditVault._virtualPriceAux (1 : Address) 70 140 100 50000 bbState with
+    match IdleCDOCreditVault._virtualPriceAux (1 : Address) 70 140 100 0 bbState with
     | .success (_, gAA) _ =>
       gBB == _root_.Verity.Core.Int256.ofInt (-40) &&
         gAA == _root_.Verity.Core.Int256.ofInt (-30)
@@ -113,10 +114,11 @@ def bbFirstCheck : Bool :=
 theorem bb_first_waterfall : bbFirstCheck = true := by decide
 
 def aaOnlyState : ContractState :=
-  ContractState.writeSlot bbState lastNAVBBSlot 0
+  let s1 := ContractState.writeSlot bbState lastNAVBBSlot 0
+  ContractState.writeSlot s1 IdleCDOCreditVault.trancheAPRSplitRatio.slot 100000
 
 def aaOnlyCheck : Bool :=
-  match IdleCDOCreditVault._virtualPriceAux (1 : Address) 70 140 140 100000 aaOnlyState with
+  match IdleCDOCreditVault._virtualPriceAux (1 : Address) 70 140 140 0 aaOnlyState with
   | .success (_, gAA) _ => gAA == _root_.Verity.Core.Int256.ofInt (-70)
   | .revert _ _ => false
 

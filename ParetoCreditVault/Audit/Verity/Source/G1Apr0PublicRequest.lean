@@ -34,7 +34,8 @@ theorem public_requestWithdraw_history_frame {s t : ContractState}
   · exact hf _ (by simp [OwnAlias]) (by simp [WfKey])
       (by simp [RequestW, AccW, SkimW, BurnW, StratReqW, IdleCDOEpochVariant.defaulted, unclaimedFeesSlot, latestHarvestBlockSlot,
         lastNAVAASlot, lastNAVBBSlot, priceAASlot, priceBBSlot, allowBBWithdrawRequestSlot,
-        skipDefaultCheckSlot, trancheAPRSplitRatioSlot, pendingWithdrawFeesSlot, adjustmentSlot]; decide +kernel)
+        skipDefaultCheckSlot, trancheAPRSplitRatioSlot, pendingWithdrawFeesSlot, adjustmentSlot,
+        pendingManagementFeesSlot]; decide +kernel)
 
 /-- A different user's public request preserves every tracked APR0 word,
 including implicit settlement within the requester's generated strategy call. -/

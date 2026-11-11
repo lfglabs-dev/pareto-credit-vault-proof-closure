@@ -50,8 +50,8 @@ inductive StrategyScalarEntry where
   | manager (a : Address)
   | borrower (a : Address)
   | maxApr (v : Uint256)
-  | setApr (v : Uint256)
-  | setAprs (a : Uint256) (b : Uint256)
+  | setApr (ctx : Contracts.ExecutableCallContext) (v : Uint256)
+  | setAprs (ctx : Contracts.ExecutableCallContext) (a : Uint256) (b : Uint256)
   | canTransfer (b : Bool)
   | whitelist (a : Address)
   | token
@@ -78,8 +78,8 @@ def StrategyScalarEntry.resultType : StrategyScalarEntry → Type
   | .manager _ => Unit
   | .borrower _ => Unit
   | .maxApr _ => Unit
-  | .setApr _ => Unit
-  | .setAprs _ _ => Unit
+  | .setApr _ _ => Unit
+  | .setAprs _ _ _ => Unit
   | .canTransfer _ => Unit
   | .whitelist _ => Unit
   | .token => Address
@@ -106,8 +106,8 @@ def StrategyScalarEntry.body : (e : StrategyScalarEntry) → Contract e.resultTy
   | .manager a => IdleCreditVault.setManager a
   | .borrower a => IdleCreditVault.setBorrower a
   | .maxApr v => IdleCreditVault.setMaxApr v
-  | .setApr v => IdleCreditVault.setApr v
-  | .setAprs a b => IdleCreditVault.setAprs a b
+  | .setApr ctx v => IdleCreditVault.setApr ctx v
+  | .setAprs ctx a b => IdleCreditVault.setAprs ctx a b
   | .canTransfer b => IdleCreditVault.setCanTransfer b
   | .whitelist a => IdleCreditVault.setWhitelistedCDO a
   | .token => IdleCreditVault.strategyToken
@@ -211,8 +211,8 @@ def caller : StrategyScalarEntry → Address
   | .manager _ => user
   | .borrower _ => user
   | .maxApr _ => user
-  | .setApr _ => cdo
-  | .setAprs _ _ => cdo
+  | .setApr _ _ => cdo
+  | .setAprs _ _ _ => cdo
   | .canTransfer _ => cdo
   | .whitelist _ => user
   | .token => cdo
@@ -239,8 +239,8 @@ def entries : List StrategyScalarEntry :=
    .manager user,
    .borrower user,
    .maxApr 1,
-   .setApr 1,
-   .setAprs 1 1,
+   .setApr ctx 1,
+   .setAprs ctx 1 1,
    .canTransfer false,
    .whitelist cdo,
    .token,

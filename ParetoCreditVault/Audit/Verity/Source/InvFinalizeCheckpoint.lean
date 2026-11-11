@@ -60,21 +60,21 @@ theorem forcedAccounting_checkpoints (m : ContractState) (strat tok : Address) :
   intro q
   obtain ⟨hA,hB,hpA,hpB⟩ := forcedAccountingState_readNAV m strat tok
   have hskip : (uaFeeState q strat tok).readSlot IdleCDOCreditVault.skipDefaultCheck.slot ≠ 0 := by
-    rw [uaFeeState_readSlot _ _ _ _ (by decide) (by decide)]
+    rw [uaFeeState_readSlot _ _ _ _ (by decide) (by decide) (by decide)]
     simp [q, ContractState.readSlot_writeSlot_same, IdleCDOCreditVault.skipDefaultCheck]
     decide
   have hsup (tr : Address) : supplyAt (uaFeeState q strat tok) tr = supplyAt q tr := fee_state_supply _ _ _ _
   refine ⟨?_,?_⟩
   · rw [hA, hpA]
     have hc := virtualPriceValue_checkpoint_skip (uaFeeState q strat tok) (q.readAddrSlot aaTrancheSlot)
-      (uaNav q strat tok) (uaLastNAV q) (q.readSlot lastNAVAASlot) (q.readSlot trancheAPRSplitRatioSlot) hskip
+      (uaNav q strat tok) (uaLastNAV q) (q.readSlot lastNAVAASlot) (accruedPendingManagementFees q strat) hskip
     rw [hsup] at hc
     split
     · simp
     · exact hc
   · rw [hB, hpB]
     have hc := virtualPriceValue_checkpoint_skip (uaFeeState q strat tok) (q.readAddrSlot bbTrancheSlot)
-      (uaNav q strat tok) (uaLastNAV q) (q.readSlot lastNAVBBSlot) (q.readSlot trancheAPRSplitRatioSlot) hskip
+      (uaNav q strat tok) (uaLastNAV q) (q.readSlot lastNAVBBSlot) (accruedPendingManagementFees q strat) hskip
     rw [hsup] at hc
     exact hc
 

@@ -100,7 +100,7 @@ theorem public_updateAccounting_apr0_frames {ctx : Contracts.ExecutableCallConte
   · exact hf _ (by exact False.elim) (by trivial)
       (by simp [AccW, IdleCDOEpochVariant.defaulted, unclaimedFeesSlot, latestHarvestBlockSlot,
         lastNAVAASlot, lastNAVBBSlot, priceAASlot, priceBBSlot, pausedSlot,
-        allowBBWithdrawRequestSlot, skipDefaultCheckSlot]; decide +kernel) (by simp [SkimW])
+        allowBBWithdrawRequestSlot, skipDefaultCheckSlot, pendingManagementFeesSlot]; decide +kernel) (by simp [SkimW])
 
 /-- Boundary rate freshness survives the actual public accounting update. -/
 theorem public_updateAccounting_preserves_Apr0RateFresh {ctx : Contracts.ExecutableCallContext}

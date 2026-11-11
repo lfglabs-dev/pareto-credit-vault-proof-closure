@@ -261,7 +261,8 @@ proved against; that `_stopEpoch` as a whole writes nothing outside it is
 **not** proved here (it needs the open composed frame, see the module
 docstring). -/
 def stopKeep (n : Nat) : Prop := n ∉
-  [IdleCDOEpochVariant.unclaimedFees.slot, IdleCDOEpochVariant.latestHarvestBlock.slot,
+  [IdleCDOEpochVariant.unclaimedFees.slot, IdleCDOEpochVariant.pendingManagementFees.slot,
+   IdleCDOEpochVariant.latestHarvestBlock.slot,
    IdleCDOEpochVariant.lastNAVAA.slot, IdleCDOEpochVariant.lastNAVBB.slot,
    IdleCDOEpochVariant.priceAA.slot, IdleCDOEpochVariant.priceBB.slot,
    IdleCDOEpochVariant._paused.slot, IdleCDOEpochVariant.allowAAWithdrawRequest.slot,
@@ -279,7 +280,8 @@ theorem stopKeep_le_accounting : ∀ n, stopKeep n → stopAccountingKeep n := b
   simp only [stopKeep, List.mem_cons, List.not_mem_nil, or_false, not_or] at hn
   simp only [stopAccountingKeep, List.mem_cons, List.not_mem_nil, or_false, not_or]
   exact ⟨hn.1, hn.2.1, hn.2.2.1, hn.2.2.2.1, hn.2.2.2.2.1, hn.2.2.2.2.2.1,
-    hn.2.2.2.2.2.2.1, hn.2.2.2.2.2.2.2.1, hn.2.2.2.2.2.2.2.2.1, hn.2.2.2.2.2.2.2.2.2.1⟩
+    hn.2.2.2.2.2.2.1, hn.2.2.2.2.2.2.2.1, hn.2.2.2.2.2.2.2.2.1,
+    hn.2.2.2.2.2.2.2.2.2.1, hn.2.2.2.2.2.2.2.2.2.2.1⟩
 
 /-- `stopKeep` excludes none of the slots the frame rules need to be free. -/
 macro "stop_slot" : tactic =>
@@ -305,7 +307,9 @@ macro "stop_hop" : tactic =>
         (fun x => StepsStrategy.burnStrategyTokens_frame x _)
     | exact stop_hop_strategy (by assumption) (fun x => StepsStrategy.deposit_frame x _ _)
     | exact stop_hop_strategy (by assumption)
-        (fun x => StepsStrategy.setAprsWithBuffer_frame x _ _ _)
+        (fun x => StepsStrategy.setAprsWithBuffer_frame x _ _ _ _)
+    | exact stop_hop_strategy (by assumption)
+        (fun x => StepsStrategy.prepareStopEpochWithApr0Resolved_frame x _ _ _)
     | exact stop_hop_strategy (by assumption)
         (fun x => StepsStrategy.prepareStopEpochWithApr0_frame x _ _))
 
@@ -511,20 +515,11 @@ theorem stop_virtualBalance_frame (ctx : Contracts.ExecutableCallContext) (t0 : 
     | exact stop_viewRet
     | hoare_step)
 
-theorem stop_instantBalance_frame (t0 : Address) :
-    Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._instantBalance t0) := by
-  simp -zeta only [IdleCDOEpochVariant._instantBalance, IdleCDOEpochVariant._trancheSupply]
-  repeat' (first
-    | exact stop_tranchePrice_frame _
-    | exact stop_viewRet
-    | hoare_step)
-
 theorem stop_getAARatio_frame (ctx : Contracts.ExecutableCallContext) (inst : Bool) :
     Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._getAARatio ctx inst) := by
-  simp -zeta only [IdleCDOEpochVariant._getAARatio]
+  simp -zeta only [IdleCDOEpochVariant._getAARatio, IdleCDOEpochVariant._lastSavedNAV]
   repeat' (first
     | exact stop_virtualBalance_frame _ _
-    | exact stop_instantBalance_frame _
     | apply_assumption
     | hoare_jp
     | hoare_step)
@@ -541,10 +536,12 @@ theorem stop_mintSharesAtCurrPrice_frame (ctx : Contracts.ExecutableCallContext)
       t0 = s.readAddrSlot IdleCDOEpochVariant.AATranche.slot) :
     Hoare (stopFrm strat tok aa stopKeep)
       (IdleCDOEpochVariant._mintSharesAtCurrPrice ctx amount dest t0) := by
-  simp -zeta only [IdleCDOEpochVariant._mintSharesAtCurrPrice]
+  simp -zeta only [IdleCDOEpochVariant._mintSharesAtCurrPrice,
+    IdleCDOEpochVariant._trancheSupply, IdleCDOEpochVariant._lastSavedNAV]
   repeat' (first
     | exact stop_tranchePrice_frame _
     | exact stop_mintShares_frame _ _ _ _ _ (by assumption)
+    | exact stop_viewRet
     | stop_hop
     | apply_assumption
     | hoare_jp
@@ -600,13 +597,19 @@ end
 section
 variable {strat tok aa : Address}
 
+theorem stop_prepareResolved_frame (ctx : Contracts.ExecutableCallContext) (i : Uint256) (resolved : Bool) (a : Address)
+    (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ a = s.readAddrSlot strategySlot) :
+    Hoare (stopFrm strat tok aa stopKeep)
+      (IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0Resolved ctx a i resolved) := by
+  obtain ⟨s0, hI0, rfl⟩ := ha
+  rw [hI0.base.strat_eq]
+  exact stop_of_cdo (stopEpoch_prepareResolved_frame strat tok stopKeep ctx i resolved)
+
 theorem stop_prepare_frame (ctx : Contracts.ExecutableCallContext) (i : Uint256) (a : Address)
     (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ a = s.readAddrSlot strategySlot) :
     Hoare (stopFrm strat tok aa stopKeep)
-      (IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx a i) := by
-  obtain ⟨s0, hI0, rfl⟩ := ha
-  rw [hI0.base.strat_eq]
-  exact stop_of_cdo (stopEpoch_prepare_frame strat tok stopKeep ctx i)
+      (IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx a i) :=
+  stop_prepareResolved_frame ctx i false a ha
 
 theorem stop_collect_frame (ctx : Contracts.ExecutableCallContext) (amt : Uint256) (a : Address)
     (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ a = s.readAddrSlot strategySlot) :

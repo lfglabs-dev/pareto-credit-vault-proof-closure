@@ -60,7 +60,7 @@ theorem depositState_frame {strat tok aa bb tr : Address} {s : ContractState} (a
       updateAccounting_sw sdParent (fun _ _ _ => rfl) s strat tok k hA
     have hA' := hA
     simp only [AccW, not_or] at hA'
-    obtain ⟨-, -, hN1, hN2, -, -, -, -, -⟩ := hA'
+    obtain ⟨-, -, hN1, hN2, -, -, -, -, -, -⟩ := hA'
     generalize updateAccountingState sdParent s strat tok = u at h0 hku hwu
     have hthis : u.thisAddress = s.thisAddress := hku.this_eq
     have hsend : u.sender = s.sender := hku.sender_eq
@@ -85,7 +85,7 @@ theorem depositState_frame {strat tok aa bb tr : Address} {s : ContractState} (a
       rw [hthis1]; exact hk
     have hA2 := hA
     simp only [AccW, not_or] at hA2
-    obtain ⟨-, -, hLA, hLB, -, -, -, -, -⟩ := hA2
+    obtain ⟨-, -, hLA, hLB, -, -, -, -, -, -⟩ := hA2
     have h2 : (mintAtPriceState (underlyingsFromState u s.sender u.thisAddress amount)
         (depositReceived u tok s.sender amount) s.sender tr).storageWords k =
         (underlyingsFromState u s.sender u.thisAddress amount).storageWords k := by

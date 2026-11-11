@@ -243,7 +243,7 @@ macro "initialize_address_observation" key:num : tactic => `(tactic| (
     | (obtain ⟨hcallThis, hkeep, _⟩ := InitializationAddressFrame.external_address_observations (fieldIndex := $key) cdo strategy token aa bb decimals _ _ _ _ _ (by decide) hs; clear hs; normalize_address_projection)
     | (obtain ⟨_, _, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hs; clear hs)
     | (obtain ⟨_, hkeep, _⟩ := InitializationAddressFrame.address_observations (fieldIndex := $key) _ (fun _ => InitializationAddressFrame.profile_view _ _) hs; clear hs; normalize_address_projection)
-    | (obtain ⟨_, hkeep, _⟩ := InitializationAddressFrame.address_observations (fieldIndex := $key) _ (fun _ => InitializationAddressFrame.profile_hop _ _ (InitializationAddressFrame.profile_setAprs _ _ _)) hs; clear hs; normalize_address_projection)
+    | (obtain ⟨_, hkeep, _⟩ := InitializationAddressFrame.address_observations (fieldIndex := $key) _ (fun _ => InitializationAddressFrame.profile_hop _ _ (InitializationAddressFrame.profile_setAprs _ _ _ _)) hs; clear hs; normalize_address_projection)
     | (obtain ⟨rfl, rfl⟩ := pure_success.mp hs)
     | (have hroot := hthis; split at hs; first | (obtain ⟨rfl, rfl⟩ := pure_success.mp hs) | vprim! hs)
     | vstep

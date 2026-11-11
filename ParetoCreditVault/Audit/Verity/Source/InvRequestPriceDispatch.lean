@@ -13,7 +13,7 @@ theorem requestPriceFrame_burn {X s t : ContractState}
     {amount und : Uint256} {v : Unit}
     (hw : CdoWired strat tok aa bb X) (ht : aa ≠ bb) (htr : tr = aa ∨ tr = bb)
     (hcp : CheckpointPair X)
-    (hf : und.val = amount.val * (tranchePriceValue X tr).val / 10^18)
+    (hf : und.val = amount.val * (lastSavedNAVValue X tr).val / (supplyAt X tr).val)
     (hp : RequestPriceFrame aa bb X s) (hthis : s.thisAddress = X.thisAddress)
     (hd : RequestTrancheDomain aa bb s)
     (h : IdleCDOEpochVariant._withdrawOps ctx amount und tr s = .success v t) : CheckpointPair t := by
@@ -31,8 +31,8 @@ theorem requestPriceFrame_burn {X s t : ContractState}
   have htrs : tr = aaOf s ∨ tr = bbOf s := by rw [ha,hb]; exact htr
   have hds : TrancheConsistency s := ⟨by rw [ha]; exact hd.1,by rw [hb]; exact hd.2⟩
   have hcpS := requestPriceFrame_preserves_checkpointPair hp' hthis (by rw [haX]; exact hw.ne_aa) (by rw [hbX]; exact hw.ne_bb) hcp
-  have hfloor : und.val = amount.val * (tranchePriceValue s tr).val / 10^18 := by
-    rw [requestPriceFrame_conversionPrice hp hthis hne htr]
+  have hfloor : und.val = amount.val * (lastSavedNAVValue s tr).val / (supplyAt s tr).val := by
+    rw [requestPriceFrame_lastSavedNAV hp, requestPriceFrame_supplyAt hp hthis hne htr]
     exact hf
   exact withdrawOps_preserves_checkpointPair_of_floor hna hnb hts htrs hds hcpS hfloor h
 
@@ -42,7 +42,7 @@ theorem reqNormal_preserves_checkpointPair {ctx : Contracts.ExecutableCallContex
     (hi : RequestTrancheDomain aa bb X)
     (htr : X.thisAddress ≠ tr) (hsnd : snd = X.sender)
     (htab : aa ≠ bb) (hsel : tr = aa ∨ tr = bb) (hcp : CheckpointPair X)
-    (hfloor : und.val = amt.val * (tranchePriceValue X tr).val / 10^18)
+    (hfloor : und.val = amt.val * (lastSavedNAVValue X tr).val / (supplyAt X tr).val)
     (h : (do
       let __discr ← IdleCDOEpochVariant._calcInterestWithdrawRequest ctx und tr
       let totalFees ← IdleCDOEpochVariant._totalWithdrawFees und __discr.1
@@ -61,12 +61,12 @@ theorem reqNormal_preserves_checkpointPair {ctx : Contracts.ExecutableCallContex
   subst hsnd
   peel dsc s1 hci
   obtain ⟨hciv, hcij⟩ := calcInterestWithdrawRequest_value href hw hci
-  obtain ⟨e1, c1, r1, rfl⟩ := hcij.exists'
+  obtain ⟨e1a, c1a, r1a, rfl⟩ := hcij.exists'
   subst hciv
   dsimp only at h
   peel tf s2 htf
-  obtain ⟨htfv, htft⟩ := totalWithdrawFees_value htf
-  obtain rfl := htft
+  obtain ⟨htfv, htff⟩ := totalWithdrawFees_value htf
+  obtain ⟨e1, c1, r1, rfl⟩ := ((jrnl_withJ X e1a c1a r1a).trans (frame_jrnl htff)).exists'
   astepE gross hgross
   astepE net hnet
   gget pw hpw
@@ -113,7 +113,7 @@ theorem reqInstant_preserves_checkpointPair {ctx : Contracts.ExecutableCallConte
     (hi : RequestTrancheDomain aa bb X)
     (hw : CdoWired strat tok aa bb X) (htr : X.thisAddress ≠ tr) (hsnd : snd = X.sender)
     (htab : aa ≠ bb) (hsel : tr = aa ∨ tr = bb) (hcp : CheckpointPair X)
-    (hfloor : und.val = amt.val * (tranchePriceValue X tr).val / 10^18)
+    (hfloor : und.val = amt.val * (lastSavedNAVValue X tr).val / (supplyAt X tr).val)
     (h : (do
       IdleCDOEpochVariant._strategyRequestInstantWithdraw ctx strat und snd
       IdleCDOEpochVariant._withdrawOps ctx amt und tr
@@ -252,7 +252,7 @@ theorem cdo_requestWithdraw_preserves_checkpointPair {ctx : Contracts.Executable
       have hrefU := href_of_keep href (hkU.trans (keep_withJ _ e1 c1 r1))
       peel u0 s11 hund
       have hfloor := request_trancheToUnderlyings_checked_floor hund
-      simp only [tranchePriceValue_withJ] at hfloor
+      simp only [lastSavedNAVValue_withJ] at hfloor
       obtain ⟨hundv, hundf⟩ := trancheToUnderlyings_value hund
       obtain ⟨e1, c1, r1, rfl⟩ := (frame_jrnl hundf).of_withJ.exists'
       have hwU := (hw.of_keep hkU).withJ' (e := e1) (c := c1) (r := r1)
@@ -292,14 +292,14 @@ theorem cdo_requestWithdraw_preserves_checkpointPair {ctx : Contracts.Executable
         subst ham hu0
         by_cases hgt : lea > thr
         · rw [if_pos hgt] at h
-          
           exact reqInstant_preserves_checkpointPair
             (X := withJ (epochPrelude s strat tok) e1 c1 r1)
             (requestTrancheDomain_withJ e1 c1 r1 hip)
-            hwU' hthis' hsndU' hi.1.1.1.2.tranches_distinct htr (request_checkpointPair_withJ e1 c1 r1 hpU) (by simpa only [tranchePriceValue_withJ] using hfloor) h
+            hwU' hthis' hsndU' hi.1.1.1.2.tranches_distinct htr (request_checkpointPair_withJ e1 c1 r1 hpU)
+            (by simpa only [lastSavedNAVValue_withJ] using hfloor) h
         · rw [if_neg hgt] at h
           peelu
-          have hres := reqNormal_preserves_checkpointPair (X := withJ (epochPrelude s strat tok) e1 c1 r1) hrefU' hwU' (requestTrancheDomain_withJ e1 c1 r1 hip) hthis' hsndU' hi.1.1.1.2.tranches_distinct htr (request_checkpointPair_withJ e1 c1 r1 hpU) (by simpa only [tranchePriceValue_withJ] using hfloor) h
+          have hres := reqNormal_preserves_checkpointPair (X := withJ (epochPrelude s strat tok) e1 c1 r1) hrefU' hwU' (requestTrancheDomain_withJ e1 c1 r1 hip) hthis' hsndU' hi.1.1.1.2.tranches_distinct htr (request_checkpointPair_withJ e1 c1 r1 hpU) (by simpa only [lastSavedNAVValue_withJ] using hfloor) h
           have hI' : ¬ instantTaken (epochPrelude s strat tok) strat := by
             intro hh
             apply hgt
@@ -311,7 +311,7 @@ theorem cdo_requestWithdraw_preserves_checkpointPair {ctx : Contracts.Executable
         have hwU' := (hw.of_keep hkU).withJ' (e := e1) (c := c1) (r := r1)
         have hrefU' := href_of_keep href (hkU.trans (keep_withJ _ e1 c1 r1))
         subst ham hu0
-        have hres := reqNormal_preserves_checkpointPair (X := withJ (epochPrelude s strat tok) e1 c1 r1) hrefU' hwU' (requestTrancheDomain_withJ e1 c1 r1 hip) hthis hsndU hi.1.1.1.2.tranches_distinct htr (request_checkpointPair_withJ e1 c1 r1 hpU) (by simpa only [tranchePriceValue_withJ] using hfloor) h
+        have hres := reqNormal_preserves_checkpointPair (X := withJ (epochPrelude s strat tok) e1 c1 r1) hrefU' hwU' (requestTrancheDomain_withJ e1 c1 r1 hip) hthis hsndU hi.1.1.1.2.tranches_distinct htr (request_checkpointPair_withJ e1 c1 r1 hpU) (by simpa only [lastSavedNAVValue_withJ] using hfloor) h
         have hI' : ¬ instantTaken (epochPrelude s strat tok) strat := by
           intro hh
           exact hI (hiev'.trans hh.1)

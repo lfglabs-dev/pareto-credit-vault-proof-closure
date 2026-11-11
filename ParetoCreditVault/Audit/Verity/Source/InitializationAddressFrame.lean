@@ -253,11 +253,14 @@ theorem profile_external {α : Type} [ExternalResult α]
   · cases h
   · cases h
 
-theorem profile_setAprs (apr duration buffer : Uint256) :
-    Hoare (valueFrm fieldIndex values) (Strategy.IdleCreditVault.setAprsWithBuffer apr duration buffer) := by
-  simp -zeta only [Strategy.IdleCreditVault.setAprsWithBuffer, Strategy.IdleCreditVault.setApr]
-  repeat' hoare_step
-  all_goals exact fun s hi => ⟨rfl, profile_writeSlot s _ _ hi⟩
+theorem profile_setAprs (ctx : ExecutableCallContext) (apr duration buffer : Uint256) :
+    Hoare (valueFrm fieldIndex values) (Strategy.IdleCreditVault.setAprsWithBuffer ctx apr duration buffer) := by
+  simp -zeta only [Strategy.IdleCreditVault.setAprsWithBuffer, Strategy.IdleCreditVault.setApr,
+    Strategy.IdleCreditVault._cdoIsEpochRunning]
+  repeat' scalar_step
+  all_goals first
+    | exact fun s hi => ⟨rfl, profile_writeSlot s _ _ hi⟩
+    | exact fun s c r hi => ⟨rfl, hi⟩
 
 /-- Address fields untouched by the CDO initializer or its constructors. -/
 def CdoProtected (n : Nat) : Prop := n ∉ [5, 101, 202, 207, 208, 212, 213, 214, 215]
@@ -280,7 +283,7 @@ theorem profile_initializeCdo (hn : CdoProtected fieldIndex)
     Cdo.IdleCDOEpochVariant._initStrategySetAprsWithBuffer]
   repeat' first
     | (with_reducible refine profile_addr _ _ ?_)
-    | with_reducible exact profile_hop _ _ (profile_setAprs _ _ _)
+    | with_reducible exact profile_hop _ _ (profile_setAprs _ _ _ _)
     | scalar_step
   all_goals first
     | exact profile_external _ _ _ _ _ _ (profile_transition hn5 cdo strategy token aa bb decimals)

@@ -292,14 +292,17 @@ theorem scalar_whitelist (cdo : Address) : Hoare scalarFrm (Strategy.IdleCreditV
   · intro n hn; rw [hk _ (by simp)]; exact hi.1 n hn
   · intro c n hn; rw [hk _ (by simp)]; exact hi.2 c n hn
 
-theorem scalar_setAprs (apr duration buffer : Uint256) :
-    Hoare scalarFrm (Strategy.IdleCreditVault.setAprsWithBuffer apr duration buffer) := by
-  simp -zeta only [Strategy.IdleCreditVault.setAprsWithBuffer, Strategy.IdleCreditVault.setApr]
-  repeat' hoare_step
-  all_goals exact fun s hi => ⟨trivial, by
+theorem scalar_setAprs (ctx : ExecutableCallContext) (apr duration buffer : Uint256) :
+    Hoare scalarFrm (Strategy.IdleCreditVault.setAprsWithBuffer ctx apr duration buffer) := by
+  simp -zeta only [Strategy.IdleCreditVault.setAprsWithBuffer, Strategy.IdleCreditVault.setApr,
+    Strategy.IdleCreditVault._cdoIsEpochRunning]
+  repeat' ledger_step
+  all_goals first
+    | exact fun s hi => ⟨trivial, by
         apply scalar_writeSlot
         · unfold Protected; decide
         · exact hi⟩
+    | exact fun s c r hi => ⟨trivial, hi⟩
 
 theorem scalar_initializeCdo (cdo strategy token aa bb : Address) (decimals : Uint256)
     (limit : Uint256) (fund owner : Address) (split : Uint256) :
@@ -314,7 +317,7 @@ theorem scalar_initializeCdo (cdo strategy token aa bb : Address) (decimals : Ui
     Cdo.IdleCDOEpochVariant._initStrategySetAprsWithBuffer]
   repeat' first
     | with_reducible exact scalar_addr _ _
-    | with_reducible exact scalar_hop _ _ (scalar_setAprs _ _ _)
+    | with_reducible exact scalar_hop _ _ (scalar_setAprs _ _ _ _)
     | ledger_step
   all_goals first
     | exact scalar_external _ _ _ _ _ _ (scalar_transition cdo strategy token aa bb decimals)

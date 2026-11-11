@@ -132,7 +132,7 @@ theorem strategy_request_defaultWords (e : StrategyRequestEntry) : Hoare default
   all_goals intros
   all_goals exact ⟨⟨rfl,fun _ _ => rfl,fun _ _ _ _ => rfl⟩,trivial⟩
 
-theorem strategy_setApr_defaultWords (apr : Uint256) : Hoare defaultWordsFrm (IdleCreditVault.setApr apr) := by
+theorem strategy_setApr_defaultWords (ctx : Contracts.ExecutableCallContext) (apr : Uint256) : Hoare defaultWordsFrm (IdleCreditVault.setApr ctx apr) := by
   repeat' (first
     | default_words_write_leaf
     | default_words_token_leaf
@@ -195,12 +195,12 @@ theorem strategy_request_defaultWords_nonvacuous : ∀ e ∈ EpochStrategyReques
     (strategy_request_defaultWords e _ _ _ trivial h).1⟩
 
 theorem strategy_setApr_defaultWords_nonvacuous : ∃ (s q : ContractState) (v : Unit) (a : Address),
-    defaultWordsFrm.I (strategyEntryState s a) ∧ Hoare defaultWordsFrm (IdleCreditVault.setApr 1) ∧
-    IdleCreditVault.setApr 1 (strategyEntryState s a) = .success v q ∧ DefaultWords (strategyEntryState s a) q := by
-  obtain ⟨s,q,v,a,hw,hi,hI,hF,h,hpost⟩ := EpochStrategyScalarWitness.entries_nonvacuous (.setApr 1)
+    defaultWordsFrm.I (strategyEntryState s a) ∧ Hoare defaultWordsFrm (IdleCreditVault.setApr Steps.Witness.ctx 1) ∧
+    IdleCreditVault.setApr Steps.Witness.ctx 1 (strategyEntryState s a) = .success v q ∧ DefaultWords (strategyEntryState s a) q := by
+  obtain ⟨s,q,v,a,hw,hi,hI,hF,h,hpost⟩ := EpochStrategyScalarWitness.entries_nonvacuous (.setApr Steps.Witness.ctx 1)
     (by simp [EpochStrategyScalarWitness.entries])
-  exact ⟨s,q,v,a,trivial,strategy_setApr_defaultWords 1,h,
-    (strategy_setApr_defaultWords 1 _ _ _ trivial h).1⟩
+  exact ⟨s,q,v,a,trivial,strategy_setApr_defaultWords Steps.Witness.ctx 1,h,
+    (strategy_setApr_defaultWords Steps.Witness.ctx 1 _ _ _ trivial h).1⟩
 
 theorem tranche_defaultWords_nonvacuous (isBB : Bool) : ∀ e ∈ EpochTrancheWitness.entries,
     ∃ (s q : ContractState) (v : e.resultType) (a tr : Address),
@@ -290,7 +290,7 @@ elab "default_zero_callee_leaf" : tactic => withMainContext do
   else if head.isConstOf ``IdleCreditVault.deposit then
     evalTactic (← `(tactic| exact defaultZero_hop _ (strategy_financial_addressVersions (.deposit _ _)) (strategy_financial_wordScope (.deposit _ _)) (strategy_financial_defaultWords (.deposit _ _))))
   else if head.isConstOf ``IdleCreditVault.setAprsWithBuffer then
-    evalTactic (← `(tactic| exact defaultZero_hop _ (strategy_financial_addressVersions (.apr _ _ _)) (strategy_financial_wordScope (.apr _ _ _)) (strategy_financial_defaultWords (.apr _ _ _))))
+    evalTactic (← `(tactic| exact defaultZero_hop _ (strategy_financial_addressVersions (.apr _ _ _ _)) (strategy_financial_wordScope (.apr _ _ _ _)) (strategy_financial_defaultWords (.apr _ _ _ _))))
   else if head.isConstOf ``IdleCreditVault.prepareStopEpochWithApr0 then
     evalTactic (← `(tactic| exact defaultZero_hop _ (strategy_financial_addressVersions (.prepare _ _)) (strategy_financial_wordScope (.prepare _ _)) (strategy_financial_defaultWords (.prepare _ _))))
   else if head.isConstOf ``IdleCreditVault.requestWithdraw then
@@ -304,7 +304,7 @@ elab "default_zero_callee_leaf" : tactic => withMainContext do
   else if head.isConstOf ``IdleCreditVault.finalizeDefaultRecovery then
     evalTactic (← `(tactic| exact defaultZero_hop _ (strategy_request_addressVersions (.finalize _ _ _)) (strategy_request_wordScope (.finalize _ _ _)) (strategy_request_defaultWords (.finalize _ _ _))))
   else if head.isConstOf ``IdleCreditVault.setApr then
-    evalTactic (← `(tactic| exact defaultZero_hop _ (strategy_setApr_addressVersions _) (strategy_setApr_wordScope _) (strategy_setApr_defaultWords _)))
+    evalTactic (← `(tactic| exact defaultZero_hop _ (strategy_setApr_addressVersions _ _) (strategy_setApr_wordScope _ _) (strategy_setApr_defaultWords _ _)))
   else if head.isConstOf ``Tokens.IdleCDOTranche.mint then
     evalTactic (← `(tactic| exact defaultZero_hop _ (tranche_addressVersions (.mint _ _)) (tranche_wordScope (.mint _ _)) (tranche_defaultWords (.mint _ _))))
   else if head.isConstOf ``Tokens.IdleCDOTranche.burn then

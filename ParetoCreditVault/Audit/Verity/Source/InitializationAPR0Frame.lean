@@ -258,14 +258,17 @@ theorem profile_external {α : Type} [ExternalResult α]
   · cases h
   · cases h
 
-theorem profile_setAprs (apr duration buffer : Uint256) :
-    Hoare (valueFrm cdo values) (Strategy.IdleCreditVault.setAprsWithBuffer apr duration buffer) := by
-  simp -zeta only [Strategy.IdleCreditVault.setAprsWithBuffer, Strategy.IdleCreditVault.setApr]
+theorem profile_setAprs (ctx : ExecutableCallContext) (apr duration buffer : Uint256) :
+    Hoare (valueFrm cdo values) (Strategy.IdleCreditVault.setAprsWithBuffer ctx apr duration buffer) := by
+  simp -zeta only [Strategy.IdleCreditVault.setAprsWithBuffer, Strategy.IdleCreditVault.setApr,
+    Strategy.IdleCreditVault._cdoIsEpochRunning]
   repeat' hoare_step
-  all_goals exact fun s hi => ⟨rfl, by
+  all_goals first
+    | exact fun s hi => ⟨rfl, by
         apply profile_writeSlot
         · decide
         · exact hi⟩
+    | exact fun s c r hi => ⟨rfl, hi⟩
 
 /-- Lift a context-preserving frame to the CDO's root frame. -/
 theorem root_lift {α : Type} {p : Contract α} (hp : Hoare (valueFrm cdo values) p) :
@@ -301,10 +304,10 @@ theorem root_hop {α : Type} (body : Contract α) (hb : Hoare (rootFrm cdo value
 theorem root_addr (f : StorageSlot Address) (a : Address) :
     Hoare (rootFrm cdo values) (setStorageAddr f a) := root_lift (profile_addr f a)
 
-theorem root_setAprs (target : Address) (apr duration buffer : Uint256) :
+theorem root_setAprs (ctx : ExecutableCallContext) (target : Address) (apr duration buffer : Uint256) :
     Hoare (rootFrm cdo values)
-      (Contract.hopCall target (Strategy.IdleCreditVault.setAprsWithBuffer apr duration buffer)) :=
-  root_lift (profile_hop _ _ (profile_setAprs apr duration buffer))
+      (Contract.hopCall target (Strategy.IdleCreditVault.setAprsWithBuffer ctx apr duration buffer)) :=
+  root_lift (profile_hop _ _ (profile_setAprs ctx apr duration buffer))
 
 theorem root_external {α : Type} [ExternalResult α]
     (name : String) (target : Address) (args : List Uint256)
@@ -329,7 +332,7 @@ theorem profile_initializeCdo (cdo strategy token aa bb : Address) (decimals : U
     Cdo.IdleCDOEpochVariant._initStrategySetAprsWithBuffer]
   repeat' first
     | with_reducible exact root_addr _ _
-    | with_reducible exact root_setAprs _ _ _ _
+    | with_reducible exact root_setAprs _ _ _ _ _
     | scalar_step
   all_goals first
     | exact root_external _ _ _ _ _ _ (profile_transition cdo strategy token aa bb decimals)

@@ -5,7 +5,7 @@ import ParetoCreditVault.Audit.Verity.Source.Strategy.ReentrancyGuardUpgradeable
 import ParetoCreditVault.Audit.Verity.Source.Tokens.ERC20
 
 /-!
-Source: `contracts/strategies/idle/IdleCreditVault.sol` (idle-tranches 54502d1), lines 29-1012.
+Source: `contracts/strategies/idle/IdleCreditVault.sol` (idle-tranches 440fe50), lines 29-1023.
 Solidity: `contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgradeable,
 ReentrancyGuardUpgradeable, IIdleCDOStrategy`. Storage: slots 201..231 (solc
 0.8.10 layout). Slot 225 packs `defaultRecoveryFinalized` (offset 0) and
@@ -266,14 +266,22 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
   function allow_post_interaction_writes setMaxApr (_maxApr : Uint256) with onlyOwner : Unit := do
     setStorage maxApr _maxApr
 
-  -- L225-235: `setApr(uint256 _apr) public`
-  function setApr (_apr : Uint256) : Unit := do
+  -- L225-237: `setApr(uint256 _apr) public`
+  function allow_post_interaction_writes setApr (_apr : Uint256) : Unit := do
     let _cdo ← getStorageAddr idleCDO
     if _cdo != zeroAddress then
       let sender ← msgSender
       let _manager ← getStorageAddr manager
       if sender != _cdo && sender != _manager then
         revert NotAllowed()
+      else
+        pure ()
+      if sender != _cdo then
+        let running ← _cdoIsEpochRunning _cdo
+        if running then
+          revert NotAllowed()
+        else
+          pure ()
       else
         pure ()
     else
@@ -286,7 +294,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     setStorage lastApr _apr
 
   -- L206-210: `setAprs(uint256 _unscaledApr, uint256 _apr) external`
-  function setAprs (_unscaledApr : Uint256, _apr : Uint256) : Unit := do
+  function allow_post_interaction_writes setAprs (_unscaledApr : Uint256, _apr : Uint256) : Unit := do
     setStorage unscaledApr _unscaledApr
     setApr _apr
 
@@ -888,14 +896,14 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     let activeLoss ← subPanic _lossAmount pendingLoss
     return (pendingToFund, activeLoss)
 
-  -- L490-541: `prepareStopEpochWithApr0(uint256 _interest) external returns (uint256 _expInterest, uint256 _adjPendingWithdrawFees)`
-  function reentrancy_trusted allow_post_interaction_writes prepareStopEpochWithApr0 (_interest : Uint256) : Tuple [Uint256, Uint256] := do
+  -- L501-552: `prepareStopEpochWithApr0(uint256 _interest, bool _resolved) public returns (uint256 _expInterest, uint256 _adjPendingWithdrawFees)`
+  function reentrancy_trusted allow_post_interaction_writes prepareStopEpochWithApr0Resolved (_interest : Uint256, _resolved : Bool) : Tuple [Uint256, Uint256] := do
     _onlyIdleCDO
     let cdo ← getStorageAddr idleCDO
     let _pendingFees ← _cdoPendingWithdrawFees cdo
     let _tvl ← _cdoGetContractValue cdo
     let mut _expInterest := _interest
-    if _interest > 1 then
+    if _resolved || _interest > 1 then
       _expInterest := _interest
     else
       let expected ← _cdoExpectedEpochInterest cdo
@@ -912,7 +920,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     else
       pure ()
     let mut _apr0NetInterest := 0
-    if _expInterest > 1 && _expInterest > _pendingFees then
+    if (_resolved || _expInterest > 1) && _expInterest > _pendingFees then
       let _interestNetOfFees ← subPanic _expInterest _pendingFees
       let _totalPrincipalForSplit ← addPanic _tvl _principal
       if _totalPrincipalForSplit != 0 then
@@ -950,6 +958,11 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
       pure ()
     setStorage apr0TotalPrincipal 0
     return (_expInterest, _adjPendingWithdrawFees)
+
+  -- L492-494: `prepareStopEpochWithApr0(uint256 _interest) external returns (uint256 _expInterest, uint256 _adjPendingWithdrawFees)`
+  function reentrancy_trusted allow_post_interaction_writes prepareStopEpochWithApr0 (_interest : Uint256) : Tuple [Uint256, Uint256] := do
+    let (expInterest, adjPendingWithdrawFees) ← prepareStopEpochWithApr0Resolved _interest false
+    return (expInterest, adjPendingWithdrawFees)
 
   -- L581-585: `sendInterestAndDeposits(uint256 _amount) external`
   function allow_post_interaction_writes reentrancy_trusted sendInterestAndDeposits (_amount : Uint256) : Unit := do

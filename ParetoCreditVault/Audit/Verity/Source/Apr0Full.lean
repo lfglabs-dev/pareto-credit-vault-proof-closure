@@ -650,14 +650,26 @@ theorem claim_basis_witness :
     IdleCreditVault._claimFundedWithdrawRequest ctx (9 : Address) settled = .success 190 claimed :=
   ⟨by decide +kernel, by decide +kernel, runStage_success claim_check⟩
 
-/-- A7 interaction: manager sets nonzero unscaled APR while the bucket is
-open in the generated running epoch. This branch is excluded by optional A7. -/
+/-- A7 remediation at `440fe500bf`: `IdleCreditVault.setApr` (called by
+`setAprs`) now checks `_cdoIsEpochRunning`, so a direct manager `setAprs 1 1`
+call during the generated running epoch reverts with `"NotAllowed()"` and
+`Contract.run` preserves `unscaledApr = 0` and the open APR0 bucket (`218 = 100`).
+If `unscaledApr` were forged nonzero (`217 = 1`), `prepareStopEpochWithApr0`
+also reverts as an independent second-line defense. -/
 def managerInput : ContractState :=
   { (tick requested 3).enterHop cdoAddr stratAddr with sender := ownerAddr }
-def aprChanged := runStagePost (IdleCreditVault.setAprs 1 1) managerInput
-def blockedPreparation : ContractState := { aprChanged with sender := cdoAddr }
 
-theorem mid_epoch_setAprs_check : runStageCheck (IdleCreditVault.setAprs 1 1) () managerInput = true := by decide +kernel
+def midEpochSetAprsRevertsCheck : Bool :=
+  match Contract.run (IdleCreditVault.setAprs ctx 1 1) managerInput with
+  | .success _ _ => false
+  | .revert msg t => decide (msg = "NotAllowed()" ∧ t.readSlot 218 = 100 ∧
+      t.readSlot 217 = 0 ∧ principal t 9 = 100 ∧
+      t.storageWords (.contractSlot cdoAddr.toNat 286) = 1)
+
+theorem mid_epoch_setAprs_check : midEpochSetAprsRevertsCheck = true := by decide +kernel
+
+def blockedPreparation : ContractState :=
+  { managerInput.writeSlot IdleCreditVault.unscaledApr.slot 1 with sender := cdoAddr }
 
 def preparationBlockedCheck : Bool :=
   match Contract.run (IdleCreditVault.prepareStopEpochWithApr0 ctx 0) blockedPreparation with
@@ -665,8 +677,9 @@ def preparationBlockedCheck : Bool :=
   | .revert _ t => decide (t.readSlot 218 = 100 ∧ t.readSlot 217 = 1 ∧
       principal t 9 = 100 ∧ t.storageWords (.contractSlot cdoAddr.toNat 286) = 1)
 
-/-- Kernel witness of the A7 liveness interaction: preparation reverts and
-Contract.run restores the open bucket; no settlement credit is produced. -/
+/-- Kernel witness of the second-line preparation guard: if `unscaledApr ≠ 0`
+while the APR0 bucket is open, preparation reverts and `Contract.run` restores
+the open bucket; no settlement credit is produced. -/
 theorem mid_epoch_setAprs_blocks_preparation : preparationBlockedCheck = true := by decide +kernel
 
 

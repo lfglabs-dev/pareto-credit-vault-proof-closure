@@ -250,14 +250,17 @@ theorem profile_external {α : Type} [ExternalResult α]
   · cases h
   · cases h
 
-theorem profile_setAprs (apr duration buffer : Uint256) :
-    Hoare (valueFrm values) (Strategy.IdleCreditVault.setAprsWithBuffer apr duration buffer) := by
-  simp -zeta only [Strategy.IdleCreditVault.setAprsWithBuffer, Strategy.IdleCreditVault.setApr]
-  repeat' hoare_step
-  all_goals exact fun s hi => ⟨rfl, by
+theorem profile_setAprs (ctx : ExecutableCallContext) (apr duration buffer : Uint256) :
+    Hoare (valueFrm values) (Strategy.IdleCreditVault.setAprsWithBuffer ctx apr duration buffer) := by
+  simp -zeta only [Strategy.IdleCreditVault.setAprsWithBuffer, Strategy.IdleCreditVault.setApr,
+    Strategy.IdleCreditVault._cdoIsEpochRunning]
+  repeat' scalar_step
+  all_goals first
+    | exact fun s hi => ⟨rfl, by
         apply profile_writeSlot
         · decide
         · exact hi⟩
+    | exact fun s c r hi => ⟨rfl, hi⟩
 
 theorem profile_initializeCdo (cdo strategy token aa bb : Address) (decimals : Uint256)
     (limit : Uint256) (fund owner : Address) (split : Uint256) :
@@ -272,7 +275,7 @@ theorem profile_initializeCdo (cdo strategy token aa bb : Address) (decimals : U
     Cdo.IdleCDOEpochVariant._initStrategySetAprsWithBuffer]
   repeat' first
     | with_reducible exact profile_addr _ _
-    | with_reducible exact profile_hop _ _ (profile_setAprs _ _ _)
+    | with_reducible exact profile_hop _ _ (profile_setAprs _ _ _ _)
     | scalar_step
   all_goals first
     | exact profile_external _ _ _ _ _ _ (profile_transition cdo strategy token aa bb decimals)

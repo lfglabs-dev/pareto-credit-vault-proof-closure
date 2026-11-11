@@ -67,7 +67,7 @@ theorem strategy_entries_preserve_selfAllowance (cdo strat tok : Address)
     Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.mintStrategyTokens amount) ∧
     Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.burnStrategyTokens amount) ∧
     Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.sendInterestAndDeposits ctx amount) ∧
-    Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.setAprsWithBuffer apr duration buffer) ∧
+    Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.setAprsWithBuffer ctx apr duration buffer) ∧
     Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.prepareStopEpochWithApr0 ctx amount) ∧
     -- collection group
     Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.collectInstantWithdrawFunds ctx amount) ∧
@@ -80,7 +80,7 @@ theorem strategy_entries_preserve_selfAllowance (cdo strat tok : Address)
     Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.finalizeDefaultRecovery ctx amount src) :=
   ⟨selfTokenFrm_deposit _ _ _ _ _, selfTokenFrm_mintStrategyTokens _ _ _ _,
     selfTokenFrm_burnStrategyTokens _ _ _ _, selfTokenFrm_sendInterestAndDeposits _ _ _ _ _,
-    selfTokenFrm_setAprsWithBuffer _ _ _ _ _ _, selfTokenFrm_prepareStopEpochWithApr0 _ _ _ _ _,
+    selfTokenFrm_setAprsWithBuffer _ _ _ _ _ _ _, selfTokenFrm_prepareStopEpochWithApr0 _ _ _ _ _,
     selfTokenFrm_collectInstantWithdrawFunds _ _ _ _ _, selfTokenFrm_collectWithdrawFunds _ _ _ _ _,
     selfTokenFrm_claimWithdrawRequest _ _ _ _ _, selfTokenFrm_claimInstantWithdrawRequest _ _ _ _ _,
     selfTokenFrm_reserveDefaultRecovery _ _ _ _, selfTokenFrm_finalizeDefaultRecovery _ _ _ _ _ _⟩

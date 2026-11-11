@@ -15,8 +15,10 @@ theorem uaNavState_paused (s : ContractState) (strat tok : Address) :
   dsimp only
   split <;> simp [managementAccruedState, ContractState.readSlot, ContractState.storage,
     ContractState.writeSlot, pausedSlot, lastNAVAASlot, lastNAVBBSlot,
-    unclaimedFeesSlot, latestHarvestBlockSlot, IdleCDOCreditVault.lastNAVAA, IdleCDOCreditVault.lastNAVBB,
-    IdleCDOCreditVault.unclaimedFees, IdleCDOCreditVault.latestHarvestBlock]
+    unclaimedFeesSlot, latestHarvestBlockSlot, pendingManagementFeesSlot,
+    IdleCDOCreditVault.lastNAVAA, IdleCDOCreditVault.lastNAVBB,
+    IdleCDOCreditVault.unclaimedFees, IdleCDOCreditVault.latestHarvestBlock,
+    IdleCDOCreditVault.pendingManagementFees]
 
 theorem accounting_preserves_paused_nonzero (s : ContractState) (strat tok : Address)
     (hp : s.readSlot pausedSlot ≠ 0) :

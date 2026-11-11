@@ -52,16 +52,16 @@ theorem public_maxWithdrawable_journal {ctx : Contracts.ExecutableCallContext}
   subst s4
   astepE elapsed helapsed
   peel fee s5 hfee
-  obtain ⟨_, ht⟩ := calculateManagementFee_value _ _ hfee
-  subst s5
+  obtain ⟨_, hj⟩ := calculateManagementFee_value _ _ hfee
+  obtain ⟨ev, ca, rd, rfl⟩ := (frame_jrnl hj).of_withJ.exists'
   astepE net hnet
   peel interest s6 hint
   obtain ⟨_, hj⟩ := calcInterestWithdrawRequest_value (href_of_keep href (keep_withJ _ ev ca rd))
     hw.withJ' hint
   obtain ⟨ev, ca, rd, rfl⟩ := hj.of_withJ.exists'
   peel fees s7 hfees
-  obtain ⟨_, ht⟩ := totalWithdrawFees_value hfees
-  subst s7
+  obtain ⟨_, hj⟩ := totalWithdrawFees_value hfees
+  obtain ⟨ev, ca, rd, rfl⟩ := (frame_jrnl hj).of_withJ.exists'
   astepE gross hgross
   astepE total htotal
   obtain ⟨_, ht⟩ := pure_success.mp h

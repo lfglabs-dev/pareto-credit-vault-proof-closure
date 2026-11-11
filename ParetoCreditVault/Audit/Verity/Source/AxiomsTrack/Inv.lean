@@ -596,7 +596,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_epoch_strategyMint_read
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_calcInterest
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_calculateManagementFee
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_netGainAfterFees
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_projectedTrancheNAV
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_calcTrancheInterestShare
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_lastSavedNAV
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoDeployFrm_epoch_borrower
@@ -800,7 +800,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_strategyDeposit_readSlot
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_strategyMint_readSlot
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_pendingInstant
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_pendingWithdraws
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_pendingWithdrawals
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_maxApr
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_unscaledApr
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.cdoFixedDeployFrm_stop_checkNotAllowed
@@ -1506,7 +1506,7 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositClosure.cashFrm_epoch_contractTokenBalance
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositClosure.cashFrm_epoch_calcInterest
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositClosure.cashFrm_epoch_calculateManagementFee
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositClosure.cashFrm_epoch_netGainAfterFees
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositClosure.cashFrm_epoch_projectedTrancheNAV
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositClosure.cashFrm_epoch_calcTrancheInterestShare
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositClosure.cashFrm_epoch_lastSavedNAV
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositClosure.cashFrm_epoch_borrower

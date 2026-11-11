@@ -231,14 +231,24 @@ contract Price1DepositDuringEpochTest is ParetoVaultFixture {
     bool ap1BrokenAfter1;
   }
 
-  /// managementFee = 2%/year, fee = 0, AA-only, AYS off. Two ordinary depositDuringEpoch calls.
+  /// managementFee = 2%/year, fee = 0, AA-only, AYS off, epoch 2 (`epochNumber == 1`). Two ordinary depositDuringEpoch calls.
   function _runFeeReprice(uint256 seed, uint256 firstAmount, uint256 dt1, uint256 dt2) internal returns (FeeRepriceRun memory r) {
     _deployVault(10e18);
+    // Complete epoch 1 at 0% APR and 0 fees so `strategy.epochNumber() == 1` while `priceAA == 1e18` cleanly.
+    vm.prank(manager);
+    strategy.setAprs(0, 0);
+    _depositAA(alice, seed);
+    _startEpoch();
+    _stopEpochFunded(10e18);
+    _warpPastBuffer();
+
     vm.prank(owner);
     cdo.setFeeParams(feeReceiver, 0, 0, 2000);
+    vm.prank(owner);
+    cdo.updateAccounting(); // stamp latestHarvestBlock cleanly at epoch 2 start
     vm.prank(manager);
     cdo.setIsDepositDuringEpochDisabled(false);
-    _depositAA(alice, seed);
+
     _startEpoch();
     r.p0 = cdo.priceAA();
     vm.warp(block.timestamp + dt1);
@@ -252,10 +262,6 @@ contract Price1DepositDuringEpochTest is ParetoVaultFixture {
     _ddeAA(carol, 1e18);
     r.fee2 = cdo.unclaimedFees() - fees1;
     r.p2 = cdo.priceAA();
-    emit log_named_uint("p0", r.p0);
-    emit log_named_uint("p1", r.p1);
-    emit log_named_uint("p2", r.p2);
-    emit log_named_uint("fee2", r.fee2);
   }
 
   /// With managementFee > 0 every depositDuringEpoch runs `_updateAccounting` (L682) on a NAV that
@@ -264,11 +270,13 @@ contract Price1DepositDuringEpochTest is ParetoVaultFixture {
   /// CE-4 needed a privileged `updateAccounting()` for. Its direction depends on the A-P1 slack left
   /// by the previous mid-epoch mint:
   ///  (a) CE-4 seed at epoch start (A-P1 broken): the second deposit lowers priceAA, no manual call.
+  ///      Note: at scale `1e18`, `2%` annual fee over `5 days` requires `nav >= 1e5 * 365 / (2000 * 5)`
+  ///      to round above 0; we use `1000 * (1e18 + 3)` and `1000 * (1e19 + 1e18)`.
   ///  (b) first deposit 5 days in (the depositor pays for interest already elapsed, A-P1 slack > 0):
   ///      the second deposit RAISES priceAA although the only NAV change is a fee.
   function test_CE_4_managementFeeSecondDepositDuringEpochRepricesWithoutManualUpdate() public {
     // (a) downward: CE-4 rounding seed, first deposit at epoch start (no fee accrued -> price kept)
-    FeeRepriceRun memory a = _runFeeReprice(1e18 + 3, 1e19 + 1e18, 0, 5 days);
+    FeeRepriceRun memory a = _runFeeReprice(1_000 * (1e18 + 3), 1_000 * (1e19 + 1e18), 0, 5 days);
     assertEq(a.p1, a.p0, "(a) 1st dde at start: zero-delta branch keeps price");
     assertTrue(a.ap1BrokenAfter1, "(a) A-P1 broken by the 1st dde");
     assertGt(a.fee2, 0, "(a) fee accrued -> totalGain < 0");

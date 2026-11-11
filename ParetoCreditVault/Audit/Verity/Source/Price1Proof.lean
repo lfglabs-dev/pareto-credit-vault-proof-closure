@@ -319,6 +319,25 @@ theorem word_val_of_toInt_nonneg (v : Verity.Core.Int256) (h : 0 ≤ (v : Int)) 
   · simp [hs] at h
     omega
 
+/-- Subtracting two nonnegative `int256` values in `< 2^255` via wrapping `sub`
+computes exact integer subtraction when `b ≤ a`. -/
+theorem sub_int256_of_bounds (a b : Verity.Core.Int256)
+    (ha0 : 0 ≤ (a : Int)) (ha1 : (a : Int) < 2 ^ 255)
+    (hb0 : 0 ≤ (b : Int)) (hle : (b : Int) ≤ (a : Int)) :
+    ((Verity.Core.Int256.sub a b : Verity.Core.Int256) : Int) = (a : Int) - (b : Int) := by
+  have haw := word_val_of_toInt_nonneg a ha0
+  have hbw := word_val_of_toInt_nonneg b hb0
+  have hb_le_a : b.word.val ≤ a.word.val := by omega
+  have hsub_val : (Verity.EVM.Uint256.sub a.word b.word).val = a.word.val - b.word.val := by
+    show (a.word - b.word).val = a.word.val - b.word.val
+    exact Verity.Core.Uint256.sub_eq_of_le hb_le_a
+  have hlt : (Verity.EVM.Uint256.sub a.word b.word).val < 2 ^ 255 := by omega
+  have hres := toInt_toInt256_of_lt (Verity.EVM.Uint256.sub a.word b.word) hlt
+  have heq : (Verity.Core.Int256.sub a b : Verity.Core.Int256) =
+      Verity.toInt256 (Verity.EVM.Uint256.sub a.word b.word) := rfl
+  rw [heq, hres, hsub_val]
+  omega
+
 theorem one_tranche_val : (IdleCDOCreditVault.ONE_TRANCHE_TOKEN : Verity.Core.Uint256).val = 10 ^ 18 := by
   decide
 
@@ -429,20 +448,278 @@ set_option hygiene false in
 macro "peelu" : tactic =>
   `(tactic| (rw [bindM_success] at h; obtain ⟨_, _, hu, h⟩ := h; rw [pure_success] at hu; obtain ⟨-, rfl⟩ := hu))
 
-/-- Non-loss theorem on the generated `_virtualPriceAux` (L287-337), for every
-state and every tranche: when the NAV did not fall (`lastNAV ≤ nav`), the
-performance fee is at most `FULL_ALLOC`, the NAVs are below `2^255` (int256
-range) and the saved checkpoint is coherent (`saved * supply ≤ ltn *
-ONE_TRANCHE_TOKEN`, where `supply` is the tranche token's own `_totalSupply`,
-`supplyOf s t`) on a nonempty tranche (`0 < supply`), a successful run returns
-a price at least the saved price. -/
+/-- Tail after `_totalTrancheGain` is computed inside `_virtualPriceAux` when
+`_managementFees = 0`: deducts `trancheFee = 0` and finishes price computation. -/
+private theorem fee0_tail_ge {ltn N : Verity.Core.Uint256} {G : Verity.Core.Int256}
+    {isAA : Bool} {bbFee : Verity.Core.Uint256} {s s' : ContractState}
+    {p : Verity.Core.Uint256} {g' : Verity.Core.Int256}
+    (hbf : bbFee = 0) (hltn : ltn.val < 2 ^ 255) (hG : 0 ≤ (G : Int))
+    (h : (do
+      let mut trancheFee := bbFee
+      if isAA then
+        let af ← Verity.Stdlib.Math.subPanic (0 : Verity.Core.Uint256) bbFee
+        trancheFee := af
+      else
+        trancheFee := bbFee
+      let afterFee ← Verity.Stdlib.Math.subPanic G (Verity.toInt256 trancheFee)
+      let newTrancheNAV ← Verity.Stdlib.Math.addPanic (Verity.toInt256 ltn) afterFee
+      let scaled ← Verity.Stdlib.Math.mulPanic (Verity.toUint256 newTrancheNAV)
+        IdleCDOCreditVault.ONE_TRANCHE_TOKEN
+      let vp ← Verity.Stdlib.Math.divPanic scaled N
+      Pure.pure (vp, afterFee) : Contract (Verity.Core.Uint256 × Verity.Core.Int256)) s =
+        ContractResult.success (p, g') s') :
+    ltn.val * 10 ^ 18 / N.val ≤ p.val := by
+  subst hbf
+  cases isAA
+  · dsimp only [ite_false] at h
+    peelu
+    peel af saf haf
+    rw [subI_success] at haf
+    obtain ⟨haf1, rfl⟩ := haf
+    have hafv := safeSub_some haf1
+    rw [toInt_toInt256_of_lt 0 (by decide)] at hafv
+    exact tail_ge hltn (by omega) h
+  · dsimp only [ite_true] at h
+    peel z sz hz
+    rw [subU_success] at hz
+    obtain ⟨hz1, rfl⟩ := hz
+    have hzv := (safeSubU_some hz1).2
+    have hz0 : z = 0 := Verity.Core.Uint256.ext (by simpa using hzv)
+    subst hz0
+    peelu
+    peel af saf haf
+    rw [subI_success] at haf
+    obtain ⟨haf1, rfl⟩ := haf
+    have hafv := safeSub_some haf1
+    rw [toInt_toInt256_of_lt 0 (by decide)] at hafv
+    exact tail_ge hltn (by omega) h
+
+/-- Gain-split subtree of `_virtualPriceAux` when `_managementFees = 0` and
+`0 ≤ T < 2^255` (`T` is `totalGain` after performance-fee deduction and `+ 0`). -/
+private theorem split_zero_mgmt_ge (s : ContractState) (t : Address) (c : List Verity.CallLogEntry)
+    (r : List UInt8) (lastNAV ltn : Verity.Core.Uint256) (T : Verity.Core.Int256)
+    (p : Verity.Core.Uint256) (g : Verity.Core.Int256) (s' : ContractState)
+    (hltn : ltn.val ≤ lastNAV.val) (hlastb : lastNAV.val < 2 ^ 255)
+    (hT0 : 0 ≤ (T : Int)) (hTb : (T : Int) < 2 ^ 255)
+    (h : (do
+      let withMgmt ← Verity.Stdlib.Math.addPanic T (Verity.toInt256 (0 : Verity.Core.Uint256))
+      let _AATranche ← getStorageAddr IdleCDOCreditVault.AATranche
+      let _isAATranche := t == _AATranche
+      let mut bbNav := ltn
+      if _isAATranche then
+        let b ← Verity.Stdlib.Math.subPanic lastNAV ltn
+        bbNav := b
+      else
+        bbNav := ltn
+      let bbFeeProd ← Verity.Stdlib.Math.mulPanic (0 : Verity.Core.Uint256) bbNav
+      let bbFee ← Verity.Stdlib.Math.divPanic bbFeeProd lastNAV
+      let mut _totalTrancheGain := Verity.toInt256 0
+      if lastNAV == ltn then
+        _totalTrancheGain := withMgmt
+      else
+        if withMgmt > Verity.toInt256 0 then
+          let _trancheAPRSplitRatio ← getStorage IdleCDOCreditVault.trancheAPRSplitRatio
+          let bbShare ← Verity.Stdlib.Math.subPanic IdleCDOCreditVault.FULL_ALLOC _trancheAPRSplitRatio
+          let prod ← Verity.Stdlib.Math.mulPanic (Verity.toUint256 withMgmt) bbShare
+          let totalBBGainUint ← Verity.Stdlib.Math.divPanic prod IdleCDOCreditVault.FULL_ALLOC
+          let totalBBGain := Verity.toInt256 totalBBGainUint
+          if _isAATranche then
+            let g0 := Verity.Core.Int256.sub withMgmt totalBBGain
+            _totalTrancheGain := g0
+          else
+            _totalTrancheGain := totalBBGain
+        else
+          let maxBBLoss ← Verity.Stdlib.Math.subPanic (Verity.toInt256 bbFee) (Verity.toInt256 bbNav)
+          let mut totalBBLoss := maxBBLoss
+          if withMgmt > maxBBLoss then
+            totalBBLoss := withMgmt
+          else
+            Pure.pure ()
+          if _isAATranche then
+            let g0 := Verity.Core.Int256.sub withMgmt totalBBLoss
+            _totalTrancheGain := g0
+          else
+            _totalTrancheGain := totalBBLoss
+      let mut trancheFee := bbFee
+      if _isAATranche then
+        let af ← Verity.Stdlib.Math.subPanic (0 : Verity.Core.Uint256) bbFee
+        trancheFee := af
+      else
+        trancheFee := bbFee
+      let afterFee ← Verity.Stdlib.Math.subPanic _totalTrancheGain (Verity.toInt256 trancheFee)
+      let newTrancheNAV ← Verity.Stdlib.Math.addPanic (Verity.toInt256 ltn) afterFee
+      let scaled ← Verity.Stdlib.Math.mulPanic (Verity.toUint256 newTrancheNAV)
+        IdleCDOCreditVault.ONE_TRANCHE_TOKEN
+      let _virtualPrice ← Verity.Stdlib.Math.divPanic scaled (supplyOf s t)
+      Pure.pure (_virtualPrice, afterFee) : Contract (Verity.Core.Uint256 × Verity.Core.Int256))
+        { s with calls := c, returndata := r } = ContractResult.success (p, g) s') :
+    ltn.val * 10 ^ 18 / (supplyOf s t).val ≤ p.val := by
+  have hltnb : ltn.val < 2 ^ 255 := by omega
+  peel wm swm hwm
+  rw [addI_success] at hwm
+  obtain ⟨hwm1, rfl⟩ := hwm
+  have hwmv := safeAdd_some hwm1
+  rw [toInt_toInt256_of_lt 0 (by decide)] at hwmv
+  have hwm0 : 0 ≤ (wm : Int) := by omega
+  have hwmb : (wm : Int) < 2 ^ 255 := by omega
+  peel A sA hAd
+  obtain ⟨-, rfl⟩ := getStorageAddr_inv hAd
+  have hbranch : ∀ (bbNav : Verity.Core.Uint256) (hbbnav_lt : bbNav.val < 2 ^ 255),
+      (do
+        let bbFeeProd ← Verity.Stdlib.Math.mulPanic (0 : Verity.Core.Uint256) bbNav
+        let bbFee ← Verity.Stdlib.Math.divPanic bbFeeProd lastNAV
+        let mut _totalTrancheGain := Verity.toInt256 0
+        if lastNAV == ltn then
+          _totalTrancheGain := wm
+        else
+          if wm > Verity.toInt256 0 then
+            let _trancheAPRSplitRatio ← getStorage IdleCDOCreditVault.trancheAPRSplitRatio
+            let bbShare ← Verity.Stdlib.Math.subPanic IdleCDOCreditVault.FULL_ALLOC _trancheAPRSplitRatio
+            let prod ← Verity.Stdlib.Math.mulPanic (Verity.toUint256 wm) bbShare
+            let totalBBGainUint ← Verity.Stdlib.Math.divPanic prod IdleCDOCreditVault.FULL_ALLOC
+            let totalBBGain := Verity.toInt256 totalBBGainUint
+            if t == A then
+              let g0 := Verity.Core.Int256.sub wm totalBBGain
+              _totalTrancheGain := g0
+            else
+              _totalTrancheGain := totalBBGain
+          else
+            let maxBBLoss ← Verity.Stdlib.Math.subPanic (Verity.toInt256 bbFee) (Verity.toInt256 bbNav)
+            let mut totalBBLoss := maxBBLoss
+            if wm > maxBBLoss then
+              totalBBLoss := wm
+            else
+              Pure.pure ()
+            if t == A then
+              let g0 := Verity.Core.Int256.sub wm totalBBLoss
+              _totalTrancheGain := g0
+            else
+              _totalTrancheGain := totalBBLoss
+        let mut trancheFee := bbFee
+        if t == A then
+          let af ← Verity.Stdlib.Math.subPanic (0 : Verity.Core.Uint256) bbFee
+          trancheFee := af
+        else
+          trancheFee := bbFee
+        let afterFee ← Verity.Stdlib.Math.subPanic _totalTrancheGain (Verity.toInt256 trancheFee)
+        let newTrancheNAV ← Verity.Stdlib.Math.addPanic (Verity.toInt256 ltn) afterFee
+        let scaled ← Verity.Stdlib.Math.mulPanic (Verity.toUint256 newTrancheNAV)
+          IdleCDOCreditVault.ONE_TRANCHE_TOKEN
+        let _virtualPrice ← Verity.Stdlib.Math.divPanic scaled (supplyOf s t)
+        Pure.pure (_virtualPrice, afterFee) : Contract (Verity.Core.Uint256 × Verity.Core.Int256))
+          { s with calls := c, returndata := r } = ContractResult.success (p, g) s' →
+      ltn.val * 10 ^ 18 / (supplyOf s t).val ≤ p.val := by
+    intro bbNav hbbnav_lt h
+    peel bfp sbfp hbfp
+    rw [mulU_success] at hbfp
+    obtain ⟨hbfp1, rfl⟩ := hbfp
+    have hbfpv := safeMulU_some hbfp1
+    peel bf sbf hbf
+    rw [divU_success] at hbf
+    obtain ⟨hbf1, rfl⟩ := hbf
+    have hbfv := safeDivU_some hbf1
+    have hbf0 : bf = 0 := Verity.Core.Uint256.ext (by simp [hbfv, hbfpv])
+    by_cases he : (lastNAV == ltn) = true
+    · rw [if_pos he] at h
+      peelu
+      exact fee0_tail_ge hbf0 hltnb hwm0 h
+    · rw [if_neg he] at h
+      by_cases hTp : wm > Verity.toInt256 0
+      · rw [if_pos hTp] at h
+        peel sr ssr hsr
+        obtain ⟨rfl, rfl⟩ := getStorage_inv hsr
+        peel bbs sbbs hbbs
+        rw [subU_success] at hbbs
+        obtain ⟨hbbs1, rfl⟩ := hbbs
+        obtain ⟨hsplit, hbbsv⟩ := safeSubU_some hbbs1
+        peel pr spr hpr
+        rw [mulU_success] at hpr
+        obtain ⟨hpr1, rfl⟩ := hpr
+        have hprv := safeMulU_some hpr1
+        peel tbu stbu htbu
+        rw [divU_success] at htbu
+        obtain ⟨htbu1, rfl⟩ := htbu
+        have htbuv := safeDivU_some htbu1
+        have hfull : ((IdleCDOCreditVault.FULL_ALLOC : Verity.Core.Uint256)).val = 100000 := by decide
+        have hwm_word := word_val_of_toInt_nonneg wm hwm0
+        have huw : (Verity.toUint256 wm : Verity.Core.Uint256).val = wm.word.val := rfl
+        have htbu_le : tbu.val ≤ wm.word.val := by
+          rw [htbuv, hprv, huw, hfull]
+          have hbbs_le : bbs.val ≤ 100000 := by rw [hbbsv, hfull]; omega
+          exact (Nat.div_le_iff_le_mul_add_pred (by decide)).mpr
+            (by have := Nat.mul_le_mul_left wm.word.val hbbs_le; omega)
+        have htbu_lt : tbu.val < 2 ^ 255 := by omega
+        have htbu_int := toInt_toInt256_of_lt tbu htbu_lt
+        by_cases hA : (t == A) = true
+        · simp only [hA, ite_true] at h
+          peelu
+          have hsub := sub_int256_of_bounds wm (Verity.toInt256 tbu) hwm0 hwmb
+            (by omega) (by omega)
+          exact fee0_tail_ge (isAA := true) hbf0 hltnb (by omega) (by simpa [hA] using h)
+        · simp only [hA, Bool.false_eq_true, ite_false] at h
+          peelu
+          exact fee0_tail_ge (isAA := false) hbf0 hltnb (by omega) (by simpa [hA] using h)
+      · rw [if_neg hTp] at h
+        have hwm_eq0 : (wm : Int) = 0 := by
+          simp only [Verity.Core.Int256.lt_def, gt_iff_lt] at hTp
+          rw [toInt_toInt256_of_lt 0 (by decide)] at hTp
+          simp at hTp
+          omega
+        peel mx smx hmx
+        rw [subI_success] at hmx
+        obtain ⟨hmx1, rfl⟩ := hmx
+        have hmxv := safeSub_some hmx1
+        rw [hbf0, toInt_toInt256_of_lt 0 (by decide), toInt_toInt256_of_lt bbNav hbbnav_lt] at hmxv
+        by_cases hgt : wm > mx
+        · rw [if_pos hgt] at h
+          peelu
+          by_cases hA : (t == A) = true
+          · simp only [hA, ite_true] at h
+            peelu
+            have hsub := sub_int256_of_bounds wm wm hwm0 hwmb hwm0 (le_refl _)
+            exact fee0_tail_ge (isAA := true) hbf0 hltnb (by omega) (by simpa [hA] using h)
+          · simp only [hA, Bool.false_eq_true, ite_false] at h
+            peelu
+            exact fee0_tail_ge (isAA := false) hbf0 hltnb hwm0 (by simpa [hA] using h)
+        · rw [if_neg hgt] at h
+          peelu
+          have hmx0 : (mx : Int) = 0 := by
+            simp only [Verity.Core.Int256.lt_def, gt_iff_lt, not_lt] at hgt
+            omega
+          by_cases hA : (t == A) = true
+          · simp only [hA, ite_true] at h
+            peelu
+            have hsub := sub_int256_of_bounds wm mx hwm0 hwmb (by omega) (by omega)
+            exact fee0_tail_ge (isAA := true) hbf0 hltnb (by omega) (by simpa [hA] using h)
+          · simp only [hA, Bool.false_eq_true, ite_false] at h
+            peelu
+            exact fee0_tail_ge (isAA := false) hbf0 hltnb (by omega) (by simpa [hA] using h)
+  by_cases hA0 : (t == A) = true
+  · simp only [hA0, ite_true] at h
+    peel b sb hb
+    rw [subU_success] at hb
+    obtain ⟨hb1, rfl⟩ := hb
+    have hbv := (safeSubU_some hb1).2
+    peelu
+    exact hbranch b (by omega) (by simpa [hA0] using h)
+  · simp only [hA0, Bool.false_eq_true, ite_false] at h
+    peelu
+    exact hbranch ltn hltnb (by simpa [hA0] using h)
+
+/-- Non-loss theorem on the generated `_virtualPriceAux` (L289-345) when
+`_managementFees = 0`, for every state and every tranche: when the NAV did not
+fall (`lastNAV ≤ nav`), the performance fee is at most `FULL_ALLOC`, the NAVs
+are below `2^255` (int256 range) and the saved checkpoint is coherent
+(`saved * supply ≤ ltn * ONE_TRANCHE_TOKEN`, where `supply` is the tranche
+token's own `_totalSupply`, `supplyOf s t`) on a nonempty tranche (`0 < supply`),
+a successful run returns a price at least the saved price. -/
 theorem virtualPriceAux_ge_saved (s : ContractState) (t : Address)
-    (nav lastNAV ltn split : Verity.Core.Uint256) (p : Verity.Core.Uint256) (g : Verity.Core.Int256)
+    (nav lastNAV ltn : Verity.Core.Uint256) (p : Verity.Core.Uint256) (g : Verity.Core.Int256)
     (s' : ContractState)
-    (h : IdleCDOCreditVault._virtualPriceAux t nav lastNAV ltn split s = ContractResult.success (p, g) s')
+    (h : IdleCDOCreditVault._virtualPriceAux t nav lastNAV ltn 0 s = ContractResult.success (p, g) s')
     (hnav : nav.val < 2 ^ 255) (hle : lastNAV.val ≤ nav.val) (hltn : ltn.val ≤ lastNAV.val)
     (hfee : (s.readSlot IdleCDOCreditVault.fee.slot).val ≤ 100000)
-    (hbbw : (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val < 2 ^ 255)
+    (_hbbw : (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val < 2 ^ 255)
     (hsup : 0 < (supplyOf s t).val)
     (hck : savedPrice s t * (supplyOf s t).val ≤ ltn.val * 10 ^ 18) :
     savedPrice s t ≤ p.val := by
@@ -464,23 +741,23 @@ theorem virtualPriceAux_ge_saved (s : ContractState) (t : Address)
   have hN0 : (supplyOf s t == 0) = false := by simpa using hNne
   simp only [hN0, Bool.false_eq_true, if_false] at h
   peelu
-  by_cases hz : (lastNAV == 0 && nav == 0) = true
-  · rw [if_pos hz] at h
+  by_cases hl0 : (ltn == 0) = true
+  · rw [if_pos hl0] at h
     rw [pure_success] at h
     obtain ⟨hp, -⟩ := h
     cases hp
     left
-    simp at hz
-    have hl0 : lastNAV.val = 0 := by rw [hz.1]; rfl
-    have : ltn.val = 0 := by omega
-    rw [this] at hck
+    have hltn0 : ltn.val = 0 := by
+      have hl' : ltn = 0 := beq_iff_eq.mp hl0
+      rw [hl']; rfl
+    rw [hltn0] at hck
     have hm : savedPrice s t * (supplyOf s t).val = 0 := by omega
     have : savedPrice s t = 0 := by
       rcases Nat.mul_eq_zero.mp hm with h0 | h0
       · exact h0
       · omega
     simp [this]
-  · rw [if_neg hz] at h
+  · rw [if_neg hl0] at h
     peelu
     peel d sd hd
     rw [subI_success] at hd
@@ -488,10 +765,12 @@ theorem virtualPriceAux_ge_saved (s : ContractState) (t : Address)
     have hdv := safeSub_some hd1
     rw [toInt_toInt256_of_lt nav hnav, toInt_toInt256_of_lt lastNAV hlastb] at hdv
     have hd0 : 0 ≤ (d : Int) := by omega
+    have hdb : (d : Int) < 2 ^ 255 := by omega
     peel sk ssk hsk
     obtain ⟨rfl, rfl⟩ := getStorage_inv hsk
-    by_cases hz2 : (d == Verity.toInt256 0 && ({ s with calls := c, returndata := r } : ContractState).readSlot
-        IdleCDOCreditVault.skipDefaultCheck.slot == 0) = true
+    by_cases hz2 : ((d == Verity.toInt256 0 && ((0 : Verity.Core.Uint256) == 0)) &&
+        ({ s with calls := c, returndata := r } : ContractState).readSlot
+          IdleCDOCreditVault.skipDefaultCheck.slot == 0) = true
     · rw [if_pos hz2] at h
       peel sv ssv hsv
       obtain ⟨s2, hs2⟩ := tranchePrice_eq t { s with calls := c, returndata := r } hNne
@@ -507,224 +786,55 @@ theorem virtualPriceAux_ge_saved (s : ContractState) (t : Address)
       peelu
       by_cases hpos : d > Verity.toInt256 0
       · rw [if_pos hpos] at h
-        peel f sf hf
+        peel pf spf hpf
+        unfold IdleCDOCreditVault._performanceFee at hpf
+        rw [bindM_success] at hpf
+        obtain ⟨f, sf, hf, hpf⟩ := hpf
         obtain ⟨rfl, rfl⟩ := getStorage_inv hf
-        peel fp sfp hfp
-        rw [mulI_success] at hfp
+        rw [bindM_success] at hpf
+        obtain ⟨fp, sfp, hfp, hpf⟩ := hpf
+        rw [mulU_success] at hfp
         obtain ⟨hfp1, rfl⟩ := hfp
-        peel fc sfc hfc
-        obtain ⟨hfc0, -, rfl, rfl⟩ := divI_success hfc
-        peel T sT hTd
-        rw [subI_success] at hTd
-        obtain ⟨hTd1, rfl⟩ := hTd
+        have hfpv := safeMulU_some hfp1
+        rw [bindM_success] at hpf
+        obtain ⟨fc, sfc, hfc, hpf⟩ := hpf
+        rw [divU_success] at hfc
+        obtain ⟨hfc1, rfl⟩ := hfc
+        have hfcv := safeDivU_some hfc1
+        rw [pure_success] at hpf
+        obtain ⟨rfl, rfl⟩ := hpf
+        peelu
+        have hfull : ((IdleCDOCreditVault.FULL_ALLOC : Verity.Core.Uint256)).val = 100000 := by decide
         have hfee' : (({ s with calls := c, returndata := r } : ContractState).readSlot
             IdleCDOCreditVault.fee.slot).val ≤ 100000 := hfee
-        have hfpv := safeMul_some hfp1
-        rw [toInt_toInt256_of_lt _ (by omega)] at hfpv
-        have hfull : ((IdleCDOCreditVault.FULL_ALLOC : Verity.Core.Uint256)).val = 100000 := by decide
-        have hfI : ((Verity.toInt256 IdleCDOCreditVault.FULL_ALLOC : Verity.Core.Int256) : Int) = 100000 := by
-          rw [toInt_toInt256_of_lt _ (by rw [hfull]; decide), hfull]; rfl
-        have hcut := tdiv_of_nonneg_bound d fp (Verity.toInt256 IdleCDOCreditVault.FULL_ALLOC) _ hd0 hfpv hfI hfee'
-        have hTv := safeSub_some hTd1
-        have hT : 0 ≤ (T : Int) := by rw [hTv]; linarith [hcut.2]
-        peelu
-        peel A sA hAd
-        obtain ⟨-, rfl⟩ := getStorageAddr_inv hAd
+        have hdw := word_val_of_toInt_nonneg d hd0
+        have huw : (Verity.toUint256 d : Verity.Core.Uint256).val = d.word.val := rfl
+        have hfc_le : fc.val ≤ d.word.val := by
+          rw [hfcv, hfpv, huw, hfull]
+          exact (Nat.div_le_iff_le_mul_add_pred (by decide)).mpr
+            (by have := Nat.mul_le_mul_left d.word.val hfee'; omega)
+        have hfc_lt : fc.val < 2 ^ 255 := by omega
+        have hfc_int := toInt_toInt256_of_lt fc hfc_lt
+        have hnet := sub_int256_of_bounds d (Verity.toInt256 fc) hd0 hdb (by omega) (by omega)
         right
-        by_cases hl0 : (ltn == 0) = true
-        · rw [if_pos hl0] at h
-          peelu
-          exact tail_ge hltnb (by rw [toInt_toInt256_of_lt 0 (by decide)]; simp) h
-        · rw [if_neg hl0] at h
-          by_cases he : (lastNAV == ltn) = true
-          · rw [if_pos he] at h
-            peelu
-            exact tail_ge hltnb hT h
-          · rw [if_neg he] at h
-            by_cases hTp : T > Verity.toInt256 0
-            · rw [if_pos hTp] at h
-              peel bb sb hbb
-              rw [subU_success] at hbb
-              obtain ⟨hbb1, rfl⟩ := hbb
-              obtain ⟨hsplit, hbbv⟩ := safeSubU_some hbb1
-              peel pr sp hpr
-              rw [mulI_success] at hpr
-              obtain ⟨hpr1, rfl⟩ := hpr
-              peel tb stb htb
-              obtain ⟨htb0, -, rfl, rfl⟩ := divI_success htb
-              have hfull : ((IdleCDOCreditVault.FULL_ALLOC : Verity.Core.Uint256)).val = 100000 := by decide
-              have hbbnat : bb.val ≤ 100000 := by omega
-              have hbbI : ((Verity.toInt256 bb : Verity.Core.Int256) : Int) = (bb.val : Int) :=
-                toInt_toInt256_of_lt bb (by omega)
-              have hfI : ((Verity.toInt256 IdleCDOCreditVault.FULL_ALLOC : Verity.Core.Int256) : Int) = 100000 := by
-                rw [toInt_toInt256_of_lt _ (by rw [hfull]; decide), hfull]; rfl
-              have hprv := safeMul_some hpr1
-              rw [hbbI] at hprv
-              have htbv := tdiv_of_nonneg_bound T (pr) (Verity.toInt256 IdleCDOCreditVault.FULL_ALLOC)
-                (bb.val) hT hprv hfI hbbnat
-              by_cases hA : (t == A) = true
-              · rw [if_pos hA] at h
-                peel g sg hg
-                rw [subI_success] at hg
-                obtain ⟨hg1, rfl⟩ := hg
-                have hgv := safeSub_some hg1
-                peelu
-                exact tail_ge hltnb (by rw [hgv]; linarith [htbv.2]) h
-              · rw [if_neg hA] at h
-                peelu
-                exact tail_ge hltnb htbv.1 h
-            · rw [if_neg hTp] at h
-              have hT0 : (T : Int) = 0 := by
-                simp only [Verity.Core.Int256.lt_def, gt_iff_lt] at hTp
-                rw [toInt_toInt256_of_lt 0 (by decide)] at hTp
-                simp at hTp
-                omega
-              peel lb slb hlb
-              obtain ⟨rfl, rfl⟩ := getStorage_inv hlb
-              peel mx smx hmx
-              rw [negPanic_success] at hmx
-              obtain ⟨hmx1, rfl⟩ := hmx
-              have hmxv := safeNeg_some hmx1
-              have hbbw' : (({ s with calls := c, returndata := r } : ContractState).readSlot
-                IdleCDOCreditVault.lastNAVBB.slot).val < 2 ^ 255 := hbbw
-              rw [toInt_toInt256_of_lt _ hbbw'] at hmxv
-              by_cases hgt : T > mx
-              · rw [if_pos hgt] at h
-                peelu
-                by_cases hA : (t == A) = true
-                · rw [if_pos hA] at h
-                  peel g sg hg
-                  rw [subI_success] at hg
-                  obtain ⟨hg1, rfl⟩ := hg
-                  have hgv := safeSub_some hg1
-                  peelu
-                  exact tail_ge hltnb (by rw [hgv]; omega) h
-                · rw [if_neg hA] at h
-                  peelu
-                  exact tail_ge hltnb (by omega) h
-              · rw [if_neg hgt] at h
-                peelu
-                have hmx0 : (mx : Int) = 0 := by
-                  simp only [Verity.Core.Int256.lt_def, gt_iff_lt, not_lt] at hgt
-                  omega
-                by_cases hA : (t == A) = true
-                · rw [if_pos hA] at h
-                  peel g sg hg
-                  rw [subI_success] at hg
-                  obtain ⟨hg1, rfl⟩ := hg
-                  have hgv := safeSub_some hg1
-                  peelu
-                  exact tail_ge hltnb (by rw [hgv]; omega) h
-                · rw [if_neg hA] at h
-                  peelu
-                  exact tail_ge hltnb (by omega) h
-
+        exact split_zero_mgmt_ge s t c r lastNAV ltn (Verity.Core.Int256.sub d (Verity.toInt256 fc))
+          p g s' hltn hlastb (by omega) (by omega) h
       · rw [if_neg hpos] at h
         peelu
-        peel A sA hAd
-        obtain ⟨-, rfl⟩ := getStorageAddr_inv hAd
-        have hT : 0 ≤ (d : Int) := hd0
         right
-        generalize d = T at *
-        by_cases hl0 : (ltn == 0) = true
-        · rw [if_pos hl0] at h
-          peelu
-          exact tail_ge hltnb (by rw [toInt_toInt256_of_lt 0 (by decide)]; simp) h
-        · rw [if_neg hl0] at h
-          by_cases he : (lastNAV == ltn) = true
-          · rw [if_pos he] at h
-            peelu
-            exact tail_ge hltnb hT h
-          · rw [if_neg he] at h
-            by_cases hTp : T > Verity.toInt256 0
-            · rw [if_pos hTp] at h
-              peel bb sb hbb
-              rw [subU_success] at hbb
-              obtain ⟨hbb1, rfl⟩ := hbb
-              obtain ⟨hsplit, hbbv⟩ := safeSubU_some hbb1
-              peel pr sp hpr
-              rw [mulI_success] at hpr
-              obtain ⟨hpr1, rfl⟩ := hpr
-              peel tb stb htb
-              obtain ⟨htb0, -, rfl, rfl⟩ := divI_success htb
-              have hfull : ((IdleCDOCreditVault.FULL_ALLOC : Verity.Core.Uint256)).val = 100000 := by decide
-              have hbbnat : bb.val ≤ 100000 := by omega
-              have hbbI : ((Verity.toInt256 bb : Verity.Core.Int256) : Int) = (bb.val : Int) :=
-                toInt_toInt256_of_lt bb (by omega)
-              have hfI : ((Verity.toInt256 IdleCDOCreditVault.FULL_ALLOC : Verity.Core.Int256) : Int) = 100000 := by
-                rw [toInt_toInt256_of_lt _ (by rw [hfull]; decide), hfull]; rfl
-              have hprv := safeMul_some hpr1
-              rw [hbbI] at hprv
-              have htbv := tdiv_of_nonneg_bound T (pr) (Verity.toInt256 IdleCDOCreditVault.FULL_ALLOC)
-                (bb.val) hT hprv hfI hbbnat
-              by_cases hA : (t == A) = true
-              · rw [if_pos hA] at h
-                peel g sg hg
-                rw [subI_success] at hg
-                obtain ⟨hg1, rfl⟩ := hg
-                have hgv := safeSub_some hg1
-                peelu
-                exact tail_ge hltnb (by rw [hgv]; linarith [htbv.2]) h
-              · rw [if_neg hA] at h
-                peelu
-                exact tail_ge hltnb htbv.1 h
-            · rw [if_neg hTp] at h
-              have hT0 : (T : Int) = 0 := by
-                simp only [Verity.Core.Int256.lt_def, gt_iff_lt] at hTp
-                rw [toInt_toInt256_of_lt 0 (by decide)] at hTp
-                simp at hTp
-                omega
-              peel lb slb hlb
-              obtain ⟨rfl, rfl⟩ := getStorage_inv hlb
-              peel mx smx hmx
-              rw [negPanic_success] at hmx
-              obtain ⟨hmx1, rfl⟩ := hmx
-              have hmxv := safeNeg_some hmx1
-              have hbbw' : (({ s with calls := c, returndata := r } : ContractState).readSlot
-                IdleCDOCreditVault.lastNAVBB.slot).val < 2 ^ 255 := hbbw
-              rw [toInt_toInt256_of_lt _ hbbw'] at hmxv
-              by_cases hgt : T > mx
-              · rw [if_pos hgt] at h
-                peelu
-                by_cases hA : (t == A) = true
-                · rw [if_pos hA] at h
-                  peel g sg hg
-                  rw [subI_success] at hg
-                  obtain ⟨hg1, rfl⟩ := hg
-                  have hgv := safeSub_some hg1
-                  peelu
-                  exact tail_ge hltnb (by rw [hgv]; omega) h
-                · rw [if_neg hA] at h
-                  peelu
-                  exact tail_ge hltnb (by omega) h
-              · rw [if_neg hgt] at h
-                peelu
-                have hmx0 : (mx : Int) = 0 := by
-                  simp only [Verity.Core.Int256.lt_def, gt_iff_lt, not_lt] at hgt
-                  omega
-                by_cases hA : (t == A) = true
-                · rw [if_pos hA] at h
-                  peel g sg hg
-                  rw [subI_success] at hg
-                  obtain ⟨hg1, rfl⟩ := hg
-                  have hgv := safeSub_some hg1
-                  peelu
-                  exact tail_ge hltnb (by rw [hgv]; omega) h
-                · rw [if_neg hA] at h
-                  peelu
-                  exact tail_ge hltnb (by omega) h
+        exact split_zero_mgmt_ge s t c r lastNAV ltn d p g s' hltn hlastb hd0 hdb h
 
 
 /-- Explicit BB instantiation of `virtualPriceAux_ge_saved`.  The generated
 model does not constrain the two stored tranche addresses to differ, so
 `hBBneAA` is named rather than silently treating the BB address as the
 otherwise branch of `savedPrice`.  This proves the same non-loss virtual-price
-bound for BB under its own saved-NAV checkpoint. -/
+bound for BB under its own saved-NAV checkpoint when `_managementFees = 0`. -/
 theorem virtualPriceAux_priceBB_ge_saved (s : ContractState)
-    (nav lastNAV ltn split : Verity.Core.Uint256) (p : Verity.Core.Uint256) (g : Verity.Core.Int256)
+    (nav lastNAV ltn : Verity.Core.Uint256) (p : Verity.Core.Uint256) (g : Verity.Core.Int256)
     (s' : ContractState)
     (h : IdleCDOCreditVault._virtualPriceAux (s.readAddrSlot IdleCDOCreditVault.BBTranche.slot)
-      nav lastNAV ltn split s = ContractResult.success (p, g) s')
+      nav lastNAV ltn 0 s = ContractResult.success (p, g) s')
     (hnav : nav.val < 2 ^ 255) (hle : lastNAV.val ≤ nav.val) (hltn : ltn.val ≤ lastNAV.val)
     (hfee : (s.readSlot IdleCDOCreditVault.fee.slot).val ≤ 100000)
     (hbbw : (s.readSlot IdleCDOCreditVault.lastNAVBB.slot).val < 2 ^ 255)
@@ -738,7 +848,7 @@ theorem virtualPriceAux_priceBB_ge_saved (s : ContractState)
       s.readAddrSlot IdleCDOCreditVault.AATranche.slot := by
     simpa using hBBneAA
   have hmain := virtualPriceAux_ge_saved s
-    (s.readAddrSlot IdleCDOCreditVault.BBTranche.slot) nav lastNAV ltn split p g s'
+    (s.readAddrSlot IdleCDOCreditVault.BBTranche.slot) nav lastNAV ltn p g s'
     h hnav hle hltn hfee hbbw hsup (by
       unfold savedPrice
       rw [if_neg hBBneAA']
@@ -838,39 +948,77 @@ theorem managedContractValue_frame (ctx : Contracts.ExecutableCallContext) (s s1
     obtain ⟨-, rfl⟩ := h
     exact hfw
 
-/-- Shape of a successful `_accrueManagementFee`: a journal/returndata frame
-followed by the two writes (`unclaimedFees`, then `latestHarvestBlock`). -/
+/-- `_strategyEpochNumber strat` is a view hop into `Strategy.IdleCreditVault.epochNumber`
+and changes only the call journal and returndata. -/
+theorem strategyEpochNumber_frame {strat : Address} {s st : ContractState} {x : Verity.Core.Uint256}
+    (h : IdleCDOCreditVault._strategyEpochNumber strat s = ContractResult.success x st) :
+    Frame s st := by
+  unfold IdleCDOCreditVault._strategyEpochNumber Contract.hopCallView at h
+  by_cases hs : s.thisAddress = strat
+  · simp [hs, Strategy.IdleCreditVault.epochNumber, Verity.bind, Bind.bind, Pure.pure, Verity.pure,
+      getStorage] at h
+    obtain ⟨-, rfl⟩ := h
+    exact ⟨s.calls, [], by subst hs; rfl⟩
+  · simp [hs, Strategy.IdleCreditVault.epochNumber, Verity.bind, Bind.bind, Pure.pure, Verity.pure,
+      getStorage] at h
+    obtain ⟨-, rfl⟩ := h
+    exact ⟨_, _, rfl⟩
+
+/-- `_calculateManagementFee` performs a view hop into `epochNumber` and pure arithmetic,
+leaving storage unchanged up to a journal/returndata frame. -/
 theorem calcFee_state {a b r : Verity.Core.Uint256} {st st' : ContractState}
-    (hac : IdleCDOCreditVault._calculateManagementFee a b st = ContractResult.success r st') : st' = st := by
+    (hac : IdleCDOCreditVault._calculateManagementFee a b st = ContractResult.success r st') :
+    Frame st st' := by
   unfold IdleCDOCreditVault._calculateManagementFee at hac
   rw [bindM_success] at hac
-  obtain ⟨mf, smf, hmf, hac⟩ := hac
-  obtain ⟨-, rfl⟩ := getStorage_inv hmf
+  obtain ⟨strat, s1, hs, hac⟩ := hac
+  obtain ⟨-, rfl⟩ := getStorageAddr_inv hs
   rw [bindM_success] at hac
-  obtain ⟨p1, sp1, hp1, hac⟩ := hac
-  rw [mulU_success] at hp1
-  obtain ⟨-, rfl⟩ := hp1
-  rw [bindM_success] at hac
-  obtain ⟨p2, sp2, hp2, hac⟩ := hac
-  rw [mulU_success] at hp2
-  obtain ⟨-, rfl⟩ := hp2
-  rw [bindM_success] at hac
-  obtain ⟨rr, srr, hrr, hac⟩ := hac
-  rw [divU_success] at hrr
-  obtain ⟨-, rfl⟩ := hrr
-  rw [pure_success] at hac
-  exact hac.2.symm
+  obtain ⟨ep, s2, hep, hac⟩ := hac
+  have hf := strategyEpochNumber_frame hep
+  split at hac
+  · rw [pure_success] at hac
+    obtain ⟨-, rfl⟩ := hac
+    exact hf
+  · rw [bindM_success] at hac
+    obtain ⟨_, s2', hu, hac⟩ := hac
+    rw [pure_success] at hu
+    obtain ⟨-, rfl⟩ := hu
+    rw [bindM_success] at hac
+    obtain ⟨mf, smf, hmf, hac⟩ := hac
+    obtain ⟨-, rfl⟩ := getStorage_inv hmf
+    rw [bindM_success] at hac
+    obtain ⟨p1, sp1, hp1, hac⟩ := hac
+    rw [mulU_success] at hp1
+    obtain ⟨-, rfl⟩ := hp1
+    rw [bindM_success] at hac
+    obtain ⟨p2, sp2, hp2, hac⟩ := hac
+    rw [mulU_success] at hp2
+    obtain ⟨-, rfl⟩ := hp2
+    rw [bindM_success] at hac
+    obtain ⟨rr, srr, hrr, hac⟩ := hac
+    rw [divU_success] at hrr
+    obtain ⟨-, rfl⟩ := hrr
+    rw [pure_success] at hac
+    obtain ⟨-, rfl⟩ := hac
+    exact hf
 
 /-- Shape of a successful `_accrueManagementFee`: a journal/returndata frame
-followed by the two writes (`unclaimedFees`, then `latestHarvestBlock`). -/
+followed by the three writes (`pendingManagementFees`, `unclaimedFees`, then
+`latestHarvestBlock`), where both fee accumulators advance by the same non-overflowing
+`accruedFee`. -/
 theorem accrue_shape (ctx : Contracts.ExecutableCallContext) (s s1 : ContractState)
     (h : IdleCDOCreditVault._accrueManagementFee ctx s = ContractResult.success () s1) :
-    ∃ f x y, Frame s f ∧
-      s1 = (f.writeSlot IdleCDOCreditVault.unclaimedFees.slot x).writeSlot
-        IdleCDOCreditVault.latestHarvestBlock.slot y := by
+    ∃ f p x y, Frame s f ∧
+      s1 = ((f.writeSlot IdleCDOCreditVault.pendingManagementFees.slot p).writeSlot
+        IdleCDOCreditVault.unclaimedFees.slot x).writeSlot
+        IdleCDOCreditVault.latestHarvestBlock.slot y ∧
+      (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val ≤ x.val ∧
+      p.val = (s.readSlot IdleCDOCreditVault.pendingManagementFees.slot).val +
+        (x.val - (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val) := by
   unfold IdleCDOCreditVault._accrueManagementFee at h
   peel nv snv hnv
-  have hf := managedContractValue_frame ctx s snv nv hnv
+  have hf1 := managedContractValue_frame ctx s snv nv hnv
   peel now snow hnow
   obtain ⟨e1, -⟩ := blockTimestamp_inv hnow
   subst e1
@@ -882,20 +1030,44 @@ theorem accrue_shape (ctx : Contracts.ExecutableCallContext) (s s1 : ContractSta
   obtain ⟨-, e3⟩ := hel
   subst e3
   peel ac sac hac
-  have e4 := calcFee_state hac
+  have hf2 := calcFee_state hac
+  have hf : Frame s sac := frame_trans hf1 hf2
+  peel pf spf hpf
+  obtain ⟨hpfe, e4⟩ := getStorage_inv hpf
   subst e4
-  peel uf suf huf
-  obtain ⟨-, e5⟩ := getStorage_inv huf
+  peel np snp hnp
+  rw [addU_success] at hnp
+  obtain ⟨hnp_add, e5⟩ := hnp
   subst e5
+  have hnp_val := safeAddU_some hnp_add
+  peel u0 su0 hu0
+  have e6 := setStorage_inv hu0
+  subst e6
+  peel uf suf huf
+  obtain ⟨hufe, e7⟩ := getStorage_inv huf
+  subst e7
   peel nf snf hnf
   rw [addU_success] at hnf
-  obtain ⟨-, e6⟩ := hnf
-  subst e6
+  obtain ⟨hnf_add, e8⟩ := hnf
+  subst e8
+  have hnf_val := safeAddU_some hnf_add
   peel u1 su1 hu1
-  have e7 := setStorage_inv hu1
-  subst e7
-  have e8 := setStorage_inv h
-  exact ⟨_, nf, now, hf, e8⟩
+  have e9 := setStorage_inv hu1
+  subst e9
+  have e10 := setStorage_inv h
+  have hpf_eq : pf = s.readSlot IdleCDOCreditVault.pendingManagementFees.slot := by
+    rw [hpfe]
+    obtain ⟨_, _, rfl⟩ := hf
+    rfl
+  have huf_eq : uf = s.readSlot IdleCDOCreditVault.unclaimedFees.slot := by
+    rw [hufe, ContractState.readSlot_writeSlot_other _ (by decide)]
+    obtain ⟨_, _, rfl⟩ := hf
+    rfl
+  refine ⟨sac, np, nf, now, hf, e10, ?_, ?_⟩
+  · rw [← huf_eq, hnf_val]
+    omega
+  · rw [← hpf_eq, ← huf_eq, hnp_val, hnf_val]
+    omega
 
 theorem getContractValue_frame (ctx : Contracts.ExecutableCallContext) (s s1 : ContractState)
     (v : Verity.Core.Uint256)
@@ -999,15 +1171,26 @@ theorem updateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext) (s s
           (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val)) :
     (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ (s'.readSlot IdleCDOCreditVault.priceAA.slot).val ∨
     ∃ s1, IdleCDOCreditVault._accrueManagementFee ctx s = ContractResult.success () s1 ∧
-      (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val <
-        (s1.readSlot IdleCDOCreditVault.unclaimedFees.slot).val := by
+      0 < (s.readSlot IdleCDOCreditVault.pendingManagementFees.slot).val +
+        ((s1.readSlot IdleCDOCreditVault.unclaimedFees.slot).val -
+          (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val) := by
   unfold IdleCDOCreditVault._updateAccounting at h
   peel u s1 hu
-  by_cases hacc : (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val <
-      (s1.readSlot IdleCDOCreditVault.unclaimedFees.slot).val
+  by_cases hacc : 0 < (s.readSlot IdleCDOCreditVault.pendingManagementFees.slot).val +
+      ((s1.readSlot IdleCDOCreditVault.unclaimedFees.slot).val -
+        (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val)
   · exact Or.inr ⟨s1, hu, hacc⟩
   have hNs := hN s1
-  obtain ⟨f, x, y, hf, rfl⟩ := accrue_shape ctx s s1 hu
+  obtain ⟨f, p, x, y, hf, rfl, hxle, hpval⟩ := accrue_shape ctx s s1 hu
+  have hs1_uf : ((((f.writeSlot IdleCDOCreditVault.pendingManagementFees.slot p).writeSlot
+      IdleCDOCreditVault.unclaimedFees.slot x).writeSlot
+      IdleCDOCreditVault.latestHarvestBlock.slot y).readSlot
+      IdleCDOCreditVault.unclaimedFees.slot).val = x.val := by
+    simp (disch := decide) only [ContractState.readSlot_writeSlot_other,
+      ContractState.readSlot_writeSlot_same]
+  rw [hs1_uf] at hacc
+  have hpz : p.val = 0 := by omega
+  have hp0 : p = 0 := Verity.Core.Uint256.ext hpz
   peel lA sA hlA
   obtain ⟨hlAe, rfl⟩ := getStorage_inv hlA
   peel lB sB hlB
@@ -1025,6 +1208,7 @@ theorem updateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext) (s s
     rw [hlBe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, readAddrSlot_writeSlot', frame_readAddrSlot hf]
   have hLle : L.val ≤ nav.val := by
     rw [hLv, hlA', hlB']
+    rw [hs1_uf] at hNle
     omega
   have hzero : nav = 0 → (s.readSlot IdleCDOCreditVault.priceAA.slot).val = 0 := by
     intro hn
@@ -1036,19 +1220,24 @@ theorem updateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext) (s s
     rcases Nat.mul_eq_zero.mp hm with h0 | h0
     · exact h0
     · omega
-  peel sp ssp hsp
-  obtain ⟨hspe, rfl⟩ := getStorage_inv hsp
   split at h
   · peel gain sg hg
     rw [subU_success] at hg
     obtain ⟨-, rfl⟩ := hg
-    peel fe sfe hfe
-    obtain ⟨hfee, rfl⟩ := getStorage_inv hfe
-    peel fp sfp hfp
+    peel fa sfa hfa
+    unfold IdleCDOCreditVault._performanceFee at hfa
+    rw [bindM_success] at hfa
+    obtain ⟨fe, sfe, hfe, hfa⟩ := hfa
+    obtain ⟨-, rfl⟩ := getStorage_inv hfe
+    rw [bindM_success] at hfa
+    obtain ⟨fp, sfp, hfp, hfa⟩ := hfa
     rw [mulU_success] at hfp
     obtain ⟨-, rfl⟩ := hfp
-    peel fa sfa hfa
-    rw [divU_success] at hfa
+    rw [bindM_success] at hfa
+    obtain ⟨far, sfar, hfar, hfa⟩ := hfa
+    rw [divU_success] at hfar
+    obtain ⟨-, rfl⟩ := hfar
+    rw [pure_success] at hfa
     obtain ⟨-, rfl⟩ := hfa
     peel uf suf huf
     obtain ⟨hufe, rfl⟩ := getStorage_inv huf
@@ -1059,6 +1248,14 @@ theorem updateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext) (s s
     have e3 := setStorage_inv hu4
     subst e3
     dsimp only at h
+    peel pm spm hpm
+    obtain ⟨hpme, rfl⟩ := getStorage_inv hpm
+    have hpm0 : pm = 0 := by
+      rw [hpme]
+      simp (disch := decide) only [ContractState.readSlot_writeSlot_other,
+        ContractState.readSlot_writeSlot_same, frame_readSlot hf2]
+      exact hp0
+    rw [hpm0] at h
     peel AA sAA hAA
     obtain ⟨hAAe, rfl⟩ := getStorageAddr_inv hAA
     peel BB sBB hBB
@@ -1066,7 +1263,7 @@ theorem updateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext) (s s
     peel dA sdA hdA
     obtain ⟨pAA0, gAA⟩ := dA
     have hAAge : (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ pAA0.val := by
-      have hA := virtualPriceAux_ge_saved _ AA nav L lA sp pAA0 gAA sdA hdA hnavb hLle
+      have hA := virtualPriceAux_ge_saved _ AA nav L lA pAA0 gAA sdA hdA hnavb hLle
         (by rw [hLv]; omega) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hfee0) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hbbw)
         (by rw [hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; exact hsup)
         (by unfold savedPrice; rw [if_pos hAAe, hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; rw [hlA']; exact hck)
@@ -1093,6 +1290,14 @@ theorem updateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext) (s s
       | (rw [hzero (by assumption)]; simp)
   · peelu
     dsimp only at h
+    peel pm spm hpm
+    obtain ⟨hpme, rfl⟩ := getStorage_inv hpm
+    have hpm0 : pm = 0 := by
+      rw [hpme]
+      simp (disch := decide) only [ContractState.readSlot_writeSlot_other,
+        ContractState.readSlot_writeSlot_same, frame_readSlot hf2]
+      exact hp0
+    rw [hpm0] at h
     peel AA sAA hAA
     obtain ⟨hAAe, rfl⟩ := getStorageAddr_inv hAA
     peel BB sBB hBB
@@ -1100,7 +1305,7 @@ theorem updateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext) (s s
     peel dA sdA hdA
     obtain ⟨pAA0, gAA⟩ := dA
     have hAAge : (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ pAA0.val := by
-      have hA := virtualPriceAux_ge_saved _ AA nav L lA sp pAA0 gAA sdA hdA hnavb hLle
+      have hA := virtualPriceAux_ge_saved _ AA nav L lA pAA0 gAA sdA hdA hnavb hLle
         (by rw [hLv]; omega) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hfee0) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hbbw)
         (by rw [hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; exact hsup)
         (by unfold savedPrice; rw [if_pos hAAe, hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; rw [hlA']; exact hck)
@@ -1155,13 +1360,16 @@ theorem epochUpdateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext)
           (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val)) :
     (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ (s'.readSlot IdleCDOCreditVault.priceAA.slot).val ∨
     ∃ s1, IdleCDOCreditVault._accrueManagementFee ctx s = ContractResult.success () s1 ∧
-      (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val <
-        (s1.readSlot IdleCDOCreditVault.unclaimedFees.slot).val := by
+      0 < (s.readSlot IdleCDOCreditVault.pendingManagementFees.slot).val +
+        ((s1.readSlot IdleCDOCreditVault.unclaimedFees.slot).val -
+          (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val) := by
   unfold IdleCDOEpochVariant._updateAccounting at h
   have eAcc : ∀ c, IdleCDOEpochVariant._accrueManagementFee c =
       IdleCDOCreditVault._accrueManagementFee c := fun _ => rfl
   have eGcv : ∀ c, IdleCDOEpochVariant.getContractValue c =
       IdleCDOCreditVault.getContractValue c := fun _ => rfl
+  have ePfe : ∀ g, IdleCDOEpochVariant._performanceFee g =
+      IdleCDOCreditVault._performanceFee g := fun _ => rfl
   have eVpa : ∀ a b d e f, IdleCDOEpochVariant._virtualPriceAux a b d e f =
       IdleCDOCreditVault._virtualPriceAux a b d e f := fun _ _ _ _ _ => rfl
   have eAA : IdleCDOEpochVariant.AATranche = IdleCDOCreditVault.AATranche := rfl
@@ -1172,18 +1380,29 @@ theorem epochUpdateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext)
   have eNB : IdleCDOEpochVariant.lastNAVBB = IdleCDOCreditVault.lastNAVBB := rfl
   have ePA : IdleCDOEpochVariant.priceAA = IdleCDOCreditVault.priceAA := rfl
   have ePB : IdleCDOEpochVariant.priceBB = IdleCDOCreditVault.priceBB := rfl
+  have ePm : IdleCDOEpochVariant.pendingManagementFees = IdleCDOCreditVault.pendingManagementFees := rfl
   have eSk : IdleCDOEpochVariant.skipDefaultCheck = IdleCDOCreditVault.skipDefaultCheck := rfl
   have eSp : IdleCDOEpochVariant.trancheAPRSplitRatio =
       IdleCDOCreditVault.trancheAPRSplitRatio := rfl
   have eUf : IdleCDOEpochVariant.unclaimedFees = IdleCDOCreditVault.unclaimedFees := rfl
   simp (config := { zeta := false, zetaDelta := false, maxSteps := 4000000 }) only
-    [eAcc, eGcv, eVpa, eAA, eBB, eFA, eFee, eNA, eNB, ePA, ePB, eSk, eSp, eUf] at h
+    [eAcc, eGcv, ePfe, eVpa, eAA, eBB, eFA, eFee, eNA, eNB, ePA, ePB, ePm, eSk, eSp, eUf] at h
   peel u s1 hu
-  by_cases hacc : (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val <
-      (s1.readSlot IdleCDOCreditVault.unclaimedFees.slot).val
+  by_cases hacc : 0 < (s.readSlot IdleCDOCreditVault.pendingManagementFees.slot).val +
+      ((s1.readSlot IdleCDOCreditVault.unclaimedFees.slot).val -
+        (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val)
   · exact Or.inr ⟨s1, hu, hacc⟩
   have hNs := hN s1
-  obtain ⟨f, x, y, hf, rfl⟩ := accrue_shape ctx s s1 hu
+  obtain ⟨f, p, x, y, hf, rfl, hxle, hpval⟩ := accrue_shape ctx s s1 hu
+  have hs1_uf : ((((f.writeSlot IdleCDOCreditVault.pendingManagementFees.slot p).writeSlot
+      IdleCDOCreditVault.unclaimedFees.slot x).writeSlot
+      IdleCDOCreditVault.latestHarvestBlock.slot y).readSlot
+      IdleCDOCreditVault.unclaimedFees.slot).val = x.val := by
+    simp (disch := decide) only [ContractState.readSlot_writeSlot_other,
+      ContractState.readSlot_writeSlot_same]
+  rw [hs1_uf] at hacc
+  have hpz : p.val = 0 := by omega
+  have hp0 : p = 0 := Verity.Core.Uint256.ext hpz
   peel lA sA hlA
   obtain ⟨hlAe, rfl⟩ := getStorage_inv hlA
   peel lB sB hlB
@@ -1201,6 +1420,7 @@ theorem epochUpdateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext)
     rw [hlBe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, readAddrSlot_writeSlot', frame_readAddrSlot hf]
   have hLle : L.val ≤ nav.val := by
     rw [hLv, hlA', hlB']
+    rw [hs1_uf] at hNle
     omega
   have hzero : nav = 0 → (s.readSlot IdleCDOCreditVault.priceAA.slot).val = 0 := by
     intro hn
@@ -1212,19 +1432,24 @@ theorem epochUpdateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext)
     rcases Nat.mul_eq_zero.mp hm with h0 | h0
     · exact h0
     · omega
-  peel sp ssp hsp
-  obtain ⟨hspe, rfl⟩ := getStorage_inv hsp
   split at h
   · peel gain sg hg
     rw [subU_success] at hg
     obtain ⟨-, rfl⟩ := hg
-    peel fe sfe hfe
-    obtain ⟨hfee, rfl⟩ := getStorage_inv hfe
-    peel fp sfp hfp
+    peel fa sfa hfa
+    unfold IdleCDOCreditVault._performanceFee at hfa
+    rw [bindM_success] at hfa
+    obtain ⟨fe, sfe, hfe, hfa⟩ := hfa
+    obtain ⟨-, rfl⟩ := getStorage_inv hfe
+    rw [bindM_success] at hfa
+    obtain ⟨fp, sfp, hfp, hfa⟩ := hfa
     rw [mulU_success] at hfp
     obtain ⟨-, rfl⟩ := hfp
-    peel fa sfa hfa
-    rw [divU_success] at hfa
+    rw [bindM_success] at hfa
+    obtain ⟨far, sfar, hfar, hfa⟩ := hfa
+    rw [divU_success] at hfar
+    obtain ⟨-, rfl⟩ := hfar
+    rw [pure_success] at hfa
     obtain ⟨-, rfl⟩ := hfa
     peel uf suf huf
     obtain ⟨hufe, rfl⟩ := getStorage_inv huf
@@ -1235,6 +1460,14 @@ theorem epochUpdateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext)
     have e3 := setStorage_inv hu4
     subst e3
     dsimp only at h
+    peel pm spm hpm
+    obtain ⟨hpme, rfl⟩ := getStorage_inv hpm
+    have hpm0 : pm = 0 := by
+      rw [hpme]
+      simp (disch := decide) only [ContractState.readSlot_writeSlot_other,
+        ContractState.readSlot_writeSlot_same, frame_readSlot hf2]
+      exact hp0
+    rw [hpm0] at h
     peel AA sAA hAA
     obtain ⟨hAAe, rfl⟩ := getStorageAddr_inv hAA
     peel BB sBB hBB
@@ -1242,7 +1475,7 @@ theorem epochUpdateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext)
     peel dA sdA hdA
     obtain ⟨pAA0, gAA⟩ := dA
     have hAAge : (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ pAA0.val := by
-      have hA := virtualPriceAux_ge_saved _ AA nav L lA sp pAA0 gAA sdA hdA hnavb hLle
+      have hA := virtualPriceAux_ge_saved _ AA nav L lA pAA0 gAA sdA hdA hnavb hLle
         (by rw [hLv]; omega) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hfee0) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hbbw)
         (by rw [hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; exact hsup)
         (by unfold savedPrice; rw [if_pos hAAe, hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; rw [hlA']; exact hck)
@@ -1269,6 +1502,14 @@ theorem epochUpdateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext)
       | (rw [hzero (by assumption)]; simp)
   · peelu
     dsimp only at h
+    peel pm spm hpm
+    obtain ⟨hpme, rfl⟩ := getStorage_inv hpm
+    have hpm0 : pm = 0 := by
+      rw [hpme]
+      simp (disch := decide) only [ContractState.readSlot_writeSlot_other,
+        ContractState.readSlot_writeSlot_same, frame_readSlot hf2]
+      exact hp0
+    rw [hpm0] at h
     peel AA sAA hAA
     obtain ⟨hAAe, rfl⟩ := getStorageAddr_inv hAA
     peel BB sBB hBB
@@ -1276,7 +1517,7 @@ theorem epochUpdateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext)
     peel dA sdA hdA
     obtain ⟨pAA0, gAA⟩ := dA
     have hAAge : (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ pAA0.val := by
-      have hA := virtualPriceAux_ge_saved _ AA nav L lA sp pAA0 gAA sdA hdA hnavb hLle
+      have hA := virtualPriceAux_ge_saved _ AA nav L lA pAA0 gAA sdA hdA hnavb hLle
         (by rw [hLv]; omega) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hfee0) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hbbw)
         (by rw [hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; exact hsup)
         (by unfold savedPrice; rw [if_pos hAAe, hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; rw [hlA']; exact hck)
@@ -1360,7 +1601,7 @@ theorem price1_revised_under_assumptions :
     show 0 < managementFeeAccruedOf s
     unfold managementFeeAccruedOf
     simp only [Contract.run, hacc]
-    dsimp only [unclaimedFeesOf]
+    dsimp only [unclaimedFeesOf, pendingManagementFeesOf]
     omega
 
 /-! ### The public accounting entry point (composite)
@@ -1852,7 +2093,7 @@ theorem publicUpdateAccounting_priceAA_ge (s s' : ContractState)
     show 0 < managementFeeAccruedOf t
     unfold managementFeeAccruedOf
     simp only [Contract.run, hacc]
-    dsimp only [unclaimedFeesOf]
+    dsimp only [unclaimedFeesOf, pendingManagementFeesOf]
     omega
 
 /-! ### Source-entry-point closure

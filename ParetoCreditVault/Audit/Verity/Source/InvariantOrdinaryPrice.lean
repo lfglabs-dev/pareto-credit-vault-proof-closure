@@ -41,62 +41,102 @@ theorem price_tail_checkpoint (ltn sup : Uint256) (X : Int256) {s t : ContractSt
   exact Nat.div_mul_le_self _ _
 
 set_option hygiene false in
-macro "vp_checkpoint_tree" T:term : tactic => `(tactic| (
+macro "vp_fee_checkpoint_aa" : tactic => `(tactic| (
+  repeat peelu
+  astepE af haf
+  subst haf
+  repeat peelu
+  astepE afterF hafterF
+  subst hafterF
+  exact price_tail_checkpoint _ _ _ h))
+
+set_option hygiene false in
+macro "vp_fee_checkpoint_bb" : tactic => `(tactic| (
+  repeat peelu
+  astepE afterF hafterF
+  subst hafterF
+  exact price_tail_checkpoint _ _ _ h))
+
+set_option hygiene false in
+macro "vp_split_checkpoint_aa" T:term : tactic => `(tactic| (
+  by_cases he : (lastNAV == lastTrancheNAV) = true
+  · rw [if_pos he] at h
+    vp_fee_checkpoint_aa
+  · rw [if_neg he] at h
+    by_cases hTp : $T > toInt256 0
+    · rw [if_pos hTp] at h
+      gget sr hsr
+      rw [withCallsRd_readSlot] at hsr
+      subst hsr
+      astepE bbs hbbs
+      astepE pr hpr
+      astepE tbu htbu
+      subst hbbs hpr htbu
+      vp_fee_checkpoint_aa
+    · rw [if_neg hTp] at h
+      astepE mx hmx
+      by_cases hgt : $T > mx
+      · rw [if_pos hgt] at h
+        subst hmx
+        vp_fee_checkpoint_aa
+      · rw [if_neg hgt] at h
+        subst hmx
+        vp_fee_checkpoint_aa))
+
+set_option hygiene false in
+macro "vp_split_checkpoint_bb" T:term : tactic => `(tactic| (
+  by_cases he : (lastNAV == lastTrancheNAV) = true
+  · rw [if_pos he] at h
+    vp_fee_checkpoint_bb
+  · rw [if_neg he] at h
+    by_cases hTp : $T > toInt256 0
+    · rw [if_pos hTp] at h
+      gget sr hsr
+      rw [withCallsRd_readSlot] at hsr
+      subst hsr
+      astepE bbs hbbs
+      astepE pr hpr
+      astepE tbu htbu
+      subst hbbs hpr htbu
+      vp_fee_checkpoint_bb
+    · rw [if_neg hTp] at h
+      astepE mx hmx
+      by_cases hgt : $T > mx
+      · rw [if_pos hgt] at h
+        subst hmx
+        vp_fee_checkpoint_bb
+      · rw [if_neg hgt] at h
+        subst hmx
+        vp_fee_checkpoint_bb))
+
+set_option hygiene false in
+macro "vp_checkpoint_tree" T0:term : tactic => `(tactic| (
+  astepE T hT_mgmt
+  subst hT_mgmt
   gaddr A hA
   rw [withCallsRd_readAddrSlot] at hA
   subst hA
-  by_cases hl0 : (lastTrancheNAV == 0) = true
-  · rw [if_pos hl0] at h
-    exact price_tail_checkpoint _ _ _ h
-  · rw [if_neg hl0] at h
-    by_cases he : (lastNAV == lastTrancheNAV) = true
-    · rw [if_pos he] at h
-      exact price_tail_checkpoint _ _ _ h
-    · rw [if_neg he] at h
-      by_cases hTp : $T > toInt256 0
-      · rw [if_pos hTp] at h
-        astepE bb hbb
-        astepE pr hpr
-        astepE tb htb
-        subst hbb hpr htb
-        by_cases hAt : (tranche == s.readAddrSlot IdleCDOCreditVault.AATranche.slot) = true
-        · rw [if_pos hAt] at h
-          astepE g hg
-          subst hg
-          exact price_tail_checkpoint _ _ _ h
-        · rw [if_neg hAt] at h
-          exact price_tail_checkpoint _ _ _ h
-      · rw [if_neg hTp] at h
-        gget lb hlb
-        rw [withCallsRd_readSlot] at hlb
-        subst hlb
-        astepE mx hmx
-        subst hmx
-        by_cases hgt : $T > Core.Int256.neg (toInt256 (s.readSlot IdleCDOCreditVault.lastNAVBB.slot))
-        · rw [if_pos hgt] at h
-          peelu
-          by_cases hAt : (tranche == s.readAddrSlot IdleCDOCreditVault.AATranche.slot) = true
-          · rw [if_pos hAt] at h
-            astepE g hg
-            subst hg
-            exact price_tail_checkpoint _ _ _ h
-          · rw [if_neg hAt] at h
-            exact price_tail_checkpoint _ _ _ h
-        · rw [if_neg hgt] at h
-          peelu
-          by_cases hAt : (tranche == s.readAddrSlot IdleCDOCreditVault.AATranche.slot) = true
-          · rw [if_pos hAt] at h
-            astepE g hg
-            subst hg
-            exact price_tail_checkpoint _ _ _ h
-          · rw [if_neg hAt] at h
-            exact price_tail_checkpoint _ _ _ h))
+  by_cases hAt0 : (tranche == s.readAddrSlot IdleCDOCreditVault.AATranche.slot) = true
+  · rw [if_pos hAt0] at h
+    astepE bnav hbnav
+    subst hbnav
+    repeat peelu
+    astepE bfProd hbfProd
+    astepE bf hbf
+    subst hbfProd hbf
+    vp_split_checkpoint_aa (Core.Int256.add $T0 (toInt256 mgmtFees))
+  · rw [if_neg hAt0] at h
+    repeat peelu
+    astepE bfProd hbfProd
+    astepE bf hbf
+    subst hbfProd hbf
+    vp_split_checkpoint_bb (Core.Int256.add $T0 (toInt256 mgmtFees))))
 
 
-theorem virtualPrice_checkpoint {tranche : Address} {nav lastNAV lastTrancheNAV splitRatio : Uint256}
+theorem virtualPrice_checkpoint {tranche : Address} {nav lastNAV lastTrancheNAV mgmtFees : Uint256}
     {s t : ContractState} {v : Uint256 × Int256}
     (hi : (tranchePriceValue s tranche).val * (supplyAt s tranche).val ≤ lastTrancheNAV.val * 10^18)
-    (h : IdleCDOCreditVault._virtualPriceAux tranche nav lastNAV lastTrancheNAV splitRatio s = .success v t) :
+    (h : IdleCDOCreditVault._virtualPriceAux tranche nav lastNAV lastTrancheNAV mgmtFees s = .success v t) :
     v.1.val * (supplyAt s tranche).val ≤
       (toUint256 (Core.Int256.add (toInt256 lastTrancheNAV) v.2)).val * 10^18 := by
   unfold IdleCDOCreditVault._virtualPriceAux at h
@@ -112,7 +152,7 @@ theorem virtualPrice_checkpoint {tranche : Address} {nav lastNAV lastTrancheNAV 
     simp [hz]
   · simp only [hN, if_false, Bool.false_eq_true] at h
     peelu
-    by_cases hz : (lastNAV == 0 && nav == 0) = true
+    by_cases hz : (lastTrancheNAV == 0) = true
     · rw [if_pos hz] at h
       obtain ⟨rfl, rfl⟩ := pure_success.mp h
       simp
@@ -122,7 +162,7 @@ theorem virtualPrice_checkpoint {tranche : Address} {nav lastNAV lastTrancheNAV 
       gget sk hsk
       rw [withCallsRd_readSlot] at hsk
       subst hd hsk
-      by_cases hz2 : (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV) == toInt256 0 &&
+      by_cases hz2 : ((Core.Int256.sub (toInt256 nav) (toInt256 lastNAV) == toInt256 0 && mgmtFees == 0) &&
           s.readSlot IdleCDOCreditVault.skipDefaultCheck.slot == 0) = true
       · rw [if_pos hz2] at h
         peel sv ssv hsv
@@ -137,32 +177,48 @@ theorem virtualPrice_checkpoint {tranche : Address} {nav lastNAV lastTrancheNAV 
         peelu
         by_cases hpos : Core.Int256.sub (toInt256 nav) (toInt256 lastNAV) > toInt256 0
         · rw [if_pos hpos] at h
-          gget f hf
+          rw [bindM_success] at h
+          obtain ⟨pf, spf, hpf, h⟩ := h
+          unfold IdleCDOCreditVault._performanceFee at hpf
+          rw [bindM_success] at hpf
+          obtain ⟨f, _, hf0, hpf⟩ := hpf
+          obtain ⟨hf, rfl⟩ := getStorage_inv hf0
           rw [withCallsRd_readSlot] at hf
           subst hf
-          astepE fp hfp
-          astepE fc hfc
-          astepE T hT
+          clear hf0
+          rw [bindM_success] at hpf
+          obtain ⟨fp, _, hfp, hpf⟩ := hpf
+          obtain ⟨ha1, rfl⟩ := mulU_success.mp hfp
+          obtain rfl := request_mul_value ha1
+          rw [bindM_success] at hpf
+          obtain ⟨fc, _, hfc, hpf⟩ := hpf
+          obtain ⟨ha2, rfl⟩ := divU_success.mp hfc
+          obtain rfl := request_div_value ha2
+          obtain ⟨rfl, rfl⟩ := pure_success.mp hpf
+          clear hpf ha1 ha2
           peelu
-          vp_checkpoint_tree T
+          astepE T0 hT0
+          subst hT0
+          vp_checkpoint_tree T0
         · rw [if_neg hpos] at h
           peelu
           vp_checkpoint_tree (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV))
 
 theorem fee_state_frame (s : ContractState) (strat tok : Address) (k : StorageKey)
-    (h1 : k ≠ .slot unclaimedFeesSlot) (h2 : k ≠ .slot latestHarvestBlockSlot) :
+    (h1 : k ≠ .slot unclaimedFeesSlot) (h2 : k ≠ .slot latestHarvestBlockSlot)
+    (h3 : k ≠ .slot pendingManagementFeesSlot := by decide +kernel) :
     (uaFeeState s strat tok).storageWords k = s.storageWords k := by
   unfold uaFeeState managementAccruedState
   dsimp only
-  split <;> simp [ContractState.writeSlot,h1,h2]
+  split <;> simp [ContractState.writeSlot,h1,h2,h3]
 
 theorem fee_state_supply (s : ContractState) (strat tok tr : Address) :
     supplyAt (uaFeeState s strat tok) tr = supplyAt s tr := by
   unfold supplyAt
   rw [(keep_feeState s strat tok).this_eq]
   split
-  · exact fee_state_frame _ _ _ _ (by decide +kernel) (by decide +kernel)
-  · exact fee_state_frame _ _ _ _ (by simp) (by simp)
+  · exact fee_state_frame _ _ _ _ (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  · exact fee_state_frame _ _ _ _ (by simp) (by simp) (by simp)
 
 theorem fee_state_price (s : ContractState) (strat tok tr : Address) :
     tranchePriceValue (uaFeeState s strat tok) tr = tranchePriceValue s tr := by
@@ -171,13 +227,18 @@ theorem fee_state_price (s : ContractState) (strat tok tr : Address) :
   unfold tranchePriceValue savedWord
   rw [fee_state_supply,ha]
   split
-  · exact fee_state_frame _ _ _ _ (by decide +kernel) (by decide +kernel)
+  · exact fee_state_frame _ _ _ _ (by decide +kernel) (by decide +kernel) (by decide +kernel)
   · split
-    · exact fee_state_frame _ _ _ _ (by decide +kernel) (by decide +kernel)
-    · exact fee_state_frame _ _ _ _ (by decide +kernel) (by decide +kernel)
+    · exact fee_state_frame _ _ _ _ (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    · exact fee_state_frame _ _ _ _ (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option hygiene false in
 macro "ua_checkpoint_tail" : tactic => `(tactic| (
+  gget pmf hpmf
+  have hpmf' : pmf = accruedPendingManagementFees s strat :=
+    hpmf.trans (by rw [withCallsRd_readSlot, uaFeeState_pendingManagementFees])
+  clear hpmf
+  subst hpmf'
   gaddr A hA
   gaddr B hB
   have hA' : A = s.readAddrSlot aaTrancheSlot := hA.trans (by simp)
@@ -221,21 +282,34 @@ theorem uaBody_price_bounds (E : Bool → Contract Unit)
   obtain ⟨hnav1, c1, r1, rfl⟩ := contractValue_value href (by simpa using hne) (by simpa using hnt) hst
     (by simpa using hs) (by simpa using ht) hnav
   clear hnav
-  gget sp hsp
   have hlA' : lA = s.readSlot lastNAVAASlot := hlA.trans (managementAccruedState_readSlot s strat lastNAVAASlot (by decide) (by decide))
   have hlB' : lB = s.readSlot lastNAVBBSlot := hlB.trans (managementAccruedState_readSlot s strat lastNAVBBSlot (by decide) (by decide))
-  have hsp' : sp = s.readSlot trancheAPRSplitRatioSlot := hsp.trans (managementAccruedState_readSlot s strat trancheAPRSplitRatioSlot (by decide) (by decide))
   have hL' : L = uaLastNAV s := by rw [hL, hlA', hlB']; rfl
   have hnav' : nav = uaNav s strat tok := hnav1
-  clear hlA hlB hsp hL hnav1
-  subst hlA' hlB' hsp' hL' hnav'
+  clear hlA hlB hL hnav1
+  subst hlA' hlB' hL' hnav'
   dsimp only at h
   by_cases hgt : uaNav s strat tok > uaLastNAV s
   · rw [if_pos hgt] at h
     astepE gain hgain
-    gget fee hfee
-    astepE fp hfp
-    astepE fa hfa
+    rw [bindM_success] at h
+    obtain ⟨fa, sfa, hfa0, h⟩ := h
+    unfold IdleCDOCreditVault._performanceFee at hfa0
+    rw [bindM_success] at hfa0
+    obtain ⟨fee, _, hfee0, hfa0⟩ := hfa0
+    obtain ⟨hfee, rfl⟩ := getStorage_inv hfee0
+    rw [withCallsRd_readSlot, withCallsRd_readSlot] at hfee
+    clear hfee0
+    rw [bindM_success] at hfa0
+    obtain ⟨fp, _, hfp0, hfa0⟩ := hfa0
+    obtain ⟨ha1, rfl⟩ := mulU_success.mp hfp0
+    have hfp := request_mul_value ha1
+    rw [bindM_success] at hfa0
+    obtain ⟨fc, _, hfc0, hfa0⟩ := hfa0
+    obtain ⟨ha2, rfl⟩ := divU_success.mp hfc0
+    have hfa := request_div_value ha2
+    obtain ⟨rfl, rfl⟩ := pure_success.mp hfa0
+    clear hfa0 hfp0 hfc0 ha1 ha2
     gget uf huf
     astepE nx hnx
     peel y sy hy
@@ -350,36 +424,105 @@ theorem mintAtPrice_checkpoint {s t : ContractState} {ctx : Contracts.Executable
     rw [mintShares_supply]
     exact trancheSupplyAfterMint_bound _ _
   unfold IdleCDOCreditVault._mintSharesAtCurrPrice at h
-  peel p s1 hp
-  obtain ⟨hpv,c1,r1,rfl⟩ := tranchePrice_value hp
-  peel sc s2 hsc
-  obtain ⟨hm,rfl⟩ := mulU_success.mp hsc
-  peel mn s3 hmn
-  obtain ⟨hd,rfl⟩ := divU_success.mp hmn
-  peel _y s4 hms
-  obtain ⟨_,rfl⟩ := pure_success.mp h
-  have hnav := mintShares_checked_nav (by simpa only [withCallsRd_thisAddress] using hne) hms
-  have hmn' : mn = mintedValue s amount tr := by
-    rw [request_div_value hd,request_mul_value hm,hpv]
-    rfl
-  have hmval := (safeMulU_some hm).1
-  have hdval := (safeDivU_some hd).2
-  have hsh : (selectedPrice s tr).val * (mintedValue s amount tr).val ≤ amount.val * 10^18 := by
+  peel sup s1 hsup
+  obtain ⟨rfl, c1, r1, rfl⟩ := trancheSupply_inv hsup
+  clear hsup
+  by_cases hz : (supplyAt s tr == 0) = true
+  · rw [if_pos hz] at h
+    gget ot hot
+    rw [withCallsRd_readSlot] at hot
+    subst hot
+    peel sc s2 hsc
+    obtain ⟨hm, rfl⟩ := mulU_success.mp hsc
+    peel mn s3 hmn
+    obtain ⟨hd, rfl⟩ := divU_success.mp hmn
+    repeat peelu
+    peel _y s4 hms
+    obtain ⟨_, rfl⟩ := pure_success.mp h
+    have hnav := mintShares_checked_nav (by simpa only [withCallsRd_thisAddress] using hne) hms
+    have hmn' : mn = mintedValue s amount tr := by
+      rw [request_div_value hd, request_mul_value hm]
+      unfold mintedValue
+      rw [if_pos hz]
+    have hmval := (safeMulU_some hm).1
+    have hdval := (safeDivU_some hd).2
+    have hsupz : supplyAt s tr = 0 := by simpa using hz
+    have htpv : tranchePriceValue s tr = s.readSlot IdleCDOCreditVault.oneToken.slot := by
+      unfold tranchePriceValue; rw [if_pos hsupz]
+    have hsh : (selectedPrice s tr).val * (mintedValue s amount tr).val ≤ amount.val * 10^18 := by
+      calc
+        _ ≤ (tranchePriceValue s tr).val * (mintedValue s amount tr).val := Nat.mul_le_mul_right _ hprice
+        _ ≤ amount.val * 10^18 := by
+          rw [← hmn', htpv, hdval, hmval]
+          change (s.readSlot IdleCDOCreditVault.oneToken.slot).val *
+            ((amount.val * 10^18) / (s.readSlot IdleCDOCreditVault.oneToken.slot).val) ≤ amount.val * 10^18
+          rw [Nat.mul_comm]
+          exact Nat.div_mul_le_self _ _
+    have hnav0 : (selectedNav s4 tr).val = (selectedNav s tr).val + amount.val := by
+      simpa only [selectedNav, withCallsRd_readAddrSlot, withCallsRd_readSlot] using hnav
+    rw [hprices, hnav0]
     calc
-      _ ≤ (tranchePriceValue s tr).val * (mintedValue s amount tr).val := Nat.mul_le_mul_right _ hprice
-      _ ≤ amount.val * 10^18 := by
-        rw [← hmn',← hpv,hdval,hmval]
-        change p.val * ((amount.val * 10^18)/p.val) ≤ amount.val * 10^18
-        rw [Nat.mul_comm]
-        exact Nat.div_mul_le_self _ _
-  have hnav0 : (selectedNav s4 tr).val = (selectedNav s tr).val + amount.val := by
-    simpa only [selectedNav,withCallsRd_readAddrSlot,withCallsRd_readSlot] using hnav
-  rw [hprices,hnav0]
-  calc
-    _ ≤ (selectedPrice s tr).val * ((supplyAt s tr).val + (mintedValue s amount tr).val) := Nat.mul_le_mul_left _ hsup
-    _ = (selectedPrice s tr).val * (supplyAt s tr).val + (selectedPrice s tr).val * (mintedValue s amount tr).val := Nat.mul_add _ _ _
-    _ ≤ (selectedNav s tr).val * 10^18 + amount.val * 10^18 := Nat.add_le_add hi hsh
-    _ = ((selectedNav s tr).val + amount.val) * 10^18 := (Nat.add_mul _ _ _).symm
+      _ ≤ (selectedPrice s tr).val * ((supplyAt s tr).val + (mintedValue s amount tr).val) := Nat.mul_le_mul_left _ hsup
+      _ = (selectedPrice s tr).val * (supplyAt s tr).val + (selectedPrice s tr).val * (mintedValue s amount tr).val := Nat.mul_add _ _ _
+      _ ≤ (selectedNav s tr).val * 10^18 + amount.val * 10^18 := Nat.add_le_add hi hsh
+      _ = ((selectedNav s tr).val + amount.val) * 10^18 := (Nat.add_mul _ _ _).symm
+  · rw [if_neg hz] at h
+    peel nav snav hnav
+    obtain ⟨hnavv, rfl⟩ := lastSavedNAV_value hnav
+    rw [lastSavedNAVValue_withCallsRd] at hnavv
+    subst hnavv
+    peel pr s2 hpr
+    obtain ⟨hm, rfl⟩ := mulU_success.mp hpr
+    peel mn s3 hmn
+    obtain ⟨hd, rfl⟩ := divU_success.mp hmn
+    repeat peelu
+    peel _y s4 hms
+    obtain ⟨_, rfl⟩ := pure_success.mp h
+    have hnav := mintShares_checked_nav (by simpa only [withCallsRd_thisAddress] using hne) hms
+    have hmn' : mn = mintedValue s amount tr := by
+      rw [request_div_value hd, request_mul_value hm]
+      unfold mintedValue
+      rw [if_neg hz]
+      rfl
+    have hmval := (safeMulU_some hm).1
+    have hdval := (safeDivU_some hd).2
+    have hnavpos : (lastSavedNAVValue s tr).val ≠ 0 := safeDivU_ne_zero hd
+    have hlnav : lastSavedNAVValue s tr = selectedNav s tr := by
+      simp only [lastSavedNAVValue, selectedNav]
+      split <;> simp_all [aaTrancheSlot, lastNAVAASlot, lastNAVBBSlot,
+        IdleCDOEpochVariant.AATranche, IdleCDOCreditVault.AATranche,
+        IdleCDOEpochVariant.lastNAVAA, IdleCDOCreditVault.lastNAVAA,
+        IdleCDOEpochVariant.lastNAVBB, IdleCDOCreditVault.lastNAVBB]
+    have hnavp : 0 < (selectedNav s tr).val := by
+      rw [hlnav] at hnavpos
+      exact Nat.pos_of_ne_zero hnavpos
+    have hmn_val : (mintedValue s amount tr).val =
+        amount.val * (supplyAt s tr).val / (selectedNav s tr).val := by
+      rw [← hmn', hdval, hmval, hlnav]
+    have hround : (mintedValue s amount tr).val * (selectedNav s tr).val ≤
+        amount.val * (supplyAt s tr).val := by
+      rw [hmn_val]
+      exact Nat.div_mul_le_self _ _
+    have hsh : (selectedPrice s tr).val * (mintedValue s amount tr).val ≤ amount.val * 10^18 := by
+      have hmul : ((selectedPrice s tr).val * (mintedValue s amount tr).val) * (selectedNav s tr).val ≤
+          (amount.val * 10^18) * (selectedNav s tr).val := by
+        calc
+          ((selectedPrice s tr).val * (mintedValue s amount tr).val) * (selectedNav s tr).val
+            = (selectedPrice s tr).val * ((mintedValue s amount tr).val * (selectedNav s tr).val) := by ring
+          _ ≤ (selectedPrice s tr).val * (amount.val * (supplyAt s tr).val) :=
+              Nat.mul_le_mul_left _ hround
+          _ = amount.val * ((selectedPrice s tr).val * (supplyAt s tr).val) := by ring
+          _ ≤ amount.val * ((selectedNav s tr).val * 10^18) := Nat.mul_le_mul_left _ hi
+          _ = (amount.val * 10^18) * (selectedNav s tr).val := by ring
+      exact Nat.le_of_mul_le_mul_right hmul hnavp
+    have hnav0 : (selectedNav s4 tr).val = (selectedNav s tr).val + amount.val := by
+      simpa only [selectedNav, withCallsRd_readAddrSlot, withCallsRd_readSlot] using hnav
+    rw [hprices, hnav0]
+    calc
+      _ ≤ (selectedPrice s tr).val * ((supplyAt s tr).val + (mintedValue s amount tr).val) := Nat.mul_le_mul_left _ hsup
+      _ = (selectedPrice s tr).val * (supplyAt s tr).val + (selectedPrice s tr).val * (mintedValue s amount tr).val := Nat.mul_add _ _ _
+      _ ≤ (selectedNav s tr).val * 10^18 + amount.val * 10^18 := Nat.add_le_add hi hsh
+      _ = ((selectedNav s tr).val + amount.val) * 10^18 := (Nat.add_mul _ _ _).symm
 
 def CheckpointPair (s : ContractState) : Prop :=
     (s.readSlot priceAASlot).val * (supplyAt s (aaOf s)).val ≤ (s.readSlot lastNAVAASlot).val * 10^18 ∧
@@ -636,7 +779,7 @@ theorem uaAA_empty_price {s : ContractState} {strat tok : Address}
   have hf : (supplyAt (uaFeeState s strat tok) (s.readAddrSlot aaTrancheSlot) == 0) = true := by
     rw [fee_state_supply,hz]; decide +kernel
   rw [vpv_zeroSupply hf]
-  exact fee_state_frame _ _ _ _ (by decide +kernel) (by decide +kernel)
+  exact fee_state_frame _ _ _ _ (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 theorem uaBB_empty_price {s : ContractState} {strat tok : Address}
     (hz : supplyAt s (s.readAddrSlot bbTrancheSlot) = 0) :
@@ -645,7 +788,7 @@ theorem uaBB_empty_price {s : ContractState} {strat tok : Address}
   have hf : (supplyAt (uaFeeState s strat tok) (s.readAddrSlot bbTrancheSlot) == 0) = true := by
     rw [fee_state_supply,hz]; decide +kernel
   rw [vpv_zeroSupply hf]
-  exact fee_state_frame _ _ _ _ (by decide +kernel) (by decide +kernel)
+  exact fee_state_frame _ _ _ _ (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 theorem credit_accounting_empty_mint_prices {s t : ContractState}
     {ctx : Contracts.ExecutableCallContext} {v : Bool}

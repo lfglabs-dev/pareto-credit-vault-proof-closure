@@ -13,7 +13,8 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms G5Price.depositDuringEpoch_excluded_CE4
 #print axioms G5Price.Witness.price1_fees_joint_witness
 #print axioms G5Apr.apr1_trace_under_invfacts_A7
-#print axioms G5Apr.apr1_requires_A7
+#print axioms G5Apr.apr1_manager_setApr_reverts_while_running
+#print axioms G5Apr.apr1_buffer_bypass_witness
 #print axioms G5Apr.Witness.apr1_joint_witness
 #print axioms G5Interest.startPremises_of_facts
 #print axioms G5Interest.stopPremises_of_facts

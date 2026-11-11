@@ -91,7 +91,7 @@ theorem keep_strategyDeposit (u : ContractState) (amount : Uint256)
     · exact AddrKeep.writeSlot _ _ _
 
 theorem keep_accrue (s : ContractState) (strat : Address) : AddrKeep s (managementAccruedState s strat) :=
-  (AddrKeep.writeSlot _ _ _).trans (AddrKeep.writeSlot _ _ _)
+  ((AddrKeep.writeSlot _ _ _).trans (AddrKeep.writeSlot _ _ _)).trans (AddrKeep.writeSlot _ _ _)
 
 theorem keep_feeState (s : ContractState) (strat tok : Address) : AddrKeep s (uaFeeState s strat tok) := by
   unfold uaFeeState; dsimp only; split
@@ -101,13 +101,14 @@ theorem keep_feeState (s : ContractState) (strat tok : Address) : AddrKeep s (ua
 theorem keep_updateAccounting (sd : ContractState → ContractState) (hsd : ∀ u, AddrKeep u (sd u))
     (s : ContractState) (strat tok : Address) : AddrKeep s (updateAccountingState sd s strat tok) := by
   unfold updateAccountingState uaNavState; dsimp only
-  have h1 : AddrKeep s (((uaFeeState s strat tok).writeSlot lastNAVAASlot (uaNewNavAA s strat tok)).writeSlot
-      lastNAVBBSlot (uaNewNavBB s strat tok)) :=
-    (keep_feeState _ _ _).trans ((AddrKeep.writeSlot _ _ _).trans (AddrKeep.writeSlot _ _ _))
-  have h2 : AddrKeep s (if uaShutdown s strat tok = true then sd (((uaFeeState s strat tok).writeSlot lastNAVAASlot
-      (uaNewNavAA s strat tok)).writeSlot lastNAVBBSlot (uaNewNavBB s strat tok)) else
-      (((uaFeeState s strat tok).writeSlot lastNAVAASlot (uaNewNavAA s strat tok)).writeSlot lastNAVBBSlot
-      (uaNewNavBB s strat tok))) := by
+  have h1 : AddrKeep s ((((uaFeeState s strat tok).writeSlot lastNAVAASlot (uaNewNavAA s strat tok)).writeSlot
+      lastNAVBBSlot (uaNewNavBB s strat tok)).writeSlot pendingManagementFeesSlot 0) :=
+    (keep_feeState _ _ _).trans (((AddrKeep.writeSlot _ _ _).trans (AddrKeep.writeSlot _ _ _)).trans
+      (AddrKeep.writeSlot _ _ _))
+  have h2 : AddrKeep s (if uaShutdown s strat tok = true then sd ((((uaFeeState s strat tok).writeSlot lastNAVAASlot
+      (uaNewNavAA s strat tok)).writeSlot lastNAVBBSlot (uaNewNavBB s strat tok)).writeSlot pendingManagementFeesSlot 0) else
+      ((((uaFeeState s strat tok).writeSlot lastNAVAASlot (uaNewNavAA s strat tok)).writeSlot lastNAVBBSlot
+      (uaNewNavBB s strat tok)).writeSlot pendingManagementFeesSlot 0)) := by
     split
     · exact h1.trans (hsd _)
     · exact h1
@@ -311,6 +312,8 @@ theorem depositCore_success {ctx : Contracts.ExecutableCallContext} {strat tok a
     managementFeeValue (withJ X e c r) a b = managementFeeValue X a b := rfl
 @[simp] theorem accruedManagementFees_withJ (X : ContractState) e c r a :
     accruedManagementFees (withJ X e c r) a = accruedManagementFees X a := rfl
+@[simp] theorem accruedPendingManagementFees_withJ (X : ContractState) e c r a :
+    accruedPendingManagementFees (withJ X e c r) a = accruedPendingManagementFees X a := rfl
 theorem managementAccruedState_withJ (X : ContractState) e c r a :
     managementAccruedState (withJ X e c r) a = withJ (managementAccruedState X a) e c r := rfl
 @[simp] theorem uaNav_withJ (X : ContractState) e c r a b : uaNav (withJ X e c r) a b = uaNav X a b := rfl
@@ -328,7 +331,10 @@ theorem managementAccruedState_withJ (X : ContractState) e c r a :
 
 @[simp] theorem uaAA_withJ (X : ContractState) e c r a b : uaAA (withJ X e c r) a b = uaAA X a b := by
   unfold uaAA; simp only [uaFeeState_withJ, virtualPriceValue_withJ, uaNav_withJ, uaLastNAV_withJ,
-    withJ_readAddrSlot, withJ_readSlot]
+    accruedPendingManagementFees_withJ, withJ_readAddrSlot, withJ_readSlot]
+@[simp] theorem uaBB_withJ (X : ContractState) e c r a b : uaBB (withJ X e c r) a b = uaBB X a b := by
+  unfold uaBB; simp only [uaFeeState_withJ, virtualPriceValue_withJ, uaNav_withJ, uaLastNAV_withJ,
+    accruedPendingManagementFees_withJ, withJ_readAddrSlot, withJ_readSlot]
 @[simp] theorem uaBB_withJ (X : ContractState) e c r a b : uaBB (withJ X e c r) a b = uaBB X a b := by
   unfold uaBB; simp only [uaFeeState_withJ, virtualPriceValue_withJ, uaNav_withJ, uaLastNAV_withJ,
     withJ_readAddrSlot, withJ_readSlot]
