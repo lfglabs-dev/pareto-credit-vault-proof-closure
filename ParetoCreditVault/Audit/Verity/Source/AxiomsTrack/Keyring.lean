@@ -109,7 +109,6 @@ import ParetoCreditVault.Audit.Verity.Source.KeyringWitnesses
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._calcTrancheInterestShare_semantic_preservation
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._calculateManagementFee.eq_1
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._calculateManagementFee_bridge
-#print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._calculateManagementFee_cei_compliant
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._calculateManagementFee_semantic_preservation
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._checkAmountTooHigh.eq_1
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._checkAmountTooHigh_bridge
@@ -239,7 +238,6 @@ import ParetoCreditVault.Audit.Verity.Source.KeyringWitnesses
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._performanceFee_semantic_preservation
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._projectedTrancheNAV.eq_1
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._projectedTrancheNAV_bridge
-#print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._projectedTrancheNAV_cei_compliant
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._projectedTrancheNAV_semantic_preservation
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._nonReentrantAfter.eq_1
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._nonReentrantAfter_bridge
@@ -414,7 +412,6 @@ import ParetoCreditVault.Audit.Verity.Source.KeyringWitnesses
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._trancheSupply_semantic_preservation
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._trancheToUnderlyings.eq_1
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._trancheToUnderlyings_bridge
-#print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._trancheToUnderlyings_cei_compliant
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._trancheToUnderlyings_semantic_preservation
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._transferFeeUnderlyings.eq_1
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring._transferFeeUnderlyings_bridge

@@ -1,7 +1,8 @@
 {
   "schema_version": 0,
   "schema_status": "provisional; mirrors audit/briefs/closure-source-model.md (client answers of 2026-09-18)",
-  "source_commit": "54502d162e58fef706e7c3dfd24e59c442ae5576",
+  "source_commit": "440fe500bf1c0bab0b6c09100a701e849d016c97",
+  "previous_source_commit": "54502d162e58fef706e7c3dfd24e59c442ae5576",
   "domain": {
     "primary": "AA-only vaults (no live vault has a junior tranche; all live vaults except Bastion are upgraded to the pinned code)",
     "secondary": "BB path modeled faithfully and proved as a secondary result; new vaults may enable BB deposits (PR #111 gotchas)",
@@ -80,12 +81,12 @@
     },
     {
       "id": "A7",
-      "title": "No strategy APR setter call while an epoch runs (optional)",
-      "statement": "While isEpochRunning is true, the manager does not call IdleCreditVault.setApr / setAprs / setAprsWithBuffer and the owner does not call setMaxApr. The pinned source has no such guard; APR-1 is delivered as a counterexample on the pinned source (primary) plus a theorem under A7. The client intends to add a running-epoch guard in a future upgrade.",
-      "classification": "operational (optional)",
-      "producer": "client answer 7",
-      "client_alignment": "ISSUE-MASKING ASSUMPTION (CE-APR-1 \u2014 Missing !isEpochRunning Guard on Strategy APR Setters)",
-      "client_note_2026_10_07": "Confirmed by client (2026-09-17 & 2026-10-07): APR should stay fixed during a fixed-rate epoch; low urgency since Pareto is manager, but client may add require(!isEpochRunning) guard in a future upgrade."
+      "title": "No strategy APR setter call while an epoch runs (enforced for manager on wired CDOs at 440fe500bf)",
+      "statement": "While isEpochRunning is true, no strategy setter mutates lastApr. At 440fe500bf (PR #112, commit 6703f28), IdleCreditVault.setApr enforces if (_cdo != address(0) && msg.sender != _cdo && IIdleCDOEpochVariant(_cdo).isEpochRunning()) revert NotAllowed(), blocking manager mid-epoch calls to setApr, setAprs, and setAprsWithBuffer on wired deployments (Apr1.ce_manager_setApr_reverts_while_running). A7 now covers only owner configuration setters (setMaxApr / setWhitelistedCDO) during a running epoch; a separate Low finding APR-BUFFER-BYPASS-1 tracks direct 1-arg setApr calls during the buffer.",
+      "classification": "operational (owner config setters; manager setter enforced on-chain at 440fe500bf)",
+      "producer": "client answer 7; remediated in PR #112 (6703f28)",
+      "client_alignment": "REMEDIATED AT 440fe500bf FOR MANAGER SETTERS (CE-APR-1 Fixed; Residual Buffer Desync APR-BUFFER-BYPASS-1)",
+      "client_note_2026_10_07": "Confirmed by client (2026-09-17 & 2026-10-07) and remediated in PR #112 (440fe500bf)."
     },
     {
       "id": "A8",
@@ -126,30 +127,32 @@
     },
     {
       "id": "A-MGMT-BB",
-      "title": "Management fee does not exhaust BB (two-tranche vaults only)",
-      "statement": "Constrained hypothesis for BB-enabled vaults with managementFee > 0: at every accounting step lastNAVBB is either 0 with BB supply 0 (AA-only) or strictly greater than the management fee accrued since the previous step minus the net gain of that step. Under it the fee is absorbed by BB alone (IdleCDOCreditVault._virtualPriceAux loss branch L329-333: AA gain 0, BB gain -mgmtFee, independent of trancheAPRSplitRatio and isAYSActive), and the BB-wipe check L240-242 is not triggered by fees. Violating it with skipDefaultCheck == false makes depositAA/depositBB/requestWithdraw and stopEpoch/stopEpochWithDuration (L436, inside the try success block, not caught by the L501 catch) revert Default() although no loss or borrower default exists; the only exit is a forced owner/guardian updateAccounting that wipes BB (lastNAVBB = 0, priceBB = 0) and persists the emergency shutdown. With lastNAVBB == 0 and BB supply > 0, L319 pins BB's gain to 0 forever and depositBB divides by zero at L346 (Panic 0x12). maxWithdrawable (IdleCDOEpochVariant L913) deducts a pro-rata fee from AA that accounting never charges while the hypothesis holds.",
-      "classification": "constrained hypothesis (secondary BB domain); not used by any Lean theorem",
-      "producer": "Foundry PoC tests/solidity/Price1ManagementFeeBB.t.sol: test_BufferDepositWithAYS_BB_AbsorbsAllManagementFee, test_TinyBB_ManagementFee_TriggersSpuriousVaultDefault_And_BlocksStopEpoch, test_WipedBB_PermanentlyBricksBBTranche",
-      "status": "OPEN: Forge evidence only; no Lean statement. Price1Proof.virtualPriceAux_priceBB_ge_saved assumes lastNAV <= nav and does not cover fee-driven BB drops. Not applicable to AA-only vaults (BB supply 0: _virtualPriceAux returns (oneToken, 0) for BB at L297).",
+      "title": "Management fee pro-rata allocation across AA and BB (remediated at 440fe500bf)",
+      "statement": "Remediated at 440fe500bf (PR #112, commits 2761852 and 45d3c04): IdleCDOCreditVault._virtualPriceAux adds _managementFees back into totalGain, computes bbFee = _managementFees * bbNav / _lastNAV pro-rata by tranche NAV, caps BB credit loss at bbNav - bbFee, and deducts bbFee and _managementFees - bbFee per tranche while tracking pendingManagementFees across mid-epoch/buffer updates (Guarantees.price1_managementFee_pro_rata_split_witness, Guarantees.price1_managementFee_tiny_BB_survives_witness). Remaining assumption: accrued management fees do not exceed total vault NAV on extreme overdue epochs (tracked as Medium finding FEE-OVERDUE-1).",
+      "classification": "remediated secondary-BB hypothesis at 440fe500bf; overdue-epoch fee cap tracked under FEE-OVERDUE-1",
+      "producer": "Foundry PoCs tests/solidity/Price1ManagementFeeBB.t.sol & Price1FeeAccrual.t.sol; Lean witnesses in Guarantees.lean",
+      "status": "REMEDIATED at 440fe500bf (MGMT-BB-1..3 fixed); overdue-epoch fee bound tracked as FEE-OVERDUE-1",
       "findings": [
         "MGMT-BB-1",
         "MGMT-BB-2",
-        "MGMT-BB-3"
+        "MGMT-BB-3",
+        "FEE-OVERDUE-1"
       ],
-      "client_alignment": "ISSUE-MASKING ASSUMPTION (MGMT-BB-2: management fee can trip the BB-wipe Default() and block stopEpoch); policy question for MGMT-BB-1 (BB pays all management fees)",
-      "client_note_2026_10_16": "Not yet reviewed with the client. Primary AA-only domain unaffected."
+      "client_alignment": "REMEDIATED IN PR #112 (2761852, 45d3c04); FEE-OVERDUE-1 reported on 440fe500bf",
+      "client_note_2026_10_16": "Pro-rata management fee split and BB-wipe guard implemented in PR #112."
     },
     {
       "id": "A-LOSS-ORDER",
-      "title": "Explicit loss is applied after interest split and fee collection (documented ordering, not an assumption to discharge)",
-      "statement": "In IdleCDOEpochVariant._stopEpoch with _lossAmount > 0 on the successful path, L436 _updateAccounting splits the gross epoch interest by trancheAPRSplitRatio and books performance fees, L439-460 pay or mint those fees and L463-466 record lastEpochInterest, and only then L496-500 burn _lossAmount strategy tokens and run _forceUpdateAccounting, which applies the active loss BB-first. In a net-zero epoch (interest = loss) a performance fee is paid, AA keeps its interest share, BB absorbs the whole loss, and total NAV falls by the fee.",
-      "classification": "source-ordering fact used to interpret LOSS-1 (gross explicit loss vs net NAV delta)",
-      "producer": "Foundry PoC tests/solidity/Price1ManagementFeeBB.t.sol: test_StopEpoch_WithLossAmount_DistributesInterestAndFeeBeforeBurningLoss",
-      "status": "documented; consistent with G2LossClosure.loss1_waterfall_and_accounting_conservation",
+      "title": "Explicit loss settlement skips gross-interest distribution (remediated at 440fe500bf)",
+      "statement": "Remediated at 440fe500bf (PR #112, commits 120e8da and ccdd105): in IdleCDOEpochVariant._stopEpoch, when _lossAmount != 0, positive _interest or close-pool sentinel (_interest == 1) reverts NotAllowed(), expectedEpochInterest is set to _pendingWithdrawFees, and _updateAccounting / performance-fee minting are skipped before burning _lossAmount strategy tokens and running _forceUpdateAccounting. writeOffDeposit (e09407e, f9443cc) prorates interest and clamps expectedEpochInterest at feeFloor (residual AYS split update tracked as Low/Info WRITE-OFF-AYS-1).",
+      "classification": "remediated source-ordering behavior at 440fe500bf",
+      "producer": "Foundry PoC tests/solidity/Price1ManagementFeeBB.t.sol; Lean theorem G2LossClosure.loss1_waterfall_and_accounting_conservation",
+      "status": "REMEDIATED at 440fe500bf",
       "findings": [
-        "LOSS-ORDER-1"
+        "LOSS-ORDER-1",
+        "WRITE-OFF-AYS-1"
       ],
-      "client_alignment": "TO CONFIRM (performance fee charged on gross interest in an epoch with a registered loss)"
+      "client_alignment": "REMEDIATED IN PR #112 (120e8da, ccdd105, e09407e, f9443cc)"
     },
     {
       "id": "A-KEYRING-STATIC",

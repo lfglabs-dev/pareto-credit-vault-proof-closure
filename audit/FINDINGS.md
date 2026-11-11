@@ -1,26 +1,30 @@
-# Pareto Credit Vault — findings and fix candidates
+# Pareto Credit Vault — findings, PR #112 remediations (`440fe500bf`), and residual review
 
-Source: Idle-Labs/idle-tranches `54502d162e58fef706e7c3dfd24e59c442ae5576`,
-vendored in `reference/solidity/`. Line numbers below refer to that source,
-not to patched copies. Primary scope is AA-only vaults; BB is secondary.
-Prefunded and programmable-borrower vaults are excluded (`isProgrammableBorrower = false`).
+Updated target source: Idle-Labs/idle-tranches `440fe500bf1c0bab0b6c09100a701e849d016c97` (PR #112 `fixes-and-updated`, vendored in `reference/solidity/`), remediating the prior `54502d162e58fef706e7c3dfd24e59c442ae5576` review. Primary scope is AA-only vaults; BB is secondary. Prefunded and programmable-borrower vaults are excluded (`isProgrammableBorrower = false`).
 
-| Finding | Severity | Recommended disposition |
-|---|---|---|
-| CE-1 | Informational | Retain management fees; restate the price property |
-| CE-4 | Medium in BB-enabled deployments; Low for the demonstrated AA-only rounding case | Bound newly minted shares by the backed saved-price checkpoint; reject NAV-only credit |
-| CE-APR-1 | Medium | Freeze scaled/unscaled APR, the settlement cap, and CDO wiring while running |
-| CE-INTEREST-2 | Medium | Check both closing-epoch APR inputs; deploy together with CE-APR-1 |
-| CE-UPGRADE-1 | Conditional operational risk | Fully fund legacy normal and instant requests before swapping implementations; validate receipt backing and verify migration |
-| MGMT-BB-1 | Low (BB-enabled vaults with `managementFee > 0`) | Document that BB pays the whole management fee, or allocate the fee pro rata to NAV; align `maxWithdrawable` |
-| MGMT-BB-2 | Medium (BB-enabled vaults with a small BB tranche and `managementFee > 0`) | Do not route fee accrual through the BB wipe/`Default()` check; keep BB NAV above accrued fees operationally |
-| MGMT-BB-3 | Low (consequence of a BB wipe) | Explicit BB-wipe resolution: burn/settle wiped BB supply or reject BB deposits with a clear error |
-| LOSS-ORDER-1 | Informational | Document that `_lossAmount` is applied after interest split and fee collection |
+## Remediation & New Findings Summary (`440fe500bf`)
 
-Severity considers impact and prerequisites, not just whether a property is
-false. The manager is privileged but the stated guarantees are meant to
-constrain these permitted calls. No finding below establishes an arbitrary
-outsider drain. All seven proof-closure guarantees remain OPEN.
+| ID | Severity | Status at `440fe500bf` | Notes / Evidence |
+|---|---|---|---|
+| `CE-1` | Informational | **Expected / Waived at Epoch 0** | Confirmed expected by client; `epochNumber() == 0` waives management fees before the first epoch completes |
+| `CE-1b` (`MGMT-BB-1`) | Low | **Fixed** (`2761852`, `45d3c04`) | Pro-rata `AA`/`BB` management-fee split in `_virtualPriceAux` + `pendingManagementFees` (`Guarantees.price1_managementFee_pro_rata_split_witness`, `Price1ManagementFeeBB.t.sol`) |
+| `CE-1c` (`MGMT-BB-2/3`) | Medium | **Fixed** (`2761852`) | Pro-rata `bbFee <= bbNav` prevents fee-only `BB` wipeout and spurious `Default()` revert (`Guarantees.price1_managementFee_tiny_BB_survives_witness`) |
+| `CE-4` | Medium / Low | **Mitigated** (`293bca5`, `6180728`) | Exact `lastNAV * ONE_TRANCHE_TOKEN` in `_mintShares`/`_trancheToUnderlyings`, `_projectedTrancheNAV`, blocked under `isAYSActive == true` (`Price1DepositDuringEpoch.t.sol`) |
+| `CE-APR-1` | Medium | **Fixed** (`6703f28`) | `IdleCreditVault.setApr` reverts `NotAllowed()` when `idleCDO != address(0)` and `isEpochRunning()` (`Guarantees.apr1_manager_setApr_reverts_while_running`) |
+| `CE-INTEREST-2` | Informational | **Acknowledged by Design** | Intended manager override for `_lossAmount == 0` (blocked when `_lossAmount != 0`) |
+| `LOSS-ORDER-1` | Low / Info | **Fixed** (`120e8da`, `ccdd105`, `e09407e`, `f9443cc`) | `_stopEpoch` with `_lossAmount != 0` skips gross-interest settlement & fee minting; `writeOffDeposit` prorates interest and clamps `expectedEpochInterest` at `feeFloor` |
+| `CE-UPGRADE-1` | Operational | **Resolved Operationally** | Live vault upgrades completed under no-default conditions |
+| **`FEE-OVERDUE-1`** | **Medium (New)** | **Open at `440fe500bf`** | Once `epochNumber() >= 1`, `_calculateManagementFee` (`IdleCDOCreditVault.sol:575-579`) and `impliedVirtualPrice` (`IdleCreditVaultImpliedPrice.sol:35-39`) accrue management fees linearly past `epochEndDate` while fixed-rate interest is capped at `epochDuration`, eroding LP principal on overdue epochs (`Price1FeeAccrual.t.sol`) |
+| **`APR-BUFFER-BYPASS-1`** | **Low (New)** | **Open at `440fe500bf`** | Direct 1-arg `IdleCreditVault.setApr` by `manager` during the buffer (`!isEpochRunning`) updates `lastApr` without updating `unscaledApr`, leaving `requestWithdraw`'s instant-withdraw comparison stale (`Guarantees.apr1_buffer_bypass_witness`, `Apr1Counterexample.t.sol`) |
+| **`FACTORY-GOV-1`** | **Low (New)** | **Open at `440fe500bf`** | `IdleCreditVaultFactory.sol`: immutable `DEPLOYER` (`L27, 364-371`) cannot be revoked without proxy upgrade; `_checkMinimumFees` (`L333`) uses `&&` so a single zero floor permits `0/0` fee deployments; `DEFAULT_FEE_SPLIT = 0` |
+| **`KEYRING-ADMIN-1`** | **Low / Info (New)** | **By Design** | `IdleCreditVaultFactory._finalizeKeyringAdmin` transfers `KeyringIdleWhitelist` admin to vault `manager`, permitting `setWhitelistStatus` KYC overrides |
+| **`WRITE-OFF-AYS-1`** | **Low / Info (New)** | **Open at `440fe500bf`** | `writeOffDeposit` -> `_withdrawOps` (`IdleCDOEpochVariant.sol:974`) still updates `trancheAPRSplitRatio` mid-epoch when `isAYSActive == true` |
+
+---
+
+## Historical `54502d1` Findings Detail (Pre-PR #112 Baseline)
+
+Source baseline for historical line numbers below: Idle-Labs/idle-tranches `54502d162e58fef706e7c3dfd24e59c442ae5576`.
 
 ## CE-1 — Management-fee accrual lowers saved AA price
 

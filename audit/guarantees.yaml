@@ -69,9 +69,13 @@
       "final_variant": "PRICE-1-NO-FEE-EXCEPTIONS",
       "final_theorems": [
         "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_no_fee_exceptions_episode",
+        "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_full_lifecycle_episode",
         "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_no_fee_exceptions_witness",
         "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_management_fee_counterexample",
-        "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_depositDuringEpoch_counterexample"
+        "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_depositDuringEpoch_counterexample",
+        "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_managementFee_pro_rata_split_witness",
+        "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_managementFee_tiny_BB_survives_witness",
+        "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_virtualPriceAux_AA_ge_saved_when_bb_absorbs"
       ],
       "client_feedback_2026_10_07": "Client confirmed management-fee price reduction (CE-1) is expected economic behavior (e.g. FalconX). For CE-4 (depositDuringEpoch followed by forced updateAccounting), Foundry PoC is in tests/solidity/Price1DepositDuringEpoch.t.sol (< 1 ppm rounding in AA-only vaults, 1-10 bps with BB negative adjustment)."
     },
@@ -79,27 +83,31 @@
       "id": "APR-1",
       "title": "Current-epoch APR stability.",
       "original_statement": "Once epoch starts, APR inputs USED for calculations stay fixed; next-epoch updates cannot alter running-epoch interest. Include all relevant strategy setters/readers, not only cached expected interest. Prior pin setters lacked running-epoch guard: recheck and replay FIRST. Do not assume managers refrain from permitted calls then claim enforced lock. Any no-in-epoch-update assumption visible, original counterexample retained.",
-      "status": "CLOSED (Counterexample CE-APR-1 + Proven Variant APR-1 under A7)",
+      "status": "CLOSED (CE-APR-1 Fixed at 440fe500bf on Wired CDOs + Residual Buffer Bypass APR-BUFFER-BYPASS-1 + Proven Variant APR-1 under A7)",
       "predicate": "ParetoCreditVault.Audit.Spec.CurrentEpochAprStability (declared, unproved)",
       "theorems": [
         "ParetoCreditVault.Audit.Verity.Source.Apr1.apr_used_stable_under_A7 (Spec.CurrentEpochAprStability over the explicit A7Step surface; named-assumption theorem under A7)",
-        "ParetoCreditVault.Audit.Verity.Source.Apr1.setAprsWithBuffer_rejected_caller_rolls_back (T1: setAprsWithBuffer by a caller other than the CDO/manager reverts on every path; A7Step constructor setAprsWithBufferByOther)",
-        "ParetoCreditVault.Audit.Verity.Source.Apr1.manager_setApr_writes_lastApr (symbolic success path of the manager's setApr)",
+        "ParetoCreditVault.Audit.Verity.Source.Apr1.setApr_nonCdo_running_rolls_back (PR #112 / 440fe500bf: any non-CDO caller including manager reverts NotAllowed() when idleCDO != 0 and isEpochRunning)",
+        "ParetoCreditVault.Audit.Verity.Source.Apr1.setAprs_nonCdo_running_rolls_back",
+        "ParetoCreditVault.Audit.Verity.Source.Apr1.setAprsWithBuffer_nonCdo_running_rolls_back",
+        "ParetoCreditVault.Audit.Verity.Source.Apr1.ce_manager_setApr_reverts_while_running (CE-APR-1 remediation witness on ceState)",
+        "ParetoCreditVault.Audit.Verity.Source.Apr1.manager_setApr_buffer_writes_lastApr_preserves_unscaled (Low finding APR-BUFFER-BYPASS-1)",
         "ParetoCreditVault.Audit.Verity.Source.Apr1 writer-surface #guard checks (T4, build-time over IdleCreditVault.spec): only setApr/internal_setApr write lastApr; only setAprs/setAprsWithBuffer (+internal twins) name setApr; no setStorageWord/unsafeYul"
       ],
       "counterexamples": [
-        "CE-APR-1: ParetoCreditVault.Audit.Verity.Source.Apr1.apr1_stability_refuted (the manager's setApr moves the APR used for calculations while isEpochRunning = 1; witnesses ce_manager_setApr_moves_apr, ce_exists_move, manager_can_move_apr_while_epoch_runs); brief audit/briefs/guarantee-apr-1.md"
+        "APR-BUFFER-BYPASS-1 (Low, residual at 440fe500bf): ParetoCreditVault.Audit.Verity.Source.Guarantees.apr1_buffer_bypass_witness (during buffer, 1-arg setApr by manager updates lastApr while leaving unscaledApr stale; prior mid-epoch CE-APR-1 is fixed by ce_manager_setApr_reverts_while_running)"
       ],
       "independent_acceptance": null,
       "open_obligations": [],
       "delivery_plan": "Client answer 7 (2026-09-18): counterexample on the pinned source (primary; setters lack a running-epoch guard) plus a theorem under assumption A7 (no strategy APR setter call while an epoch runs). The client intends to add the guard in a future upgrade.",
       "domain": "Primary: AA-only vaults (client answer 3). Secondary: BB path modeled and proved separately. Excluded: prefunded and programmable-borrower variants (client answer 4).",
       "evidence_note": "Machine-checked on Spark: build 14 at 0555927 (job 91f4ab9f, exit 0, clean tree), receipt audit/receipts/dgx-source-lib-build-0555927.json; the Apr1 declarations depend on propext / Quot.sound only (Source/Axioms.lean); builds 12 (b1f469a) and 13 (2de8d5f) failed on binder issues in Apr1.lean and are recorded in the build table of audit/briefs/guarantee-apr-1.md. Solidity differential replay at 6fc5bd2 (forge 1.8.3, solc 0.8.10, london; tests/solidity/, log tests/solidity/forge-test-run.log, receipt audit/receipts/local-forge-replay-6fc5bd2.json, recorded in audit/artifacts.lock.json): 6/6 Apr1Counterexample tests pass, exit 0 - CE-APR-1 reproduced on the pinned Solidity (the manager moves the APR used for calculations while an epoch runs, and setAprs does the same); the replay corroborates the counterexample and discharges no OPEN obligation. 2026-09-23 (client direction: initially prove the APR stays fixed assuming no APR setter is called during a running epoch): A7 theorem extended at Verity pin 3e08b8dc (main merge of PR #2441) (PR #2441 head): setAprsWithBuffer rollback (T1) plus the lastApr writer surface (T4); under A7 the APR used for calculations is fixed for the epoch (T1 on the listed A7Step transitions, T4 structural for the rest of the strategy surface). CE-APR-1 stays primary. Spark full build of lake build ParetoCreditVault at Verity pin 3e08b8dc (main merge of PR #2441) (2026-09-23T20:21Z-20:55Z, exit 0, 2086 s, 1267 jobs, 17/17 #check_contract, 0 sorry, axioms propext/Quot.sound/Classical.choice only; incremental rebuild after adding the HopWitness axiom lines exit 0 in 5 s; receipt audit/receipts/spark-pr2441-b51e5b72-build.json). 2026-09-24: revalidated at the Verity main pin 3e08b8dc: Spark clean-clone build of decf48a at Verity main pin 3e08b8dc (runner pid 2672147, lake pid 2672781, 2026-09-23T23:05:10Z-23:39:58Z, exit 0, 2088 s, 1267 jobs, 17/17 #check_contract, 0 sorry, 0 errors, 67 axiom lines on propext/Quot.sound/Classical.choice only; receipt audit/receipts/spark-main-3e08b8dc-build.json).",
-      "final_variant": "APR-1 (under A7)",
+      "final_variant": "APR-1 (under A7; mid-epoch manager guard enforced on wired CDOs at 440fe500bf)",
       "final_theorems": [
         "ParetoCreditVault.Audit.Verity.Source.Guarantees.apr1_stable_under_A7",
         "ParetoCreditVault.Audit.Verity.Source.Guarantees.apr1_stable_under_A7_witness",
-        "ParetoCreditVault.Audit.Verity.Source.Guarantees.apr1_unrestricted_setter_counterexample"
+        "ParetoCreditVault.Audit.Verity.Source.Guarantees.apr1_manager_setApr_reverts_while_running",
+        "ParetoCreditVault.Audit.Verity.Source.Guarantees.apr1_buffer_bypass_witness"
       ],
       "client_feedback_2026_10_07": "Client confirmed Pareto is the manager in their threat model and may add the !isEpochRunning guard in a future non-urgent upgrade. Under A7 (no mid-epoch setter call), APR stability is proved across all running-epoch transitions."
     },
