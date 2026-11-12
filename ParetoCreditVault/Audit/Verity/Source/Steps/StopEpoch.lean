@@ -42,9 +42,9 @@ open ParetoCreditVault.Audit.Verity.Source.Strategy
 bookkeeping when it succeeds. -/
 theorem stopEpoch_setApr_success (ctx : Contracts.ExecutableCallContext)
     (a : Uint256) (s t : ContractState)
-    (h : IdleCreditVault.setApr ctx a s = ContractResult.success () t) :
+    (h : IdleCreditVault._setApr ctx a s = ContractResult.success () t) :
     ∃ calls rd, t = withCallsRd (s.writeSlot IdleCreditVault.lastApr.slot a) calls rd := by
-  simp only [IdleCreditVault.setApr, IdleCreditVault._cdoIsEpochRunning, bind_assoc_c, pure_bind_c] at h
+  simp only [IdleCreditVault._setApr, IdleCreditVault._cdoIsEpochRunning, bind_assoc_c, pure_bind_c] at h
   peel cdo s1 h1
   obtain ⟨rfl, e⟩ := getStorageAddr_inv h1
   subst s1

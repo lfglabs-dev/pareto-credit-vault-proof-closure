@@ -43,7 +43,7 @@ elab "default_words_callee_leaf" : tactic => withMainContext do
     evalTactic (← `(tactic| exact defaultWords_hop _ (strategy_request_defaultWords (.instantClaim _ _))))
   else if head.isConstOf ``IdleCreditVault.finalizeDefaultRecovery then
     evalTactic (← `(tactic| exact defaultWords_hop _ (strategy_request_defaultWords (.finalize _ _ _))))
-  else if head.isConstOf ``IdleCreditVault.setApr then
+  else if head.isConstOf ``IdleCreditVault._setApr then
     evalTactic (← `(tactic| exact defaultWords_hop _ (strategy_setApr_defaultWords _ _)))
   else if head.isConstOf ``Tokens.IdleCDOTranche.mint then
     evalTactic (← `(tactic| exact defaultWords_hop _ (tranche_defaultWords (.mint _ _))))

@@ -3,10 +3,10 @@ pragma solidity 0.8.10;
 
 import "./fixtures/ParetoVaultFixture.sol";
 
-/// @title CE-1 (finding F1) & FEE-OVERDUE-1 -- management-fee accrual behavior at 440fe500bf
+/// @title CE-1 (finding F1) & FEE-OVERDUE-1 -- continuous management-fee accrual at 440fe500bf
 /// @notice Replays the PRICE-1 counterexample CE-1 (`Source/Price1.lean`) on PR #112 (`440fe500bf`),
-/// verifies PR #112's epoch-0 management fee waiver (`6180728`), and demonstrates `FEE-OVERDUE-1`
-/// (unbounded management-fee accrual past `epochEndDate`).
+/// verifies PR #112's epoch-0 management fee waiver (`6180728`), and verifies `FEE-OVERDUE-1`
+/// (continuous management-fee accrual past `epochEndDate`, expected by design).
 contract Price1FeeAccrualTest is ParetoVaultFixture {
   uint256 internal constant APR = 10e18;
   uint256 internal constant MGMT_FEE = 2000; // MAX_FEE / 10 = 2% per year (FULL_ALLOC = 100000)
@@ -60,11 +60,10 @@ contract Price1FeeAccrualTest is ParetoVaultFixture {
     assertEq(cdo.priceAA(), priceBefore, "no fee: saved price unchanged");
   }
 
-  /// @notice `FEE-OVERDUE-1`: borrower interest is fixed to `epochDuration` at `startEpoch`,
-  /// whereas `_calculateManagementFee` uses uncapped `block.timestamp - latestHarvestBlock` once
-  /// `epochNumber() >= 1` (after the first completed `stopEpoch`). When `stopEpoch` is delayed past
-  /// `epochEndDate`, management fees continue accruing with zero additional borrower interest,
-  /// eroding LP principal below the start-of-epoch price.
+  /// @notice `FEE-OVERDUE-1` (expected continuous-fee behavior): borrower interest is fixed to
+  /// `epochDuration` at `startEpoch`, whereas `_calculateManagementFee` accrues continuously over
+  /// `block.timestamp - latestHarvestBlock` once `epochNumber() >= 1` (including if `stopEpoch` is
+  /// delayed past `epochEndDate`), lowering `priceAA` when continuous fees exceed fixed epoch interest.
   function test_FEE_OVERDUE_1_uncappedManagementFeePastEpochEndDateErodesPrincipal() public {
     _deployVault(4e18); // 4% unscaled APR vs 2% annual management fee
     vm.prank(owner);

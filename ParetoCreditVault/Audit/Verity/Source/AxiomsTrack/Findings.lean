@@ -24,7 +24,8 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Price1Proof.price1_revised_under_assumptions
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr1.setApr_nonCdo_running_reverts
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr1.ce_manager_setApr_reverts_while_running
-#print axioms ParetoCreditVault.Audit.Verity.Source.Apr1.apr_buffer_bypass_witness
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr1.internal_setApr_buffer_writes_lastApr_preserves_unscaled
+#print axioms ParetoCreditVault.Audit.Verity.Source.Apr1.internal_setApr_buffer_witness
 #print axioms ParetoCreditVault.Audit.Verity.Source.Apr1.apr_used_stable_under_A7
 #print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Start.startEpoch_expectedEpochInterest
 #print axioms ParetoCreditVault.Audit.Verity.Source.StepsLinks.prepareStop_noApr0

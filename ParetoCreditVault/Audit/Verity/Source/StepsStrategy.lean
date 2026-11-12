@@ -259,7 +259,7 @@ theorem deposit_frame (x : Address) (ctx : Contracts.ExecutableCallContext) (amt
 
 theorem setAprsWithBuffer_frame (x : Address) (ctx : Contracts.ExecutableCallContext) (a d b : Uint256) :
     Hoare (stratFrm x) (IdleCreditVault.setAprsWithBuffer ctx a d b) := by
-  simp only [IdleCreditVault.setAprsWithBuffer, IdleCreditVault.setApr,
+  simp only [IdleCreditVault.setAprsWithBuffer, IdleCreditVault._setApr,
     IdleCreditVault._cdoIsEpochRunning]
   strat_body
 

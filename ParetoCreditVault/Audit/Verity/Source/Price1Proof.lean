@@ -471,15 +471,16 @@ private theorem fee0_tail_ge {ltn N : Verity.Core.Uint256} {G : Verity.Core.Int2
     ltn.val * 10 ^ 18 / N.val ≤ p.val := by
   subst hbf
   cases isAA
-  · dsimp only [ite_false] at h
+  · simp only [Bool.false_eq_true, if_false] at h
     peelu
     peel af saf haf
     rw [subI_success] at haf
     obtain ⟨haf1, rfl⟩ := haf
     have hafv := safeSub_some haf1
     rw [toInt_toInt256_of_lt 0 (by decide)] at hafv
+    norm_num at hafv
     exact tail_ge hltn (by omega) h
-  · dsimp only [ite_true] at h
+  · simp only [if_true] at h
     peel z sz hz
     rw [subU_success] at hz
     obtain ⟨hz1, rfl⟩ := hz
@@ -492,12 +493,13 @@ private theorem fee0_tail_ge {ltn N : Verity.Core.Uint256} {G : Verity.Core.Int2
     obtain ⟨haf1, rfl⟩ := haf
     have hafv := safeSub_some haf1
     rw [toInt_toInt256_of_lt 0 (by decide)] at hafv
+    norm_num at hafv
     exact tail_ge hltn (by omega) h
 
 /-- Gain-split subtree of `_virtualPriceAux` when `_managementFees = 0` and
 `0 ≤ T < 2^255` (`T` is `totalGain` after performance-fee deduction and `+ 0`). -/
-private theorem split_zero_mgmt_ge (s : ContractState) (t : Address) (c : List Verity.CallLogEntry)
-    (r : List UInt8) (lastNAV ltn : Verity.Core.Uint256) (T : Verity.Core.Int256)
+private theorem split_zero_mgmt_ge (s : ContractState) (t : Address) (c : List Verity.ExternalCall)
+    (r : List Nat) (lastNAV ltn : Verity.Core.Uint256) (T : Verity.Core.Int256)
     (p : Verity.Core.Uint256) (g : Verity.Core.Int256) (s' : ContractState)
     (hltn : ltn.val ≤ lastNAV.val) (hlastb : lastNAV.val < 2 ^ 255)
     (hT0 : 0 ≤ (T : Int)) (hTb : (T : Int) < 2 ^ 255)
@@ -560,6 +562,7 @@ private theorem split_zero_mgmt_ge (s : ContractState) (t : Address) (c : List V
   obtain ⟨hwm1, rfl⟩ := hwm
   have hwmv := safeAdd_some hwm1
   rw [toInt_toInt256_of_lt 0 (by decide)] at hwmv
+  norm_num at hwmv
   have hwm0 : 0 ≤ (wm : Int) := by omega
   have hwmb : (wm : Int) < 2 ^ 255 := by omega
   peel A sA hAd
@@ -655,10 +658,10 @@ private theorem split_zero_mgmt_ge (s : ContractState) (t : Address) (c : List V
           peelu
           have hsub := sub_int256_of_bounds wm (Verity.toInt256 tbu) hwm0 hwmb
             (by omega) (by omega)
-          exact fee0_tail_ge (isAA := true) hbf0 hltnb (by omega) (by simpa [hA] using h)
+          exact fee0_tail_ge (G := wm.sub (Verity.toInt256 tbu)) (isAA := true) hbf0 hltnb (by omega) (by simpa [hA] using h)
         · simp only [hA, Bool.false_eq_true, ite_false] at h
           peelu
-          exact fee0_tail_ge (isAA := false) hbf0 hltnb (by omega) (by simpa [hA] using h)
+          exact fee0_tail_ge (G := Verity.toInt256 tbu) (isAA := false) hbf0 hltnb (by omega) (by simpa [hA] using h)
       · rw [if_neg hTp] at h
         have hwm_eq0 : (wm : Int) = 0 := by
           simp only [Verity.Core.Int256.lt_def, gt_iff_lt] at hTp
@@ -670,6 +673,7 @@ private theorem split_zero_mgmt_ge (s : ContractState) (t : Address) (c : List V
         obtain ⟨hmx1, rfl⟩ := hmx
         have hmxv := safeSub_some hmx1
         rw [hbf0, toInt_toInt256_of_lt 0 (by decide), toInt_toInt256_of_lt bbNav hbbnav_lt] at hmxv
+        norm_num at hmxv
         by_cases hgt : wm > mx
         · rw [if_pos hgt] at h
           peelu
@@ -677,7 +681,7 @@ private theorem split_zero_mgmt_ge (s : ContractState) (t : Address) (c : List V
           · simp only [hA, ite_true] at h
             peelu
             have hsub := sub_int256_of_bounds wm wm hwm0 hwmb hwm0 (le_refl _)
-            exact fee0_tail_ge (isAA := true) hbf0 hltnb (by omega) (by simpa [hA] using h)
+            exact fee0_tail_ge (G := wm.sub wm) (isAA := true) hbf0 hltnb (by omega) (by simpa [hA] using h)
           · simp only [hA, Bool.false_eq_true, ite_false] at h
             peelu
             exact fee0_tail_ge (isAA := false) hbf0 hltnb hwm0 (by simpa [hA] using h)
@@ -690,10 +694,10 @@ private theorem split_zero_mgmt_ge (s : ContractState) (t : Address) (c : List V
           · simp only [hA, ite_true] at h
             peelu
             have hsub := sub_int256_of_bounds wm mx hwm0 hwmb (by omega) (by omega)
-            exact fee0_tail_ge (isAA := true) hbf0 hltnb (by omega) (by simpa [hA] using h)
+            exact fee0_tail_ge (G := wm.sub mx) (isAA := true) hbf0 hltnb (by omega) (by simpa [hA] using h)
           · simp only [hA, Bool.false_eq_true, ite_false] at h
             peelu
-            exact fee0_tail_ge (isAA := false) hbf0 hltnb (by omega) (by simpa [hA] using h)
+            exact fee0_tail_ge (G := mx) (isAA := false) hbf0 hltnb (by omega) (by simpa [hA] using h)
   by_cases hA0 : (t == A) = true
   · simp only [hA0, ite_true] at h
     peel b sb hb
@@ -1063,7 +1067,7 @@ theorem accrue_shape (ctx : Contracts.ExecutableCallContext) (s s1 : ContractSta
     rw [hufe, ContractState.readSlot_writeSlot_other _ (by decide)]
     obtain ⟨_, _, rfl⟩ := hf
     rfl
-  refine ⟨sac, np, nf, now, hf, e10, ?_, ?_⟩
+  refine ⟨_, np, nf, now, hf, e10, ?_, ?_⟩
   · rw [← huf_eq, hnf_val]
     omega
   · rw [← hpf_eq, ← huf_eq, hnp_val, hnf_val]

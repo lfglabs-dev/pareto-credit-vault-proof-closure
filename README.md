@@ -1,6 +1,6 @@
 # Pareto Credit Vault Formal Verification (`pareto-credit-vault-proof-closure`)
 
-Source-mapped formal verification and Foundry differential test suite for the **Pareto Credit Vault** smart contracts ([`Idle-Labs/idle-tranches @ 440fe500bf`](https://github.com/Idle-Labs/idle-tranches/tree/440fe500bf1c0bab0b6c09100a701e849d016c97), PR [#112](https://github.com/Idle-Labs/idle-tranches/pull/112), updated from `54502d1`), developed by [LFG Labs](https://lfglabs.dev) using Lean 4 (`v4.31.0`) and the [Verity](https://github.com/lfglabs-dev/verity) formal verification framework as part of the Pareto Credit Vault security audit.
+Source-mapped formal verification and Foundry differential test suite for the **Pareto Credit Vault** smart contracts ([`Idle-Labs/idle-tranches @ 2ac4eab34d`](https://github.com/Idle-Labs/idle-tranches/tree/2ac4eab34d72478a3914ead646e1834976f37427), PR [#112](https://github.com/Idle-Labs/idle-tranches/pull/112), updated from `440fe500bf` and `54502d1`), developed by [LFG Labs](https://lfglabs.dev) using Lean 4 (`v4.31.0`) and the [Verity](https://github.com/lfglabs-dev/verity) formal verification framework as part of the Pareto Credit Vault security audit.
 
 ---
 
@@ -24,7 +24,7 @@ Top-level theorem aliases for all 7 formal guarantees and the 23-clause cross-co
 | Guarantee | Description | Top-Level Theorems (`Guarantees.lean`) |
 | :--- | :--- | :--- |
 | **`PRICE-1`** | Tranche price preservation across deposits, withdrawal requests, accounting updates, and epoch stops (except on borrower loss, default, or management fee accrual; pro-rata `AA`/`BB` management fee split verified). | `price1_no_fee_exceptions_episode`, `price1_full_lifecycle_episode`, `price1_managementFee_pro_rata_split_witness`, `price1_managementFee_tiny_BB_survives_witness` |
-| **`APR-1`** | Current-epoch APR stability while an epoch is running (manager `!isEpochRunning` guard enforced on wired CDOs; buffer 1-arg `setApr` desync captured). | `apr1_stable_under_A7`, `apr1_manager_setApr_reverts_while_running`, `apr1_buffer_bypass_witness` |
+| **`APR-1`** | Current-epoch APR stability while an epoch is running (manager `!isEpochRunning` guard enforced on wired CDOs; public 1-arg `setApr` removed in favor of internal `_setApr` at `2ac4eab34d`). | `apr1_stable_under_A7`, `apr1_manager_setApr_reverts_while_running`, `apr1_internal_setApr_buffer_witness` |
 | **`INTEREST-1`** | Epoch expected interest commitment at `startEpoch`, pro-rata mid-epoch signed adjustments, and one-time settlement at `stopEpoch` (cash and minted modes). | `interest1_episode_cash_settlement`, `interest1_episode_minted_settlement` |
 | **`APR0-1`** | Zero-APR withdrawal request principal retention and pro-rata realized interest share without double-crediting. | `apr0_settlement_once_with_realized_share`, `apr0_public_stop_to_settlement` |
 | **`LOSS-1`** | Explicit borrower loss pro-rata split between pending withdrawals and active capital, with `BB`-first waterfall absorption and gross loss conservation. | `loss1_pending_active_allocation`, `loss1_bb_first_waterfall_and_conservation` |
@@ -44,7 +44,7 @@ Top-level theorem aliases for all 7 formal guarantees and the 23-clause cross-co
   - [`audit/FINDINGS.md`](audit/FINDINGS.md) — Detailed counterexample witnesses and optional hardening diffs.
   - [`audit/PROPERTIES.md`](audit/PROPERTIES.md) — Formal property definitions.
   - [`audit/guarantees.yaml`](audit/guarantees.yaml) & [`audit/assumptions.yaml`](audit/assumptions.yaml) — Machine-readable guarantee and assumption registries.
-  - [`audit/source-map.yaml`](audit/source-map.yaml) — Function-by-function mapping between pinned Solidity (`440fe500bf`) and the Verity Lean model.
+  - [`audit/source-map.yaml`](audit/source-map.yaml) — Function-by-function mapping between pinned Solidity (`2ac4eab34d`) and the Verity Lean model.
 - [`tests/solidity/`](tests/solidity/) — Foundry differential replay and fuzz tests against the pinned Solidity contracts in [`reference/solidity/`](reference/solidity/).
 
 ---

@@ -650,7 +650,7 @@ theorem claim_basis_witness :
     IdleCreditVault._claimFundedWithdrawRequest ctx (9 : Address) settled = .success 190 claimed :=
   ⟨by decide +kernel, by decide +kernel, runStage_success claim_check⟩
 
-/-- A7 remediation at `440fe500bf`: `IdleCreditVault.setApr` (called by
+/-- A7 remediation at `440fe500bf`: `IdleCreditVault._setApr` (called by
 `setAprs`) now checks `_cdoIsEpochRunning`, so a direct manager `setAprs 1 1`
 call during the generated running epoch reverts with `"NotAllowed()"` and
 `Contract.run` preserves `unscaledApr = 0` and the open APR0 bucket (`218 = 100`).

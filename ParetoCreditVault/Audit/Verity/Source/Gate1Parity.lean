@@ -11,7 +11,7 @@ rollback conclusions). The lemmas that mention `IdleCDOEpochVariant`
 (Gate-1 numbers 12, 14, 15, 16) live in `Gate1ParityEpoch.lean` so that the
 two halves build independently.
 
-Naming: `Strategy.IdleCreditVault.setApr` etc. are the macro-generated
+Naming: `Strategy.IdleCreditVault._setApr` etc. are the macro-generated
 executable bodies; storage lenses are the generated `StorageSlot`s
 (`IdleCreditVault.lastApr` = slot 206, `unscaledApr` = 217, `maxApr` = 221,
 `idleCDO` = 205, `manager` = 208, `_owner` = 51). Functions whose body makes an
@@ -48,21 +48,21 @@ theorem live_getApr_reads_lastApr (s : ContractState) :
     IdleCreditVault.getApr s = ContractResult.success (s.readSlot lastAprSlot) s := by
   simp [IdleCreditVault.getApr, getStorage, _root_.Verity.pure, _root_.Verity.bind, Bind.bind, Pure.pure]
 
-/-- Lemma 3: `setApr` with the CDO set and an unauthorized caller reverts. -/
+/-- Lemma 3: internal `_setApr` with the CDO set and an unauthorized caller reverts. -/
 theorem setApr_rejected_caller (ctx : Contracts.ExecutableCallContext) (s : ContractState) (apr : Uint256)
     (hcdo : s.readAddrSlot idleCDOSlot ≠ zeroAddress)
     (hsender : s.sender ≠ s.readAddrSlot idleCDOSlot)
     (hmanager : s.sender ≠ s.readAddrSlot managerSlot) :
-    IdleCreditVault.setApr ctx apr s = ContractResult.revert "NotAllowed()" s := by
+    IdleCreditVault._setApr ctx apr s = ContractResult.revert "NotAllowed()" s := by
   have hcdo0 : s.readAddrSlot idleCDOSlot ≠ 0 := hcdo
-  simp [IdleCreditVault.setApr, msgSender, getStorageAddr, getStorage, setStorage, _root_.Verity.require, _root_.Verity.pure, _root_.Verity.bind, Bind.bind, Pure.pure, Contract.run, Contracts.revertCustomError, Contracts.formatCustomError, hcdo0, hsender, hmanager]
+  simp [IdleCreditVault._setApr, msgSender, getStorageAddr, getStorage, setStorage, _root_.Verity.require, _root_.Verity.pure, _root_.Verity.bind, Bind.bind, Pure.pure, Contract.run, Contracts.revertCustomError, Contracts.formatCustomError, hcdo0, hsender, hmanager]
 
 /-- Lemma 4: the same call under `Contract.run` restores the pre-state. -/
 theorem setApr_rejected_caller_rolls_back (ctx : Contracts.ExecutableCallContext) (s : ContractState) (apr : Uint256)
     (hcdo : s.readAddrSlot idleCDOSlot ≠ zeroAddress)
     (hsender : s.sender ≠ s.readAddrSlot idleCDOSlot)
     (hmanager : s.sender ≠ s.readAddrSlot managerSlot) :
-    (IdleCreditVault.setApr ctx apr).run s = ContractResult.revert "NotAllowed()" s := by
+    (IdleCreditVault._setApr ctx apr).run s = ContractResult.revert "NotAllowed()" s := by
   simp [Contract.run, setApr_rejected_caller ctx s apr hcdo hsender hmanager]
 
 /-- Lemma 5: with the CDO unset, an APR above a nonzero cap reverts. -/
@@ -70,16 +70,16 @@ theorem setApr_above_cap (ctx : Contracts.ExecutableCallContext) (s : ContractSt
     (hcdo : s.readAddrSlot idleCDOSlot = zeroAddress)
     (hcap : (s.readSlot maxAprSlot).val ≠ 0)
     (habove : (s.readSlot maxAprSlot).val < apr.val) :
-    IdleCreditVault.setApr ctx apr s = ContractResult.revert "NotAllowed()" s := by
+    IdleCreditVault._setApr ctx apr s = ContractResult.revert "NotAllowed()" s := by
   have hcap0 : s.readSlot maxAprSlot ≠ 0 := fun h => hcap (by rw [h]; rfl)
-  simp [IdleCreditVault.setApr, msgSender, getStorageAddr, getStorage, setStorage, _root_.Verity.require, _root_.Verity.pure, _root_.Verity.bind, Bind.bind, Pure.pure, Contract.run, Contracts.revertCustomError, Contracts.formatCustomError, hcdo, hcap0, habove]
+  simp [IdleCreditVault._setApr, msgSender, getStorageAddr, getStorage, setStorage, _root_.Verity.require, _root_.Verity.pure, _root_.Verity.bind, Bind.bind, Pure.pure, Contract.run, Contracts.revertCustomError, Contracts.formatCustomError, hcdo, hcap0, habove]
 
 /-- Lemma 6. -/
 theorem setApr_above_cap_rolls_back (ctx : Contracts.ExecutableCallContext) (s : ContractState) (apr : Uint256)
     (hcdo : s.readAddrSlot idleCDOSlot = zeroAddress)
     (hcap : (s.readSlot maxAprSlot).val ≠ 0)
     (habove : (s.readSlot maxAprSlot).val < apr.val) :
-    (IdleCreditVault.setApr ctx apr).run s = ContractResult.revert "NotAllowed()" s := by
+    (IdleCreditVault._setApr ctx apr).run s = ContractResult.revert "NotAllowed()" s := by
   simp [Contract.run, setApr_above_cap ctx s apr hcdo hcap habove]
 
 /-- A word-slot write does not move address slots or the sender. -/
@@ -88,7 +88,7 @@ private theorem readAddrSlot_writeSlot (s : ContractState) (n m : Nat) (v : Uint
   simp [ContractState.readAddrSlot]
 
 /-- Lemma 7: `setAprs` writes `unscaledApr` first; an authorization failure in
-the inner `setApr` rolls that write back under `Contract.run`. -/
+the inner `_setApr` rolls that write back under `Contract.run`. -/
 theorem setAprs_auth_failure_rolls_back_unscaled (ctx : Contracts.ExecutableCallContext) (s : ContractState) (newUnscaled newApr : Uint256)
     (hcdo : s.readAddrSlot idleCDOSlot ≠ zeroAddress)
     (hsender : s.sender ≠ s.readAddrSlot idleCDOSlot)
@@ -117,7 +117,7 @@ theorem setAprsWithBuffer_zero_duration_uses_unscaled (ctx : Contracts.Executabl
     exact hcap
   have hcap0 : (s.writeSlot unscaledAprSlot newUnscaled).readSlot maxAprSlot = 0 := by
     exact _root_.Verity.Core.Uint256.ext hcap'
-  simp [IdleCreditVault.setAprsWithBuffer, IdleCreditVault.setApr, msgSender, getStorageAddr, getStorage, setStorage, _root_.Verity.require, _root_.Verity.pure, _root_.Verity.bind, Bind.bind, Pure.pure, Contract.run, Contracts.revertCustomError, Contracts.formatCustomError, hcdo', hcap0]
+  simp [IdleCreditVault.setAprsWithBuffer, IdleCreditVault._setApr, msgSender, getStorageAddr, getStorage, setStorage, _root_.Verity.require, _root_.Verity.pure, _root_.Verity.bind, Bind.bind, Pure.pure, Contract.run, Contracts.revertCustomError, Contracts.formatCustomError, hcdo', hcap0]
 
 /-- Lemma 9: `setMaxApr` from a non-owner reverts through `onlyOwner` and
 `Contract.run` restores the pre-state. -/

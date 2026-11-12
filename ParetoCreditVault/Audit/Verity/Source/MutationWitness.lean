@@ -5,7 +5,7 @@ Mutation witnesses for the parity gate (brief, deliverable 3): concrete
 evaluations of generated bodies whose expected value changes under the two
 prescribed mutations.
 
-* M1 (branch flip in `IdleCreditVault.setApr`, `_cdo != zeroAddress` ->
+* M1 (branch flip in `IdleCreditVault._setApr`, `_cdo != zeroAddress` ->
   `_cdo == zeroAddress`) is caught by `Gate1Parity.setApr_rejected_caller`
   (and lemmas 4 and 7), which stop closing.
 * M2 (rounding flip in `IdleCDOCreditVault._virtualPriceAux`, L336

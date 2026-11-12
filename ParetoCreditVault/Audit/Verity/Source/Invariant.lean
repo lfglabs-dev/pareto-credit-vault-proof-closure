@@ -4553,8 +4553,8 @@ theorem strategyTokenFrm_sendInterestAndDeposits (cdo strat tok : Address) (ctx 
     | apply_assumption | hoare_jp | hoare_step)
 
 theorem strategyTokenFrm_setApr (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (apr : Uint256) :
-    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault.setApr ctx apr) := by
-  simp -zeta only [IdleCreditVault.setApr, IdleCreditVault._cdoIsEpochRunning]
+    Hoare (strategyTokenFrm cdo strat tok) (IdleCreditVault._setApr ctx apr) := by
+  simp -zeta only [IdleCreditVault._setApr, IdleCreditVault._cdoIsEpochRunning]
   repeat' (first
     | apply_assumption | hoare_jp | hoare_step)
   all_goals first
@@ -7889,7 +7889,7 @@ theorem apr_success {s : ContractState}
   have hAdd : Verity.Stdlib.Math.AddPanic.addPanic (1 : Uint256) 0 = Verity.pure 1 := by rfl
   have hMul : Verity.Stdlib.Math.MulPanic.mulPanic (7 : Uint256) 1 = Verity.pure 7 := by rfl
   have hDiv : Verity.Stdlib.Math.DivPanic.divPanic (7 : Uint256) 1 = Verity.pure 7 := by rfl
-  simp [IdleCreditVault.setAprsWithBuffer,IdleCreditVault.setApr,
+  simp [IdleCreditVault.setAprsWithBuffer,IdleCreditVault._setApr,
     getStorage,getStorageAddr,setStorage,msgSender,_root_.Verity.bind,_root_.Verity.pure,
     Pure.pure,Bind.bind,ContractState.writeSlot,ContractState.readSlot,ContractState.readAddrSlot,
     ContractState.storage,ContractState.storageAddr,hc,hm,

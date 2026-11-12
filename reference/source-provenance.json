@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "repository": "Idle-Labs/idle-tranches",
-  "commit": "440fe500bf1c0bab0b6c09100a701e849d016c97",
+  "commit": "2ac4eab34d72478a3914ead646e1834976f37427",
   "roots": [
     "contracts/IdleCDOCreditVault.sol",
     "contracts/IdleCDOEpochVariant.sol",
@@ -291,8 +291,8 @@
     {
       "path": "contracts/strategies/idle/IdleCreditVault.sol",
       "source_unit": "contracts/strategies/idle/IdleCreditVault.sol",
-      "sha256": "6bedea7e3d28a2e6549f6e5070dabdfbbb39526d1e752f0097d73b26794a12ee",
-      "git_blob": "d19af497d6e616538d61172995f8fcfac31347ae"
+      "sha256": "59c426279175ce63ef41af54ca8fd196a9f6aa6e713339bf143adbfdfa7cdcf0",
+      "git_blob": "b3a3cfc44721eef7893300248f140f4ebb06d4e5"
     }
   ],
   "boundary": "Exact build import closure. Inclusion does not claim modeled behavior."

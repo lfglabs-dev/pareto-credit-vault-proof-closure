@@ -50,6 +50,7 @@ inductive StrategyScalarEntry where
   | manager (a : Address)
   | borrower (a : Address)
   | maxApr (v : Uint256)
+  /-- Conservative internal-helper step for `IdleCreditVault._setApr` (not an external entrypoint at `2ac4eab34d`). -/
   | setApr (ctx : Contracts.ExecutableCallContext) (v : Uint256)
   | setAprs (ctx : Contracts.ExecutableCallContext) (a : Uint256) (b : Uint256)
   | canTransfer (b : Bool)
@@ -106,7 +107,7 @@ def StrategyScalarEntry.body : (e : StrategyScalarEntry) → Contract e.resultTy
   | .manager a => IdleCreditVault.setManager a
   | .borrower a => IdleCreditVault.setBorrower a
   | .maxApr v => IdleCreditVault.setMaxApr v
-  | .setApr ctx v => IdleCreditVault.setApr ctx v
+  | .setApr ctx v => IdleCreditVault._setApr ctx v
   | .setAprs ctx a b => IdleCreditVault.setAprs ctx a b
   | .canTransfer b => IdleCreditVault.setCanTransfer b
   | .whitelist a => IdleCreditVault.setWhitelistedCDO a
@@ -136,7 +137,7 @@ theorem strategy_scalar_body_frame (e : StrategyScalarEntry) (x : Address) :
     IdleCreditVault.setManager,
     IdleCreditVault.setBorrower,
     IdleCreditVault.setMaxApr,
-    IdleCreditVault.setApr,
+    IdleCreditVault._setApr,
     IdleCreditVault.setAprs,
     IdleCreditVault.setCanTransfer,
     IdleCreditVault.setWhitelistedCDO,

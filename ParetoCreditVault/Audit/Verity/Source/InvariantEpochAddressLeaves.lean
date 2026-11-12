@@ -65,7 +65,7 @@ theorem strategy_request_addressVersions (e : StrategyRequestEntry) : Hoare addr
   all_goals simp [IsAddrKey] at hk
   all_goals rfl
 
-theorem strategy_setApr_addressVersions (ctx : Contracts.ExecutableCallContext) (apr : Uint256) : Hoare addressVersionsFrm (IdleCreditVault.setApr ctx apr) := by
+theorem strategy_setApr_addressVersions (ctx : Contracts.ExecutableCallContext) (apr : Uint256) : Hoare addressVersionsFrm (IdleCreditVault._setApr ctx apr) := by
   repeat' (first
     | address_versions_word_leaf
     | address_versions_token_leaf
@@ -132,8 +132,8 @@ theorem strategy_request_addressVersions_nonvacuous : ∀ e ∈ EpochStrategyReq
     (strategy_request_addressVersions e _ _ _ trivial h).1⟩
 
 theorem strategy_setApr_addressVersions_nonvacuous : ∃ (s q : ContractState) (v : Unit) (a : Address),
-    addressVersionsFrm.I (strategyEntryState s a) ∧ Hoare addressVersionsFrm (IdleCreditVault.setApr Steps.Witness.ctx 1) ∧
-    IdleCreditVault.setApr Steps.Witness.ctx 1 (strategyEntryState s a) = .success v q ∧ AddressVersions (strategyEntryState s a) q := by
+    addressVersionsFrm.I (strategyEntryState s a) ∧ Hoare addressVersionsFrm (IdleCreditVault._setApr Steps.Witness.ctx 1) ∧
+    IdleCreditVault._setApr Steps.Witness.ctx 1 (strategyEntryState s a) = .success v q ∧ AddressVersions (strategyEntryState s a) q := by
   obtain ⟨s,q,v,a,hw,hi,hI,hF,h,hpost⟩ := EpochStrategyScalarWitness.entries_nonvacuous (.setApr Steps.Witness.ctx 1)
     (by simp [EpochStrategyScalarWitness.entries])
   exact ⟨s,q,v,a,trivial,strategy_setApr_addressVersions Steps.Witness.ctx 1,h,

@@ -1,24 +1,24 @@
-# Pareto Credit Vault — findings, PR #112 remediations (`440fe500bf`), and residual review
+# Pareto Credit Vault — findings, PR #112 remediations (`2ac4eab34d`), and residual review
 
-Updated target source: Idle-Labs/idle-tranches `440fe500bf1c0bab0b6c09100a701e849d016c97` (PR #112 `fixes-and-updated`, vendored in `reference/solidity/`), remediating the prior `54502d162e58fef706e7c3dfd24e59c442ae5576` review. Primary scope is AA-only vaults; BB is secondary. Prefunded and programmable-borrower vaults are excluded (`isProgrammableBorrower = false`).
+Updated target source: Idle-Labs/idle-tranches `2ac4eab34d72478a3914ead646e1834976f37427` (PR #112 `fixes-and-updated`, vendored in `reference/solidity/`), remediating the prior `54502d162e58fef706e7c3dfd24e59c442ae5576` and `440fe500bf1c0bab0b6c09100a701e849d016c97` reviews. Primary scope is AA-only vaults; BB is secondary. Prefunded and programmable-borrower vaults are excluded (`isProgrammableBorrower = false`).
 
-## Remediation & New Findings Summary (`440fe500bf`)
+## Remediation & New Findings Summary (`2ac4eab34d`)
 
-| ID | Severity | Status at `440fe500bf` | Notes / Evidence |
+| ID | Severity | Status at `2ac4eab34d` | Notes / Evidence |
 |---|---|---|---|
 | `CE-1` | Informational | **Expected / Waived at Epoch 0** | Confirmed expected by client; `epochNumber() == 0` waives management fees before the first epoch completes |
 | `CE-1b` (`MGMT-BB-1`) | Low | **Fixed** (`2761852`, `45d3c04`) | Pro-rata `AA`/`BB` management-fee split in `_virtualPriceAux` + `pendingManagementFees` (`Guarantees.price1_managementFee_pro_rata_split_witness`, `Price1ManagementFeeBB.t.sol`) |
 | `CE-1c` (`MGMT-BB-2/3`) | Medium | **Fixed** (`2761852`) | Pro-rata `bbFee <= bbNav` prevents fee-only `BB` wipeout and spurious `Default()` revert (`Guarantees.price1_managementFee_tiny_BB_survives_witness`) |
 | `CE-4` | Medium / Low | **Mitigated** (`293bca5`, `6180728`) | Exact `lastNAV * ONE_TRANCHE_TOKEN` in `_mintShares`/`_trancheToUnderlyings`, `_projectedTrancheNAV`, blocked under `isAYSActive == true` (`Price1DepositDuringEpoch.t.sol`) |
-| `CE-APR-1` | Medium | **Fixed** (`6703f28`) | `IdleCreditVault.setApr` reverts `NotAllowed()` when `idleCDO != address(0)` and `isEpochRunning()` (`Guarantees.apr1_manager_setApr_reverts_while_running`) |
+| `CE-APR-1` | Medium | **Fixed** (`6703f28`) | `IdleCreditVault._setApr` reverts `NotAllowed()` when `idleCDO != address(0)` and `isEpochRunning()` (`Guarantees.apr1_manager_setApr_reverts_while_running`) |
 | `CE-INTEREST-2` | Informational | **Acknowledged by Design** | Intended manager override for `_lossAmount == 0` (blocked when `_lossAmount != 0`) |
 | `LOSS-ORDER-1` | Low / Info | **Fixed** (`120e8da`, `ccdd105`, `e09407e`, `f9443cc`) | `_stopEpoch` with `_lossAmount != 0` skips gross-interest settlement & fee minting; `writeOffDeposit` prorates interest and clamps `expectedEpochInterest` at `feeFloor` |
 | `CE-UPGRADE-1` | Operational | **Resolved Operationally** | Live vault upgrades completed under no-default conditions |
-| **`FEE-OVERDUE-1`** | **Medium (New)** | **Open at `440fe500bf`** | Once `epochNumber() >= 1`, `_calculateManagementFee` (`IdleCDOCreditVault.sol:575-579`) and `impliedVirtualPrice` (`IdleCreditVaultImpliedPrice.sol:35-39`) accrue management fees linearly past `epochEndDate` while fixed-rate interest is capped at `epochDuration`, eroding LP principal on overdue epochs (`Price1FeeAccrual.t.sol`) |
-| **`APR-BUFFER-BYPASS-1`** | **Low (New)** | **Open at `440fe500bf`** | Direct 1-arg `IdleCreditVault.setApr` by `manager` during the buffer (`!isEpochRunning`) updates `lastApr` without updating `unscaledApr`, leaving `requestWithdraw`'s instant-withdraw comparison stale (`Guarantees.apr1_buffer_bypass_witness`, `Apr1Counterexample.t.sol`) |
-| **`FACTORY-GOV-1`** | **Low (New)** | **Open at `440fe500bf`** | `IdleCreditVaultFactory.sol`: immutable `DEPLOYER` (`L27, 364-371`) cannot be revoked without proxy upgrade; `_checkMinimumFees` (`L333`) uses `&&` so a single zero floor permits `0/0` fee deployments; `DEFAULT_FEE_SPLIT = 0` |
+| **`FEE-OVERDUE-1`** | **Informational** | **By Design (Continuous Fees)** | Once `epochNumber() >= 1`, `_calculateManagementFee` (`IdleCDOCreditVault.sol:575-579`) and `impliedVirtualPrice` (`IdleCreditVaultImpliedPrice.sol:35-39`) accrue management fees continuously over elapsed time, including during buffer periods and past `epochEndDate` if `stopEpoch` is delayed (`Price1FeeAccrual.t.sol`); confirmed expected by client |
+| **`APR-BUFFER-BYPASS-1`** | **Low (New)** | **Fixed** (`2ac4eab34d`) | Commit `2ac4eab34d` removes the public 1-arg `IdleCreditVault.setApr` entrypoint in favor of `internal` `_setApr`, so external buffer updates must use paired `setAprs` or `setAprsWithBuffer` which write `unscaledApr` first (`Guarantees.apr1_internal_setApr_buffer_witness` characterizes the isolated internal helper; `Apr1Counterexample.t.sol`) |
+| **`FACTORY-GOV-1`** | **Low (New)** | **Open at `2ac4eab34d`** | `IdleCreditVaultFactory.sol`: immutable `DEPLOYER` (`L27, 364-371`) cannot be revoked without proxy upgrade; `_checkMinimumFees` (`L333`) uses `&&` so a single zero floor permits `0/0` fee deployments; `DEFAULT_FEE_SPLIT = 0` |
 | **`KEYRING-ADMIN-1`** | **Low / Info (New)** | **By Design** | `IdleCreditVaultFactory._finalizeKeyringAdmin` transfers `KeyringIdleWhitelist` admin to vault `manager`, permitting `setWhitelistStatus` KYC overrides |
-| **`WRITE-OFF-AYS-1`** | **Low / Info (New)** | **Open at `440fe500bf`** | `writeOffDeposit` -> `_withdrawOps` (`IdleCDOEpochVariant.sol:974`) still updates `trancheAPRSplitRatio` mid-epoch when `isAYSActive == true` |
+| **`WRITE-OFF-AYS-1`** | **Low / Info (New)** | **Open at `2ac4eab34d`** | `writeOffDeposit` -> `_withdrawOps` (`IdleCDOEpochVariant.sol:974`) still updates `trancheAPRSplitRatio` mid-epoch when `isAYSActive == true` |
 
 ---
 
@@ -214,37 +214,37 @@ unchanged; the cap-to-zero state is forced synthetically (saved price
 written via storage), since it requires a pre-existing A-P1 violation. These
 are bounded regression tests, not a new universal Lean invariant.
 
-## CE-APR-1 — Permitted setters change inputs of a running epoch
+## CE-APR-1 — Permitted setters change inputs of a running epoch (Remediated at `6703f28` & `2ac4eab34d`)
 
 **Source.** `contracts/strategies/idle/IdleCreditVault.sol`: `setAprs`
-L206–210, `setAprsWithBuffer` L217–220, `setApr` L225–235,
+L206–210, `setAprsWithBuffer` L217–220, `_setApr` L224–236,
 `getApr` L179–181. CDO reader: `contracts/IdleCDOCreditVault.sol`
 L610–612. Running-epoch consumers in `contracts/IdleCDOEpochVariant.sol`:
 `_calcInterest` L800–802, deposits L691–697, withdrawal quotes L865/L875;
 cached start interest L260–263.
 
-**Impact.** An authorized manager can raise or lower live APR after start.
-Subsequent deposits and withdrawal quotes use the changed rate while cached
-expected interest still reflects the original rate. The original replay
-moves an in-cap 10% initial rate to 19%; authorization and maximum-rate
-checks succeed and the epoch remains running.
+**Historical Impact (at `54502d1`).** An authorized manager could raise or lower live APR after start.
+Subsequent deposits and withdrawal quotes used the changed rate while cached
+expected interest still reflected the original rate. The original replay
+moved an in-cap 10% initial rate to 19%; authorization and maximum-rate
+checks succeeded and the epoch remained running.
 
-**Severity: Medium.** Privileged action is required, but permitted calls
-break the explicitly promised fixed running-epoch inputs and change lender
-entitlements. A manager convention (A7) is weaker than contract enforcement.
+**Remediation in PR #112 (`6703f28` & `2ac4eab34d`).** Commit `6703f28` added `if (_cdo != address(0) && msg.sender != _cdo && IIdleCDOEpochVariant(_cdo).isEpochRunning()) revert NotAllowed()` to `IdleCreditVault.setApr` and updated `_stopEpoch` so CDO-origin APR updates during epoch rollover succeed. Commit `2ac4eab34d` subsequently changed `setApr(uint256)` from `public` to `_setApr(uint256) internal` (L224–236), closing `APR-BUFFER-BYPASS-1` so external callers during the buffer must use paired `setAprs` or `setAprsWithBuffer` (both of which update `unscaledApr` before calling `_setApr`).
 
-**Complete relevant setter inventory.**
+**Severity: Medium (Fixed at `6703f28` & `2ac4eab34d`).**
 
-| Setter | Running-epoch role | Candidate treatment |
+**Complete relevant setter inventory (at `2ac4eab34d`).**
+
+| Setter | Running-epoch role | Status at `2ac4eab34d` / Candidate hardening |
 |---|---|---|
-| `setApr` | Writes scaled `lastApr` used by live calculations | Guard before write |
-| `setAprs` | Writes `unscaledApr`, then calls `setApr` | Guard before either write |
-| `setAprsWithBuffer` | Writes unscaled APR and derives scaled APR | Guard before either write |
-| `setMaxApr` (L198–200) | Does not change live APR, but `_stopEpoch` reads it to cap minted override interest (L377–380) | Freeze settlement cap too |
-| `setWhitelistedCDO` (L954–957) | Changes the contract whose running flag guards the setters | Freeze old CDO wiring while running to prevent bypass |
+| `_setApr` (L224–236) | `internal` helper writing scaled `lastApr`; enforces `!isEpochRunning()` for non-CDO callers | Fixed (`6703f28` + `2ac4eab34d` made `internal`) |
+| `setAprs` (L206–210) | Writes `unscaledApr`, then calls `_setApr` (reverts mid-epoch for non-CDO callers, rolling back `unscaledApr`) | Fixed (`6703f28`) |
+| `setAprsWithBuffer` (L217–220) | Writes `unscaledApr` and calls `_setApr` (reverts mid-epoch for non-CDO callers) | Fixed (`6703f28`) |
+| `setMaxApr` (L198–200) | Does not change live APR, but `_stopEpoch` reads it to cap minted override interest | Candidate defense-in-depth guard (`CE-APR-1.patch`) |
+| `setWhitelistedCDO` (L953–956) | Changes the contract whose running flag guards the setters | Candidate defense-in-depth guard (`CE-APR-1.patch`) |
 | `setManager` (L185–187) | Changes authorized caller, not rate/cap | No new guard; existing owner control, subsequent setters still guarded |
 | `setBorrower` (L191–194) | Changes payer, not rate/cap | No APR guard; role/wiring stability remains in scope assumptions |
-| `setCanTransfer` (L948–951) | Only clears deprecated transfer flag | No APR guard; no interest-input write |
+| `setCanTransfer` (L947–950) | Only clears deprecated transfer flag | No APR guard; no interest-input write |
 
 Initialization L145–146 also writes APRs, before a running epoch exists.
 The CDO's `setEpochParams` L117–125 already rejects running epochs.
@@ -253,30 +253,25 @@ fixed-duration assumptions; this candidate does not claim to freeze every
 administrative input of the entire vault.
 
 **Lean evidence.** Namespace `ParetoCreditVault.Audit.Verity.Source.Apr1`
-(`Source/Apr1.lean`): `manager_can_move_apr_while_epoch_runs`,
-`ce_manager_setApr_moves_apr`, `apr1_stability_refuted`,
-`apr_used_stable_under_A7`. The latter is conditional on the explicitly
-restricted transition relation; it is not an unconditional source lock.
+(`Source/Apr1.lean`): `setApr_nonCdo_running_rolls_back`,
+`setAprs_nonCdo_running_rolls_back`, `setAprsWithBuffer_nonCdo_running_rolls_back`,
+`ce_manager_setApr_reverts_while_running`, `internal_setApr_buffer_writes_lastApr_preserves_unscaled` (`Guarantees.apr1_internal_setApr_buffer_witness`), and
+`apr_used_stable_under_A7`.
 
 **Forge replay.** `Apr1Counterexample.t.sol`:
-`test_CE_APR_1_managerMovesAprWhileEpochRunning`,
-`test_CE_APR_1_setAprsAlsoMovesAprWhileEpochRunning`,
-`test_CE_APR_1_onlyTheRunningEpochGuardIsMissing`,
-`test_CE_APR_1_midEpochAprChangesDepositDuringEpochInterest`,
-`test_CE_APR_1_midEpochAprChangesWithdrawRequestInterest`,
-`test_CE_APR_1_cachedExpectedInterestDivergesFromLiveApr`.
+`test_APR_BUFFER_BYPASS_1_removedSelectorsRejectDuringRunningEpoch`,
+`test_CE_APR_1_remediated_setAprsAndSetAprsWithBufferRevertWhileEpochRunning`,
+`test_CE_APR_1_remediated_callerCapAndEpochGuardsAllActive`,
+`test_CE_APR_1_remediated_midEpochDepositUsesStartOfEpochApr`,
+`test_CE_APR_1_remediated_withdrawQuoteAndCachedInterestStayAligned`,
+`test_APR_BUFFER_BYPASS_1_removedSelectorsRejectInBufferAndPairedUpdatesWork`.
 
-**Recommendation.** `CE-APR-1.patch` requires the wired CDO's
-`!isEpochRunning` on all five guarded setters above; bootstrap with no CDO
-remains possible. It also moves the successful `_stopEpoch` flag clear
-before `_setScaledApr`. Contrary to the historical brief's description,
-the pinned source L471 sets next APR **before** L474 clears the flag;
-adding only a setter guard would break normal settlement. Failures still
-revert atomically. No storage layout is changed.
+**Defense-in-depth patch.** `CE-APR-1.patch` adds the wired CDO's
+`!isEpochRunning` check to `setMaxApr` and `setWhitelistedCDO` on top of `2ac4eab34d`; bootstrap with no CDO
+remains possible. No storage layout is changed.
 
 **Patched-copy tests.** `fixes/Apr1Fixed.t.sol`:
-`test_CE_APR_1_fixed_allSettersFrozenAndQuotesUnchanged` tests all five
-rejections, unchanged scaled/unscaled APR and withdrawal quote, and a deposit
+`test_CE_APR_1_fixed_allSettersFrozenAndQuotesUnchanged` tests rejection of `setAprs`, `setAprsWithBuffer`, `setMaxApr`, `setWhitelistedCDO`, and removed `setApr(uint256)`/`_setApr(uint256)` selectors during a running epoch, unchanged scaled/unscaled APR and withdrawal quote, and a deposit
 using the original APR; `test_CE_APR_1_fixed_idleSettersAndEpochRolloverWork`
 tests idle setter updates and two successful epochs with next-rate updates.
 

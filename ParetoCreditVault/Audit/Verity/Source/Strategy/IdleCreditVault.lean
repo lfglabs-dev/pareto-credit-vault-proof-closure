@@ -266,8 +266,8 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
   function allow_post_interaction_writes setMaxApr (_maxApr : Uint256) with onlyOwner : Unit := do
     setStorage maxApr _maxApr
 
-  -- L225-237: `setApr(uint256 _apr) public`
-  function allow_post_interaction_writes setApr (_apr : Uint256) : Unit := do
+  -- L224-236: `_setApr(uint256 _apr) internal`
+  function allow_post_interaction_writes internal _setApr (_apr : Uint256) : Unit := do
     let _cdo ← getStorageAddr idleCDO
     if _cdo != zeroAddress then
       let sender ← msgSender
@@ -296,18 +296,18 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
   -- L206-210: `setAprs(uint256 _unscaledApr, uint256 _apr) external`
   function allow_post_interaction_writes setAprs (_unscaledApr : Uint256, _apr : Uint256) : Unit := do
     setStorage unscaledApr _unscaledApr
-    setApr _apr
+    _setApr _apr
 
   -- L217-220: `setAprsWithBuffer(uint256 _unscaledApr, uint256 _duration, uint256 _buffer) external`
   function allow_post_interaction_writes setAprsWithBuffer (_unscaledApr : Uint256, _duration : Uint256, _buffer : Uint256) : Unit := do
     setStorage unscaledApr _unscaledApr
     if _duration == 0 then
-      setApr _unscaledApr
+      _setApr _unscaledApr
     else
       let period ← addPanic _duration _buffer
       let prod ← mulPanic _unscaledApr period
       let scaled ← divPanic prod _duration
-      setApr scaled
+      _setApr scaled
 
   -- L886-892: `_hasWithdrawRequest(address _user) internal view`
   function internal _hasWithdrawRequest (_user : Address) : Bool := do

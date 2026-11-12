@@ -260,7 +260,7 @@ theorem profile_external {α : Type} [ExternalResult α]
 
 theorem profile_setAprs (ctx : ExecutableCallContext) (apr duration buffer : Uint256) :
     Hoare (valueFrm cdo values) (Strategy.IdleCreditVault.setAprsWithBuffer ctx apr duration buffer) := by
-  simp -zeta only [Strategy.IdleCreditVault.setAprsWithBuffer, Strategy.IdleCreditVault.setApr,
+  simp -zeta only [Strategy.IdleCreditVault.setAprsWithBuffer, Strategy.IdleCreditVault._setApr,
     Strategy.IdleCreditVault._cdoIsEpochRunning]
   repeat' hoare_step
   all_goals first

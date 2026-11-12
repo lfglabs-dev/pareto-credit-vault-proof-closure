@@ -7,7 +7,7 @@
 ## 1. Client-Confirmed Domain & Standing Assumptions (`audit/assumptions.yaml`)
 
 Based on client confirmations from William (`@bugduino`, Pareto / Idle Labs) on **17 Sep 2026**, **24 Sep 2026**, and **7 Oct 2026**:
-- **Primary Domain**: AA-only vaults (updated to PR #112 / `440fe500bf` from `54502d1`; no live vault currently uses a junior `BB` tranche).
+- **Primary Domain**: AA-only vaults (updated to PR #112 / `2ac4eab34d` from `440fe500bf` and `54502d1`; no live vault currently uses a junior `BB` tranche).
 - **Secondary Domain**: Two-tranche (`AA` + `BB`) vaults are modeled 1-to-1 and proved as a secondary result (`loss1_waterfall_and_accounting_conservation`, `Price1Proof.virtualPriceAux_priceBB_ge_saved`, `Guarantees.price1_managementFee_pro_rata_split_witness`, `Guarantees.price1_managementFee_tiny_BB_survives_witness`).
 - **Out of Scope**: Prefunded (`IdleCDOEpochVariantPrefunded`) and programmable-borrower (`isProgrammableBorrower = true`) variants.
 - **Expected Threat-Model & Design Assumptions**:
@@ -38,10 +38,10 @@ Based on client confirmations from William (`@bugduino`, Pareto / Idle Labs) on 
 
 ### 2.2 `APR-1`: Current-Epoch APR Stability
 - **Original Statement**: Once an epoch starts, the APR used for running-epoch calculations stays fixed until the epoch stops.
-- **Outcome**: **Remediated for manager setters on wired CDOs at `440fe500bf` (`CE-APR-1` fixed; residual Low buffer bypass `APR-BUFFER-BYPASS-1` documented); adapted variant `APR-1` under `A7` PROVED (`Guarantees.apr1_stable_under_A7`).**
-- **Remediation & Residual Witnesses**:
-  - `Guarantees.apr1_manager_setApr_reverts_while_running` (`CE-APR-1` fixed at `440fe500bf`): on wired strategies (`idleCDO != address(0)`), `IdleCreditVault.setApr` (and `setAprs` / `setAprsWithBuffer`) reverts with `NotAllowed()` when `isEpochRunning` is true.
-  - `Guarantees.apr1_buffer_bypass_witness` (`APR-BUFFER-BYPASS-1`, Low): during the buffer (`!isEpochRunning`), calling 1-arg `setApr` directly updates `lastApr` while leaving `unscaledApr` stale (Foundry PoC `tests/solidity/Apr1Counterexample.t.sol`).
+- **Outcome**: **Remediated for manager setters on wired CDOs (`CE-APR-1` fixed at `6703f28`; `APR-BUFFER-BYPASS-1` fixed at `2ac4eab34d` by replacing public `setApr` with internal `_setApr`); adapted variant `APR-1` under `A7` PROVED (`Guarantees.apr1_stable_under_A7`).**
+- **Remediation & Internal Helper Witnesses**:
+  - `Guarantees.apr1_manager_setApr_reverts_while_running` (`CE-APR-1` fixed at `6703f28`): on wired strategies (`idleCDO != address(0)`), `IdleCreditVault._setApr` (and `setAprs` / `setAprsWithBuffer`) reverts with `NotAllowed()` when `isEpochRunning` is true.
+  - `Guarantees.apr1_internal_setApr_buffer_witness` (`APR-BUFFER-BYPASS-1` fixed at `2ac4eab34d`): characterizes the isolated internal helper `_setApr` during the buffer (`!isEpochRunning`); external callers must use paired `setAprs` or `setAprsWithBuffer`, which update `unscaledApr` first (Foundry regression `tests/solidity/Apr1Counterexample.t.sol`).
 - **Proven Variant & Theorems (`G5Apr.lean`, `Apr1.lean`)**:
   - `G5Apr.apr1_trace_under_invfacts_A7` (`Guarantees.apr1_stable_under_A7`)
   - `G5Apr.Witness.apr1_joint_witness` (`Guarantees.apr1_stable_under_A7_witness`)

@@ -516,8 +516,8 @@ theorem selfTokenFrm_sendInterestAndDeposits (cdo strat tok : Address) (ctx : Co
     | apply_assumption | hoare_jp | hoare_step)
 
 theorem selfTokenFrm_setApr (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (apr : Uint256) :
-    Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.setApr ctx apr) := by
-  simp -zeta only [IdleCreditVault.setApr, IdleCreditVault._cdoIsEpochRunning]
+    Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault._setApr ctx apr) := by
+  simp -zeta only [IdleCreditVault._setApr, IdleCreditVault._cdoIsEpochRunning]
   repeat' (first
     | apply_assumption | hoare_jp | hoare_step)
   all_goals first

@@ -109,7 +109,7 @@ elab "lifecycle_scope_callee_leaf" : tactic => withMainContext do
     evalTactic (← `(tactic| exact lifecycleScope_hop _ (strategy_request_addressVersions (.instantClaim _ _)) (strategy_request_wordScope (.instantClaim _ _))))
   else if head.isConstOf ``IdleCreditVault.finalizeDefaultRecovery then
     evalTactic (← `(tactic| exact lifecycleScope_hop _ (strategy_request_addressVersions (.finalize _ _ _)) (strategy_request_wordScope (.finalize _ _ _))))
-  else if head.isConstOf ``IdleCreditVault.setApr then
+  else if head.isConstOf ``IdleCreditVault._setApr then
     evalTactic (← `(tactic| exact lifecycleScope_hop _ (strategy_setApr_addressVersions _ _) (strategy_setApr_wordScope _ _)))
   else if head.isConstOf ``Tokens.IdleCDOTranche.mint then
     evalTactic (← `(tactic| exact lifecycleScope_hop _ (tranche_addressVersions (.mint _ _)) (tranche_wordScope (.mint _ _))))

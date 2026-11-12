@@ -1,7 +1,7 @@
 # Forge replay artifacts (CE-APR-1, CLAIM-1)
 
 Differential replay, on the **pinned Solidity** (`reference/solidity`, idle-tranches
-`54502d1` / `54502d16`), of two findings established in Lean on the
+`2ac4eab34d` on PR #112, updated from `440fe500bf` and `54502d1`), of findings and remediations established in Lean on the
 `verity_contract`-generated model.
 
 Closure branch: `assessment/source-faithful-accounting` @ `6687e584cd37c5912212e35e948195da5641b0c5`.
@@ -22,7 +22,7 @@ No config change is required: the pinned `foundry.toml` already points `test` at
 | file | replays |
 |---|---|
 | `fixtures/ParetoVaultFixture.sol` | deployment fixture: `MockERC20`, `TestProxy`, AA-only vault wiring, dependency-free assertions |
-| `Apr1Counterexample.t.sol` | CE-APR-1 (`audit/briefs/guarantee-apr-1.md`, Result 1) |
+| `Apr1Counterexample.t.sol` | `CE-APR-1` & `APR-BUFFER-BYPASS-1` remediations at `2ac4eab34d` (`audit/briefs/guarantee-apr-1.md`) |
 | `Claim1Invariants.t.sol` | CLAIM-1 reserve-conservation and payout-distribution invariants (`audit/briefs/guarantee-claim-1.md`) |
 | `forge-test-run.log` | captured `forge test --root . --match-path 'tests/solidity/*.t.sol' -vvv` output with its exit code (27/27 pass, exit 0; forge 1.8.1, clean clone of `7fa848d`) |
 | `PriceInvariants.t.sol` | PRICE-1 invariant fuzzing (A-P1/A-P2/A-P3) and CE-4 under bounded fuzzing (`audit/briefs/guarantee-price-1.md`, "Fuzz coverage") |
@@ -43,26 +43,16 @@ of adding a `forge-std` dependency and a remapping. Nothing outside `tests/` is 
 constructor to block initialization of the implementation, so the pinned contracts can
 only be exercised behind a delegatecall proxy (`TestProxy`).
 
-## CE-APR-1 — 6 tests
+## CE-APR-1 & APR-BUFFER-BYPASS-1 remediations — 6 tests
 
-The pinned `IdleCreditVault.setApr` (L225-235) checks only the caller and the `maxApr`
-cap; it never reads the CDO's `isEpochRunning`. The Lean counterexample
-(`manager_can_move_apr_while_epoch_runs`, `apr1_stability_refuted`) therefore transfers
-verbatim:
+At `2ac4eab34d` (PR #112), `IdleCreditVault._setApr` (L224-236) is `internal` and checks `if (_cdo != address(0) && msg.sender != _cdo && IIdleCDOEpochVariant(_cdo).isEpochRunning()) revert NotAllowed()`. The former public 1-arg `setApr(uint256)` selector is removed, so external APR updates must go through paired `setAprs` or `setAprsWithBuffer`, both of which update `unscaledApr` before calling `_setApr` (`Apr1.ce_manager_setApr_reverts_while_running`, `Apr1.internal_setApr_buffer_witness`). The suite verifies:
 
-* `managerMovesAprWhileEpochRunning` — manager `setApr` succeeds mid-epoch; `getApr` and
-  the CDO-side reader (`_getStrategyApr`, L610-612) both move.
-* `setAprsAlsoMovesAprWhileEpochRunning` — same through `setAprs` (L206-210).
-* `onlyTheRunningEpochGuardIsMissing` — control: the caller check and the `maxApr` cap
-  *do* revert, so the mid-epoch write is not a no-op guard.
-* `midEpochAprChangesDepositDuringEpochInterest` — the interest `depositDuringEpoch`
-  (L691-697) credits matches the **new** APR under the exact source formula, and does
-  not match the start-of-epoch APR.
-* `midEpochAprChangesWithdrawRequestInterest` — `_calcInterestWithdrawRequest`
-  (L865/L875), surfaced through `maxWithdrawable`, moves in both directions mid-epoch.
-* `cachedExpectedInterestDivergesFromLiveApr` — `expectedEpochInterest` keeps the
-  start-of-epoch APR while the live readers move, so the two are computed with different
-  APRs inside one running epoch.
+* `test_APR_BUFFER_BYPASS_1_removedSelectorsRejectDuringRunningEpoch` — low-level calls to `setApr(uint256)` and `_setApr(uint256)` fail during a running epoch and leave both APR slots untouched.
+* `test_CE_APR_1_remediated_setAprsAndSetAprsWithBufferRevertWhileEpochRunning` — `setAprs` and `setAprsWithBuffer` revert with `NotAllowed()` mid-epoch and roll back `unscaledApr`.
+* `test_CE_APR_1_remediated_callerCapAndEpochGuardsAllActive` — unauthorized callers, over-cap values, and mid-epoch manager calls all revert; `stopEpoch` closes the epoch before updating the next epoch's APR.
+* `test_CE_APR_1_remediated_midEpochDepositUsesStartOfEpochApr` — mid-epoch `depositDuringEpoch` interest remains locked to the start-of-epoch APR.
+* `test_CE_APR_1_remediated_withdrawQuoteAndCachedInterestStayAligned` — `maxWithdrawable` and `expectedEpochInterest` remain locked to the start-of-epoch APR.
+* `test_APR_BUFFER_BYPASS_1_removedSelectorsRejectInBufferAndPairedUpdatesWork` — during the buffer (`!isEpochRunning`), low-level `setApr(uint256)` and `_setApr(uint256)` calls are rejected while paired `setAprs` and `setAprsWithBuffer` update both `unscaledApr` and `lastApr`.
 
 ## CLAIM-1 — 6 tests
 

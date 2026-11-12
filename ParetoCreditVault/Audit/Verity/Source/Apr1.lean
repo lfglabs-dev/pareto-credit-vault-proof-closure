@@ -9,8 +9,9 @@ APR-1 on the generated model (brief `audit/briefs/guarantee-apr-1.md`).
 Owner statement: once an epoch starts, the APR inputs USED for calculations
 stay fixed; next-epoch updates cannot alter running-epoch interest.
 
-At commit `440fe500bf` (PR #112), `IdleCreditVault.setApr` (Solidity L225-237)
-adds a running-epoch guard for every non-CDO caller when `idleCDO != address(0)`:
+At pin `2ac4eab34d72478a3914ead646e1834976f37427` (PR #112), the former
+public `setApr` is replaced by internal `IdleCreditVault._setApr` (Solidity
+L224-236), retaining the running-epoch guard introduced at `440fe500bf`:
 
 ```solidity
 if (_cdo != address(0)) {
@@ -26,43 +27,48 @@ lemma 2, `Gate1ParityCdo.lean`), and every interest calculation of the epoch
 variant (`_calcInterest`, used by `startEpoch`, `depositDuringEpoch`, and
 `_calcInterestWithdrawRequest`) goes through `_getStrategyApr`.
 
-1. REMEDIATION OF CE-APR-1 ON WIRED DEPLOYMENTS (`440fe500bf`) & RESIDUAL CASES.
+1. REMEDIATION OF CE-APR-1 ON WIRED DEPLOYMENTS (`440fe500bf`) & REMOVAL OF
+   PUBLIC `setApr` (`2ac4eab34d`).
    Under the faithful Pareto link table (`Links.paretoCtxAtStrategy s`),
    `_cdoIsEpochRunning` reads `isEpochRunning` from the CDO's parked storage
    world. Consequently:
    * While `epochRunning s` holds on a wired strategy (`idleCDO ≠ 0`,
      `s.thisAddress ≠ idleCDO`), ANY non-CDO caller (including `manager`)
-     calling `setApr`, `setAprs`, or `setAprsWithBuffer` reverts with
+     invoking the internal helper `_setApr` or calling the external entrypoints
+     `setAprs` or `setAprsWithBuffer` reverts with
      `"NotAllowed()"` and rolls back (`setApr_nonCdo_running_rolls_back`,
      `setAprs_nonCdo_running_rolls_back`,
      `setAprsWithBuffer_nonCdo_running_rolls_back`), including on the concrete
      `ceState` that previously exhibited `CE-APR-1` (`ce_manager_setApr_reverts_while_running`).
-   * **Residual finding `APR-BUFFER-BYPASS-1` (Low)**: during the buffer period
-     (`¬ epochRunning s`), the manager can call 1-arg `setApr(apr)` directly,
-     updating `lastApr` while leaving `unscaledApr` unchanged
-     (`manager_setApr_buffer_writes_lastApr_preserves_unscaled`,
-     `apr_buffer_bypass_witness`), bypassing the CDO's
-     `lastEpochApr > creditVault.unscaledApr() + instantWithdrawAprDelta`
-     instant-withdrawal delta check in `requestWithdraw`.
+   * **Remediation of `APR-BUFFER-BYPASS-1` (`2ac4eab34d`)**: commit `2ac4eab34d`
+     removes the public 1-arg `setApr(uint256)` entrypoint and replaces it with
+     internal `_setApr(uint256)` (`FunctionSpec.isInternal = true`, reachable
+     externally only after `setAprs` or `setAprsWithBuffer` writes `unscaledApr`).
+     The former buffer-bypass theorems (`internal_setApr_buffer_writes_lastApr_preserves_unscaled`,
+     `internal_setApr_buffer_witness`) remain valid ONLY as a semantic
+     characterization of the internal helper `_setApr` in isolation — not an
+     externally reachable vulnerability.
    * **Unwired/stub boundary**: if `idleCDO = zeroAddress` (unwired strategy) or
-     if `setApr` is evaluated against `ExecutableCallContext.stub` (whose default
-     boolean stub returns `false` rather than consulting CDO storage), `setApr`
+     if `_setApr` is evaluated against `ExecutableCallContext.stub` (whose default
+     boolean stub returns `false` rather than consulting CDO storage), `_setApr`
      can still move `lastApr`; we keep both the faithful wired remediation and
-     the stub/buffer transition characterisations explicit.
+     the stub/internal-helper transition characterisations explicit.
 
-2. THEOREM (`apr_used_stable_under_A7`). Because `440fe500bf` enforces the
-   running-epoch guard in `setApr` on wired deployments, `A7Step` now includes
-   `setApr`, `setAprs`, and `setAprsWithBuffer` attempted by ANY non-CDO caller
+2. THEOREM (`apr_used_stable_under_A7`). Because `_setApr` enforces the
+   running-epoch guard on wired deployments, `A7Step` includes the external
+   entrypoints `setAprs` and `setAprsWithBuffer` attempted by ANY non-CDO caller
    (including `manager`!) on a wired strategy (`idleCDO ≠ 0`, `thisAddress ≠ idleCDO`),
-   alongside `getApr`, owner `setMaxApr` / `setManager`, and manager
-   `setCanTransfer(false)`. Along every `A7Step` from a `epochRunning` state,
-   `aprUsed` is invariant — without needing an external operational ban on
-   mid-epoch manager APR calls.
+   plus a conservative over-approximation step (`setAprByNonCdo`) for direct
+   internal `_setApr` invocation, alongside `getApr`, owner `setMaxApr` /
+   `setManager`, and manager `setCanTransfer(false)`. Along every `A7Step` from
+   an `epochRunning` state, `aprUsed` is invariant — without needing an external
+   operational ban on mid-epoch manager APR calls.
 
 3. WRITER SURFACE (T4, build-time `#guard` over the generated spec): only
-   `setApr`, `initialize`, and their internal twins write `lastApr`, only
-   `setAprs` / `setAprsWithBuffer` call `setApr`, and no body writes a computed
-   slot or raw Yul.
+   `initialize`, `internal__setApr`, and `internal_initialize` write `lastApr`,
+   no non-internal `setApr` or `_setApr` entrypoint exists on the strategy, only
+   `setAprs` / `setAprsWithBuffer` (and their internal shadows) call `_setApr`,
+   and no body writes a computed slot or raw Yul.
 
 No `sorry`, no `native_decide`, no project axiom (see `Source/Axioms.lean`).
 -/
@@ -157,9 +163,9 @@ theorem cdoIsEpochRunning_paretoCtx (cdo strat tok : Address) (s : ContractState
   simp only [_root_.Verity.bind, Bind.bind, _root_.Verity.pure, Pure.pure]
   rw [hraw, hval]
 
-/-! ### 1. Remediation of CE-APR-1 (`440fe500bf`) & Buffer Bypass (`APR-BUFFER-BYPASS-1`) -/
+/-! ### 1. Remediation of CE-APR-1 (`440fe500bf`) & Internal `_setApr` Characterization (`2ac4eab34d`) -/
 
-/-- At `440fe500bf`, ANY non-CDO caller (including `manager`) attempting `setApr`
+/-- Any non-CDO caller (including `manager`) invoking internal `_setApr`
 under `Links.paretoCtx cdo strat tok` while `epochRunning s` holds reverts with
 `"NotAllowed()"`. -/
 theorem setApr_nonCdo_running_reverts (cdo strat tok : Address) (s : ContractState) (apr : Uint256)
@@ -168,7 +174,7 @@ theorem setApr_nonCdo_running_reverts (cdo strat tok : Address) (s : ContractSta
     (hthis : s.thisAddress ≠ cdo)
     (hsender : s.sender ≠ cdo)
     (hrun : epochRunning s) :
-    ∃ s1, IdleCreditVault.setApr (Links.paretoCtx cdo strat tok) apr s =
+    ∃ s1, IdleCreditVault._setApr (Links.paretoCtx cdo strat tok) apr s =
       ContractResult.revert "NotAllowed()" s1 := by
   have hcdo0 : cdo ≠ 0 := hcdo
   have hrunb : (s.storageWords (.contractSlot cdo.toNat cdoIsEpochRunningSlot) != 0) = true := by
@@ -177,7 +183,7 @@ theorem setApr_nonCdo_running_reverts (cdo strat tok : Address) (s : ContractSta
   by_cases hmgr : s.sender = s.readAddrSlot managerSlot
   · obtain ⟨s1, hcall, -⟩ := cdoIsEpochRunning_paretoCtx cdo strat tok s hthis
     refine ⟨s1, ?_⟩
-    unfold IdleCreditVault.setApr
+    unfold IdleCreditVault._setApr
     simp only [getStorageAddr, msgSender, _root_.Verity.bind, Bind.bind, _root_.Verity.pure, Pure.pure,
       Contracts.revertCustomError, Contracts.formatCustomError]
     change (let _cdo := s.readAddrSlot idleCDOSlot; _) = _
@@ -187,15 +193,15 @@ theorem setApr_nonCdo_running_reverts (cdo strat tok : Address) (s : ContractSta
     exact Gate1Parity.setApr_rejected_caller (Links.paretoCtx cdo strat tok) s apr
       (by simpa [hcdo_eq] using hcdo) (by simpa [hcdo_eq] using hsender) hmgr
 
-/-- Under `Contract.run`, any non-CDO `setApr` call during a running epoch reverts
-and restores the pre-state `s`. -/
+/-- Under `Contract.run`, any non-CDO invocation of internal `_setApr` during a
+running epoch reverts and restores the pre-state `s`. -/
 theorem setApr_nonCdo_running_rolls_back (cdo strat tok : Address) (s : ContractState) (apr : Uint256)
     (hcdo_eq : s.readAddrSlot idleCDOSlot = cdo)
     (hcdo : cdo ≠ zeroAddress)
     (hthis : s.thisAddress ≠ cdo)
     (hsender : s.sender ≠ cdo)
     (hrun : epochRunning s) :
-    (IdleCreditVault.setApr (Links.paretoCtx cdo strat tok) apr).run s =
+    (IdleCreditVault._setApr (Links.paretoCtx cdo strat tok) apr).run s =
       ContractResult.revert "NotAllowed()" s := by
   obtain ⟨s1, hrev⟩ := setApr_nonCdo_running_reverts cdo strat tok s apr hcdo_eq hcdo hthis hsender hrun
   simp [Contract.run, hrev]
@@ -221,7 +227,7 @@ theorem setAprs_nonCdo_running_rolls_back (cdo strat tok : Address) (s : Contrac
     setApr_nonCdo_running_reverts cdo strat tok sw newApr hcdo_sw hcdo hthis hsender hrun_sw
   unfold IdleCreditVault.setAprs
   simp only [Contract.run, _root_.Verity.bind, Bind.bind, setStorage]
-  change (match IdleCreditVault.setApr (Links.paretoCtx cdo strat tok) newApr sw with
+  change (match IdleCreditVault._setApr (Links.paretoCtx cdo strat tok) newApr sw with
     | .success () s' => ContractResult.success () s'
     | .revert msg _ => ContractResult.revert msg s) = _
   rw [hrev]
@@ -247,12 +253,12 @@ theorem setAprsWithBuffer_nonCdo_running_rolls_back (cdo strat tok : Address) (s
   have hrej := fun apr =>
     setApr_nonCdo_running_reverts cdo strat tok sw apr hcdo_sw hcdo hthis hsender hrun_sw
   have hinner : ∃ m t, (if (duration == 0) = true then
-        IdleCreditVault.setApr (Links.paretoCtx cdo strat tok) newUnscaled
+        IdleCreditVault._setApr (Links.paretoCtx cdo strat tok) newUnscaled
       else
         _root_.Verity.bind (Stdlib.Math.addPanic duration buffer) fun period =>
           _root_.Verity.bind (Stdlib.Math.mulPanic newUnscaled period) fun prod =>
             _root_.Verity.bind (Stdlib.Math.divPanic prod duration) fun scaled =>
-              IdleCreditVault.setApr (Links.paretoCtx cdo strat tok) scaled) sw =
+              IdleCreditVault._setApr (Links.paretoCtx cdo strat tok) scaled) sw =
       ContractResult.revert m t := by
     by_cases hd : (duration == 0) = true
     · obtain ⟨t1, ht1⟩ := hrej newUnscaled
@@ -305,19 +311,24 @@ def ceApr : Uint256 := 5000
 
 theorem ce_epoch_running : epochRunning ceState := by decide
 
-/-- Remediation witness for `CE-APR-1` at `440fe500bf`: on the concrete running-epoch
-state under the faithful Pareto link table, the manager's `setApr` call now
-REVERTS with `"NotAllowed()"` and leaves `aprUsed` unchanged at `1000`. -/
+/-- Remediation witness for `CE-APR-1`: on the concrete running-epoch
+state under the faithful Pareto link table, an invocation of internal `_setApr`
+with `sender = manager` reverts with `"NotAllowed()"` and leaves `aprUsed`
+unchanged at `1000`. -/
 theorem ce_manager_setApr_reverts_while_running :
-    (IdleCreditVault.setApr (ctxAt ceState) ceApr).run ceState =
+    (IdleCreditVault._setApr (ctxAt ceState) ceApr).run ceState =
       ContractResult.revert "NotAllowed()" ceState := by
   exact setApr_nonCdo_running_rolls_back (7 : Address) (2 : Address) (0 : Address)
     ceState ceApr (by decide) (by decide) (by decide) (by decide) ce_epoch_running
 
-/-- **Finding `APR-BUFFER-BYPASS-1` (Low)**: during the buffer period
-(`¬ epochRunning s`), the manager CAN call 1-arg `setApr(apr)` directly, updating
-`lastApr` (`aprUsed`) while leaving `unscaledApr` (`unscaledAprOf`) untouched! -/
-theorem manager_setApr_buffer_writes_lastApr_preserves_unscaled
+/-- **Internal helper characterization (`_setApr` in isolation)**: during the
+buffer period (`¬ epochRunning s`), the internal helper `_setApr(apr)` writes
+`lastApr` (`aprUsed`) while leaving `unscaledApr` (`unscaledAprOf`) untouched.
+At pin `2ac4eab34d`, `_setApr` is `internal` (`FunctionSpec.isInternal = true`,
+not an externally callable entrypoint); external callers can reach `_setApr`
+only through `setAprs` or `setAprsWithBuffer`, both of which update
+`unscaledApr` before calling `_setApr` (remediating `APR-BUFFER-BYPASS-1`). -/
+theorem internal_setApr_buffer_writes_lastApr_preserves_unscaled
     (cdo strat tok : Address) (s : ContractState) (apr : Uint256)
     (hcdo_eq : s.readAddrSlot idleCDOSlot = cdo)
     (hcdo : cdo ≠ zeroAddress)
@@ -326,7 +337,7 @@ theorem manager_setApr_buffer_writes_lastApr_preserves_unscaled
     (hsender_ne_cdo : s.sender ≠ cdo)
     (hbuf : s.storageWords (.contractSlot cdo.toNat cdoIsEpochRunningSlot) = 0)
     (hcap : s.readSlot maxAprSlot = 0) :
-    ∃ s', (IdleCreditVault.setApr (Links.paretoCtx cdo strat tok) apr).run s =
+    ∃ s', (IdleCreditVault._setApr (Links.paretoCtx cdo strat tok) apr).run s =
       ContractResult.success () s' ∧
       aprUsed s' = apr.val ∧
       unscaledAprOf s' = unscaledAprOf s := by
@@ -339,7 +350,7 @@ theorem manager_setApr_buffer_writes_lastApr_preserves_unscaled
   have hunsc1 : s1.readSlot unscaledAprSlot = s.readSlot unscaledAprSlot := by
     simp [ContractState.readSlot, hsw]
   refine ⟨s1.writeSlot lastAprSlot apr, ?_, ?_, ?_⟩
-  · unfold IdleCreditVault.setApr
+  · unfold IdleCreditVault._setApr
     simp only [Contract.run, getStorageAddr, msgSender, getStorage, setStorage,
       _root_.Verity.bind, Bind.bind, _root_.Verity.pure, Pure.pure,
       Contracts.revertCustomError, Contracts.formatCustomError]
@@ -356,16 +367,18 @@ theorem manager_setApr_buffer_writes_lastApr_preserves_unscaled
 def bufferState : ContractState :=
   ContractState.writeContractSlot ceState 7 cdoIsEpochRunningSlot 0
 
-/-- Concrete witness for `APR-BUFFER-BYPASS-1`: in the buffer between epochs,
-manager calling 1-arg `setApr(100)` drops `lastApr` from `1000` to `100` while
-`unscaledApr` stays `1000`. -/
-theorem apr_buffer_bypass_witness :
-    ∃ s', (IdleCreditVault.setApr (ctxAt bufferState) 100).run bufferState =
+/-- Concrete witness for the isolated internal helper `_setApr` on `bufferState`:
+running `IdleCreditVault._setApr` directly in the buffer sets `lastApr` to `100`
+while `unscaledApr` stays `1000`. Not externally reachable at `2ac4eab34d`
+because `_setApr` is `internal` and its only callers (`setAprs`,
+`setAprsWithBuffer`) write `unscaledApr` first. -/
+theorem internal_setApr_buffer_witness :
+    ∃ s', (IdleCreditVault._setApr (ctxAt bufferState) 100).run bufferState =
       ContractResult.success () s' ∧
       aprUsed s' = 100 ∧
       unscaledAprOf s' = 1000 := by
   obtain ⟨s', hrun, hapr, hunsc⟩ :=
-    manager_setApr_buffer_writes_lastApr_preserves_unscaled
+    internal_setApr_buffer_writes_lastApr_preserves_unscaled
       (7 : Address) (2 : Address) (0 : Address) bufferState 100
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   exact ⟨s', hrun, hapr, hunsc⟩
@@ -431,11 +444,11 @@ theorem setAprsWithBuffer_rejected_caller_rolls_back (ctx : Contracts.Executable
       (s.writeSlot IdleCreditVault.unscaledApr.slot newUnscaled).readAddrSlot managerSlot := by
     simpa [ContractState.readAddrSlot] using hmanager
   have hrej := fun apr => setApr_rejected_caller ctx _ apr h1 h2 h3
-  have hinner : ∃ m t, (if (duration == 0) = true then IdleCreditVault.setApr ctx newUnscaled
+  have hinner : ∃ m t, (if (duration == 0) = true then IdleCreditVault._setApr ctx newUnscaled
       else
         _root_.Verity.bind (Stdlib.Math.addPanic duration buffer) fun period =>
           _root_.Verity.bind (Stdlib.Math.mulPanic newUnscaled period) fun prod =>
-            _root_.Verity.bind (Stdlib.Math.divPanic prod duration) fun scaled => IdleCreditVault.setApr ctx scaled)
+            _root_.Verity.bind (Stdlib.Math.divPanic prod duration) fun scaled => IdleCreditVault._setApr ctx scaled)
       (s.writeSlot IdleCreditVault.unscaledApr.slot newUnscaled) = ContractResult.revert m t := by
     by_cases hd : (duration == 0) = true
     · simp only [hd, if_true, hrej]; exact ⟨_, _, rfl⟩
@@ -455,20 +468,23 @@ theorem setAprsWithBuffer_rejected_caller_rolls_back (ctx : Contracts.Executable
   rw [h]
   exact ⟨m, rfl⟩
 
-/-- Strategy transitions on the APR surface while an epoch runs at `440fe500bf`.
-Because `setApr` now enforces `if (msg.sender != _cdo && isEpochRunning) revert NotAllowed()`,
-`setAprByNonCdo`, `setAprsByNonCdo`, and `setAprsWithBufferByNonCdo` cover ALL
-non-CDO callers — INCLUDING `manager`! — on any wired strategy (`idleCDO ≠ 0`,
+/-- Strategy transitions on the APR surface while an epoch runs (`2ac4eab34d`).
+Because `_setApr` enforces `if (msg.sender != _cdo && isEpochRunning) revert NotAllowed()`,
+`setAprsByNonCdo`, `setAprsWithBufferByNonCdo`, and the conservative internal
+helper over-approximation `setAprByNonCdo` cover ALL non-CDO callers —
+INCLUDING `manager`! — on any wired strategy (`idleCDO ≠ 0`,
 `thisAddress ≠ idleCDO`) under `ctxAt s`. (The CDO's own `_setScaledApr` call
 runs only in `_stopEpoch`, `stopEpochWithDuration`, `finalizeDefault`, and
 initialization, i.e. outside a running epoch.) -/
 inductive A7Step (s : ContractState) : ContractState → Prop
-  /-- `setApr` attempted by ANY non-CDO caller (including `manager`) on a wired strategy. -/
+  /-- Conservative internal-helper over-approximation: direct `_setApr` invocation
+  with any non-CDO `sender` (including `manager`) on a wired strategy. Not an
+  externally callable entrypoint at `2ac4eab34d` (`FunctionSpec.isInternal = true`). -/
   | setAprByNonCdo (apr : Uint256)
       (hcdo : s.readAddrSlot idleCDOSlot ≠ zeroAddress)
       (hthis : s.thisAddress ≠ s.readAddrSlot idleCDOSlot)
       (hsender : s.sender ≠ s.readAddrSlot idleCDOSlot) :
-      A7Step s (after (IdleCreditVault.setApr (ctxAt s) apr) s)
+      A7Step s (after (IdleCreditVault._setApr (ctxAt s) apr) s)
   /-- `setAprs` attempted by ANY non-CDO caller (including `manager`) on a wired strategy. -/
   | setAprsByNonCdo (newUnscaled newApr : Uint256)
       (hcdo : s.readAddrSlot idleCDOSlot ≠ zeroAddress)
@@ -496,9 +512,9 @@ inductive A7Step (s : ContractState) : ContractState → Prop
       (hsender : s.sender = s.readAddrSlot managerSlot) :
       A7Step s (after (IdleCreditVault.setCanTransfer false) s)
 
-/-- APR-1 at `440fe500bf`: while `epochRunning s` holds, none of the `A7Step`
-transitions (including `setApr`/`setAprs`/`setAprsWithBuffer` by `manager`!)
-changes the APR used for calculations. -/
+/-- APR-1 at `2ac4eab34d`: while `epochRunning s` holds, none of the `A7Step`
+transitions (including `setAprs`/`setAprsWithBuffer` — and even direct internal
+`_setApr` — by `manager`!) changes the APR used for calculations. -/
 theorem apr_used_stable_under_A7 :
     ParetoCreditVault.Audit.Spec.CurrentEpochAprStability A7Step epochRunning aprUsed := by
   intro s s' hstep hrun
@@ -555,7 +571,13 @@ def dynamicWriteNode : Stmt → Bool
   | _ => false
 
 #guard functionsWith (fun f => (stmtListWrittenFields f.body).contains "lastApr") ==
-  ["setApr", "initialize", "internal_setApr", "internal_initialize"]
+  ["initialize", "internal__setApr", "internal_initialize"]
+#guard functionsWith (fun f => !f.isInternal && (stmtListWrittenFields f.body).contains "lastApr") ==
+  ["initialize"]
+#guard functionsWith (fun f => !f.isInternal &&
+  (f.name == "setApr" || f.name == "_setApr" || f.name == "internal__setApr")) == []
+#guard functionsWith (fun f => f.isInternal && f.name == "internal__setApr") ==
+  ["internal__setApr"]
 #guard functionsWith (bodyMentions "setApr") ==
   ["setAprs", "setAprsWithBuffer", "internal_setAprs", "internal_setAprsWithBuffer"]
 #guard functionsWith (fun f => Stmt.anyDeepList dynamicWriteNode f.body) == []

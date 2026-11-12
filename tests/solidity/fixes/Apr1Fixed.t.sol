@@ -12,8 +12,8 @@ contract Apr1FixedTest is FixedFixture {
     uint256 cached = cdo.expectedEpochInterest();
     address aa = cdo.AATranche();
     uint256 quote = cdo.maxWithdrawable(alice, aa);
+    _assertRemovedSelectorsReject();
     vm.startPrank(manager);
-    vm.expectRevert(bytes("EPOCH_RUNNING")); strategy.setApr(19e18);
     vm.expectRevert(bytes("EPOCH_RUNNING")); strategy.setAprs(19e18, 19e18);
     vm.expectRevert(bytes("EPOCH_RUNNING")); strategy.setAprsWithBuffer(19e18, 30 days, 0);
     vm.stopPrank();
@@ -42,11 +42,11 @@ contract Apr1FixedTest is FixedFixture {
 
   function test_CE_APR_1_fixed_idleSettersAndEpochRolloverWork() public {
     _deployFixed(10e18, 1, FULL_ALLOC);
+    _assertRemovedSelectorsReject();
     vm.startPrank(manager);
-    strategy.setApr(9e18);
-    assertEq(strategy.getApr(), 9e18, "idle direct setter");
     strategy.setAprs(8e18, 9e18);
     assertEq(strategy.unscaledApr(), 8e18, "idle unscaled setter");
+    assertEq(strategy.getApr(), 9e18, "idle scaled setter");
     strategy.setAprsWithBuffer(10e18, 30 days, 5 days);
     vm.stopPrank();
     _depositAA(alice, 1000e18);
@@ -59,5 +59,18 @@ contract Apr1FixedTest is FixedFixture {
     assertEq(strategy.unscaledApr(), 9e18, "next APR set");
     _warpPastBuffer(); _startEpoch(); _stopEpochFunded(10e18);
     assertFalse(cdo.defaulted(), "second epoch settles");
+  }
+
+  function _assertRemovedSelectorsReject() internal {
+    uint256 aprBefore = strategy.getApr();
+    uint256 unscaledBefore = strategy.unscaledApr();
+    vm.prank(manager);
+    (bool oldSelectorSuccess,) = address(strategy).call(abi.encodeWithSignature("setApr(uint256)", 2e18));
+    assertFalse(oldSelectorSuccess, "old public selector removed");
+    vm.prank(manager);
+    (bool internalSelectorSuccess,) = address(strategy).call(abi.encodeWithSignature("_setApr(uint256)", 2e18));
+    assertFalse(internalSelectorSuccess, "internal helper not externally callable");
+    assertEq(strategy.getApr(), aprBefore, "removed selectors preserve scaled APR");
+    assertEq(strategy.unscaledApr(), unscaledBefore, "removed selectors preserve unscaled APR");
   }
 }

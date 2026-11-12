@@ -18,7 +18,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 
 -- 2. APR-1
 #print axioms Guarantees.apr1_manager_setApr_reverts_while_running
-#print axioms Guarantees.apr1_buffer_bypass_witness
+#print axioms Guarantees.apr1_internal_setApr_buffer_witness
 #print axioms Guarantees.apr1_stable_under_A7
 #print axioms Guarantees.apr1_stable_under_A7_witness
 

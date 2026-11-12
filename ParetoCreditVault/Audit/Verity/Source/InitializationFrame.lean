@@ -308,7 +308,7 @@ theorem maps_whitelist (cdo : Address) : Hoare mapsFrm (Strategy.IdleCreditVault
 
 theorem maps_setAprs (ctx : ExecutableCallContext) (apr duration buffer : Uint256) :
     Hoare mapsFrm (Strategy.IdleCreditVault.setAprsWithBuffer ctx apr duration buffer) := by
-  simp -zeta only [Strategy.IdleCreditVault.setAprsWithBuffer, Strategy.IdleCreditVault.setApr,
+  simp -zeta only [Strategy.IdleCreditVault.setAprsWithBuffer, Strategy.IdleCreditVault._setApr,
     Strategy.IdleCreditVault._cdoIsEpochRunning]
   repeat' maps_step
   all_goals first

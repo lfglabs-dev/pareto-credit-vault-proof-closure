@@ -184,11 +184,12 @@ example (s : ContractState) : G5Price.G5PriceDomain s ↔
   Iff.rfl
 
 /-- A7 (`APR-1`): an `A7Trace` is a finite sequence of `Apr1.A7Step`s, each
-taken while an epoch is running. At `440fe500bf`, `A7Step` allows `setApr`/
-`setAprs`/`setAprsWithBuffer` attempted by ANY non-CDO caller (including the
-manager) on a wired strategy (`idleCDO ≠ 0`), `getApr`, `setMaxApr`/`setManager`
-by the owner, and `setCanTransfer` by the manager, because `setApr` now reverts
-with `"NotAllowed()"` whenever `idleCDO.isEpochRunning()` is true. -/
+taken while an epoch is running. At `2ac4eab34d`, `A7Step` allows `setAprs`/
+`setAprsWithBuffer` attempted by ANY non-CDO caller (including the manager) on
+a wired strategy (`idleCDO ≠ 0`), a conservative internal-helper step for
+direct `_setApr`, `getApr`, `setMaxApr`/`setManager` by the owner, and
+`setCanTransfer` by the manager, because `_setApr` reverts with `"NotAllowed()"`
+whenever `idleCDO.isEpochRunning()` is true. -/
 example {s u t : ContractState} (running : Apr1.epochRunning s) (step : Apr1.A7Step s u)
     (rest : G5Apr.A7Trace u t) : G5Apr.A7Trace s t :=
   .cons running step rest
@@ -382,30 +383,34 @@ theorem price1_no_fee_exceptions_witness :
 /-! ## 2. `APR-1`: current-epoch APR stability
 
 Original claim: while an epoch runs, the APR used for interest never changes.
-Remediated at `440fe500bf`: on wired strategies (`idleCDO ≠ 0`), `setApr` reverts
-with `"NotAllowed()"` when `idleCDO.isEpochRunning()` holds, so even `manager`
-cannot move `lastApr` mid-epoch (`apr1_manager_setApr_reverts_while_running`).
-Residual Low finding (`APR-BUFFER-BYPASS-1`): during the buffer (`¬ epochRunning`),
-1-arg `setApr` by `manager` updates `lastApr` without updating `unscaledApr`
-(`apr1_buffer_bypass_witness`). -/
+Remediated at `440fe500bf` / `2ac4eab34d`: on wired strategies (`idleCDO ≠ 0`),
+internal `_setApr` reverts with `"NotAllowed()"` when `idleCDO.isEpochRunning()`
+holds, so even `manager` cannot move `lastApr` mid-epoch
+(`apr1_manager_setApr_reverts_while_running`), and `2ac4eab34d` removes the
+public 1-arg `setApr` entrypoint in favor of internal `_setApr` (remediating
+`APR-BUFFER-BYPASS-1`; `apr1_internal_setApr_buffer_witness` characterizes the
+isolated internal helper). -/
 
-/-- `CE-APR-1` remediation at `440fe500bf`: on the concrete running-epoch state
-under the faithful Pareto link table, `manager` calling `setApr` reverts with
-`"NotAllowed()"` and rolls back `ceState`. -/
+/-- `CE-APR-1` remediation: on the concrete running-epoch state under the
+faithful Pareto link table, invoking internal `_setApr` with `sender = manager`
+reverts with `"NotAllowed()"` and rolls back `ceState`. -/
 theorem apr1_manager_setApr_reverts_while_running :
-    (IdleCreditVault.setApr (Apr1.ctxAt Apr1.ceState) Apr1.ceApr).run Apr1.ceState =
+    (IdleCreditVault._setApr (Apr1.ctxAt Apr1.ceState) Apr1.ceApr).run Apr1.ceState =
       ContractResult.revert "NotAllowed()" Apr1.ceState :=
   G5Apr.apr1_manager_setApr_reverts_while_running
 
-/-- Residual Low finding `APR-BUFFER-BYPASS-1` at `440fe500bf`: during the buffer
-between epochs (`¬ epochRunning`), `manager` calling 1-arg `setApr(100)` updates
-`lastApr` (`aprUsed`) to `100` while leaving `unscaledApr` at `1000`. -/
-theorem apr1_buffer_bypass_witness :
-    ∃ s', (IdleCreditVault.setApr (Apr1.ctxAt Apr1.bufferState) 100).run Apr1.bufferState =
+/-- Isolated internal helper characterization (`APR-BUFFER-BYPASS-1` remediated
+externally at `2ac4eab34d`): during the buffer between epochs (`¬ epochRunning`),
+running internal `_setApr(100)` directly updates `lastApr` (`aprUsed`) to `100`
+while leaving `unscaledApr` at `1000`. Not externally callable at `2ac4eab34d`
+because `_setApr` is `internal` and only called after `setAprs` /
+`setAprsWithBuffer` writes `unscaledApr`. -/
+theorem apr1_internal_setApr_buffer_witness :
+    ∃ s', (IdleCreditVault._setApr (Apr1.ctxAt Apr1.bufferState) 100).run Apr1.bufferState =
       ContractResult.success () s' ∧
       Apr1.aprUsed s' = 100 ∧
       Apr1.unscaledAprOf s' = 1000 :=
-  G5Apr.apr1_buffer_bypass_witness
+  G5Apr.apr1_internal_setApr_buffer_witness
 
 /-- `APR-1` under A7 (proven variant).
 
@@ -424,7 +429,7 @@ theorem apr1_stable_under_A7 {s t : ContractState} (caller : Address)
   G5Apr.apr1_trace_under_invfacts_A7 caller hInv hRunning hA7
 
 /-- `APR-1` witness. An `InvFacts` state with a running epoch and a real
-two-step A7 trace (`setApr` by a non-manager caller, then `getApr`). -/
+two-step A7 trace (non-manager `_setApr` step, then `getApr`). -/
 theorem apr1_stable_under_A7_witness :
     ∃ s t,
       InvFacts s ∧ s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0 ∧

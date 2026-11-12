@@ -51,7 +51,7 @@ elab "address_versions_callee_leaf" : tactic => withMainContext do
     evalTactic (← `(tactic| exact addressVersions_hop _ (strategy_request_addressVersions (.instantClaim _ _))))
   else if head.isConstOf ``IdleCreditVault.finalizeDefaultRecovery then
     evalTactic (← `(tactic| exact addressVersions_hop _ (strategy_request_addressVersions (.finalize _ _ _))))
-  else if head.isConstOf ``IdleCreditVault.setApr then
+  else if head.isConstOf ``IdleCreditVault._setApr then
     evalTactic (← `(tactic| exact addressVersions_hop _ (strategy_setApr_addressVersions _ _)))
   else if head.isConstOf ``Tokens.IdleCDOTranche.mint then
     evalTactic (← `(tactic| exact addressVersions_hop _ (tranche_addressVersions (.mint _ _))))

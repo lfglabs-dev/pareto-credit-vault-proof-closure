@@ -19,6 +19,14 @@ open ParetoCreditVault.Audit.Common.Exec
 open ParetoCreditVault.Audit.Verity.Source
 open _root_.Verity
 
+private theorem pair_bind_pure (body : Contract (Uint256 × Uint256)) :
+    (do let (a, b) ← body; Pure.pure (a, b)) = body := by
+  funext s
+  simp only [Bind.bind, _root_.Verity.bind]
+  cases body s with
+  | success v t => cases v; rfl
+  | «revert» msg t => rfl
+
 theorem addr_ofNat_toNat (a : Address) : Verity.Core.Address.ofNat a.toNat = a := by
   apply Verity.Core.Address.ext
   exact Nat.mod_eq_of_lt a.isLt
@@ -76,7 +84,8 @@ theorem cdoBoolField_read_withLinks (base : Contracts.ExecutableCallContext) {cd
   have := staticCall_value _ _ _ _ _ _ _ _ _ _ hres h
   rw [this]
   simp only [List.take, List.map, hinst]
-  by_cases hw : (e.storageWords (.contractSlot cdo.toNat fld.slot) != 0) = true <;> simp [hw]
+  by_cases hw : (e.storageWords (.contractSlot cdo.toNat fld.slot) != 0) = true <;>
+    simp [hw] <;> decide
 
 theorem cdoBoolField_read {cdo strat tok : Address} {name : String} {fld : StorageSlot Uint256}
     {inst : Contracts.ExternalResult Bool} (hinst : ∀ w : Uint256, inst.fromWords [w] = (w != 0))
@@ -98,10 +107,12 @@ theorem prepareStop_noApr0_withLinks (base : Contracts.ExecutableCallContext) {c
     e.readSlot IdleCreditVault.apr0TotalPrincipal.slot = 0 ∧ e'.storageWords = e.storageWords ∧
     v = ((if i > 1 then i else e.storageWords (.contractSlot cdo.toNat Cdo.IdleCDOEpochVariant.expectedEpochInterest.slot)),
       e.storageWords (.contractSlot cdo.toNat Cdo.IdleCDOEpochVariant.pendingWithdrawFees.slot)) := by
-  simp only [IdleCreditVault.prepareStopEpochWithApr0, IdleCreditVault.prepareStopEpochWithApr0Resolved,
+  simp only [IdleCreditVault.prepareStopEpochWithApr0, pair_bind_pure] at h
+  simp only [IdleCreditVault.prepareStopEpochWithApr0Resolved,
     Bool.false_or, IdleCreditVault._onlyIdleCDO,
     IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
-    IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee, bind_assoc_c, pure_bind_c] at h
+    IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee, bind_assoc_c, pure_bind_c,
+    Bool.decide_eq_true] at h
   peel snd s1 h1
   obtain ⟨rfl, e⟩ := msgSender_inv h1; subst s1
   peel cd s2 h2
@@ -120,7 +131,7 @@ theorem prepareStop_noApr0_withLinks (base : Contracts.ExecutableCallContext) {c
   obtain ⟨c5, r5, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h5
   subst epf
   by_cases hi : i > 1
-  · rw [if_pos hi] at h
+  · simp only [hi, decide_true, if_true] at h
     peel pr s6 h6
     obtain ⟨rfl, e⟩ := getStorage_inv h6; subst s6
     split at h
@@ -140,7 +151,7 @@ theorem prepareStop_noApr0_withLinks (base : Contracts.ExecutableCallContext) {c
         rcases hfix with h' | h'
         · exact h' hu
         · exact hp h'
-  · rw [if_neg hi] at h
+  · simp only [hi, decide_false, Bool.false_eq_true, if_false] at h
     peel ex s6 h6
     have hne' : (withCallsRd (withCallsRd e c4 r4) c5 r5).thisAddress ≠ cdo := hne
     have eex := cdoWordField_read_withLinks base (strat := strat) (tok := tok) (fld := Cdo.IdleCDOEpochVariant.expectedEpochInterest) (fun w => rfl)
@@ -192,7 +203,9 @@ theorem prepareStopResolved_noApr0_withLinks (base : Contracts.ExecutableCallCon
     e.readSlot IdleCreditVault.apr0TotalPrincipal.slot = 0 ∧ e'.storageWords = e.storageWords ∧
     v = ((if i > 1 then i else e.storageWords (.contractSlot cdo.toNat Cdo.IdleCDOEpochVariant.expectedEpochInterest.slot)),
       e.storageWords (.contractSlot cdo.toNat Cdo.IdleCDOEpochVariant.pendingWithdrawFees.slot)) :=
-  prepareStop_noApr0_withLinks base hne hcdo hfix h
+  prepareStop_noApr0_withLinks base (strat := strat) (tok := tok) hne hcdo hfix (by
+    simp only [IdleCreditVault.prepareStopEpochWithApr0,
+      _root_.Verity.bind, Bind.bind, Pure.pure, _root_.Verity.pure, h])
 
 open ParetoCreditVault.Audit.Verity.Source.Strategy in
 theorem prepareStopResolved_noApr0 {cdo strat tok : Address} {i : Uint256} {e e' : ContractState}

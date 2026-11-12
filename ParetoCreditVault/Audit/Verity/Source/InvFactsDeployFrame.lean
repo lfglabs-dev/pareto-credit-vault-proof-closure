@@ -294,7 +294,7 @@ theorem scalar_whitelist (cdo : Address) : Hoare scalarFrm (Strategy.IdleCreditV
 
 theorem scalar_setAprs (ctx : ExecutableCallContext) (apr duration buffer : Uint256) :
     Hoare scalarFrm (Strategy.IdleCreditVault.setAprsWithBuffer ctx apr duration buffer) := by
-  simp -zeta only [Strategy.IdleCreditVault.setAprsWithBuffer, Strategy.IdleCreditVault.setApr,
+  simp -zeta only [Strategy.IdleCreditVault.setAprsWithBuffer, Strategy.IdleCreditVault._setApr,
     Strategy.IdleCreditVault._cdoIsEpochRunning]
   repeat' ledger_step
   all_goals first

@@ -142,7 +142,7 @@ theorem strategy_financial_lossWords (e : StrategyEpochEntry) (he : e.LossStable
     | apply_assumption
     | hoare_step)
 
-theorem strategy_setApr_lossWords (ctx : Contracts.ExecutableCallContext) (apr : Uint256) : Hoare lossWordsFrm (IdleCreditVault.setApr ctx apr) := by
+theorem strategy_setApr_lossWords (ctx : Contracts.ExecutableCallContext) (apr : Uint256) : Hoare lossWordsFrm (IdleCreditVault._setApr ctx apr) := by
   repeat' (first
     | loss_words_write_leaf
     | address_versions_strategy_helper
@@ -189,7 +189,7 @@ theorem strategy_nonvacuous : ∀ e ∈ EpochStrategyWitness.entries, e.LossStab
 
 theorem setApr_nonvacuous : ∃ s t v caller,
     lossWordsFrm.I (strategyEntryState s caller) ∧
-    IdleCreditVault.setApr Steps.Witness.ctx 1 (strategyEntryState s caller) = .success v t ∧
+    IdleCreditVault._setApr Steps.Witness.ctx 1 (strategyEntryState s caller) = .success v t ∧
     LossWords (strategyEntryState s caller) t := by
   obtain ⟨s,t,v,a,hw,hi,hI,hF,h,hpost⟩ := EpochStrategyScalarWitness.entries_nonvacuous (.setApr Steps.Witness.ctx 1)
     (by simp [EpochStrategyScalarWitness.entries])

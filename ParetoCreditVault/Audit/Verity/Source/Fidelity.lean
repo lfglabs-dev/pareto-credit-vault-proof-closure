@@ -465,22 +465,62 @@ theorem mintSharesAtCurrPrice_supply (ctx : Contracts.ExecutableCallContext)
   unfold IdleCDOEpochVariant._mintSharesAtCurrPrice at h
   rw [bindM_success] at h
   obtain ⟨p, s1, h1, h⟩ := h
-  obtain ⟨w1, a1⟩ := tranchePrice_storage _ _ _ _ h1
-  rw [bindM_success] at h
-  obtain ⟨sc, s2, h2, h⟩ := h
-  rw [mulU_success] at h2
-  obtain ⟨-, rfl⟩ := h2
-  rw [bindM_success] at h
-  obtain ⟨m, s3, h3, h⟩ := h
-  rw [divU_success] at h3
-  obtain ⟨-, rfl⟩ := h3
-  rw [bindM_success] at h
-  obtain ⟨_, s4, h4, h⟩ := h
-  rw [pure_success] at h
-  obtain ⟨rfl, rfl⟩ := h
-  obtain ⟨e, f⟩ := mintShares_supply ctx t u rcpt m amt _ _ (by rw [a1]; exact hne) h4
-  rw [w1, a1] at *
-  exact ⟨e, f⟩
+  have hs1 : s1.storageWords = s.storageWords ∧ s1.thisAddress = s.thisAddress := by
+    rw [epoch_trancheSupply_is_hopCallView, bindM_success] at h1
+    obtain ⟨w, q, hq, hp⟩ := h1
+    obtain ⟨-, rfl⟩ := pure_success.mp hp
+    exact hopCallView_storage _ _ _ _ _ hq
+  have finish : ∀ m q, q.storageWords = s.storageWords → q.thisAddress = s.thisAddress →
+      (do let _ ← IdleCDOEpochVariant._mintShares ctx t rcpt m amt; Pure.pure m) q =
+        ContractResult.success minted s' →
+      (s'.storageWords (.contractSlot t.toNat 2)).val =
+        (s.storageWords (.contractSlot t.toNat 2)).val + minted.val ∧
+      (u ≠ t → u ≠ s.thisAddress → s'.storageWords (.contractSlot u.toNat 2) =
+        s.storageWords (.contractSlot u.toNat 2)) := by
+    intro m q hw ha hr
+    rw [bindM_success] at hr
+    obtain ⟨_, r, hm, hr⟩ := hr
+    obtain ⟨rfl, rfl⟩ := pure_success.mp hr
+    obtain ⟨e, f⟩ := mintShares_supply ctx t u rcpt m amt q r (by rw [ha]; exact hne) hm
+    rw [hw] at e f
+    rw [ha] at f
+    exact ⟨e, f⟩
+  split at h
+  · rw [bindM_success] at h
+    obtain ⟨one, s2, h2, h⟩ := h
+    obtain ⟨-, eq2⟩ := getStorage_inv h2
+    subst s2
+    rw [bindM_success] at h
+    obtain ⟨sc, s3, h3, h⟩ := h
+    obtain ⟨-, eq3⟩ := mulU_success.mp h3
+    subst s3
+    rw [bindM_success] at h
+    obtain ⟨m, s4, h4, h⟩ := h
+    obtain ⟨-, eq4⟩ := divU_success.mp h4
+    subst s4
+    dsimp only at h
+    exact finish m s1 hs1.1 hs1.2 h
+  · rw [bindM_success] at h
+    obtain ⟨nav, s2, h2, h⟩ := h
+    unfold IdleCDOEpochVariant._lastSavedNAV at h2
+    rw [bindM_success] at h2
+    obtain ⟨a, q, hq, h2⟩ := h2
+    obtain ⟨-, eqq⟩ := getStorageAddr_inv hq
+    subst q
+    have hs2 : s2 = s1 := by
+      split at h2 <;> obtain ⟨_, r, hr, h2⟩ := bindM_success.mp h2 <;>
+        obtain ⟨-, rfl⟩ := getStorage_inv hr <;> exact (pure_success.mp h2).2.symm
+    subst s2
+    rw [bindM_success] at h
+    obtain ⟨sc, s3, h3, h⟩ := h
+    obtain ⟨-, eq3⟩ := mulU_success.mp h3
+    subst s3
+    rw [bindM_success] at h
+    obtain ⟨m, s4, h4, h⟩ := h
+    obtain ⟨-, eq4⟩ := divU_success.mp h4
+    subst s4
+    dsimp only at h
+    exact finish m s1 hs1.1 hs1.2 h
 
 /-! ### 4. Hashed mappings: symbolic `mapChain` channel (PR #2459) -/
 

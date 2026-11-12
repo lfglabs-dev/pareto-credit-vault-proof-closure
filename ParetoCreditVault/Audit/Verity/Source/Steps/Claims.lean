@@ -3865,7 +3865,7 @@ def clockFrm : Frm where
 
 theorem setAprsWithBuffer_clock (ctx : Contracts.ExecutableCallContext) (apr duration buffer : Uint256) :
     Hoare clockFrm (IdleCreditVault.setAprsWithBuffer ctx apr duration buffer) := by
-  simp only [IdleCreditVault.setAprsWithBuffer,IdleCreditVault.setApr,IdleCreditVault._cdoIsEpochRunning]
+  simp only [IdleCreditVault.setAprsWithBuffer,IdleCreditVault._setApr,IdleCreditVault._cdoIsEpochRunning]
   repeat' hoare_step
   all_goals intros; exact ⟨rfl,trivial⟩
 
