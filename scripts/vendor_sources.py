@@ -22,6 +22,12 @@ ROOTS = [
     "contracts/IdleCDOEpochVariant.sol",
     "contracts/strategies/idle/IdleCreditVault.sol",
 ]
+LOCAL_FILES = {
+    "remappings.txt": (
+        b"@openzeppelin/contracts/=packages/openzeppelin/contracts/\n"
+        b"@openzeppelin/contracts-upgradeable/=packages/openzeppelin/contracts-upgradeable/\n"
+    ),
+}
 PACKAGES = {
     "@openzeppelin/contracts": "4.9.6",
     "@openzeppelin/contracts-upgradeable": "4.9.6",
@@ -43,6 +49,13 @@ def git(checkout, *args):
     return subprocess.check_output(["git", "-C", str(checkout), *args])
 
 
+def validate_local_files(destination):
+    for name, contents in LOCAL_FILES.items():
+        path = destination / name
+        assert not path.is_symlink(), f"Local configuration symlink: {path}"
+        assert path.read_bytes() == contents, f"Local configuration drift: {path}"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-checkout", type=Path)
@@ -58,12 +71,14 @@ def main():
         assert manifest["roots"] == ROOTS
         expected = {item["path"] for item in manifest["files"]}
         actual = {str(p.relative_to(destination)) for p in destination.rglob("*") if p.is_file()}
-        assert actual == expected, "Missing or unregistered source files"
+        assert not expected & LOCAL_FILES.keys(), "Local configuration must not claim upstream provenance"
+        assert actual == expected | LOCAL_FILES.keys(), "Missing or unregistered source files"
+        validate_local_files(destination)
         for item in manifest["files"]:
             path = destination / item["path"]
             assert not path.is_symlink(), f"Source symlink: {path}"
             assert digest(path.read_bytes()) == item["sha256"], f"Source drift: {path}"
-        print(f"Checked {len(expected)} pinned source/license files; no compiler was run.")
+        print(f"Checked {len(expected)} pinned source/license files and {len(LOCAL_FILES)} locally maintained configuration file; no compiler was run.")
         return
     if not args.source_checkout:
         parser.error("--source-checkout is required when materializing")
@@ -134,7 +149,8 @@ def main():
                 provenance[path] = {"package": package}
     if destination.exists():
         existing = {str(p.relative_to(destination)) for p in destination.rglob("*") if p.is_file()}
-        assert existing <= {transport_path(p) for p in sources}, "Unregistered files would remain; inspect before regenerating"
+        assert existing <= {transport_path(p) for p in sources} | LOCAL_FILES.keys(), "Unregistered files would remain; inspect before regenerating"
+        validate_local_files(destination)
     for path, data in sources.items():
         output = destination / transport_path(path)
         output.parent.mkdir(parents=True, exist_ok=True)

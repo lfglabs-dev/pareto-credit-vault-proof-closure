@@ -474,9 +474,9 @@ temporary copy of the vendored file and compare it to the compiled copy
 (after import relocation only). Run
 `forge test --root . -vvv` for original replays, invariant tests and fix
 tests (34 passed, 0 failed across 9 suites at the time the committed log was
-captured; this branch adds `Price1ManagementFeeBB.t.sol` (4 tests) and three
-CE-4 nuance tests, run with `--match-path`). The committed, ANSI-stripped
-output is `tests/solidity/fixes/forge-test-run.log`. Patches apply from the repository
+captured; historical output is `tests/solidity/fixes/forge-test-run.log`, unchanged).
+Current local working-tree replay on 2026-11-12, base HEAD `7c215d9598ed7ba5a289e3e7cd1355621566afd5` with uncommitted changes and Solidity pin `2ac4eab34d`: unfiltered `../tools/foundry/forge test --root . -vvv` passed **57 tests across 15 suites, 0 failed, 0 skipped, exit 0**, with forge 1.9.0 / solc 0.8.10 / London / optimizer runs 1. Current stdout/stderr and exit code are in `tests/solidity/forge-test-run.log`; this is not a clean-checkout or Lean-build receipt.
+Patches apply from the repository
 root with `git apply`; never apply them to the vendored source for this test run.
 The NAV-only patch is a negative experiment, not a deployable recommendation.
 CE-1 intentionally has no code patch.

@@ -9,13 +9,13 @@ Closure branch: `assessment/source-faithful-accounting` @ `6687e584cd37c5912212e
 ## Running
 
 ```
-forge test -vv                                       # all 27 tests
+forge test --root . -vvv                             # full suite: 57 tests across 15 suites
 forge test --match-path tests/solidity/Apr1Counterexample.t.sol -vv
 forge test --match-path tests/solidity/Claim1Invariants.t.sol -vv
 ```
 
 No config change is required: the pinned `foundry.toml` already points `test` at
-`tests/solidity`. Verified with `forge 1.8.3`, `solc 0.8.10`, `evm_version = london`.
+`tests/solidity`. Current local working-tree replay on 2026-11-12: **57 passed, 0 failed, 0 skipped across 15 suites; exit 0**, using `forge 1.9.0`, `solc 0.8.10`, `evm_version = london`, optimizer runs 1. This includes uncommitted changes on base HEAD `7c215d9598ed7ba5a289e3e7cd1355621566afd5`, not a clean-checkout or committed-build receipt. Historical 27-test and 12-test results remain historical; they are not results for the current source pin. The historical 34-test log at `fixes/forge-test-run.log` is unchanged.
 
 ## Files
 
@@ -24,7 +24,7 @@ No config change is required: the pinned `foundry.toml` already points `test` at
 | `fixtures/ParetoVaultFixture.sol` | deployment fixture: `MockERC20`, `TestProxy`, AA-only vault wiring, dependency-free assertions |
 | `Apr1Counterexample.t.sol` | `CE-APR-1` & `APR-BUFFER-BYPASS-1` remediations at `2ac4eab34d` (`audit/briefs/guarantee-apr-1.md`) |
 | `Claim1Invariants.t.sol` | CLAIM-1 reserve-conservation and payout-distribution invariants (`audit/briefs/guarantee-claim-1.md`) |
-| `forge-test-run.log` | captured `forge test --root . --match-path 'tests/solidity/*.t.sol' -vvv` output with its exit code (27/27 pass, exit 0; forge 1.8.1, clean clone of `7fa848d`) |
+| `forge-test-run.log` | current unfiltered `../tools/foundry/forge test --root . -vvv` receipt: 57 passed, 0 failed, 0 skipped across 15 suites; exit 0, forge 1.9.0; local working tree on 2026-11-12, pinned Solidity `2ac4eab34d` |
 | `PriceInvariants.t.sol` | PRICE-1 invariant fuzzing (A-P1/A-P2/A-P3) and CE-4 under bounded fuzzing (`audit/briefs/guarantee-price-1.md`, "Fuzz coverage") |
 | `Price1DepositDuringEpoch.t.sol` | CE-4 concrete replays (rounding variant and 1-10 bp junior-adjustment variant) |
 | `Price1FeeAccrual.t.sol` | CE-1 replay |
@@ -105,7 +105,7 @@ derivation are in `audit/briefs/guarantee-price-1.md`, section "Fuzz coverage".
   the driver and never executes, so the A-P1 domain above is a real restriction.
 * `PriceMidEpochInvariantsTest` — all nine actions, mid-epoch deposits enabled.
   A-P2 and A-P3 (inherited) still hold; A-P1 is absent because CE-4 refutes it.
-  The campaign's `depositDuringEpoch` counter (55662 calls, 0 reverts, 0
+  The current campaign's `depositDuringEpoch` counter (55492 calls, 0 reverts, 0
   discards in `forge-test-run.log`) counts handler invocations — attempted
   calls — not successful deposits; per-run execution of the action is
   guaranteed only by the dedicated non-vacuity campaign below (`afterInvariant`

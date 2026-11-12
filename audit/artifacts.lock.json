@@ -72,7 +72,8 @@
   ],
   "lean_toolchain": "leanprover/lean4:v4.31.0",
   "solidity_compiler_required": "0.8.10",
-  "solidity_build_status": "BUILT_LOCALLY (forge test -vvv replay at head 6fc5bd2: 12/12 passed, 0 failed, exit 0, forge 1.8.3, solc 0.8.10, london; log tests/solidity/forge-test-run.log, committed 6fc5bd2)",
+  "solidity_build_status": "BUILT_LOCALLY (2026-11-12 uncommitted working tree on base HEAD 7c215d9598ed7ba5a289e3e7cd1355621566afd5, pinned Solidity 2ac4eab34d72478a3914ead646e1834976f37427; full unfiltered forge test --root . -vvv: 57 passed, 0 failed, 0 skipped across 15 suites, exit 0; forge 1.9.0, solc 0.8.10, london; current log tests/solidity/forge-test-run.log; not a clean-checkout or Lean-build receipt)",
+  "historical_solidity_build_status": "BUILT_LOCALLY (forge test -vvv replay at head 6fc5bd2: 12/12 passed, 0 failed, exit 0, forge 1.8.3, solc 0.8.10, london; historical log committed at 6fc5bd2, not the current receipt)",
   "engagement_pr111": {
     "head": "69fd37942352b9d5ccd1754e2d2efb63db4c6209",
     "merge": "c719a24cafbe87522537e42b898c7899f2a14a34",
@@ -121,9 +122,20 @@
     "inv1": "CLOSED (Guarantees.inv1_established_at_deployment, Guarantees.inv1_preserved_by_finalizeDefault, Guarantees.inv1_preserved_by_claims, Guarantees.inv1_preserved_by_ledger_step)"
   },
   "solidity_test_replay": {
-    "command": "forge test --root . --match-path tests/solidity/*.t.sol -vvv",
-    "result": "27 passed, 0 failed, 0 skipped; exit code 0",
+    "command": "../tools/foundry/forge test --root . -vvv",
+    "result": "57 passed, 0 failed, 0 skipped across 15 suites; exit code 0",
     "log": "tests/solidity/forge-test-run.log",
+    "date": "2026-11-12",
+    "base_head": "7c215d9598ed7ba5a289e3e7cd1355621566afd5",
+    "working_tree": "uncommitted changes; not a clean checkout or committed receipt",
+    "source_commit": "2ac4eab34d72478a3914ead646e1834976f37427",
+    "toolchain": "forge 1.9.0 (6056c5845d34205a83cf7108042adb137325c9df), solc 0.8.10, evm london, optimizer runs 1 (foundry.toml)",
+    "scope": "Full unfiltered Foundry suite including original/remediation replays, patched-copy tests, upgrade path, backing overflow and invariant campaigns. Does not establish a Lean proof or deployment identity."
+  },
+  "historical_solidity_test_replay": {
+    "command": "forge test --root . --match-path tests/solidity/*.t.sol -vvv",
+    "result": "27 passed, 0 failed, 0 skipped; exit code 0 (historical; not rerun against the current source pin)",
+    "log": "historical tests/solidity/forge-test-run.log (superseded at this path by current receipt)",
     "toolchain": "forge 1.8.3, solc 0.8.10, evm london, optimizer runs 1 (foundry.toml)",
     "scope": "Differential replay of CE-APR-1, CE-4, CE-1, CE-INTEREST-2, upgrade path, and CLAIM-1 invariants on the pinned Solidity (reference/solidity, idle-tranches 54502d16)."
   }
