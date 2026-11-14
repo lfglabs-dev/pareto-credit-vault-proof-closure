@@ -9,16 +9,16 @@ theorem FundedStopNonvacuity.before_Phase4InvD : Phase4InvD FundedStopNonvacuity
   apply phase4InvD_of_candidate FundedStopNonvacuity.before_CandidateInvD
   · apply apr0StampRange_of_zero_stamps
     intro u
-    have hn : strategyOf FundedStopNonvacuity.before = stratAddr := by decide +kernel
+    have hn : strategyOf FundedStopNonvacuity.before = StopWitness.stratAddr := by decide +kernel
     rw [hn]
-    have ha : aaAddr.toNat = 5 := by decide +kernel
-    have hb : bbAddr.toNat = 6 := by decide +kernel
-    have hs : stratAddr.toNat = 3 := by decide +kernel
-    have ht : tokAddr.toNat = 4 := by decide +kernel
-    have hc : cdoAddr.toNat = 7 := by decide +kernel
+    have ha : StopWitness.aaAddr.toNat = 5 := by decide +kernel
+    have hb : StopWitness.bbAddr.toNat = 6 := by decide +kernel
+    have hs : StopWitness.stratAddr.toNat = 3 := by decide +kernel
+    have ht : StopWitness.tokAddr.toNat = 4 := by decide +kernel
+    have hc : StopWitness.cdoAddr.toNat = 7 := by decide +kernel
     have hbor : StopFundedWitness.borrowerAddr.toNat = 10 := by decide +kernel
     simp [FundedStopNonvacuity.before,StopFundedWitness.fundedState,StopFundedWitness.word,
-      stopState,Links.writeKey,Links.writeScopedAddr,ContractState.writeContractSlot,
+      StopWitness.stopState,Links.writeKey,Links.writeScopedAddr,ContractState.writeContractSlot,
       ContractState.writeSlot,ContractState.writeAddrSlot,ContractState.withStorageWords,
       Verity.defaultState,ha,hb,hs,ht,hc,hbor,
       IdleCreditVault._balances,IdleCreditVault._totalSupply,IdleCreditVault.pendingWithdraws,
@@ -28,16 +28,16 @@ theorem FundedDurationNonvacuity.before_Phase4InvD : Phase4InvD FundedDurationNo
   apply phase4InvD_of_candidate FundedDurationNonvacuity.before_CandidateInvD
   · apply apr0StampRange_of_zero_stamps
     intro u
-    have hn : strategyOf FundedDurationNonvacuity.before = stratAddr := by decide +kernel
+    have hn : strategyOf FundedDurationNonvacuity.before = StopWitness.stratAddr := by decide +kernel
     rw [hn]
-    have ha : aaAddr.toNat = 5 := by decide +kernel
-    have hb : bbAddr.toNat = 6 := by decide +kernel
-    have hs : stratAddr.toNat = 3 := by decide +kernel
-    have ht : tokAddr.toNat = 4 := by decide +kernel
-    have hc : cdoAddr.toNat = 7 := by decide +kernel
+    have ha : StopWitness.aaAddr.toNat = 5 := by decide +kernel
+    have hb : StopWitness.bbAddr.toNat = 6 := by decide +kernel
+    have hs : StopWitness.stratAddr.toNat = 3 := by decide +kernel
+    have ht : StopWitness.tokAddr.toNat = 4 := by decide +kernel
+    have hc : StopWitness.cdoAddr.toNat = 7 := by decide +kernel
     have hbor : StopFundedWitness.borrowerAddr.toNat = 10 := by decide +kernel
     simp [FundedDurationNonvacuity.before,StopFundedWitness.fundedState,StopFundedWitness.word,
-      stopState,Links.writeKey,Links.writeScopedAddr,ContractState.writeContractSlot,
+      StopWitness.stopState,Links.writeKey,Links.writeScopedAddr,ContractState.writeContractSlot,
       ContractState.writeSlot,ContractState.writeAddrSlot,ContractState.withStorageWords,
       Verity.defaultState,ha,hb,hs,ht,hc,hbor,
       IdleCreditVault._balances,IdleCreditVault._totalSupply,IdleCreditVault.pendingWithdraws,
@@ -50,5 +50,4 @@ theorem FundedDurationNonvacuity.duration_repaired_nonvacuous : ∃ s t, Phase4I
     IdleCDOEpochVariant.stopEpochWithDuration FundedDurationNonvacuity.ctx 7 0 1 0 s = .success () t :=
   ⟨FundedDurationNonvacuity.before,FundedDurationNonvacuity.durationAfter,FundedDurationNonvacuity.before_Phase4InvD,FundedDurationNonvacuity.duration_success⟩
 end ParetoCreditVault.Audit.Verity.Source.Invariant
-
 
