@@ -188,12 +188,13 @@ theorem cashFrm_epoch_virtualPriceAux (tok strat tr : Address)
 theorem cashFrm_epoch_updateAccounting (tok strat : Address) (ctx : Contracts.ExecutableCallContext) :
     Hoare (cashFrm tok strat) (IdleCDOEpochVariant._updateAccounting ctx) := by
   simp -zeta only [IdleCDOEpochVariant._updateAccounting, IdleCDOEpochVariant._emergencyShutdown,
-    IdleCDOEpochVariant.paused, IdleCDOEpochVariant._pause, IdleCDOEpochVariant._performanceFee]
+    IdleCDOEpochVariant.paused, IdleCDOEpochVariant._pause, IdleCDOEpochVariant._performanceFee,
+    IdleCDOEpochVariant._msgSender]
   repeat' (first
-    | exact cashFrm_epoch_accrueManagementFee _ _ _
-    | exact cashFrm_epoch_getContractValue _ _ _
-    | exact cashFrm_epoch_virtualPriceAux _ _ _ _ _ _ _
-    | apply_assumption | hoare_jp | hoare_step)
+    | (deploy_call IdleCDOEpochVariant._accrueManagementFee => exact cashFrm_epoch_accrueManagementFee _ _ _)
+    | (deploy_call IdleCDOEpochVariant.getContractValue => exact cashFrm_epoch_getContractValue _ _ _)
+    | (deploy_call IdleCDOEpochVariant._virtualPriceAux => exact cashFrm_epoch_virtualPriceAux _ _ _ _ _ _ _)
+    | deploy_assumption | deploy_join | with_reducible hoare_step)
   all_goals first
     | exact cashFrm_writeSlot _ _ _ _ (by decide +kernel)
     | exact cashFrm_withEvent _ _
@@ -424,7 +425,7 @@ theorem cashFixedFrm_epoch_mintSharesAtCurrPrice (cdo tok strat tr dst : Address
     (ctx : Contracts.ExecutableCallContext) (amount : Uint256) (hne : cdo ≠ tr) :
     Hoare (cashFixedFrm cdo tok strat) (IdleCDOEpochVariant._mintSharesAtCurrPrice ctx amount dst tr) := by
   simp -zeta only [IdleCDOEpochVariant._mintSharesAtCurrPrice, IdleCDOEpochVariant._lastSavedNAV, IdleCDOEpochVariant._trancheSupply]
-  repeat' (first | with_reducible exact cashFixedFrm_epoch_mintShares _ _ _ _ _ _ _ _ hne | apply_assumption | hoare_jp | with_reducible hoare_step)
+  repeat' (first | (deploy_call IdleCDOEpochVariant._mintShares => with_reducible exact cashFixedFrm_epoch_mintShares _ _ _ _ _ _ _ _ hne) | deploy_assumption | deploy_join | with_reducible hoare_step)
   all_goals exact cashFixedFrm_viewRet _ _ _
 
 
@@ -535,5 +536,3 @@ theorem depositDuringEpoch_nonprice_nonvacuous : ∃ s t v, Phase4InvD s ∧
  exact ⟨CE4Deployed.before,t,v,CE4Deployed.before_Phase4InvD,href,hkey,hrun,
    depositDuringEpoch_preserves_reserve href hkey CE4Deployed.before_Phase4InvD hrun⟩
 end ParetoCreditVault.Audit.Verity.Source.Invariant.DepositClosure
-
-
