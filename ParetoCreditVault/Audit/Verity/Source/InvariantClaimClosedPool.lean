@@ -15,7 +15,7 @@ def ActiveEmptyAPR0 (s : ContractState) : Prop := s.readSlot 218 = 0 ∧
 theorem emptyAPR0_of_pairs {s t : ContractState} (hi : ActiveEmptyAPR0 s)
  (ht : t.readSlot 218 = 0) (he : t.readSlot 216 = s.readSlot 216)
  (hp : PrincipalStampPairs s t.storageWords) : ActiveEmptyAPR0 t := by
- refine ⟨ht,?_⟩
+ refine ⟨ht, ?_⟩
  have hl (u : Address) : activeOpenPrincipal t u ≤ activeOpenPrincipal s u := by
    rcases hp u with ⟨h0,h1⟩ | ⟨h0,h1⟩
    · simp only [activeOpenPrincipal,ContractState.readMapChain,ContractState.storageMapChain,he,h0,h1]
