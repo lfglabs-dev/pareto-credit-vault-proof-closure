@@ -72,8 +72,6 @@ theorem depositDuringEpoch_preserves_ledger {s t : ContractState}
    simp only [hst,hsc,hss 216 (by decide) (by decide)]
    exact hi.2.stamp_range
  · unfold ClosedPoolAPR0 openAPR0Principal
-   simp only [hst,hend,hdefault,IdleCreditVault.apr0TotalPrincipal,IdleCreditVault.epochNumber,hss 218 (by decide) (by decide),hss 216 (by decide) (by decide),hsc]
+   simp only [hst,hend,hdefault,IdleCreditVault.epochNumber,hss 218 (by decide) (by decide),hss 216 (by decide) (by decide),hsc]
    exact hi.2.closed_pool
 end ParetoCreditVault.Audit.Verity.Source.Invariant.DepositClosure
-
-
