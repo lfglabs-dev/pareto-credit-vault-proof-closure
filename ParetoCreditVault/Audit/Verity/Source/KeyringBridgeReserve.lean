@@ -57,10 +57,14 @@ theorem cdoFixedDeployFrm_depositDuringEpoch (cdo tok strat tr : Address)
     | (deploy_call IdleCDOEpochVariantKeyring._trancheSupply => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_trancheSupply _ _ _))
     | (deploy_call IdleCDOEpochVariantKeyring.isWalletAllowed => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_wallet _ _ _ allowed fails _))
     | (deploy_call IdleCDOEpochVariantKeyring._strategyMintStrategyTokens => rw [shared_strategyMintStrategyTokens]; (with_reducible apply cdoFixedDeployFrm_epoch_strategyMint_read; simpa only [IdleCDOEpochVariantKeyring.strategy] using ha))
+    | (deploy_call IdleCDOEpochVariantKeyring._projectedTrancheNAV =>
+        rw [show IdleCDOEpochVariantKeyring._projectedTrancheNAV = IdleCDOEpochVariant._projectedTrancheNAV from rfl];
+        with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_projectedTrancheNAV _ _ _ _ _))
     | deploy_assumption
     | deploy_join
     | with_reducible hoare_step)
-  all_goals exact cdoFixedDeployFrm_writeSlot _ _ _ _ _ (by decide +kernel)
+  all_goals refine cdoFixedDeployFrm_writeSlot _ _ _ _ _ ?_
+  all_goals decide +kernel
 
 theorem cashFixedFrm_depositDuringEpoch (cdo tok strat tr : Address)
     (ctx : Contracts.ExecutableCallContext) (allowed : Keyring.Allowed) (fails : Keyring.Reverts) (amount : Uint256) (hne : cdo ≠ tr) :
@@ -83,10 +87,14 @@ theorem cashFixedFrm_depositDuringEpoch (cdo tok strat tr : Address)
     | (deploy_call IdleCDOEpochVariantKeyring._trancheSupply => with_reducible exact cashFixedFrm_lift _ _ _ _ (cashFrm_epoch_trancheSupply _ _ _))
     | (deploy_call IdleCDOEpochVariantKeyring.isWalletAllowed => with_reducible exact cashFixedFrm_lift _ _ _ _ (cashFrm_wallet _ _ _ allowed fails _))
     | (deploy_call IdleCDOEpochVariantKeyring._strategyMintStrategyTokens => rw [shared_strategyMintStrategyTokens]; (with_reducible apply cashFixedFrm_epoch_strategyMint_read; simpa only [IdleCDOEpochVariantKeyring.strategy] using ha))
+    | (deploy_call IdleCDOEpochVariantKeyring._projectedTrancheNAV =>
+        rw [show IdleCDOEpochVariantKeyring._projectedTrancheNAV = IdleCDOEpochVariant._projectedTrancheNAV from rfl];
+        with_reducible exact cashFixedFrm_lift _ _ _ _ (cashFrm_epoch_projectedTrancheNAV _ _ _ _ _))
     | deploy_assumption
     | deploy_join
     | with_reducible hoare_step)
-  all_goals exact cashFixedFrm_writeSlot _ _ _ _ _ (by decide +kernel)
+  all_goals refine cashFixedFrm_writeSlot _ _ _ _ _ ?_
+  all_goals decide +kernel
 
 theorem depositDuringEpoch_preserves_DeployState {s t : ContractState}
     {ctx : Contracts.ExecutableCallContext} (allowed : Keyring.Allowed) (fails : Keyring.Reverts)
