@@ -18,7 +18,8 @@ attribute [local irreducible] after
 theorem before_Phase4InvD : Phase4InvD before := StopPhaseCE.before_Phase4InvD
 
 theorem succeeds (bbEntry : Bool) : okB (result bbEntry) = true := by
-  cases bbEntry <;> decide +kernel
+  cases bbEntry <;>
+    decide +kernel
 
 theorem actual_success (bbEntry : Bool) : ∃ v, entry bbEntry before = .success v (after bbEntry) := by
   obtain ⟨v,t,h⟩ := ok_of_okB (succeeds bbEntry)
