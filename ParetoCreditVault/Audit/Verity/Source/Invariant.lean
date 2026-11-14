@@ -1,4 +1,4 @@
-import ParetoCreditVault.Audit.Verity.Source.InvariantEpochDeposit
+import ParetoCreditVault.Audit.Verity.Source.InvariantDuring
 
 namespace ParetoCreditVault.Audit.Verity.Source.Invariant
 open _root_.Verity
@@ -9,110 +9,6 @@ open scoped BigOperators
 section DeploymentClosure
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
-
-theorem cdoFixedDeployFrm_epoch_strategyMint_read (cdo tok strat target : Address)
-    (ctx : Contracts.ExecutableCallContext) (amount : Uint256)
-    (hread : ∃ s, (cdoFixedDeployFrm cdo tok strat).I s ∧ target = s.readAddrSlot 212) :
-    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._strategyMintStrategyTokens ctx target amount) := by
-  obtain ⟨s, hi, he⟩ := hread
-  rw [he.trans (show s.readAddrSlot 212 = strat from hi.1.2.2)]
-  apply cdoFixedDeployFrm_lift
-  simp only [IdleCDOEpochVariant._strategyMintStrategyTokens]
-  exact cdoDeployFrm_strategyHop _ _ _ (fun cdo => strategyTokenFrm_mintStrategyTokens cdo strat tok amount)
-
-theorem cdoDeployFrm_epoch_calcInterest (tok strat : Address) (amount : Uint256) :
-    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._calcInterest amount) := by
-  simp -zeta only [IdleCDOEpochVariant._calcInterest, IdleCDOEpochVariant._getStrategyApr,
-    IdleCDOEpochVariant._strategyGetApr, IdleCDOEpochVariant._calcInterestWithApr]
-  repeat' (with_reducible hoare_step)
-  all_goals exact cdoDeployFrm_viewRet _ _
-
-theorem cdoDeployFrm_epoch_calculateManagementFee (tok strat : Address) (nav duration : Uint256) :
-    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._calculateManagementFee nav duration) := by
-  simp -zeta only [IdleCDOEpochVariant._calculateManagementFee, IdleCDOEpochVariant._strategyEpochNumber]
-  repeat' (first | deploy_assumption | deploy_join | with_reducible hoare_step)
-  all_goals exact cdoDeployFrm_viewRet _ _
-
-theorem cdoDeployFrm_epoch_performanceFee (tok strat : Address) (gain : Uint256) :
-    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._performanceFee gain) := by
-  simp -zeta only [IdleCDOEpochVariant._performanceFee]
-  repeat' (first | deploy_assumption | deploy_join | with_reducible hoare_step)
-
-theorem cdoDeployFrm_epoch_calcTrancheInterestShare (tok strat : Address) (interest : Uint256) (tr : Address) :
-    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._calcTrancheInterestShare interest tr) := by
-  simp -zeta only [IdleCDOEpochVariant._calcTrancheInterestShare]
-  repeat' (first | deploy_assumption | deploy_join | with_reducible hoare_step)
-
-theorem cdoDeployFrm_epoch_lastSavedNAV (tok strat : Address) (tr : Address) :
-    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._lastSavedNAV tr) := by
-  simp -zeta only [IdleCDOEpochVariant._lastSavedNAV]
-  repeat' (first | deploy_assumption | deploy_join | with_reducible hoare_step)
-
-theorem cdoDeployFrm_epoch_projectedTrancheNAV (tok strat : Address) (interest : Uint256) (tr : Address) (amount : Uint256) :
-    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._projectedTrancheNAV interest tr amount) := by
-  simp -zeta only [IdleCDOEpochVariant._projectedTrancheNAV]
-  repeat' (first
-    | (deploy_call IdleCDOEpochVariant._lastSavedNAV => exact cdoDeployFrm_epoch_lastSavedNAV _ _ _)
-    | (deploy_call IdleCDOEpochVariant._calculateManagementFee => exact cdoDeployFrm_epoch_calculateManagementFee _ _ _ _)
-    | (deploy_call IdleCDOEpochVariant._virtualPriceAux => exact cdoDeployFrm_epoch_virtualPriceAux _ _ _ _ _ _ _)
-    | deploy_assumption | deploy_join | with_reducible hoare_step)
-
-theorem cdoDeployFrm_epoch_borrower (tok strat : Address)  :
-    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._borrower) := by
-  simp -zeta only [IdleCDOEpochVariant._borrower, IdleCDOEpochVariant._strategyBorrower]
-  repeat' (first | deploy_assumption | deploy_join | with_reducible hoare_step)
-  all_goals exact cdoDeployFrm_viewRet _ _
-
-theorem cdoDeployFrm_epoch_trancheSupply (tok strat : Address) (tr : Address) :
-    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._trancheSupply tr) := by
-  simp -zeta only [IdleCDOEpochVariant._trancheSupply]
-  repeat' (first | deploy_assumption | deploy_join | with_reducible hoare_step)
-  all_goals exact cdoDeployFrm_viewRet _ _
-
-theorem cdoDeployFrm_epoch_isWalletAllowed (tok strat user : Address) :
-    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant.isWalletAllowed user) := by
-  simp -zeta only [IdleCDOEpochVariant.isWalletAllowed]
-  repeat' (first
-    | (deploy_call IdleCDOEpochVariant._keyringCheckCredential => exact cdoDeployFrm_epoch_keyringCheckCredential _ _ _ _ _)
-    | deploy_assumption | deploy_join | with_reducible hoare_step)
-
-theorem cdoFixedDeployFrm_depositDuringEpoch (cdo tok strat tr : Address)
-    (ctx : Contracts.ExecutableCallContext) (amount : Uint256) (hne : cdo ≠ tr) :
-    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant.depositDuringEpoch ctx amount tr) := by
-  simp -zeta only [IdleCDOEpochVariant.depositDuringEpoch, IdleCDOEpochVariant._checkTranche,
-    IdleCDOEpochVariant._checkNotAllowed, IdleCDOEpochVariant._mintStrategyTokens]
-  repeat' (first
-    | (deploy_call IdleCDOEpochVariant._mintShares => with_reducible exact cdoFixedDeployFrm_epoch_mintShares _ _ _ _ _ _ _ _ hne)
-    | (deploy_call IdleCDOEpochVariant._skimDonatedAssets => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_skimDonatedAssets _ _ _))
-    | (deploy_call IdleCDOEpochVariant._guarded => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_guarded _ _ _ _))
-    | (deploy_call IdleCDOEpochVariant._updateAccounting => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_updateAccounting _ _ _))
-    | (deploy_call IdleCDOEpochVariant._transferUnderlyingsFrom => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_transferUnderlyingsFrom _ _ _ _ _ _))
-    | (deploy_call IdleCDOEpochVariant._transferUnderlyings => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_transferUnderlyings _ _ _ _ _))
-    | (deploy_call IdleCDOEpochVariant._calcInterest => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_calcInterest _ _ _))
-    | (deploy_call IdleCDOEpochVariant._projectedTrancheNAV => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_projectedTrancheNAV _ _ _ _ _))
-    | (deploy_call IdleCDOEpochVariant._borrower => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_borrower _ _))
-    | (deploy_call IdleCDOEpochVariant._trancheSupply => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_trancheSupply _ _ _))
-    | (deploy_call IdleCDOEpochVariant.isWalletAllowed => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_isWalletAllowed _ _ _))
-    | (deploy_call IdleCDOEpochVariant._strategyMintStrategyTokens => (with_reducible apply cdoFixedDeployFrm_epoch_strategyMint_read; simpa only [IdleCDOEpochVariant.strategy] using ha))
-    | deploy_assumption
-    | deploy_join
-    | with_reducible hoare_step)
-  all_goals exact cdoFixedDeployFrm_writeSlot _ _ _ _ _ (by decide +kernel)
-
-theorem cdo_depositDuringEpoch_preserves_DeployState {s t : ContractState}
-    {ctx : Contracts.ExecutableCallContext} {amount v : Uint256} {tr : Address}
-    (hi : DeployState s) (h : IdleCDOEpochVariant.depositDuringEpoch ctx amount tr s = .success v t) : DeployState t := by
-  have htr : tr = aaOf s ∨ tr = bbOf s := by
-    have hx := h
-    unfold IdleCDOEpochVariant.depositDuringEpoch at hx
-    obtain ⟨u, s1, hc, _⟩ := bindM_success.mp hx
-    exact (Steps.checkTranche_success hc).1
-  have hne : s.thisAddress ≠ tr := by
-    rcases htr with e | e
-    · rw [e]; exact hi.deployment.cdo.ne_aa
-    · rw [e]; exact hi.deployment.cdo.ne_bb
-  exact (cdoFixedDeployFrm_depositDuringEpoch s.thisAddress (tokenOf s) (strategyOf s) tr ctx amount hne
-    _ _ _ ⟨⟨hi, rfl, rfl⟩, rfl⟩ h).2.1.1
 
 
 
