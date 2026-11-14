@@ -1,4 +1,4 @@
-import ParetoCreditVault.Audit.Verity.Source.InvariantDeposit
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochMint
 
 namespace ParetoCreditVault.Audit.Verity.Source.Invariant
 open _root_.Verity
@@ -9,21 +9,6 @@ open scoped BigOperators
 section DeploymentClosure
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
-
-theorem cdoFixedDeployFrm_epoch_mintShares (cdo tok strat tr dst : Address)
-    (ctx : Contracts.ExecutableCallContext) (shares underlyings : Uint256) (hne : cdo ≠ tr) :
-    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._mintShares ctx tr dst shares underlyings) := by
-  simp -zeta only [IdleCDOEpochVariant._mintShares, IdleCDOEpochVariant._trancheMint]
-  refine Hoare.bind' (cdoFixedDeployFrm_trancheMint cdo tok strat tr dst shares hne) (fun _ => ?_)
-  repeat' (first | with_reducible hoare_step)
-  all_goals exact cdoFixedDeployFrm_writeSlot _ _ _ _ _ (by decide +kernel)
-
-theorem cdoFixedDeployFrm_epoch_mintSharesAtCurrPrice (cdo tok strat tr dst : Address)
-    (ctx : Contracts.ExecutableCallContext) (amount : Uint256) (hne : cdo ≠ tr) :
-    Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._mintSharesAtCurrPrice ctx amount dst tr) := by
-  simp -zeta only [IdleCDOEpochVariant._mintSharesAtCurrPrice, IdleCDOEpochVariant._lastSavedNAV, IdleCDOEpochVariant._trancheSupply]
-  repeat' (first | with_reducible exact cdoFixedDeployFrm_epoch_mintShares _ _ _ _ _ _ _ _ hne | apply_assumption | hoare_jp | with_reducible hoare_step)
-  all_goals first | exact hne | exact hne.symm | exact cdoFixedDeployFrm_viewRet _ _ _
 
 theorem cdoDeployFrm_epoch_instantBalance (tok strat tr : Address) (ctx : Contracts.ExecutableCallContext) :
     Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._virtualBalance ctx tr true) := by
