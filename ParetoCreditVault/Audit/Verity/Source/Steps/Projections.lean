@@ -56,11 +56,13 @@ theorem updateAccounting_priceBB (sd : ContractState → ContractState) (s : Con
 theorem uaNavState_lastNAVAA (s : ContractState) (strat tok : Address) :
     (uaNavState s strat tok).readSlot lastNAVAASlot = uaNewNavAA s strat tok := by
   unfold uaNavState
+  rw [ContractState.readSlot_writeSlot_other _ (by decide)]
   rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_same]
 
 theorem uaNavState_lastNAVBB (s : ContractState) (strat tok : Address) :
     (uaNavState s strat tok).readSlot lastNAVBBSlot = uaNewNavBB s strat tok := by
   unfold uaNavState
+  rw [ContractState.readSlot_writeSlot_other _ (by decide)]
   rw [ContractState.readSlot_writeSlot_same]
 
 /-- Saved AA NAV after the accounting step, for a shutdown hook that leaves it alone. -/
@@ -105,6 +107,7 @@ theorem managementAccrued_fee (s : ContractState) (strat : Address) :
     (managementAccruedState s strat).readSlot feeSlot = s.readSlot feeSlot := by
   unfold managementAccruedState
   rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_other _ (by decide)]
+  rw [ContractState.readSlot_writeSlot_other _ (by decide)]
 
 theorem managementAccrued_harvest (s : ContractState) (strat : Address) :
     (managementAccruedState s strat).readSlot latestHarvestBlockSlot = s.blockTimestamp := by

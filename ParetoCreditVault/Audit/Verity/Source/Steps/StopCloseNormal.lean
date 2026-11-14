@@ -16,6 +16,7 @@ theorem stopClosePrefix_pb0 {strat tok aa : Address} {s : ContractState}
   rw [ContractState.readSlot_writeSlot_other _ (by decide),
     ContractState.readSlot_writeSlot_other _ (by decide),
     ContractState.readSlot_writeSlot_other _ (by decide),
+    ContractState.readSlot_writeSlot_other _ (by decide),
     ContractState.readSlot_writeSlot_other _ (by decide), stopPreparationState_readSlot hI]
   exact hI.base.pb0
 

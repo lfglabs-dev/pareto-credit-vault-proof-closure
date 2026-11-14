@@ -1,5 +1,6 @@
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopNormal
 namespace ParetoCreditVault.Audit.Verity.Source.Steps
+attribute [local irreducible] stopS1 stopS2 stopS3 stopS4 stopS5
 open _root_.Verity ParetoCreditVault.Audit.Common.Exec
 open ParetoCreditVault.Audit.Verity.Source ParetoCreditVault.Audit.Verity.Source.Cdo
 open ParetoCreditVault.Audit.Verity.Source.Strategy ParetoCreditVault.Audit.Verity.Source.StepsCdo
@@ -19,27 +20,38 @@ def stopNormalEntry : Contract Address := do
     IdleCDOEpochVariant._checkNotAllowed (pending != 0)
   Pure.pure strat
 
-set_option maxHeartbeats 1000000 in
-theorem stopS0_normal_factor (ctx : Contracts.ExecutableCallContext) (apr : Uint256) :
-    stopS0 ctx apr 0 0 =
-      (stopNormalEntry >>= fun strat =>
-        getStorage IdleCDOEpochVariant.pendingWithdrawFees >>= fun pendingFees =>
-          stopS1 ctx apr 0 0 false strat pendingFees) := by
-  funext s
-  have hz : ((0 : Uint256) == 1) = false := by decide
-  have hg : ¬ (0 : Uint256) > 1 := by decide
-  simp only [stopS0, stopNormalEntry, hz, hg, Bool.false_eq_true, if_false, pure_bind_c,
-    bind_assoc_c, ite_bind_c]
+private def normalEntryBody (tail : Address → Uint256 → Contract Unit) : Contract Unit := do
+  IdleCDOEpochVariant._checkOnlyOwnerOrManager
+  IdleCDOEpochVariant._checkProgrammableBorrowerMode
+  let strat ← getStorageAddr IdleCDOEpochVariant.strategy
+  let fees ← getStorage IdleCDOEpochVariant.pendingWithdrawFees
+  let running ← getStorage IdleCDOEpochVariant.isEpochRunning
+  let now ← blockTimestamp
+  let endDate ← getStorage IdleCDOEpochVariant.epochEndDate
+  if (running == 0 || decide (now < endDate)) = true then
+    Contracts.revertCustomError "NotAllowed" []
+  else
+    let pending ← IdleCDOEpochVariant._pendingInstant
+    IdleCDOEpochVariant._checkNotAllowed (pending != 0)
+  tail strat fees
+
+private theorem normalEntryBody_factor (tail : Address → Uint256 → Contract Unit) :
+    normalEntryBody tail = (stopNormalEntry >>= fun strat =>
+      getStorage IdleCDOEpochVariant.pendingWithdrawFees >>= tail strat) := by
+  simp only [normalEntryBody, stopNormalEntry, pure_bind_c, bind_assoc_c, ite_bind_c]
   congr 1; funext _
   congr 1; funext _
   congr 1; funext strat
-  simp only [getStorage, Verity.bind, Bind.bind, Verity.pure, Pure.pure]
+  funext s
+  simp only [getStorage, blockTimestamp, Verity.bind, Bind.bind, Verity.pure, Pure.pure]
   by_cases hcond : ((s.readSlot IdleCDOEpochVariant.isEpochRunning.slot == 0 ||
       decide (s.blockTimestamp < s.readSlot IdleCDOEpochVariant.epochEndDate.slot)) = true)
-  · simp [hcond, Contracts.revertCustomError, Verity.require]
+  · simp only [hcond, if_true, Contracts.revertCustomError, Verity.require,
+      Verity.bind, Bind.bind, Verity.pure, Pure.pure, Bool.false_eq_true, if_false]
   · simp only [hcond, Bool.false_eq_true, if_false]
+    simp only [Verity.bind, Bind.bind]
     cases hp : IdleCDOEpochVariant._pendingInstant s with
-    | revert msg s1 => rfl
+    | «revert» msg s1 => rfl
     | success pending s1 =>
       have hp' := hp
       simp only [IdleCDOEpochVariant._pendingInstant,
@@ -49,9 +61,23 @@ theorem stopS0_normal_factor (ctx : Contracts.ExecutableCallContext) (apr : Uint
       by_cases heq : s.thisAddress = s.readAddrSlot IdleCDOEpochVariant.strategy.slot <;>
         simp [heq] at hp' <;>
         rcases hp' with ⟨rfl, rfl⟩ <;>
-        by_cases hpi : (pending != 0) = true <;>
-        simp [IdleCDOEpochVariant._checkNotAllowed, hpi, Contracts.revertCustomError, Verity.require,
+        simp [IdleCDOEpochVariant._checkNotAllowed, Contracts.revertCustomError, Verity.require,
+          Verity.bind, Bind.bind, Verity.pure, Pure.pure, getStorage,
           ContractState.enterHop, ContractState.exitHop, ContractState.readSlot, ContractState.storage]
+      all_goals split_ifs <;> simp [Verity.pure, Verity.require]
+
+set_option maxHeartbeats 1000000 in
+theorem stopS0_normal_factor (ctx : Contracts.ExecutableCallContext) (apr : Uint256) :
+    stopS0 ctx apr 0 0 =
+      (stopNormalEntry >>= fun strat =>
+        getStorage IdleCDOEpochVariant.pendingWithdrawFees >>= fun pendingFees =>
+          stopS1 ctx apr 0 0 false strat pendingFees) := by
+  have hz : ((0 : Uint256) == 1) = false := by decide
+  have hg : ¬ (0 : Uint256) > 1 := by decide
+  calc
+    stopS0 ctx apr 0 0 = normalEntryBody (stopS1 ctx apr 0 0 false) := by
+      simp only [stopS0, normalEntryBody, hz, hg, if_false, pure_bind_c]
+    _ = _ := normalEntryBody_factor _
 
 structure StopPreparationPacket where
   interest : Uint256
@@ -78,13 +104,13 @@ theorem stopS1_normal_factor (ctx : Contracts.ExecutableCallContext) (apr : Uint
       (stopNormalPreparation ctx strat >>= fun p =>
         stopS2 ctx apr 0 false strat p.interest p.pendingFees p.expected 0 p.expected p.minted
           (if p.minted = true then 0 else p.expected) p.pending PUnit.unit) := by
-  funext s
   have hne : ((0 : Uint256) != 0) = false := by decide
-  change stopS1 ctx apr 0 0 false strat (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) s = _
-  revert s
-  rw [← funext_iff]
   simp only [stopS1, stopNormalPreparation, IdleCDOEpochVariant._beforeStopEpoch,
-    hne, Bool.false_eq_true, if_false, pure_bind_c, bind_assoc_c, beq_self_eq_true, Bool.and_true]
+    hne, Bool.false_eq_true, if_false, pure_bind_c, bind_assoc_c, beq_self_eq_true, Bool.and_true,
+    Bool.false_eq_true, ↓reduceIte]
+  have dropRead (n : StorageSlot Uint256) (c : Contract Unit) :
+      (getStorage n >>= fun _ => c) = c := by rfl
+  rw [dropRead]
   congr 1
   funext skimmed
   congr 1
@@ -99,8 +125,8 @@ theorem stopS1_normal_factor (ctx : Contracts.ExecutableCallContext) (apr : Uint
   congr 1
   funext minted
   by_cases hm : (minted != 0) = true
-  · simp [hm]
-  · simp [hm]
+  · simp only [hm, if_true]
+  · simp only [hm, Bool.false_eq_true, if_false]
 
 def stopNormalAccrual (ctx : Contracts.ExecutableCallContext) (strat : Address)
     (gross pendingFees : Uint256) : Contract (Uint256 × Uint256) := do
@@ -146,4 +172,3 @@ theorem stopS3_pb0_of_pull {ctx : Contracts.ExecutableCallContext}
     exact tryWith_success.mpr (Or.inl ⟨(), u, hcall, h5⟩)
 
 end ParetoCreditVault.Audit.Verity.Source.Steps
-

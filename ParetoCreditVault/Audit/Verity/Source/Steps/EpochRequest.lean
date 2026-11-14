@@ -184,7 +184,11 @@ theorem reqNormal_success {ctx : Contracts.ExecutableCallContext} {strat tok aa 
   dsimp only at h
   peel tf s2 htf
   obtain ⟨htfv, htff⟩ := totalWithdrawFees_value htf
-  obtain ⟨e1, c1, r1, rfl⟩ := ((jrnl_withJ X e1a c1a r1a).trans (frame_jrnl htff)).exists'
+  have hj2 : Jrnl (withJ X e1a c1a r1a) s2 := frame_jrnl htff
+  have hj : Jrnl X s2 := by
+    unfold Jrnl at hj2 ⊢
+    exact hj2
+  obtain ⟨e1, c1, r1, rfl⟩ := hj.exists'
   astepE gross hgross
   astepE net hnet
   gget pw hpw

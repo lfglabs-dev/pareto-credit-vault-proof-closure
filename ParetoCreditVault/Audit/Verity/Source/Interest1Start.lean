@@ -195,12 +195,15 @@ theorem calc_lt (a b d : Nat) (h : a * (b / 100) * d ≤ Verity.Core.MAX_UINT256
 pre-state only in the underlying token's world (the donation skim moved the
 CDO's idle underlying to the fee receiver) and in the four flags written
 before the read (`isEpochRunning`, `_paused`, the two withdraw-request
-flags). -/
+flags), and the opening-unclaimed-fees snapshot. -/
 structure StartNavState (s u : ContractState) : Prop where
   this_eq : u.thisAddress = s.thisAddress
   addr_eq : ∀ n, u.readAddrSlot n = s.readAddrSlot n
+  opening_fees : u.readSlot IdleCDOEpochVariant.openingUnclaimedFees.slot =
+    s.readSlot IdleCDOEpochVariant.unclaimedFees.slot
   slot_eq : ∀ n, n ≠ IdleCDOEpochVariant.isEpochRunning.slot → n ≠ IdleCDOEpochVariant._paused.slot →
     n ≠ IdleCDOEpochVariant.allowAAWithdrawRequest.slot → n ≠ IdleCDOEpochVariant.allowBBWithdrawRequest.slot →
+    n ≠ IdleCDOEpochVariant.openingUnclaimedFees.slot →
     u.readSlot n = s.readSlot n
   strategy_world : KeyAgree (fun c => c ≠ (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat) s u
 
@@ -212,7 +215,7 @@ set_option maxHeartbeats 8000000 in
 adjustment is cleared (`Spec.CorrectEpochInterest`). NAV is the value the
 generated `getContractValue` returns at the state `u` at which the body reads
 it (`StartNavState`: the pre-state up to the skim of donated underlying and four
-flag slots); APR is the strategy's `lastApr`, duration / pending fees /
+flag slots and the exact fee snapshot); APR is the strategy's `lastApr`, duration / pending fees /
 adjustment are the pre-state's. Covers every success path of the tail,
 including the `tryCall` catch branch (`_handleBorrowerDefault`). -/
 theorem startEpoch_expectedEpochInterest (s s' : ContractState) (ctx : Contracts.ExecutableCallContext)
@@ -248,6 +251,7 @@ theorem startEpoch_expectedEpochInterest (s s' : ContractState) (ctx : Contracts
   obtain ⟨hbe, e⟩ := addU_success.mp h7; subst s7
   peel u2 s8 h8
   obtain ⟨hna, e⟩ := checkNotAllowed_inv h8; subst s8
+  repeat peelu
   peel u3 s9 h9
   obtain ⟨⟨e9w, e9t⟩, -⟩ := Hoare.apply' checkProgrammableBorrowerMode_eq trivial h9
   have ea : ∀ n, s9.readAddrSlot n = s.readAddrSlot n := fun n => by
@@ -257,10 +261,30 @@ theorem startEpoch_expectedEpochInterest (s s' : ContractState) (ctx : Contracts
   have hsk := skim_rel ctx (by rw [ea, et9]; exact hne_t) (by rw [ea, ea]; exact hts)
     (by rw [ea, et9]; exact hne_s) h10
   rw [ea] at hsk
+  peel openingFees so0 ho0
+  obtain ⟨hopening, ho0state⟩ := getStorage_inv ho0
+  subst so0
+  peel openingWrite so1 ho1
+  have ho1state := setStorage_inv ho1
+  subst so1
   peel u5 s11 h11
   have e11 := setStorage_inv h11; subst s11
   peel u6 s12 h12
   obtain ⟨e12w, e12t⟩ := pause_inv h12
+  have hopening12 : s12.readSlot IdleCDOEpochVariant.openingUnclaimedFees.slot =
+      s.readSlot IdleCDOEpochVariant.unclaimedFees.slot := by
+    unfold ContractState.readSlot ContractState.storage
+    rw [e12w]
+    simp only [ContractState.writeSlot]
+    simp only [show (StorageKey.slot IdleCDOEpochVariant.openingUnclaimedFees.slot ==
+      StorageKey.slot IdleCDOEpochVariant._paused.slot) = false by decide,
+      show (StorageKey.slot IdleCDOEpochVariant.openingUnclaimedFees.slot ==
+      StorageKey.slot IdleCDOEpochVariant.isEpochRunning.slot) = false by decide,
+      Bool.false_eq_true, if_false, beq_self_eq_true, if_true]
+    rw [hopening]
+    change s10.storageWords (.slot IdleCDOEpochVariant.unclaimedFees.slot) =
+      s.storageWords (.slot IdleCDOEpochVariant.unclaimedFees.slot)
+    rw [hsk.1 (.slot IdleCDOEpochVariant.unclaimedFees.slot) trivial, e9w, e1w]
   peel u7 s13 h13
   have e13 := setStorage_inv h13; subst s13
   peel u8 s14 h14
@@ -270,23 +294,23 @@ theorem startEpoch_expectedEpochInterest (s s' : ContractState) (ctx : Contracts
   peel cv s16 h16
   have h16' := h16
   obtain ⟨⟨e16w, e16t⟩, -⟩ := Hoare.apply' (getContractValue_eq ctx) trivial h16
-  have w16 : ∀ k, k ≠ .slot IdleCDOEpochVariant.isEpochRunning.slot → k ≠ .slot IdleCDOEpochVariant._paused.slot → k ≠ .slot IdleCDOEpochVariant.allowAAWithdrawRequest.slot → k ≠ .slot IdleCDOEpochVariant.allowBBWithdrawRequest.slot →
+  have w16 : ∀ k, k ≠ .slot IdleCDOEpochVariant.isEpochRunning.slot → k ≠ .slot IdleCDOEpochVariant._paused.slot → k ≠ .slot IdleCDOEpochVariant.allowAAWithdrawRequest.slot → k ≠ .slot IdleCDOEpochVariant.allowBBWithdrawRequest.slot → k ≠ .slot IdleCDOEpochVariant.openingUnclaimedFees.slot →
       Plain k ∨ (∃ n, k = .contractSlot (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat n) ∨
         (∃ k', k = .scoped (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat k') →
       s16.storageWords k = s.storageWords k := by
-    intro k k1 k2 k3 k4 hk
+    intro k k1 k2 k3 k4 k5 hk
     rw [e16w]
     simp only [ContractState.writeSlot]
     rw [if_neg (by simpa using k4), if_neg (by simpa using k3), e12w]
     simp only [ContractState.writeSlot]
-    rw [if_neg (by simpa using k2), if_neg (by simpa using k1)]
+    rw [if_neg (by simpa using k2), if_neg (by simpa using k1), if_neg (by simpa using k5)]
     rcases hk with hk | ⟨n, rfl⟩ | ⟨k', rfl⟩
     · rw [hsk.1 k hk, e9w, e1w]
     · rw [hsk.2.2 _ (by simp [Fixed]), e9w, e1w]
     · rw [hsk.2.2 _ (by simp [Fixed]), e9w, e1w]
   have a16 : ∀ n, s16.readAddrSlot n = s.readAddrSlot n := fun n => by
     show wordToAddress _ = wordToAddress _
-    rw [w16 (.addr n) (by simp) (by simp) (by simp) (by simp) (Or.inl rfl)]
+    rw [w16 (.addr n) (by simp) (by simp) (by simp) (by simp) (by simp) (Or.inl rfl)]
   have t16 : s16.thisAddress = s.thisAddress := by
     rw [e16t]; show s12.thisAddress = _; rw [e12t]; exact hsk.2.1.trans et9
   clear h2 h3 h4 h5 h6 h7 h8 h9 h11 h12 h13 h14 h15
@@ -295,12 +319,13 @@ theorem startEpoch_expectedEpochInterest (s s' : ContractState) (ctx : Contracts
   subst s17
   have apr16 : Interest1.strategyApr s16 = Interest1.strategyApr s := by
     unfold Interest1.strategyApr Interest1.strategySlot
-    rw [a16, w16 _ (by simp) (by simp) (by simp) (by simp) (Or.inr (Or.inl ⟨_, rfl⟩))]
+    rw [a16, w16 _ (by simp) (by simp) (by simp) (by simp) (by simp) (Or.inr (Or.inl ⟨_, rfl⟩))]
   have r16 : ∀ n, n ≠ IdleCDOEpochVariant.isEpochRunning.slot → n ≠ IdleCDOEpochVariant._paused.slot →
       n ≠ IdleCDOEpochVariant.allowAAWithdrawRequest.slot → n ≠ IdleCDOEpochVariant.allowBBWithdrawRequest.slot →
-      s16.readSlot n = s.readSlot n := fun n n1 n2 n3 n4 =>
-    w16 (.slot n) (by simpa using n1) (by simpa using n2) (by simpa using n3) (by simpa using n4) (Or.inl trivial)
-  rw [apr16, r16 _ (by decide) (by decide) (by decide) (by decide)] at hai hbound
+      n ≠ IdleCDOEpochVariant.openingUnclaimedFees.slot →
+      s16.readSlot n = s.readSlot n := fun n n1 n2 n3 n4 n5 =>
+    w16 (.slot n) (by simpa using n1) (by simpa using n2) (by simpa using n3) (by simpa using n4) (by simpa using n5) (Or.inl trivial)
+  rw [apr16, r16 _ (by decide) (by decide) (by decide) (by decide) (by decide)] at hai hbound
   peel adjw s18 h18
   obtain ⟨rfl, e⟩ := getStorage_inv h18; subst s18
   peel adj s18b h18b
@@ -328,7 +353,7 @@ theorem startEpoch_expectedEpochInterest (s s' : ContractState) (ctx : Contracts
       show CdoInv _ _ _
       have ws : ∀ k', s16.storageWords (.scoped (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat k') =
           s.storageWords (.scoped (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat k') := fun k' =>
-        w16 _ (by simp) (by simp) (by simp) (by simp) (Or.inr (Or.inr ⟨_, rfl⟩))
+        w16 _ (by simp) (by simp) (by simp) (by simp) (by simp) (Or.inr (Or.inr ⟨_, rfl⟩))
       exact {
         strat_eq := by simp only [readAddrSlot_writeSlot]; exact a16 _
         tok_eq := by simp only [readAddrSlot_writeSlot]; exact a16 _
@@ -344,7 +369,7 @@ theorem startEpoch_expectedEpochInterest (s s' : ContractState) (ctx : Contracts
         pb0 := by
           rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_other _ (by decide)]
           show s16.readSlot _ = 0
-          rw [r16 _ (by decide) (by decide) (by decide) (by decide)]; exact hpb }
+          rw [r16 _ (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hpb }
     on_goal 2 =>
       simp only [IdleCDOEpochVariant._strategyTotEpochDeposits, IdleCDOEpochVariant._strategySendInterestAndDeposits,
         IdleCDOEpochVariant._pendingInstant, IdleCDOEpochVariant._strategyPendingInstantWithdraws,
@@ -375,22 +400,26 @@ theorem startEpoch_expectedEpochInterest (s s' : ContractState) (ctx : Contracts
     · exact {
         this_eq := by show s12.thisAddress = _; rw [e12t]; exact hsk.2.1.trans et9
         addr_eq := fun n => by simp only [readAddrSlot_writeSlot]; exact a12 n
-        slot_eq := fun n n1 n2 n3 n4 => by
-          have := r16 n n1 n2 n3 n4
+        opening_fees := by
+          rw [ContractState.readSlot_writeSlot_other _ (by decide),
+            ContractState.readSlot_writeSlot_other _ (by decide)]
+          exact hopening12
+        slot_eq := fun n n1 n2 n3 n4 n5 => by
+          have := r16 n n1 n2 n3 n4 n5
           rw [show s16.readSlot n = _ from congrArg (fun w => w (StorageKey.slot n)) e16w] at this
           exact this
         strategy_world := fun k hk => by
           rw [← congrArg (fun w => w k) e16w]
           rcases k with n | ⟨c, n⟩ | n | n | ⟨n, a⟩ | ⟨n, a⟩ | ⟨n, a, b⟩ | ⟨n, ks, o⟩ | ⟨n, ks⟩ | ⟨c, k'⟩ <;> simp [Fixed] at hk
-          · subst hk; exact w16 _ (by simp) (by simp) (by simp) (by simp) (Or.inr (Or.inl ⟨_, rfl⟩))
-          · subst hk; exact w16 _ (by simp) (by simp) (by simp) (by simp) (Or.inr (Or.inr ⟨_, rfl⟩)) }
+          · subst hk; exact w16 _ (by simp) (by simp) (by simp) (by simp) (by simp) (Or.inr (Or.inl ⟨_, rfl⟩))
+          · subst hk; exact w16 _ (by simp) (by simp) (by simp) (by simp) (by simp) (Or.inr (Or.inr ⟨_, rfl⟩)) }
     · 
       rw [h289, ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_same]
       have pf16 : s16.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot =
-          s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot := r16 _ (by decide) (by decide) (by decide) (by decide)
+          s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot := r16 _ (by decide) (by decide) (by decide) (by decide) (by decide)
       have a300 : s16.readSlot IdleCDOEpochVariant.interestForOverUnderPerformance.slot =
           s.readSlot IdleCDOEpochVariant.interestForOverUnderPerformance.slot :=
-        r16 _ (by decide) (by decide) (by decide) (by decide)
+        r16 _ (by decide) (by decide) (by decide) (by decide) (by decide)
       obtain ⟨hexv, -⟩ := safeAddU_some hex
       have hadjv := safeAdd_some hadj
       have hai_lt : ai.val < 2 ^ 255 := by rw [hai]; exact calc_lt _ _ _ hbound

@@ -227,10 +227,14 @@ theorem uaFeeState_readSlot (s : ContractState) (strat tok : Address) (n : Nat)
 
 theorem uaFeeState_pendingManagementFees (s : ContractState) (strat tok : Address) :
     (uaFeeState s strat tok).readSlot pendingManagementFeesSlot = accruedPendingManagementFees s strat := by
+  have hlatest : pendingManagementFeesSlot ≠ latestHarvestBlockSlot := by decide
+  have hunclaimed : pendingManagementFeesSlot ≠ unclaimedFeesSlot := by decide
   unfold uaFeeState; dsimp only; split
   · rw [ContractState.readSlot_writeSlot_other _ (by decide)]
-    simp [managementAccruedState, ContractState.readSlot_writeSlot_other, ContractState.readSlot_writeSlot_same]
-  · simp [managementAccruedState, ContractState.readSlot_writeSlot_other, ContractState.readSlot_writeSlot_same]
+    simp [managementAccruedState, ContractState.readSlot, ContractState.writeSlot,
+      hlatest, hunclaimed]
+  · simp [managementAccruedState, ContractState.readSlot, ContractState.writeSlot,
+      hlatest, hunclaimed]
 
 /-- The body of `_updateAccounting`, parametric in the shutdown hook. -/
 def uaBody (E : Bool → Contract Unit) (x : Contracts.ExecutableCallContext) : Contract Bool := do

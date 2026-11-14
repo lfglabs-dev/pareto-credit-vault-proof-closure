@@ -138,11 +138,13 @@ theorem projectedTrancheNAV_value {interest : Uint256} {tr : Address} {amount : 
   astepK ss hss
   astepK nv hnv
   peel lt s1 hlt
-  obtain ⟨hltv, rfl⟩ := lastSavedNAV_value hlt
+  obtain ⟨hltv, hlts⟩ := lastSavedNAV_value hlt
+  subst s1
   astepK tn htn
   ggetK eed heed
   peel now s2 hnow
-  obtain ⟨hnowv, rfl⟩ := blockTimestamp_inv hnow
+  obtain ⟨hnowv, hnows⟩ := blockTimestamp_inv hnow
+  subst s2
   astepK rm hrm
   peel mf s3 hmf
   obtain ⟨hmfv, c0, r0, rfl⟩ := calculateManagementFee_value _ _ hmf
@@ -256,8 +258,8 @@ theorem ddTail_success {ctx : Contracts.ExecutableCallContext} {strat tok aa bb 
   on_goal 2 =>
     rw [if_neg hgt] at h
     peelu
-    obtain ⟨te, hte0⟩ : ∃ te : Uint256, te = 0 := ⟨_, rfl⟩
-    rw [← hte0] at h
+    let te : Uint256 := 0
+    have hte0 : te = 0 := rfl
     have hte : te = ddExpectedInt X := by
       have hgt' : ¬ X.readSlot expectedEpochInterestSlot > X.readSlot pendingWithdrawFeesSlot := by
         rw [hei, hpf] at hgt; exact hgt
@@ -274,7 +276,8 @@ theorem ddTail_success {ctx : Contracts.ExecutableCallContext} {strat tok aa bb 
     astepK mi hmi
     peel _m s9 hmint
     have hJm := mintShares_success (ctx := ctx) (by exact htr) hmint
-    rw [mintSharesState_withJ, mintSharesState_withJ, mintSharesState_withJ] at hJm
+    have hcallJ (u : ContractState) c r : withCallsRd u c r = withJ u u.events c r := rfl
+    simp only [hcallJ, mintSharesState_withJ, withJ_withJ] at hJm
     obtain ⟨e2, c2, r2, rfl⟩ := hJm.of_withJ.exists'
     ggetK en hen
     astepK enx henx
@@ -312,8 +315,9 @@ theorem ddTail_success {ctx : Contracts.ExecutableCallContext} {strat tok aa bb 
     have hJt' := hJt.of_withJ
     subst hbov
     have hmi' : mi = ddMinted X strat tr amount now ts := by
-      rw [hmi, hnu, hdp, hppv, htei, hefv, hte, hitr']
-      simp only [ddMinted, projectedTrancheNAVValue_withJ]
+      rw [hmi, hnu, hdp, hppv, htei, hefv, hitr']
+      simp only [ddMinted, hcallJ, projectedTrancheNAVValue_withJ]
+      first | rw [hte] | rw [← hte, hte0]
     have henx' : enx = EVM.Uint256.add (X.readSlot expectedEpochInterestSlot) (ddInterest X strat amount now) := by
       rw [henx, hen, hitr']
       simp only [withJ_readSlot]

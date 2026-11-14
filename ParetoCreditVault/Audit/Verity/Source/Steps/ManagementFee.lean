@@ -1,5 +1,6 @@
 import ParetoCreditVault.Audit.Verity.Source.Steps.AccountingReads
 import ParetoCreditVault.Audit.Verity.Source.Steps.AccountingLinks
+import ParetoCreditVault.Audit.Verity.Source.Steps.AccountingArithmetic
 
 namespace ParetoCreditVault.Audit.Verity.Source.Steps
 open _root_.Verity
@@ -31,9 +32,13 @@ theorem calculateManagementFee_value (nav duration : Uint256) {s t : ContractSta
     v = managementFeeValue s nav duration ∧ Frame s t := by
   unfold IdleCDOCreditVault._calculateManagementFee at h
   peel strat s1 hs
-  obtain ⟨rfl, rfl⟩ := getStorageAddr_inv hs
+  obtain ⟨hsv, hss⟩ := getStorageAddr_inv hs
+  subst s1
+  subst strat
   peel ep s2 hep
-  obtain ⟨rfl, c, r, rfl⟩ := strategyEpochNumber_inv hep
+  obtain ⟨hepv, c, r, heps⟩ := strategyEpochNumber_inv hep
+  subst s2
+  subst ep
   unfold managementFeeValue
   by_cases hz : (strategyEpochNumberAt s (s.readAddrSlot IdleCDOCreditVault.strategy.slot) == 0) = true
   · rw [if_pos hz] at h ⊢

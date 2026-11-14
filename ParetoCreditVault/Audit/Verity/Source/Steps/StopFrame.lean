@@ -503,15 +503,17 @@ theorem stop_virtualPriceView_frame (ctx : Contracts.ExecutableCallContext) (t0 
   simp -zeta only [IdleCDOEpochVariant.virtualPrice, IdleCDOEpochVariant._lastSavedNAV]
   repeat' (first
     | exact stop_of_cdo (stopEpoch_managedValue_frame _ _ _ _)
+    | exact stop_of_cdo (stopEpoch_calculateManagementFee_frame _ _ _ _ _)
     | exact stop_of_cdo (stopEpoch_virtualPrice_frame _ _ _ _ _ _ _ _)
     | hoare_jp
     | hoare_step)
 
-theorem stop_virtualBalance_frame (ctx : Contracts.ExecutableCallContext) (t0 : Address) :
-    Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._virtualBalance ctx t0) := by
+theorem stop_virtualBalance_frame (ctx : Contracts.ExecutableCallContext) (t0 : Address) (inst : Bool) :
+    Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._virtualBalance ctx t0 inst) := by
   simp -zeta only [IdleCDOEpochVariant._virtualBalance, IdleCDOEpochVariant._trancheSupply]
   repeat' (first
     | exact stop_virtualPriceView_frame _ _
+    | exact stop_tranchePrice_frame _
     | exact stop_viewRet
     | hoare_step)
 
@@ -519,7 +521,7 @@ theorem stop_getAARatio_frame (ctx : Contracts.ExecutableCallContext) (inst : Bo
     Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._getAARatio ctx inst) := by
   simp -zeta only [IdleCDOEpochVariant._getAARatio, IdleCDOEpochVariant._lastSavedNAV]
   repeat' (first
-    | exact stop_virtualBalance_frame _ _
+    | exact stop_virtualBalance_frame _ _ _
     | apply_assumption
     | hoare_jp
     | hoare_step)

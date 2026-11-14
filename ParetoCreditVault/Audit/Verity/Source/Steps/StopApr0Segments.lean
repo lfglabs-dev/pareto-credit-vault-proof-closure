@@ -102,6 +102,22 @@ fun x _interest => do
 
 
 theorem apr0Prepare_segments (ctx : Contracts.ExecutableCallContext) (interest : Uint256) :
-    IdleCreditVault.prepareStopEpochWithApr0 ctx interest = apr0Entry ctx interest := by rfl
+    IdleCreditVault.prepareStopEpochWithApr0 ctx interest = apr0Entry ctx interest := by
+  unfold IdleCreditVault.prepareStopEpochWithApr0
+  have hid : (fun p : Uint256 × Uint256 =>
+      match p with | (a, b) => (Pure.pure (a, b) : Contract (Uint256 × Uint256))) =
+      (fun p => (Pure.pure p : Contract (Uint256 × Uint256))) := by
+    funext p
+    cases p
+    rfl
+  rw [hid]
+  have hright (c : Contract (Uint256 × Uint256)) :
+      (c >>= fun p => Pure.pure p) = c := by
+    funext s
+    simp only [Verity.bind, Bind.bind]
+    cases c s <;> rfl
+  rw [hright]
+  simp only [IdleCreditVault.prepareStopEpochWithApr0Resolved, apr0Entry,
+    apr0Allocate, apr0Commit, Bool.false_or, decide_eq_true_eq]
 
 end ParetoCreditVault.Audit.Verity.Source.Steps

@@ -99,16 +99,16 @@ abbrev adjustmentSlot : Nat := IdleCDOEpochVariant.interestForOverUnderPerforman
 abbrev expectedEpochInterestSlot : Nat := IdleCDOEpochVariant.expectedEpochInterest.slot
 
 /-- `_lastSavedNAV`. -/
-def lastSavedNAVValue (s : ContractState) (tr : Address) : Uint256 :=
+private def epochLastSavedNAVValue (s : ContractState) (tr : Address) : Uint256 :=
   if tr = s.readAddrSlot IdleCDOCreditVault.AATranche.slot then s.readSlot lastNAVAASlot
   else s.readSlot lastNAVBBSlot
 
-theorem lastSavedNAV_value {tr : Address} {s t : ContractState} {v : Uint256}
+private theorem epochLastSavedNAV_value {tr : Address} {s t : ContractState} {v : Uint256}
     (h : IdleCDOEpochVariant._lastSavedNAV tr s = .success v t) :
-    v = lastSavedNAVValue s tr ∧ t = s := by
+    v = epochLastSavedNAVValue s tr ∧ t = s := by
   unfold IdleCDOEpochVariant._lastSavedNAV at h
   gaddrK a ha
-  unfold lastSavedNAVValue
+  unfold epochLastSavedNAVValue
   by_cases hA : tr = a
   · simp only [beq_iff_eq, hA, if_true] at h
     ggetK n hn
@@ -137,13 +137,13 @@ theorem trancheToUnderlyings_value {amount : Uint256} {tr : Address} {s t : Cont
   by_cases hz : (amount == 0) = true
   · rw [if_pos hz] at h
     obtain ⟨rfl, rfl⟩ := pure_success.mp h
-    refine ⟨?_, s.callEvents, s.returndata, rfl⟩
+    refine ⟨?_, s.calls, s.returndata, rfl⟩
     unfold trancheToUnderlyingsValue
     rw [if_pos hz]
   · rw [if_neg hz] at h
     simp only [pure_bind_c] at h
     peel nav s1 hnav
-    obtain ⟨hnavv, rfl⟩ := lastSavedNAV_value hnav
+    obtain ⟨hnavv, rfl⟩ := epochLastSavedNAV_value hnav
     peel sup s2 hsup
     obtain ⟨hsupv, c1, r1, rfl⟩ := trancheSupply_inv hsup
     astepE pr hpr
@@ -152,7 +152,8 @@ theorem trancheToUnderlyings_value {amount : Uint256} {tr : Address} {s t : Cont
     refine ⟨?_, c1, r1, rfl⟩
     unfold trancheToUnderlyingsValue
     rw [if_neg hz]
-    subst hq hpr hnavv hsupv; rfl
+    subst hq hpr hnavv hsupv
+    simp [epochLastSavedNAVValue, lastSavedNAVValue]
 
 /-- `_isInstantWithdrawEnabled`. -/
 def instantEnabledValue (s : ContractState) : Bool :=
@@ -272,15 +273,23 @@ theorem totalWithdrawFees_value {principal interest : Uint256} {s t : ContractSt
   · simp only [hc, if_false, pure_bind_c] at h ⊢
     astepE rem hrem
     unfold IdleCDOEpochVariant._performanceFee at h
-    ggetK f hf
-    astepE p hp
-    astepE perf hperf
+    peel perf sperf hperf
+    have hfee : perf = EVM.Uint256.div
+        (EVM.Uint256.mul rem ((withCallsRd s c1 r1).readSlot feeSlot'))
+        IdleCDOCreditVault.FULL_ALLOC ∧ sperf = withCallsRd s c1 r1 := by
+      have h := hperf
+      ggetK f hf
+      astepE p hp
+      astepE v hv
+      obtain ⟨hvalue, hstate⟩ := pure_success.mp h
+      subst hvalue hv hp hf
+      exact ⟨rfl, hstate.symm⟩
+    obtain ⟨hperfv, rfl⟩ := hfee
     astepE tot htot
     obtain ⟨hv, rfl⟩ := pure_success.mp h
     refine ⟨?_, c1, r1, rfl⟩
-    subst hv htot hperf hp hrem
-    simp only [withCallsRd_readSlot] at hf
-    subst hf; rfl
+    subst hv htot hperfv hrem
+    rfl
 
 /-- Reading a plain-slot view of `callee` through a bound view hop. -/
 theorem viewHop_read {α : Type} {callee : Address} {body : Contract α} {f : ContractState → α}

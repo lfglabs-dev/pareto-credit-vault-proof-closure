@@ -16,6 +16,14 @@ open ParetoCreditVault.Audit.Verity.Source
 open ParetoCreditVault.Audit.Verity.Source.Cdo
 open ParetoCreditVault.Audit.Verity.Source.StepsCdo
 
+private theorem pair_bind_pure (body : Contract (Uint256 × Uint256)) :
+    (do let (a, b) ← body; Pure.pure (a, b)) = body := by
+  funext s
+  simp only [Bind.bind, _root_.Verity.bind]
+  cases body s with
+  | success v t => cases v; rfl
+  | «revert» msg t => rfl
+
 /-- In the non-programmable scope, resolution preserves the supplied interest
 argument and the entire state, including the close sentinel. -/
 theorem stopEpoch_resolveInterest_success
@@ -197,14 +205,19 @@ theorem stopEpoch_calculateManagementFee_success (nav elapsed : Uint256)
           elapsed.val / 3153600000000) := by
   unfold IdleCDOEpochVariant._calculateManagementFee at h
   peel strat s0 h0
-  obtain ⟨rfl, rfl⟩ := getStorageAddr_inv h0
+  obtain ⟨hv0, hs0⟩ := getStorageAddr_inv h0
+  subst s0
+  subst strat
   peel ep s1 h1
-  obtain ⟨rfl, c, r, rfl⟩ := strategyEpochNumber_inv h1
+  obtain ⟨hepv, c, r, heps⟩ := strategyEpochNumber_inv h1
+  subst s1
+  subst ep
   by_cases hz : (strategyEpochNumberAt s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot) == 0) = true
   · rw [if_pos hz] at h ⊢
     obtain ⟨rfl, rfl⟩ := pure_success.mp h
     exact ⟨⟨c, r, rfl⟩, rfl⟩
   · rw [if_neg hz] at h ⊢
+    simp only [pure_bind_c] at h
     peel mf s2 h2
     obtain ⟨rfl, e⟩ := getStorage_inv h2
     subst s2
@@ -326,7 +339,11 @@ theorem stopEpoch_prepare_noApr0_success (base : Contracts.ExecutableCallContext
   have hf : (s.enterHop s.thisAddress strat).readSlot IdleCreditVault.unscaledApr.slot ≠ 0 ∨
       (s.enterHop s.thisAddress strat).readSlot IdleCreditVault.apr0TotalPrincipal.slot = 0 := by
     simpa only [ContractState.enterHop_readSlot] using hfix
-  have hv := (StepsLinks.prepareStop_noApr0_withLinks base hne hc hf hp).2.2
+  have hp' : IdleCreditVault.prepareStopEpochWithApr0
+      (base.withLinks (Links.paretoLinks s.thisAddress strat tok)) i
+      (s.enterHop s.thisAddress strat) = .success (interest, fees) post := by
+    simpa only [IdleCreditVault.prepareStopEpochWithApr0, pair_bind_pure] using hp
+  have hv := (StepsLinks.prepareStop_noApr0_withLinks base hne hc hf hp').2.2
   simpa [ContractState.enterHop, ContractState.switchSlotWorld,
     ContractState.withStorageWords, ContractState.readSlot, ContractState.storage] using hv
 
@@ -506,7 +523,7 @@ NAV, prices, accrued fees, harvest time, and shutdown flags. -/
 theorem stopEpoch_updateAccounting_frame (ctx : Contracts.ExecutableCallContext)
     (strat tok : Address) :
     Hoare (cdoFrm strat tok stopAccountingKeep) (IdleCDOEpochVariant._updateAccounting ctx) := by
-  simp -zeta only [IdleCDOEpochVariant._updateAccounting]
+  simp -zeta only [IdleCDOEpochVariant._updateAccounting, IdleCDOEpochVariant._performanceFee]
   repeat' (first
     | apply_assumption
     | exact stopEpoch_accrue_frame _ _ _
@@ -673,7 +690,8 @@ theorem stopEpoch_accrue_success (ctx : Contracts.ExecutableCallContext)
   refine ⟨nav, newPending, newFees, withCallsRd s calls rd, calls2, rd2, hnav, ?_, ?_, rfl⟩
   · rw [hpn, hfee, he]; rfl
   · rw [hn, hfee, he]
-    simp [ContractState.readSlot_writeSlot_other _ (by decide : IdleCDOEpochVariant.unclaimedFees.slot ≠ IdleCDOEpochVariant.pendingManagementFees.slot)]
+    rw [ContractState.readSlot_writeSlot_other _ (by decide : IdleCDOEpochVariant.unclaimedFees.slot ≠ IdleCDOEpochVariant.pendingManagementFees.slot)]
+    rfl
 
 /-- The generated NotAllowed gate succeeds exactly when its condition is false. -/
 theorem stopEpoch_checkNotAllowed_success (b : Bool) (s t : ContractState)
@@ -840,34 +858,40 @@ theorem stopEpoch_closeGuard_success (ctx : Contracts.ExecutableCallContext)
     change ContractResult.success 0 _ = _ at h11
     cases h11
     peel skim s12 h12
-    simp only [IdleCDOEpochVariant._skimDonatedAssets, IdleCDOEpochVariant._contractTokenBalance,
-      IdleCDOEpochVariant._erc20BalanceOf, IdleCDOEpochVariant._transferUnderlyings,
-      IdleCDOEpochVariant._safeTransfer, bind_assoc_c, pure_bind_c] at h12
-    peel fr sf1 hf1
-    obtain ⟨rfl, rfl⟩ := getStorageAddr_inv hf1
-    peel tk sf2 hf2
-    obtain ⟨rfl, rfl⟩ := getStorageAddr_inv hf2
-    peel self sf3 hf3
-    obtain ⟨rfl, rfl⟩ := contractAddress_inv hf3
-    peel bal sf4 hf4
-    obtain ⟨calls4, rd4, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hf4
     have hpb12 : s12.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0 := by
-      split at h12
-      · obtain ⟨_, rfl⟩ := pure_success.mp h12
+      have h := h12
+      simp only [IdleCDOEpochVariant._skimDonatedAssets, IdleCDOEpochVariant._contractTokenBalance,
+        IdleCDOEpochVariant._erc20BalanceOf, IdleCDOEpochVariant._transferUnderlyings,
+        IdleCDOEpochVariant._safeTransfer, bind_assoc_c, pure_bind_c] at h
+      peel fr sf1 hf1
+      obtain ⟨rfl, rfl⟩ := getStorageAddr_inv hf1
+      peel tk sf2 hf2
+      obtain ⟨rfl, rfl⟩ := getStorageAddr_inv hf2
+      peel self sf3 hf3
+      obtain ⟨rfl, rfl⟩ := contractAddress_inv hf3
+      peel bal sf4 hf4
+      obtain ⟨calls4, rd4, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hf4
+      split at h
+      · obtain ⟨_, rfl⟩ := pure_success.mp h
         exact hpb
       · peel tk2 sf5 hf5
-        obtain ⟨rfl, rfl⟩ := getStorageAddr_inv hf5
+        obtain ⟨hfv, hfs⟩ := getStorageAddr_inv hf5
+        subst tk2
+        rw [hfs] at h
         peel ok sf6 hf6
-        obtain ⟨_, rfl⟩ := require_inv h12
+        obtain ⟨_, rfl⟩ := require_inv h
         by_cases he : sf5.thisAddress = sf5.readAddrSlot IdleCDOEpochVariant.token.slot
+        all_goals rw [← hfs] at hf6
         · rw [Contract.hopCall, if_pos he] at hf6
           obtain ⟨post, hp, rfl⟩ := selfCall_success.mp hf6
           have hm := (StepsStrategy.erc20_transfer_mapOnly _ _ _ _ _ trivial hp).1
-          exact (StepsStrategy.mapOnly_readSlot hm _).trans hpb
+          exact (StepsStrategy.mapOnly_readSlot hm _).trans (by
+            simpa [hfs, ContractState.readSlot, ContractState.storage, withCallsRd] using hpb)
         · obtain ⟨post, hp, rfl⟩ := (hopCall_success he).mp hf6
           have hm := (StepsStrategy.erc20_transfer_mapOnly _ _ _ _ _ trivial hp).1
           exact (hopCall_plain (A := fun _ => False) (fun h => h)
-            (StepsStrategy.mapOnly_keyAgree hm) (.slot _) trivial).trans hpb
+            (StepsStrategy.mapOnly_keyAgree hm) (.slot _) trivial).trans (by
+              simpa [hfs, ContractState.readSlot, ContractState.storage, withCallsRd] using hpb)
     peel resolved s13 h13
     rw [stopEpoch_resolveInterest_success 1 s12 hpb12] at h13
     cases h13
@@ -880,7 +904,9 @@ theorem stopEpoch_closeGuard_success (ctx : Contracts.ExecutableCallContext)
       rw [hpb12] at h
       simp -zeta only [bne_self_eq_false, Bool.false_eq_true, if_false, Bool.true_or] at h
       peel gate2 s15 h15
-      have hc := (stopEpoch_checkNotAllowed_success _ _ _ h15).1
+      obtain ⟨_, rfl⟩ := pure_success.mp h15
+      peel gate3 s16 h16
+      have hc := (stopEpoch_checkNotAllowed_success _ _ _ h16).1
       exact Bool.noConfusion hc
 
 /-- A successful duration update writes exactly the requested epoch parameters,
@@ -1296,11 +1322,11 @@ theorem stopEpoch_prepare_principalCleared_success (ctx : Contracts.ExecutableCa
     (interest : Uint256) (s t : ContractState) (v : Uint256 × Uint256)
     (h : IdleCreditVault.prepareStopEpochWithApr0 ctx interest s = ContractResult.success v t) :
     t.readSlot IdleCreditVault.apr0TotalPrincipal.slot = 0 := by
-  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0,
+  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0, pair_bind_pure,
     IdleCreditVault.prepareStopEpochWithApr0Resolved, Bool.false_or,
     IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
     IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee,
-    bind_assoc_c, pure_bind_c] at h
+    bind_assoc_c, pure_bind_c, Bool.decide_eq_true] at h
   peel auth s1 h1
   have ha := stopEpoch_onlyCdo_state _ _ _ h1
   subst s1
@@ -1338,7 +1364,8 @@ theorem stopEpoch_prepare_principalCleared_hop (ctx : Contracts.ExecutableCallCo
   rcases pair with ⟨expected, fees⟩
   obtain ⟨rfl, rfl⟩ := pure_success.mp h
   obtain ⟨post, hp, rfl⟩ := (hopCall_success hI.this_ne_strat).mp hpair
-  have hv := stopEpoch_prepare_principalCleared_success ctx interest _ _ _ hp
+  have hv := stopEpoch_prepare_principalCleared_success ctx interest _ _ _ (by
+    simpa only [IdleCreditVault.prepareStopEpochWithApr0, pair_bind_pure] using hp)
   rw [ContractState.exitHop_contractSlot_callee]
   exact hv
 
@@ -1353,11 +1380,11 @@ theorem stopEpoch_prepare_slot_frame (ctx : Contracts.ExecutableCallContext)
     (hw : n ≠ IdleCreditVault.pendingWithdraws.slot) : t.readSlot n = s.readSlot n := by
   have hmap (a : ContractState) (m : Nat) (k w : Uint256) :
       (a.writeMapUint m k w).readSlot n = a.readSlot n := by simp [ContractState.readSlot]
-  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0,
+  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0, pair_bind_pure,
     IdleCreditVault.prepareStopEpochWithApr0Resolved, Bool.false_or,
     IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
     IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee,
-    bind_assoc_c, pure_bind_c] at h
+    bind_assoc_c, pure_bind_c, Bool.decide_eq_true] at h
   peel auth s1 h1
   have ha := stopEpoch_onlyCdo_state _ _ _ h1
   subst s1
@@ -1398,11 +1425,11 @@ theorem stopEpoch_prepare_zeroExpected_success (base : Contracts.ExecutableCallC
     t.readSlot IdleCreditVault.apr0TotalPrincipal.slot = 0 ∧
     ∀ key, key ≠ .slot IdleCreditVault.apr0TotalPrincipal.slot →
       t.storageWords key = s.storageWords key := by
-  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0,
+  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0, pair_bind_pure,
     IdleCreditVault.prepareStopEpochWithApr0Resolved, Bool.false_or,
     IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
     IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee,
-    bind_assoc_c, pure_bind_c] at h
+    bind_assoc_c, pure_bind_c, Bool.decide_eq_true] at h
   peel auth s1 h1
   have ha := stopEpoch_onlyCdo_state _ _ _ h1
   subst s1
@@ -1419,6 +1446,7 @@ theorem stopEpoch_prepare_zeroExpected_success (base : Contracts.ExecutableCallC
   obtain ⟨calls3, rd3, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h3
   peel tvl s4 h4
   obtain ⟨calls4, rd4, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h4
+  simp only [decide_eq_true_eq] at h
   rw [if_neg hi] at h
   peel expected s5 h5
   have hne' : (withCallsRd (withCallsRd s calls3 rd3) calls4 rd4).thisAddress ≠ cdo := hne
@@ -1481,7 +1509,8 @@ theorem stopEpoch_prepare_zeroExpected_hop (base : Contracts.ExecutableCallConte
     simpa [ContractState.enterHop, ContractState.switchSlotWorld,
       ContractState.withStorageWords, ContractState.readSlot, ContractState.storage] using hz
   have hv := stopEpoch_prepare_zeroExpected_success base s.thisAddress strat tok interest
-    (s.enterHop s.thisAddress strat) post (expected, fees) hne hc hi hz' hp
+    (s.enterHop s.thisAddress strat) post (expected, fees) hne hc hi hz' (by
+      simpa only [IdleCreditVault.prepareStopEpochWithApr0, pair_bind_pure] using hp)
   refine ⟨?_, ?_, ?_⟩
   · simpa [ContractState.enterHop, ContractState.switchSlotWorld,
       ContractState.withStorageWords, ContractState.readSlot, ContractState.storage] using hv.1
@@ -1504,11 +1533,11 @@ theorem stopEpoch_prepare_override_conservation (ctx : Contracts.ExecutableCallC
       (a.writeMapUint m k w).readSlot IdleCreditVault.pendingWithdraws.slot =
         a.readSlot IdleCreditVault.pendingWithdraws.slot := by simp [ContractState.readSlot]
   have hpne : IdleCreditVault.pendingWithdraws.slot ≠ IdleCreditVault.apr0TotalPrincipal.slot := by decide
-  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0,
+  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0, pair_bind_pure,
     IdleCreditVault.prepareStopEpochWithApr0Resolved, Bool.false_or,
     IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
     IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee,
-    bind_assoc_c, pure_bind_c] at h
+    bind_assoc_c, pure_bind_c, Bool.decide_eq_true] at h
   peel auth s1 h1
   have ha := stopEpoch_onlyCdo_state _ _ _ h1
   subst s1
@@ -1555,10 +1584,11 @@ theorem stopEpoch_prepare_interest_conservation (base : Contracts.ExecutableCall
     have hmap (a : ContractState) (m : Nat) (k w : Uint256) :
         (a.writeMapUint m k w).readSlot IdleCreditVault.pendingWithdraws.slot =
           a.readSlot IdleCreditVault.pendingWithdraws.slot := by simp [ContractState.readSlot]
-    simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0,
+    simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0, pair_bind_pure,
+      IdleCreditVault.prepareStopEpochWithApr0Resolved, Bool.false_or,
       IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
       IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee,
-      bind_assoc_c, pure_bind_c] at h
+      bind_assoc_c, pure_bind_c, Bool.decide_eq_true] at h
     peel auth s1 h1
     have ha := stopEpoch_onlyCdo_state _ _ _ h1
     subst s1
@@ -1575,6 +1605,7 @@ theorem stopEpoch_prepare_interest_conservation (base : Contracts.ExecutableCall
     obtain ⟨calls3, rd3, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h3
     peel tvl s4 h4
     obtain ⟨calls4, rd4, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h4
+    simp only [decide_eq_true_eq] at h
     rw [if_neg hi] at h
     peel expected s5 h5
     have hne' : (withCallsRd (withCallsRd s calls3 rd3) calls4 rd4).thisAddress ≠ cdo := hne
@@ -1642,11 +1673,11 @@ theorem stopEpoch_prepare_rate_success (ctx : Contracts.ExecutableCallContext)
   have hepne : IdleCreditVault.epochNumber.slot ≠ IdleCreditVault.pendingWithdraws.slot := by decide
   have heane : IdleCreditVault.epochNumber.slot ≠ IdleCreditVault.apr0TotalPrincipal.slot := by decide
   have hscale : (1000000000000000000 : Uint256).val = 1000000000000000000 := by decide
-  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0,
+  simp -zeta only [IdleCreditVault.prepareStopEpochWithApr0, pair_bind_pure,
     IdleCreditVault.prepareStopEpochWithApr0Resolved, Bool.false_or,
     IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
     IdleCreditVault._cdoExpectedEpochInterest, IdleCreditVault._cdoFee,
-    bind_assoc_c, pure_bind_c] at h
+    bind_assoc_c, pure_bind_c, Bool.decide_eq_true] at h
   peel auth s1 h1
   have ha := stopEpoch_onlyCdo_state _ _ _ h1
   subst s1

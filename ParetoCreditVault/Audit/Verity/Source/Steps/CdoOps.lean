@@ -217,7 +217,6 @@ theorem mintSharesAtCurrPrice_success {ctx : Contracts.ExecutableCallContext}
       subst hmn hpr
       unfold mintedValue
       rw [if_neg hz]
-      rfl
     refine ⟨hmn', ?_⟩
     subst hmn'
     have : withCallsRd s c1 r1 = withJ s s.events c1 r1 := rfl
@@ -239,6 +238,7 @@ theorem instantBalance_value {ctx : Contracts.ExecutableCallContext} {tr : Addre
   rw [if_pos rfl] at h
   peel p s2 hp
   obtain ⟨hpv, c2, r2, rfl⟩ := tranchePrice_value hp
+  repeat peelu
   astepE pr hpr
   astepE rr hrr
   obtain ⟨rfl, rfl⟩ := pure_success.mp h

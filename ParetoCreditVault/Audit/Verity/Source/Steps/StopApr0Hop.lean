@@ -28,7 +28,8 @@ theorem stopPrepareApr0Hop_success {ctx : Contracts.ExecutableCallContext}
     result = ((stopPrepareApr0HopValues s strat tok interest).2.2,
       (stopPrepareApr0HopValues s strat tok interest).2.1) ∧
       Jrnl (stopPrepareApr0HopState s strat tok interest) t := by
-  unfold IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 at h
+  unfold IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0
+    IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0Resolved at h
   peel value u hhop
   obtain ⟨hv, ht⟩ := pure_success.mp h
   subst result
@@ -46,14 +47,22 @@ theorem stopPrepareApr0Hop_success {ctx : Contracts.ExecutableCallContext}
     rw [stopHop_back_readAddrSlot s strat _]
     exact hI.base.tok_eq
   obtain ⟨v, hvbody, hu⟩ := (hopCall_success hI.base.this_ne_strat).mp hhop
+  have hwrap : IdleCreditVault.prepareStopEpochWithApr0 ctx interest
+      (s.enterHop s.thisAddress strat) = .success value v := by
+    simp only [IdleCreditVault.prepareStopEpochWithApr0, Verity.bind, Bind.bind,
+      hvbody, Verity.pure, Pure.pure]
   obtain ⟨hval, -⟩ := apr0Prepare_principal_success href hI.base.this_ne_strat.symm hc hp
-    hI.base.this_ne_strat hI.base.this_ne_tok hI.base.tok_ne_strat.symm hst htk hvbody
+    hI.base.this_ne_strat hI.base.this_ne_tok hI.base.tok_ne_strat.symm hst htk hwrap
   refine ⟨hval, ?_⟩
   unfold stopPrepareApr0HopState
   apply hopCall_effect' hI.base.this_ne_strat ?_ hhop
   intro post returned hb
+  have hwrap : IdleCreditVault.prepareStopEpochWithApr0 ctx interest
+      (s.enterHop s.thisAddress strat) = .success returned post := by
+    simp only [IdleCreditVault.prepareStopEpochWithApr0, Verity.bind, Bind.bind,
+      hb, Verity.pure, Pure.pure]
   exact (apr0Prepare_principal_success href hI.base.this_ne_strat.symm hc hp
-    hI.base.this_ne_strat hI.base.this_ne_tok hI.base.tok_ne_strat.symm hst htk hb).2
+    hI.base.this_ne_strat hI.base.this_ne_tok hI.base.tok_ne_strat.symm hst htk hwrap).2
 
 theorem apr0PreparationState_withJ (s : ContractState) e c r (cdo strat tok : Address) (interest : Uint256) :
     apr0PreparationState (withJ s e c r) cdo strat tok interest =

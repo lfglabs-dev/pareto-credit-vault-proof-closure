@@ -62,8 +62,7 @@ theorem stopAccrualState_withJ (s : ContractState) e c r (strat : Address)
     stopAccrualState (withJ s e c r) strat gross pendingFees =
       withJ (stopAccrualState s strat gross pendingFees) e c r := by
   unfold stopAccrualState
-  simp only [managementAccruedState, accruedManagementFees, managementFeeValue,
-    withJ_readSlot, withJ_blockTimestamp, writeSlot_withJ, managedValue_withJ]
+  simp only [managementAccruedState_withJ, writeSlot_withJ]
 
 theorem stopPreparationState_inv {strat tok aa : Address} {s : ContractState}
     (hI : StopInv strat tok aa s) : StopInv strat tok aa (stopPreparationState s strat tok) := by
@@ -129,6 +128,7 @@ theorem stopNormalCashPrefix_pb0 {strat tok aa : Address} {s : ContractState}
     (hI : StopInv strat tok aa s) : (stopNormalCashPrefixState s strat tok).readSlot pbSlot = 0 := by
   unfold stopNormalCashPrefixState stopAccrualState managementAccruedState
   rw [ContractState.readSlot_writeSlot_other _ (by decide),
+    ContractState.readSlot_writeSlot_other _ (by decide),
     ContractState.readSlot_writeSlot_other _ (by decide),
     ContractState.readSlot_writeSlot_other _ (by decide),
     ContractState.readSlot_writeSlot_other _ (by decide), stopPreparationState_readSlot hI]

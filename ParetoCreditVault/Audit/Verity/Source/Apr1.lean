@@ -2,6 +2,7 @@ import ParetoCreditVault.Audit.Verity.Source.Gate1Parity
 import ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant
 import ParetoCreditVault.Audit.Verity.Source.Links
 import ParetoCreditVault.Audit.Spec.Predicates
+import ParetoCreditVault.Audit.Common.Exec
 
 /-!
 APR-1 on the generated model (brief `audit/briefs/guarantee-apr-1.md`).
@@ -86,7 +87,7 @@ abbrev cdoIsEpochRunningSlot : Nat := Cdo.IdleCDOEpochVariant.isEpochRunning.slo
 /-- The strategy's `canTransfer` word slot (slot 214). -/
 abbrev canTransferSlot : Nat := IdleCreditVault.canTransfer.slot
 
-example : cdoIsEpochRunningSlot = 287 ∧ canTransferSlot = 214 := by decide
+example : cdoIsEpochRunningSlot = 286 ∧ canTransferSlot = 214 := by decide
 
 /-- "An epoch is running": the CDO's `isEpochRunning` word, read from the
 strategy's world through the CDO's namespaced `contractSlot` channel at the
@@ -127,6 +128,12 @@ theorem cdoIsEpochRunning_paretoCtx (cdo strat tok : Address) (s : ContractState
       s1.storageAddr = s.storageAddr ∧
       s1.sender = s.sender ∧
       s1.thisAddress = s.thisAddress := by
+  letI : Contracts.ExternalResult Bool :=
+    { fromWord := fun value =>
+        @Contracts.ExternalResult.fromWords Bool Contracts.instExternalResultBool [value]
+      wordCount := 1
+      fromWords := fun words =>
+        @Contracts.ExternalResult.fromWords Bool Contracts.instExternalResultBool words }
   have hlink := Links.paretoLinks_isEpochRunning cdo strat tok
   have hhop : Contract.hopCallView cdo (Links.boolFieldLink Cdo.IdleCDOEpochVariant.isEpochRunning []) s =
       ContractResult.success
@@ -136,14 +143,14 @@ theorem cdoIsEpochRunning_paretoCtx (cdo strat tok : Address) (s : ContractState
                  events := (s.enterHop s.thisAddress cdo).events } := by
     rw [Contract.hopCallView_of_ne _ _ _ hne]
     rfl
-  obtain ⟨post, hrun, hsw, hsa, -, -, hthis, hsnd, -⟩ :=
+  obtain ⟨post, hrun, hsw⟩ :=
     Contracts.externalStaticCallContractWordsTo_withLinks (α := Bool)
       Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.stub
       (Links.paretoLinks cdo strat tok)
-      "IIdleCDOEpochVariant.isEpochRunning" cdo [] 1 0 s _ _ _ hlink hhop (by simp)
+      "IIdleCDOEpochVariant.isEpochRunning" cdo [] 1 1 s _ _ _ hlink hhop (by simp)
   have hraw : Contracts.externalStaticCallContractWordsTo (α := Bool)
       "IIdleCDOEpochVariant.isEpochRunning" cdo []
-      (Links.paretoCtx cdo strat tok).adversary 1 0 s =
+      (Links.paretoCtx cdo strat tok).adversary 1 1 s =
       ContractResult.success
         (Contracts.ExternalResult.fromWords (α := Bool)
           ([if s.storageWords (.contractSlot cdo.toNat cdoIsEpochRunningSlot) != 0 then (1 : Uint256) else 0].take 1))
@@ -152,15 +159,19 @@ theorem cdoIsEpochRunning_paretoCtx (cdo strat tok : Address) (s : ContractState
         Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.stub.withLinks
           (Links.paretoLinks cdo strat tok) := rfl
     rw [heq]
-    exact (Contract.run_success_iff _ _ _ _).mp hrun
+    exact ParetoCreditVault.Audit.Common.Exec.run_success_iff.mp hrun
   have hval : Contracts.ExternalResult.fromWords (α := Bool)
       ([if s.storageWords (.contractSlot cdo.toNat cdoIsEpochRunningSlot) != 0 then (1 : Uint256) else 0].take 1) =
       (s.storageWords (.contractSlot cdo.toNat cdoIsEpochRunningSlot) != 0) := by
     by_cases hw : (s.storageWords (.contractSlot cdo.toNat cdoIsEpochRunningSlot) != 0) = true <;>
-      simp [hw, Contracts.ExternalResult.fromWords]
-  refine ⟨post, ?_, hsw, hsa, hsnd, hthis⟩
+      simp [hw, this, Contracts.ExternalResult.fromWords,
+        Contracts.instExternalResultBool, show (1 : Uint256) ≠ 0 by decide]
+  obtain ⟨calls, rd, hp⟩ := ParetoCreditVault.Audit.Common.Exec.staticCall_frame _ _ _ _ _ _ _ _ _ hraw
+  refine ⟨post, ?_, hsw, ?_, ?_, ?_⟩
+  all_goals try (rw [hp]; rfl)
   unfold IdleCreditVault._cdoIsEpochRunning
   simp only [_root_.Verity.bind, Bind.bind, _root_.Verity.pure, Pure.pure]
+  simp only [List.flatten_nil]
   rw [hraw, hval]
 
 /-! ### 1. Remediation of CE-APR-1 (`440fe500bf`) & Internal `_setApr` Characterization (`2ac4eab34d`) -/
@@ -188,7 +199,11 @@ theorem setApr_nonCdo_running_reverts (cdo strat tok : Address) (s : ContractSta
       Contracts.revertCustomError, Contracts.formatCustomError]
     change (let _cdo := s.readAddrSlot idleCDOSlot; _) = _
     rw [hcdo_eq]
-    simp [hcdo0, hsender, hmgr, hcall, hrunb]
+    simp [hcdo0, hsender, hmgr, hcall, hrunb, _root_.Verity.bind, Bind.bind, msgSender, getStorageAddr,
+      _root_.Verity.pure, Pure.pure]
+    simp only [← hmgr, if_neg hsender, _root_.Verity.bind, hcall, hrunb,
+      _root_.Verity.require, _root_.Verity.pure, Bool.false_eq_true, if_false]
+    simp [Verity.bind, Verity.require]
   · refine ⟨s, ?_⟩
     exact Gate1Parity.setApr_rejected_caller (Links.paretoCtx cdo strat tok) s apr
       (by simpa [hcdo_eq] using hcdo) (by simpa [hcdo_eq] using hsender) hmgr
@@ -222,15 +237,15 @@ theorem setAprs_nonCdo_running_rolls_back (cdo strat tok : Address) (s : Contrac
     simpa [sw, ContractState.readAddrSlot] using hcdo_eq
   have hrun_sw : epochRunning sw := by
     unfold epochRunning
-    simpa [sw, ContractState.writeSlot, ContractState.readAddrSlot] using hrun
+    simpa [sw, ContractState.writeSlot, ContractState.readAddrSlot, ContractState.storageAddr] using hrun
   obtain ⟨s1, hrev⟩ :=
     setApr_nonCdo_running_reverts cdo strat tok sw newApr hcdo_sw hcdo hthis hsender hrun_sw
   unfold IdleCreditVault.setAprs
   simp only [Contract.run, _root_.Verity.bind, Bind.bind, setStorage]
-  change (match IdleCreditVault._setApr (Links.paretoCtx cdo strat tok) newApr sw with
-    | .success () s' => ContractResult.success () s'
-    | .revert msg _ => ContractResult.revert msg s) = _
-  rw [hrev]
+  simpa only [sw, unscaledAprSlot, hrev] using
+    (show (match IdleCreditVault._setApr (Links.paretoCtx cdo strat tok) newApr sw with
+      | .success a s' => ContractResult.success a s'
+      | .revert msg _ => ContractResult.revert msg s) = ContractResult.revert "NotAllowed()" s by rw [hrev])
 
 /-- `setAprsWithBuffer` attempted by any non-CDO caller (including `manager`)
 during a running epoch reverts on every path (arithmetic panic or `NotAllowed()`)
@@ -249,7 +264,7 @@ theorem setAprsWithBuffer_nonCdo_running_rolls_back (cdo strat tok : Address) (s
     simpa [sw, ContractState.readAddrSlot] using hcdo_eq
   have hrun_sw : epochRunning sw := by
     unfold epochRunning
-    simpa [sw, ContractState.writeSlot, ContractState.readAddrSlot] using hrun
+    simpa [sw, ContractState.writeSlot, ContractState.readAddrSlot, ContractState.storageAddr] using hrun
   have hrej := fun apr =>
     setApr_nonCdo_running_reverts cdo strat tok sw apr hcdo_sw hcdo hthis hsender hrun_sw
   have hinner : ∃ m t, (if (duration == 0) = true then
@@ -291,9 +306,28 @@ theorem setAprsWithBuffer_nonCdo_running_rolls_back (cdo strat tok : Address) (s
   obtain ⟨m, t, h⟩ := hinner
   unfold IdleCreditVault.setAprsWithBuffer
   simp only [Contract.run, _root_.Verity.bind, Bind.bind, setStorage]
-  change (match _ with | .success () s' => _ | .revert msg _ => _) = _
-  rw [h]
-  exact ⟨m, rfl⟩
+  refine ⟨m, ?_⟩
+  have hh : (match (if (duration == 0) = true then
+        IdleCreditVault._setApr (Links.paretoCtx cdo strat tok) newUnscaled
+      else
+        _root_.Verity.bind (Stdlib.Math.addPanic duration buffer) fun period =>
+          _root_.Verity.bind (Stdlib.Math.mulPanic newUnscaled period) fun prod =>
+            _root_.Verity.bind (Stdlib.Math.divPanic prod duration) fun scaled =>
+              IdleCreditVault._setApr (Links.paretoCtx cdo strat tok) scaled) sw with
+    | .success a s' => ContractResult.success a s'
+    | .revert msg _ => ContractResult.revert msg s) = ContractResult.revert m s := by rw [h]
+  generalize he : (if (duration == 0) = true then
+        IdleCreditVault._setApr (Links.paretoCtx cdo strat tok) newUnscaled
+      else
+        _root_.Verity.bind (Stdlib.Math.addPanic duration buffer) fun period =>
+          _root_.Verity.bind (Stdlib.Math.mulPanic newUnscaled period) fun prod =>
+            _root_.Verity.bind (Stdlib.Math.divPanic prod duration) fun scaled =>
+              IdleCreditVault._setApr (Links.paretoCtx cdo strat tok) scaled) sw = result at h
+  cases result with
+  | success a post => cases h
+  | «revert» msg post =>
+      cases h
+      simpa only [sw, unscaledAprSlot, he] using hh
 
 /-- Concrete running-epoch state (strategy at address 2, CDO at address 7 with
 `isEpochRunning = 1`, manager at address 9 as caller, `lastApr = 1000`,
@@ -346,19 +380,21 @@ theorem internal_setApr_buffer_writes_lastApr_preserves_unscaled
     simp [hbuf]
   obtain ⟨s1, hcall, hsw, hsa, -, -⟩ := cdoIsEpochRunning_paretoCtx cdo strat tok s hthis
   have hcap1 : s1.readSlot maxAprSlot = 0 := by
-    simp [ContractState.readSlot, hsw, hcap]
+    simpa only [ContractState.readSlot, ContractState.storage, hsw] using hcap
   have hunsc1 : s1.readSlot unscaledAprSlot = s.readSlot unscaledAprSlot := by
-    simp [ContractState.readSlot, hsw]
+    simp only [ContractState.readSlot, ContractState.storage, hsw]
   refine ⟨s1.writeSlot lastAprSlot apr, ?_, ?_, ?_⟩
   · unfold IdleCreditVault._setApr
     simp only [Contract.run, getStorageAddr, msgSender, getStorage, setStorage,
       _root_.Verity.bind, Bind.bind, _root_.Verity.pure, Pure.pure,
       Contracts.revertCustomError, Contracts.formatCustomError]
-    change (match (let _cdo := s.readAddrSlot idleCDOSlot; _) with
-      | .success () s' => ContractResult.success () s'
-      | .revert msg _ => ContractResult.revert msg s) = _
-    rw [hcdo_eq]
-    simp [hcdo0, hsender, hsender_ne_cdo, hcall, hrunf, hcap1]
+    simp [hcdo_eq, hcdo0, hsender, hsender_ne_cdo, hcall, hrunf, hcap1,
+      _root_.Verity.bind, Bind.bind, getStorageAddr, msgSender, getStorage, setStorage,
+      _root_.Verity.pure, Pure.pure]
+    simp only [← hsender, if_neg hsender_ne_cdo, _root_.Verity.bind, hcall, hrunf,
+      Bool.false_eq_true, if_false, getStorage, hcap1, beq_self_eq_true, Bool.not_true,
+      Bool.false_and, _root_.Verity.pure, setStorage]
+    simp [setStorage, lastAprSlot, Verity.pure]
   · simp [aprUsed, ContractState.readSlot_writeSlot_same]
   · have hne_slots : unscaledAprSlot ≠ lastAprSlot := by decide
     simp [unscaledAprOf, ContractState.readSlot_writeSlot_other s1 hne_slots apr, hunsc1]

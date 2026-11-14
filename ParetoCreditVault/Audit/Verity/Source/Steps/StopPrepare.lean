@@ -14,9 +14,11 @@ theorem stopPrepare_principal0_success {ctx : Contracts.ExecutableCallContext}
     result = (if interest > 1 then interest else
       s.storageWords (.contractSlot cdo.toNat IdleCDOEpochVariant.expectedEpochInterest.slot),
       s.storageWords (.contractSlot cdo.toNat IdleCDOEpochVariant.pendingWithdrawFees.slot)) ∧ Jrnl s t := by
-  simp only [IdleCreditVault.prepareStopEpochWithApr0, IdleCreditVault._onlyIdleCDO,
+  simp only [IdleCreditVault.prepareStopEpochWithApr0,
+    IdleCreditVault.prepareStopEpochWithApr0Resolved, IdleCreditVault._onlyIdleCDO,
     IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoGetContractValue,
-    IdleCreditVault._cdoExpectedEpochInterest, bind_assoc_c, pure_bind_c] at h
+    IdleCreditVault._cdoExpectedEpochInterest, bind_assoc_c, pure_bind_c,
+    Bool.false_or, decide_eq_true_eq] at h
   peel sender s1 hsender
   obtain ⟨-, hs1⟩ := msgSender_inv hsender
   subst s1
@@ -43,6 +45,7 @@ theorem stopPrepare_principal0_success {ctx : Contracts.ExecutableCallContext}
   subst s5
   by_cases hi : interest > 1
   · rw [if_pos hi] at h ⊢
+    simp only [bind_assoc_c, pure_bind_c] at h
     peel principal s6 hprincipal
     obtain ⟨hv, hs6⟩ := getStorage_inv hprincipal
     subst s6
@@ -54,6 +57,7 @@ theorem stopPrepare_principal0_success {ctx : Contracts.ExecutableCallContext}
     subst t
     exact ⟨rfl, by rfl⟩
   · rw [if_neg hi] at h ⊢
+    simp only [bind_assoc_c, pure_bind_c] at h
     peel expected s6 hexpected
     have hev := request_linkedWord_read (e := withCallsRd (withCallsRd s c4 r4) c5 r5)
       href (fld := IdleCDOEpochVariant.expectedEpochInterest)
@@ -85,7 +89,8 @@ theorem stopPrepareEmptyHop_success {ctx : Contracts.ExecutableCallContext}
     (h : IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx strat interest s = .success result t) :
     result = (if interest > 1 then interest else s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot,
       s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) ∧ Jrnl (stopPrepareEmptyState s strat) t := by
-  unfold IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 at h
+  unfold IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0
+    IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0Resolved at h
   peel value u hhop
   obtain ⟨hv, ht⟩ := pure_success.mp h
   subst result
@@ -96,11 +101,19 @@ theorem stopPrepareEmptyHop_success {ctx : Contracts.ExecutableCallContext}
   have hp : (s.enterHop s.thisAddress strat).readSlot IdleCreditVault.apr0TotalPrincipal.slot = 0 := by
     exact hP
   obtain ⟨v, hvbody, hu⟩ := (hopCall_success hI.base.this_ne_strat).mp hhop
-  obtain ⟨hval, -⟩ := stopPrepare_principal0_success href hI.base.this_ne_strat.symm hc hp hvbody
+  have hwrap : IdleCreditVault.prepareStopEpochWithApr0 ctx interest
+      (s.enterHop s.thisAddress strat) = .success value v := by
+    simp only [IdleCreditVault.prepareStopEpochWithApr0, Verity.bind, Bind.bind,
+      hvbody, Verity.pure, Pure.pure]
+  obtain ⟨hval, -⟩ := stopPrepare_principal0_success href hI.base.this_ne_strat.symm hc hp hwrap
   have hj : Jrnl (stopPrepareEmptyState s strat) u := by
     apply hopCall_effect' hI.base.this_ne_strat ?_ hhop
     intro post returned hb
-    exact (stopPrepare_principal0_success href hI.base.this_ne_strat.symm hc hp hb).2
+    have hwrap : IdleCreditVault.prepareStopEpochWithApr0 ctx interest
+        (s.enterHop s.thisAddress strat) = .success returned post := by
+      simp only [IdleCreditVault.prepareStopEpochWithApr0, Verity.bind, Bind.bind,
+        hb, Verity.pure, Pure.pure]
+    exact (stopPrepare_principal0_success href hI.base.this_ne_strat.symm hc hp hwrap).2
   refine ⟨?_, hj⟩
   simpa [ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords,
     ContractState.readSlot, ContractState.storage] using hval

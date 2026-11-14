@@ -41,9 +41,13 @@ theorem stopS1_apr0_minted_success {ctx : Contracts.ExecutableCallContext}
     (stopJrnl_readSlot hj n).trans (stopSkim_readSlot hI n)
   peel resolved w hresolve
   rw [stopEpoch_resolveInterest_success 0 v hf.2.base.pb0] at hresolve
-  cases hresolve
+  obtain ⟨hresolved, hw⟩ := ContractResult.success.inj hresolve
+  subst resolved
+  subst w
   peel isProg2 w2 hprog2
-  obtain ⟨rfl, rfl⟩ := getStorage_inv hprog2
+  obtain ⟨hisProg2, hw2⟩ := getStorage_inv hprog2
+  subst isProg2
+  subst w2
   rw [hf.2.base.pb0] at h
   simp only [bne_self_eq_false] at h
   change (IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx strat 0 >>= _) v = .success () t at h

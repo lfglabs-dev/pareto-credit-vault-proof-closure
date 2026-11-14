@@ -335,15 +335,12 @@ theorem managementAccruedState_withJ (X : ContractState) e c r a :
 @[simp] theorem uaBB_withJ (X : ContractState) e c r a b : uaBB (withJ X e c r) a b = uaBB X a b := by
   unfold uaBB; simp only [uaFeeState_withJ, virtualPriceValue_withJ, uaNav_withJ, uaLastNAV_withJ,
     accruedPendingManagementFees_withJ, withJ_readAddrSlot, withJ_readSlot]
-@[simp] theorem uaBB_withJ (X : ContractState) e c r a b : uaBB (withJ X e c r) a b = uaBB X a b := by
-  unfold uaBB; simp only [uaFeeState_withJ, virtualPriceValue_withJ, uaNav_withJ, uaLastNAV_withJ,
-    withJ_readAddrSlot, withJ_readSlot]
 @[simp] theorem uaNewNavAA_withJ (X : ContractState) e c r a b : uaNewNavAA (withJ X e c r) a b = uaNewNavAA X a b := by
   unfold uaNewNavAA; simp only [uaAA_withJ, withJ_readSlot]
 @[simp] theorem uaNewNavBB_withJ (X : ContractState) e c r a b : uaNewNavBB (withJ X e c r) a b = uaNewNavBB X a b := by
   unfold uaNewNavBB; simp only [uaBB_withJ, withJ_readSlot]
 @[simp] theorem uaShutdown_withJ (X : ContractState) e c r a b : uaShutdown (withJ X e c r) a b = uaShutdown X a b := by
-  unfold uaShutdown; simp only [uaBB_withJ, uaNav_withJ, uaLastNAV_withJ, withJ_readSlot]
+  unfold uaShutdown; simp only [uaNewNavBB_withJ, uaNav_withJ, uaLastNAV_withJ, withJ_readSlot]
 theorem uaNavState_withJ (X : ContractState) e c r a b :
     uaNavState (withJ X e c r) a b = withJ (uaNavState X a b) e c r := by
   unfold uaNavState; simp only [uaFeeState_withJ, uaNewNavAA_withJ, uaNewNavBB_withJ, writeSlot_withJ]

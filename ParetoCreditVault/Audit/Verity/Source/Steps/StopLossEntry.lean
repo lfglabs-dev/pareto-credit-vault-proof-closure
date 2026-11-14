@@ -164,9 +164,13 @@ theorem stopS1_loss_cash_success {ctx : Contracts.ExecutableCallContext}
     (stopJrnl_readSlot hj n).trans (stopSkim_readSlot hI n)
   peel resolved w hresolve
   rw [stopEpoch_resolveInterest_success 0 v hf.2.base.pb0] at hresolve
-  cases hresolve
+  obtain ⟨hresolved, hw⟩ := ContractResult.success.inj hresolve
+  subst resolved
+  subst w
   peel isProg w0 hprog
-  obtain ⟨rfl, rfl⟩ := getStorage_inv hprog
+  obtain ⟨hisProg, hw0⟩ := getStorage_inv hprog
+  subst isProg
+  subst w0
   rw [hf.2.base.pb0] at h
   simp only [bne_self_eq_false, Bool.false_eq_true, if_false, Bool.false_or, pure_bind_c] at h
   peel checked w1 hchecked
@@ -284,9 +288,13 @@ theorem stopS1_loss_minted_success {ctx : Contracts.ExecutableCallContext}
     (stopJrnl_readSlot hj n).trans (stopSkim_readSlot hI n)
   peel resolved w hresolve
   rw [stopEpoch_resolveInterest_success 0 v hf.2.base.pb0] at hresolve
-  cases hresolve
+  obtain ⟨hresolved, hw⟩ := ContractResult.success.inj hresolve
+  subst resolved
+  subst w
   peel isProg w0 hprog
-  obtain ⟨rfl, rfl⟩ := getStorage_inv hprog
+  obtain ⟨hisProg, hw0⟩ := getStorage_inv hprog
+  subst isProg
+  subst w0
   rw [hf.2.base.pb0] at h
   simp only [bne_self_eq_false, Bool.false_eq_true, if_false, Bool.false_or, pure_bind_c] at h
   peel checked w1 hchecked

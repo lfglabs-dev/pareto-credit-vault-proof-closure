@@ -23,70 +23,32 @@ theorem stopApr_success {ctx : Contracts.ExecutableCallContext}
     (h : IdleCreditVault.setAprsWithBuffer ctx apr duration buffer s = .success () t) :
     ∃ c r, t = withCallsRd (stopAprState s apr duration buffer) c r := by
   simp only [IdleCreditVault.setAprsWithBuffer] at h
-  peel sender s0 h0
-  obtain ⟨rfl, rfl⟩ := msgSender_inv h0
-  peel cdo s1 h1
-  obtain ⟨rfl, rfl⟩ := getStorageAddr_inv h1
+  peel written s4 hw
+  have hs4 := setStorage_inv hw
+  subst s4
   unfold stopAprState stopScaledAprValue
   split at h
-  · peel running s2 h2
-    obtain ⟨c0, r0, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ h2
-    peel ok s3 h3
-    obtain ⟨_, rfl⟩ := require_inv h3
-    peel written s4 hw
-    have hs4 := setStorage_inv hw
-    subst s4
-    split at h
-    · rename_i hzero
-      rw [if_pos hzero]
-      obtain ⟨c1, r1, ht⟩ := stopEpoch_setApr_success _ _ _ _ h
-      exact ⟨c1, r1, ht⟩
-    · rename_i hnonzero
-      rw [if_neg hnonzero]
-      peel period s5 hperiod
-      obtain ⟨ha, hs5⟩ := addU_success.mp hperiod
-      subst s5
-      have hp := request_add_value ha
-      subst period
-      peel product s6 hproduct
-      obtain ⟨hm, hs6⟩ := mulU_success.mp hproduct
-      subst s6
-      have hmul := request_mul_value hm
-      subst product
-      peel scaled s7 hscaled
-      obtain ⟨hd, hs7⟩ := divU_success.mp hscaled
-      subst s7
-      have hdiv := request_div_value hd
-      subst scaled
-      obtain ⟨c1, r1, ht⟩ := stopEpoch_setApr_success _ _ _ _ h
-      exact ⟨c1, r1, ht⟩
-  · peel skip s2 h2
-    obtain ⟨_, rfl⟩ := pure_success.mp h2
-    peel written s4 hw
-    have hs4 := setStorage_inv hw
-    subst s4
-    split at h
-    · rename_i hzero
-      rw [if_pos hzero]
-      exact stopEpoch_setApr_success _ _ _ _ h
-    · rename_i hnonzero
-      rw [if_neg hnonzero]
-      peel period s5 hperiod
-      obtain ⟨ha, hs5⟩ := addU_success.mp hperiod
-      subst s5
-      have hp := request_add_value ha
-      subst period
-      peel product s6 hproduct
-      obtain ⟨hm, hs6⟩ := mulU_success.mp hproduct
-      subst s6
-      have hmul := request_mul_value hm
-      subst product
-      peel scaled s7 hscaled
-      obtain ⟨hd, hs7⟩ := divU_success.mp hscaled
-      subst s7
-      have hdiv := request_div_value hd
-      subst scaled
-      exact stopEpoch_setApr_success _ _ _ _ h
+  · rename_i hzero
+    rw [if_pos hzero]
+    exact stopEpoch_setApr_success _ _ _ _ h
+  · rename_i hnonzero
+    rw [if_neg hnonzero]
+    peel period s5 hperiod
+    obtain ⟨ha, hs5⟩ := addU_success.mp hperiod
+    subst s5
+    have hp := request_add_value ha
+    subst period
+    peel product s6 hproduct
+    obtain ⟨hm, hs6⟩ := mulU_success.mp hproduct
+    subst s6
+    have hmul := request_mul_value hm
+    subst product
+    peel scaled s7 hscaled
+    obtain ⟨hd, hs7⟩ := divU_success.mp hscaled
+    subst s7
+    have hdiv := request_div_value hd
+    subst scaled
+    exact stopEpoch_setApr_success _ _ _ _ h
 
 /-- The generated strategy deposit's complete storage effect in the CDO world. -/
 def stopStrategyDepositState (s : ContractState) (strat : Address) (amount : Uint256) : ContractState :=
@@ -154,7 +116,7 @@ theorem stopSetScaledApr_success {ctx : Contracts.ExecutableCallContext}
   exact hopCall_effect hI.base.this_ne_strat (fun u t v hh => by
     cases v
     obtain ⟨c, r, rfl⟩ := stopApr_success hh
-    exact jrnl_withCallsRd _ c r) h
+    exact frame_jrnl ⟨c, r, rfl⟩) h
 
 set_option maxHeartbeats 1000000 in
 theorem stopUnpause_success {s t : ContractState}
