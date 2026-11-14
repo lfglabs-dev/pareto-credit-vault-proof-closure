@@ -52,7 +52,7 @@ theorem strategy_claimWithdrawRequest_preserves_instant_epochs {s t : ContractSt
    (claimWithdrawRequest_instant_frame (u := user) (e := e) hSU h).1,
    (claimWithdrawRequest_instant_frame (e := e) hSU h).2,
    hek (.mapUint 229 _) rfl,hek (.mapChain 228 _ _) rfl]
- exact hi.2.instant_epochs e
+ exact (hi.2.instant_epochs e)
 
 theorem cdo_claimWithdrawRequest_preserves_instant_epochs {s t : ContractState}
  {ctx : Contracts.ExecutableCallContext} {v : Unit} (hi : Phase4InvD s)
@@ -68,5 +68,4 @@ theorem cdo_claimWithdrawRequest_preserves_instant_epochs {s t : ContractState}
  obtain ⟨rfl,rfl⟩ := pure_success.mp h
  exact strategy_claimWithdrawRequest_preserves_instant_epochs hi hq
 end ParetoCreditVault.Audit.Verity.Source.Invariant.NormalClaimClosure
-
 
