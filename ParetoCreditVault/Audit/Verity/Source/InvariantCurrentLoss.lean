@@ -248,9 +248,9 @@ set_option maxRecDepth 20000
 set_option maxHeartbeats 8000000
 
 theorem actual_success : ∃ v, IdleCDOEpochVariant.claimWithdrawRequest ctx before = .success v after := by
-  obtain ⟨v,t,h⟩ := ok_of_okB succeeds
- have he : after = t := by simp [after,h]
- exact ⟨v,by simpa only [he] using run_success_iff.mp h⟩
+  obtain ⟨value, state, hrun⟩ := ok_of_okB succeeds
+  have he : after = state := by simp [after, hrun]
+  exact ⟨value, by simpa only [he] using run_success_iff.mp hrun⟩
 
 theorem strategy_success : ∃ v q, IdleCreditVault.claimWithdrawRequest ctx user (before.enterHop cdo strat) = .success v q ∧
  after = before.exitHop q cdo strat := by
@@ -309,5 +309,3 @@ theorem cdo_claimWithdrawRequest_breaks_Phase4InvD : ∃ s t v, Phase4InvD s ∧
  obtain ⟨v,h⟩ := actual_success
  exact ⟨before,after,v,before_Phase4InvD,h,after_not_Phase4InvD⟩
 end ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE
-
-
