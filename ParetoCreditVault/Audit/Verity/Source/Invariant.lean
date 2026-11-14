@@ -38,40 +38,118 @@ theorem before_addresses : strategyOf before = strat ∧ tokenOf before = tok �
  aaOf before = aa ∧ bbOf before = bb ∧ before.thisAddress = cdo := by decide +kernel
 
 theorem underlying_words (k : StorageKey) : before.storageWords (.scoped tok.toNat k) = ClaimPhaseCE.before.storageWords (.scoped tok.toNat k) := by
- have hs : strat.toNat = 3 := by decide +kernel
- have ht : tok.toNat = 4 := by decide +kernel
- simp [before,Links.writeKey,ContractState.writeSlot,ContractState.writeContractSlot,hs,ht]
+  change (if StorageKey.scoped 4 k = .scoped 3 (.mapUint 230 1) then 1000000000000000000 else
+    if StorageKey.scoped 4 k = .scoped 3 (.map 215 user) then 1 else
+    if StorageKey.scoped 4 k = .scoped 3 (.mapChain 219 [user.toNat] 1) then 1 else
+    if StorageKey.scoped 4 k = .contractSlot 3 216 then 1 else
+    if StorageKey.scoped 4 k = .slot IdleCDOEpochVariant.epochEndDate.slot then 1000 else
+    ClaimPhaseCE.before.storageWords (.scoped 4 k)) = _
+  simp only [StorageKey.scoped.injEq, reduceCtorEq, Nat.reduceEqDiff, false_and, if_false]
+  rfl
 
 theorem share_words (u : Address) : before.storageWords (.scoped strat.toNat (.map 101 u)) = ClaimPhaseCE.before.storageWords (.scoped strat.toNat (.map 101 u)) := by
- simp [before,Links.writeKey,ContractState.writeSlot,ContractState.writeContractSlot,strat_nat]
+  change (if StorageKey.scoped 3 (.map 101 u) = .scoped 3 (.mapUint 230 1) then 1000000000000000000 else
+    if StorageKey.scoped 3 (.map 101 u) = .scoped 3 (.map 215 user) then 1 else
+    if StorageKey.scoped 3 (.map 101 u) = .scoped 3 (.mapChain 219 [user.toNat] 1) then 1 else
+    if StorageKey.scoped 3 (.map 101 u) = .contractSlot 3 216 then 1 else
+    if StorageKey.scoped 3 (.map 101 u) = .slot IdleCDOEpochVariant.epochEndDate.slot then 1000 else
+    ClaimPhaseCE.before.storageWords (.scoped 3 (.map 101 u))) = _
+  simp only [StorageKey.scoped.injEq, StorageKey.map.injEq, reduceCtorEq, Nat.reduceEqDiff, true_and, false_and, if_false]
+  rfl
 
 theorem basis_eq (u : Address) : receiptShareBasis before u = receiptShareBasis ClaimPhaseCE.before u := by
+ have frame (k : StorageKey)
+     (h1 : k ≠ .mapUint 230 1) (h2 : k ≠ .map 215 user)
+     (h3 : k ≠ .mapChain 219 [user.toNat] 1) :
+     before.storageWords (.scoped 3 k) = ClaimPhaseCE.before.storageWords (.scoped 3 k) := by
+   change (if StorageKey.scoped 3 k = .scoped 3 (.mapUint 230 1) then 1000000000000000000 else
+     if StorageKey.scoped 3 k = .scoped 3 (.map 215 user) then 1 else
+     if StorageKey.scoped 3 k = .scoped 3 (.mapChain 219 [user.toNat] 1) then 1 else
+     if StorageKey.scoped 3 k = .contractSlot 3 216 then 1 else
+     if StorageKey.scoped 3 k = .slot IdleCDOEpochVariant.epochEndDate.slot then 1000 else
+     ClaimPhaseCE.before.storageWords (.scoped 3 k)) = _
+   simp only [StorageKey.scoped.injEq, true_and, h1, h2, h3, reduceCtorEq, if_false]
  have ho : strategyOf ClaimPhaseCE.before = strat := by decide +kernel
  unfold receiptShareBasis
  rw [before_addresses.1,ho]
- simp [before,Links.writeKey,ContractState.writeSlot,ContractState.writeContractSlot,strat_nat]
+ change _ = _
+ have hs : strat.toNat = 3 := strat_nat
+ simp only [hs]
+ rw [frame (.map 209 u) (by simp) (by simp) (by simp),
+   frame (.map 210 u) (by simp) (by simp) (by simp),
+   frame (.map 227 u) (by simp) (by simp) (by simp),
+   frame (.mapChain 219 [u.toNat] 0) (by simp) (by simp) (by simp),
+   frame (.mapChain 219 [u.toNat] 2) (by simp) (by simp) (by simp)]
 
-theorem principal_other_zero (u : Address) (hu : u ≠ user) : before.storageWords (.scoped strat.toNat (.mapChain 219 [u.toNat] 0)) = 0 := by
+theorem base_principal_zero (u : Address) (offset : Nat) : cdoBase.storageWords (.scoped 3 (.mapChain 219 [u.toNat] offset)) = 0 := by
+ simp [cdoBase, Links.writeKey, Links.writeScopedAddr, ContractState.writeSlot,
+   ContractState.writeAddrSlot, ContractState.withStorageWords, _root_.Verity.defaultState]
+
+theorem epoch_principal_zero (u : Address) (offset : Nat) : epochDD.storageWords (.scoped 3 (.mapChain 219 [u.toNat] offset)) = 0 := by
+ have hs : strat.toNat = 3 := by decide +kernel
+ have ha : aa.toNat = 1 := by decide +kernel
+ simp only [epochDD, Links.writeScopedAddr, Links.writeKey, ContractState.withStorageWords,
+   hs, StorageKey.scoped.injEq, reduceCtorEq, and_false, if_false]
+ simp only [epochBase, Links.writeKey, ContractState.writeContractSlot, ContractState.writeSlot,
+   ContractState.withStorageWords, hs, ha, Nat.reduceBEq, Bool.false_eq_true, if_false,
+   beq_iff_eq, StorageKey.scoped.injEq, reduceCtorEq, Nat.reduceEqDiff,
+   false_and, and_false, true_and, if_false]
+ exact base_principal_zero u offset
+
+theorem ce4_principal_zero (u : Address) (offset : Nat) : CE4Deployed.before.storageWords (.scoped 3 (.mapChain 219 [u.toNat] offset)) = 0 := by
+ have hs : strat.toNat = 3 := by decide +kernel
+ have ht : tok.toNat = 4 := by decide +kernel
+ have ha : aa.toNat = 1 := by decide +kernel
+ simp only [CE4Deployed.before, Links.writeKey, ContractState.writeContractSlot, ContractState.writeSlot,
+   ContractState.withStorageWords, hs, ht, Nat.reduceBEq, Bool.false_eq_true, if_false,
+   beq_iff_eq, StorageKey.scoped.injEq, reduceCtorEq, Nat.reduceEqDiff,
+   false_and, true_and, if_false]
+ simp only [CE4.before, Links.writeScopedAddr, Links.writeKey, ContractState.writeContractSlot, ContractState.writeSlot,
+   ContractState.withStorageWords, hs, ha, Nat.reduceBEq, Bool.false_eq_true, if_false,
+   beq_iff_eq, StorageKey.scoped.injEq, reduceCtorEq, false_and, true_and, if_false]
+ exact epoch_principal_zero u offset
+
+theorem legacy_principal_zero (u : Address) (hu : u ≠ user) (offset : Nat) : AprPrepareCE.before.storageWords (.scoped strat.toNat (.mapChain 219 [u.toNat] offset)) = 0 := by
  have hs : strat.toNat = 3 := by decide +kernel
  have ht : tok.toNat = 4 := by decide +kernel
  have ha : aa.toNat = 1 := by decide +kernel
  have hb : bb.toNat = 2 := by decide +kernel
  have hc : cdo.toNat = 7 := by decide +kernel
  have hn : u.toNat ≠ user.toNat := Steps.natne hu
- simp [before,ClaimPhaseCE.before,AprPrepareCE.before,LegacyReset.before,CE4Deployed.before,CE4.before,epochDD,epochBase,cdoBase,
-   Links.writeKey,Links.writeScopedAddr,ContractState.writeContractSlot,ContractState.writeSlot,
-   ContractState.writeAddrSlot,ContractState.withStorageWords,Verity.defaultState,hs,ht,ha,hb,hc,hn]
+ simp only [AprPrepareCE.before, ContractState.writeContractSlot, ContractState.writeSlot,
+   ContractState.withStorageWords, hs, Nat.reduceBEq, Bool.false_eq_true, if_false,
+   beq_iff_eq, reduceCtorEq, if_false]
+ simp only [LegacyReset.before, Links.writeKey, ContractState.writeContractSlot, ContractState.writeSlot,
+   ContractState.withStorageWords, hs, Nat.reduceBEq, Bool.false_eq_true, if_false,
+   beq_iff_eq, StorageKey.scoped.injEq, StorageKey.mapChain.injEq, reduceCtorEq,
+   List.cons.injEq, hn, false_and, true_and, and_true, if_false]
+ exact ce4_principal_zero u offset
+
+theorem principal_other_zero (u : Address) (hu : u ≠ user) : before.storageWords (.scoped strat.toNat (.mapChain 219 [u.toNat] 0)) = 0 := by
+ have frame : before.storageWords (.scoped strat.toNat (.mapChain 219 [u.toNat] 0)) =
+     ClaimPhaseCE.before.storageWords (.scoped strat.toNat (.mapChain 219 [u.toNat] 0)) := by
+   change (if StorageKey.scoped 3 (.mapChain 219 [u.toNat] 0) = .scoped 3 (.mapUint 230 1) then 1000000000000000000 else
+     if StorageKey.scoped 3 (.mapChain 219 [u.toNat] 0) = .scoped 3 (.map 215 user) then 1 else
+     if StorageKey.scoped 3 (.mapChain 219 [u.toNat] 0) = .scoped 3 (.mapChain 219 [user.toNat] 1) then 1 else
+     if StorageKey.scoped 3 (.mapChain 219 [u.toNat] 0) = .contractSlot 3 216 then 1 else
+     if StorageKey.scoped 3 (.mapChain 219 [u.toNat] 0) = .slot IdleCDOEpochVariant.epochEndDate.slot then 1000 else
+     ClaimPhaseCE.before.storageWords (.scoped 3 (.mapChain 219 [u.toNat] 0))) = _
+   simp only [StorageKey.scoped.injEq, StorageKey.mapChain.injEq, reduceCtorEq,
+     Nat.reduceEqDiff, and_false, if_false]
+   rfl
+ rw [frame, ClaimPhaseCE.strategy_words]
+ exact legacy_principal_zero u hu 0
 
 theorem open_principal_eq (u : Address) : openAPR0Principal before u = openAPR0Principal ClaimPhaseCE.before u := by
- by_cases hu : u = user
- · subst u; decide +kernel
- · have hn : u.toNat ≠ user.toNat := Steps.natne hu
-   have ho : strategyOf ClaimPhaseCE.before = strat := by decide +kernel
-   have hp : ClaimPhaseCE.before.storageWords (.scoped strat.toNat (.mapChain 219 [u.toNat] 0)) = 0 := by
-     simpa [before,Links.writeKey,ContractState.writeSlot,ContractState.writeContractSlot,strat_nat] using principal_other_zero u hu
-   unfold openAPR0Principal
-   simp only [before_addresses.1,ho,principal_other_zero u hu,hp]
-   split_ifs <;> rfl
+  by_cases hu : u = user
+  · subst u; decide +kernel
+  · have ho : strategyOf ClaimPhaseCE.before = strat := by decide +kernel
+    have hp : ClaimPhaseCE.before.storageWords (.scoped strat.toNat (.mapChain 219 [u.toNat] 0)) = 0 := by
+      rw [ClaimPhaseCE.strategy_words]
+      exact legacy_principal_zero u hu 0
+    unfold openAPR0Principal
+    simp only [before_addresses.1, ho, principal_other_zero u hu, hp,
+      show (0 : Uint256).val = 0 from rfl, ite_self]
 
 theorem before_deployState : DeployState before := by
  refine ⟨?_,?_,?_,?_,?_⟩
@@ -96,6 +174,23 @@ theorem before_deployState : DeployState before := by
    · exact (before.storageWords (.contractSlot strat.toNat 103)).isLt
  · unfold RecoveryInitialized; decide +kernel
  · constructor <;> decide +kernel
+
+theorem stamp_other_zero (u : Address) (hu : u ≠ user) :
+    before.storageWords (.scoped strat.toNat (.mapChain 219 [u.toNat] 1)) = 0 := by
+  have hn := Steps.natne hu
+  have frame : before.storageWords (.scoped strat.toNat (.mapChain 219 [u.toNat] 1)) =
+      ClaimPhaseCE.before.storageWords (.scoped strat.toNat (.mapChain 219 [u.toNat] 1)) := by
+    change (if StorageKey.scoped 3 (.mapChain 219 [u.toNat] 1) = .scoped 3 (.mapUint 230 1) then 1000000000000000000 else
+      if StorageKey.scoped 3 (.mapChain 219 [u.toNat] 1) = .scoped 3 (.map 215 user) then 1 else
+      if StorageKey.scoped 3 (.mapChain 219 [u.toNat] 1) = .scoped 3 (.mapChain 219 [user.toNat] 1) then 1 else
+      if StorageKey.scoped 3 (.mapChain 219 [u.toNat] 1) = .contractSlot 3 216 then 1 else
+      if StorageKey.scoped 3 (.mapChain 219 [u.toNat] 1) = .slot IdleCDOEpochVariant.epochEndDate.slot then 1000 else
+      ClaimPhaseCE.before.storageWords (.scoped 3 (.mapChain 219 [u.toNat] 1))) = _
+    simp only [StorageKey.scoped.injEq, StorageKey.mapChain.injEq, reduceCtorEq,
+      List.cons.injEq, hn, true_and, false_and, and_true, if_false]
+    rfl
+  rw [frame, ClaimPhaseCE.strategy_words]
+  exact legacy_principal_zero u hu 1
 
 set_option maxHeartbeats 200000 in
 theorem before_Phase4InvD : Phase4InvD before := by
@@ -136,12 +231,7 @@ theorem before_Phase4InvD : Phase4InvD before := by
      have ht : tok.toNat = 4 := by decide +kernel
      have ha : aa.toNat = 1 := by decide +kernel
      have hb : bb.toNat = 2 := by decide +kernel
-     have hc : cdo.toNat = 7 := by decide +kernel
-     have hstamp : before.storageWords (.scoped strat.toNat (.mapChain 219 [u.toNat] 1)) = 0 := by
-       simp [before,ClaimPhaseCE.before,AprPrepareCE.before,LegacyReset.before,CE4Deployed.before,CE4.before,epochDD,epochBase,cdoBase,
-         Links.writeKey,Links.writeScopedAddr,ContractState.writeContractSlot,ContractState.writeSlot,
-         ContractState.writeAddrSlot,ContractState.withStorageWords,Verity.defaultState,hs,ht,ha,hb,hc,hn]
-     simp [before_addresses.1,hstamp]
+     simp [before_addresses.1, stamp_other_zero u hu]
  · intro hend _
    have he : before.readSlot IdleCDOEpochVariant.epochEndDate.slot = 1000 := by decide +kernel
    rw [hend] at he
