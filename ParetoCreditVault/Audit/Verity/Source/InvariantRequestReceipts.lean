@@ -68,7 +68,7 @@ theorem cdo_requestWithdraw_preserves_foreign_stampRange {s t : ContractState}
    hf _ (by simp [OwnAlias,hns]) (by simp [WfKey,StorageKey.isPlainNonSlot])
      (by simp [RequestW,AccW,SkimW,BurnW,StratReqW,hnu])
  rw [hst,he,hp 0,hp 1]
- exact hi.2.stamp_range u
+ exact (hi.2.stamp_range u)
 
 theorem cdo_requestWithdraw_receipt_nonvacuous : ∃ s t v, Phase4InvD s ∧
  RefinesPareto Steps.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
@@ -94,5 +94,3 @@ theorem cdo_requestWithdraw_receipt_nonvacuous : ∃ s t v, Phase4InvD s ∧
    cdo_requestWithdraw_preserves_cdoNoReceipts href hkey CdoRequestNonvacuity.before_Phase4InvD hself hrun,
    cdo_requestWithdraw_preserves_foreign_stampRange href hkey CdoRequestNonvacuity.before_Phase4InvD (Ne.symm hself) hrun⟩
 end ParetoCreditVault.Audit.Verity.Source.Invariant.CdoRequestClosure
-
-
