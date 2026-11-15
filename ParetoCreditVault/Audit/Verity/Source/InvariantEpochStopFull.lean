@@ -420,6 +420,7 @@ theorem stopS1_stopped {strat tok aa : Address}
     | exact stop_beforeStop_frame _
     | exact stop_skim_frame _
     | exact stop_of_cdo (stopEpoch_resolveInterest_frame _ _ _ _)
+    | exact stop_prepareResolved_frame _ _ _ _ ha
     | exact stop_prepare_frame _ _ _ ha
     | exact stop_stratPending_frame _
     | exact stop_contractTokenBalance_frame _ _
