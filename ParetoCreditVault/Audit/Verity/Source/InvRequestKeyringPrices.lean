@@ -137,7 +137,7 @@ theorem cdo_requestWithdraw_preserves_checkpointPair {ctx : Contracts.Executable
       have hrefU := href_of_keep href (hkU.trans (keep_withJ _ e1 c1 r1))
       peel u0 s11 hund
       have hfloor := request_trancheToUnderlyings_checked_floor hund
-      simp only [lastSavedNAVValue_withJ] at hfloor
+      simp only [lastSavedNAVValue_withJ, supplyAt_withJ] at hfloor
       obtain ⟨hundv, hundf⟩ := trancheToUnderlyings_value hund
       obtain ⟨e1, c1, r1, rfl⟩ := (frame_jrnl hundf).of_withJ.exists'
       have hwU := (hw.of_keep hkU).withJ' (e := e1) (c := c1) (r := r1)
@@ -181,10 +181,10 @@ theorem cdo_requestWithdraw_preserves_checkpointPair {ctx : Contracts.Executable
             (X := withJ (epochPrelude s strat tok) e1 c1 r1)
             (requestTrancheDomain_withJ e1 c1 r1 hip)
             hwU' hthis' hsndU' hi.1.1.1.2.tranches_distinct htr (request_checkpointPair_withJ e1 c1 r1 hpU)
-            (by simpa only [lastSavedNAVValue_withJ] using hfloor) h
+            (by simpa only [lastSavedNAVValue_withJ, supplyAt_withJ] using hfloor) h
         · rw [if_neg hgt] at h
           peelu
-          have hres := reqNormal_preserves_checkpointPair (X := withJ (epochPrelude s strat tok) e1 c1 r1) hrefU' hwU' (requestTrancheDomain_withJ e1 c1 r1 hip) hthis' hsndU' hi.1.1.1.2.tranches_distinct htr (request_checkpointPair_withJ e1 c1 r1 hpU) (by simpa only [lastSavedNAVValue_withJ] using hfloor) h
+          have hres := reqNormal_preserves_checkpointPair (X := withJ (epochPrelude s strat tok) e1 c1 r1) hrefU' hwU' (requestTrancheDomain_withJ e1 c1 r1 hip) hthis' hsndU' hi.1.1.1.2.tranches_distinct htr (request_checkpointPair_withJ e1 c1 r1 hpU) (by simpa only [lastSavedNAVValue_withJ, supplyAt_withJ] using hfloor) h
           have hI' : ¬ instantTaken (epochPrelude s strat tok) strat := by
             intro hh
             apply hgt
@@ -196,7 +196,7 @@ theorem cdo_requestWithdraw_preserves_checkpointPair {ctx : Contracts.Executable
         have hwU' := (hw.of_keep hkU).withJ' (e := e1) (c := c1) (r := r1)
         have hrefU' := href_of_keep href (hkU.trans (keep_withJ _ e1 c1 r1))
         subst ham hu0
-        have hres := reqNormal_preserves_checkpointPair (X := withJ (epochPrelude s strat tok) e1 c1 r1) hrefU' hwU' (requestTrancheDomain_withJ e1 c1 r1 hip) hthis hsndU hi.1.1.1.2.tranches_distinct htr (request_checkpointPair_withJ e1 c1 r1 hpU) (by simpa only [lastSavedNAVValue_withJ] using hfloor) h
+        have hres := reqNormal_preserves_checkpointPair (X := withJ (epochPrelude s strat tok) e1 c1 r1) hrefU' hwU' (requestTrancheDomain_withJ e1 c1 r1 hip) hthis hsndU hi.1.1.1.2.tranches_distinct htr (request_checkpointPair_withJ e1 c1 r1 hpU) (by simpa only [lastSavedNAVValue_withJ, supplyAt_withJ] using hfloor) h
         have hI' : ¬ instantTaken (epochPrelude s strat tok) strat := by
           intro hh
           exact hI (hiev'.trans hh.1)
