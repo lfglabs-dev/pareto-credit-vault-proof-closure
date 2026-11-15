@@ -31,7 +31,7 @@ theorem stopS1_preparation_prefix {ctx : Contracts.ExecutableCallContext}
   cases ignored
   peel resolved w hresolve
   peel isProg2 w2 hprog2
-  obtain ⟨rfl, rfl⟩ := getStorage_inv hprog2
+  obtain ⟨rfl, hw2⟩ := getStorage_inv hprog2; subst w2
   peel prepared z hprepare
   exact ⟨v,w,z,resolved,prepared,hskim,hresolve,hprepare⟩
 
@@ -65,7 +65,7 @@ theorem public_override_stop_preparation_prefix {ctx : Contracts.ExecutableCallC
     rw [stopEpoch_resolveInterest_success interest v hf.2.base.pb0] at hresolve
     cases hresolve
     rfl
-  subst hw_eq
+  subst w
   rw [hf.2.base.pb0, bne_self_eq_false] at hprepare
   exact ⟨u,v,v,z,resolved,prepared,hju,hskim,hresolve,hprepare⟩
 
@@ -115,7 +115,7 @@ theorem stopS1_nonempty_cash_preparation_suffix {ctx : Contracts.ExecutableCallC
   rw [stopEpoch_resolveInterest_success interest v hf.2.base.pb0] at hresolve
   cases hresolve
   peel isProg2 w2 hprog2
-  obtain ⟨rfl, rfl⟩ := getStorage_inv hprog2
+  obtain ⟨rfl, hw2⟩ := getStorage_inv hprog2; subst w2
   rw [hf.2.base.pb0] at h
   simp only [bne_self_eq_false] at h
   change (IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx strat interest >>= _) v = .success () t at h
