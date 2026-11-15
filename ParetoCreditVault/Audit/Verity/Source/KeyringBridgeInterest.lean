@@ -36,7 +36,7 @@ inductive InterestStep (strat tok aa bb : Address) : ContractState → ContractS
 
 /-- The write-off constructor uses only genuine generated success, wiring,
 and explicit arithmetic bounds at its fixed post-skim input checkpoint. -/
-theorem writeoff_step (_hP : Pending.WriteOffInterest) {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}
+theorem writeoff_step {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}
     {amount : Uint256} {tr : Address} {s t : ContractState}
     (href : RefinesPareto ctx s.thisAddress strat tok) (hw : CdoWired strat tok aa bb s)
     (h : IdleCDOEpochVariant.writeOffDeposit ctx amount tr s = .success () t)
@@ -44,7 +44,7 @@ theorem writeoff_step (_hP : Pending.WriteOffInterest) {ctx : Contracts.Executab
     InterestStep strat tok aa bb s t (-(writeoffPreSpec s strat tok amount tr : Int)) :=
   InterestStep.writeoff href hw math h
 
-theorem interestStep_sound (hP : Pending.WriteOffInterest) {strat tok aa bb : Address} {s t : ContractState} {delta : Int}
+theorem interestStep_sound {strat tok aa bb : Address} {s t : ContractState} {delta : Int}
     (h : InterestStep strat tok aa bb s t delta) :
     ((t.readSlot expectedEpochInterestSlot).val : Int) = (s.readSlot expectedEpochInterestSlot).val + delta := by
   cases h with
@@ -68,7 +68,7 @@ theorem interestStep_sound (hP : Pending.WriteOffInterest) {strat tok aa bb : Ad
   | @request ctx allowed fails s t amount tr v href hw h =>
     rw [KeyringBridge.cdo_requestWithdraw_expectedEpochInterest allowed fails href hw h]; omega
   | writeoff href hw math h =>
-    have hd := writeOffDeposit_spec hP href hw h math
+    have hd := writeOffDeposit_spec href hw h math
     omega
   | preserve entry frame h =>
     have he := (frame s _ t trivial h).1
@@ -82,16 +82,16 @@ inductive InterestTrace (strat tok aa bb : Address) : ContractState → Contract
       (tail : InterestTrace strat tok aa bb u t rest) :
       InterestTrace strat tok aa bb s t (d + rest)
 
-theorem interestTrace_sound (hP : Pending.WriteOffInterest) {strat tok aa bb : Address} {s t : ContractState} {delta : Int}
+theorem interestTrace_sound {strat tok aa bb : Address} {s t : ContractState} {delta : Int}
     (h : InterestTrace strat tok aa bb s t delta) :
     ((t.readSlot expectedEpochInterestSlot).val : Int) = (s.readSlot expectedEpochInterestSlot).val + delta := by
   induction h with
   | nil => omega
-  | cons step tail ih => have hs := interestStep_sound hP step; omega
+  | cons step tail ih => have hs := interestStep_sound step; omega
 
 /-- Forward specification: the stopping commitment is spec(start) plus the
 sum of independently specified deltas, with no reconstructed start argument. -/
-theorem start_trace_correctEpochInterest (hP : Pending.WriteOffInterest) {startCtx : Contracts.ExecutableCallContext}
+theorem start_trace_correctEpochInterest {startCtx : Contracts.ExecutableCallContext}
     {strat tok aa bb : Address} {s started stopping : ContractState} {delta : Int}
     (hne_s : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
     (hne_t : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.token.slot)
@@ -108,11 +108,11 @@ theorem start_trace_correctEpochInterest (hP : Pending.WriteOffInterest) {startC
       Interest1.adjustmentOf started = 0 := by
   obtain ⟨u, nav, u', hu, hv, hs⟩ := Interest1Start.startEpoch_expectedEpochInterest
     s started startCtx hne_s hne_t hts hpb hw hstart
-  have ht := interestTrace_sound hP htrace
+  have ht := interestTrace_sound htrace
   exact ⟨u, nav, u', hu, hv, by rw [ht, hs.1], hs.2⟩
 
 
-theorem start_trace_cash_settlement (hW : Pending.WriteOffInterest) {startCtx stopCtx : Contracts.ExecutableCallContext}
+theorem start_trace_cash_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}
     {strat tok aa bb : Address} {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hne_s : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
     (hne_t : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.token.slot)
@@ -137,10 +137,10 @@ theorem start_trace_cash_settlement (hW : Pending.WriteOffInterest) {startCtx st
         (started.readSlot expectedEpochInterestSlot).val
         (settled.readSlot IdleCDOEpochVariant.lastEpochInterest.slot).val
         (Interest1.adjustmentOf started) delta (cashChargedFees (stopPullState (stopNormalCashPrefixState stopping strat tok) strat (EVM.Uint256.add (stopping.readSlot expectedEpochInterestSlot) (stopping.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)))) strat tok (stopping.readSlot expectedEpochInterestSlot) (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) := by
-  obtain ⟨u, nav, u', hu, hv, hs, hadj⟩ := start_trace_correctEpochInterest hW
+  obtain ⟨u, nav, u', hu, hv, hs, hadj⟩ := start_trace_correctEpochInterest
     hne_s hne_t hts hpb hw hstart htrace
   have he := stopEpoch_cash_interest href hI hST hC hUT hP hM hReady h
-  have ht := interestTrace_sound hW htrace
+  have ht := interestTrace_sound htrace
   refine ⟨u, nav, u', hu, hv, ?_, ?_⟩
   · exact ⟨by omega, hadj⟩
   ·
@@ -153,7 +153,7 @@ theorem start_trace_cash_settlement (hW : Pending.WriteOffInterest) {startCtx st
     omega
 
 /-- Pairs the unchanged start predicate with the local independent formula on the ACTUAL STOP interest slot. -/
-theorem start_trace_minted_settlement (hW : Pending.WriteOffInterest) {startCtx stopCtx : Contracts.ExecutableCallContext}
+theorem start_trace_minted_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}
     {strat tok aa bb : Address} {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hne_s : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
     (hne_t : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.token.slot)
@@ -178,10 +178,10 @@ theorem start_trace_minted_settlement (hW : Pending.WriteOffInterest) {startCtx 
         (started.readSlot expectedEpochInterestSlot).val
         (settled.readSlot IdleCDOEpochVariant.lastEpochInterest.slot).val
         (Interest1.adjustmentOf started) delta (mintChargedFees (stopPullState (stopNormalCashPrefixState stopping strat tok) strat (EVM.Uint256.add 0 (stopping.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)))) strat tok (stopping.readSlot expectedEpochInterestSlot) (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) := by
-  obtain ⟨u, nav, u', hu, hv, hs, hadj⟩ := start_trace_correctEpochInterest hW
+  obtain ⟨u, nav, u', hu, hv, hs, hadj⟩ := start_trace_correctEpochInterest
     hne_s hne_t hts hpb hw hstart htrace
   have he := stopEpoch_minted_interest href hI hST hC hUT hP hM hReady h
-  have ht := interestTrace_sound hW htrace
+  have ht := interestTrace_sound htrace
   refine ⟨u, nav, u', hu, hv, ?_, ?_⟩
   · exact ⟨by omega, hadj⟩
   ·

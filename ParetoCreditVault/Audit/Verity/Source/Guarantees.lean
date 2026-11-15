@@ -488,7 +488,7 @@ Conclusion: there is a NAV observation `nav` taken by `startEpoch` such that
 `pendingFees + max(calcInterest(nav, apr, duration) + adjustment, 0)` and clears
 the adjustment, and `lastEpochInterest` at `settled` equals that commitment plus
 `delta` minus the fees charged in cash mode. -/
-theorem interest1_episode_cash_settlement (hW : Pending.WriteOffInterest)
+theorem interest1_episode_cash_settlement
     {startCtx stopCtx : Contracts.ExecutableCallContext} {bb : Address}
     {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hInvStart : InvFacts s) (hInvStop : InvFacts stopping)
@@ -520,14 +520,14 @@ theorem interest1_episode_cash_settlement (hW : Pending.WriteOffInterest)
           (strategyOf stopping) (tokenOf stopping)
           (stopping.readSlot Steps.expectedEpochInterestSlot)
           (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) :=
-  G5Interest.interest1_episode_cash_settlement hW hInvStart hInvStop hStart hTrace hRefines
+  G5Interest.interest1_episode_cash_settlement hInvStart hInvStop hStart hTrace hRefines
     hNoApr0 hCash hPull hStop
 
 /-- `INTEREST-1-EPISODE-SETTLEMENT`, minted mode (proven variant). Same as the
 cash mode, except that interest is minted (`isInterestMinted ≠ 0`), the
 borrower pull covers only pending withdrawals, and the fees are the
 minted-mode fees. -/
-theorem interest1_episode_minted_settlement (hW : Pending.WriteOffInterest)
+theorem interest1_episode_minted_settlement
     {startCtx stopCtx : Contracts.ExecutableCallContext} {bb : Address}
     {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hInvStart : InvFacts s) (hInvStop : InvFacts stopping)
@@ -559,13 +559,13 @@ theorem interest1_episode_minted_settlement (hW : Pending.WriteOffInterest)
           (strategyOf stopping) (tokenOf stopping)
           (stopping.readSlot Steps.expectedEpochInterestSlot)
           (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) :=
-  G5Interest.interest1_episode_minted_settlement hW hInvStart hInvStop hStart hTrace hRefines
+  G5Interest.interest1_episode_minted_settlement hInvStart hInvStop hStart hTrace hRefines
     hNoApr0 hMinted hPull hStop
 
 /-- `INTEREST-1` witness. From a fresh generated deployment (`InvFacts` proved),
 a real `startEpoch` records exactly the pinned start formula and clears the
 signed adjustment. -/
-theorem interest1_episode_witness (hW : Pending.WriteOffInterest) :
+theorem interest1_episode_witness :
     ∃ (s started : ContractState),
       InvFacts s ∧
       IdleCDOEpochVariant.startEpoch Steps.Witness.ctx s = .success () started ∧
@@ -578,7 +578,7 @@ theorem interest1_episode_witness (hW : Pending.WriteOffInterest) :
               (Interest1.strategyApr s).val (s.readSlot Steps.epochDurationSlot).val
               (Interest1.adjustmentOf s) : Int) + 0 ∧
         Interest1.adjustmentOf started = 0 :=
-  G5Interest.interest1_joint_witness hW
+  G5Interest.interest1_joint_witness
 
 /-! ## 4. `APR0-1`: zero-APR principal once and realized-interest share
 
@@ -1666,4 +1666,3 @@ theorem price1_virtualPriceAux_AA_ge_saved_when_bb_absorbs
         exact tail_ge hltnb (by omega) h
 
 end ParetoCreditVault.Audit.Verity.Source.Guarantees
-

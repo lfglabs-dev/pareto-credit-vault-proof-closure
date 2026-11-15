@@ -5,38 +5,16 @@ Every difference from `6599011a` that is not a pure file move is listed below wi
 
 ---
 
-## 1. `Pending.WriteOffInterest`, `writeOffDeposit_interest`, the `writeOff*` declarations, and threaded `Pending.WriteOffInterest` arguments
+## 1. Write-off theorem, definitions, and discharged assumption
 
-### 1.1 `Pending.WriteOffInterest` (new definition)
-- **Name**: `ParetoCreditVault.Audit.Verity.Source.Pending.WriteOffInterest`
-- **Location**: `ParetoCreditVault/Audit/Verity/Source/Pending.lean:43` (added in commit `37d7cc0`)
-- **Old text (`6599011a`)**: *(none — new declaration)*
-- **New text (`unblock`, `ParetoCreditVault/Audit/Verity/Source/Pending.lean:43-64`)**:
-  ```lean
-  def WriteOffInterest : Prop :=
-    ∀ {ctx : Contracts.ExecutableCallContext}
-      {strat tok aa bb : Address} {amount : Uint256} {tr : Address} {s t : ContractState}
-      (_href : RefinesPareto ctx s.thisAddress strat tok) (_hw : CdoWired strat tok aa bb s)
-      (_h : IdleCDOEpochVariant.writeOffDeposit ctx amount tr s = .success () t),
-      ∃ U u und,
-        Jrnl (epochPrelude s strat tok) U ∧
-        IdleCDOEpochVariant._trancheToUnderlyings amount tr U = .success und u ∧
-        RefinesPareto ctx u.thisAddress strat tok ∧ CdoWired strat tok aa bb u ∧
-        u.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot =
-          s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot ∧
-        u.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot =
-          s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot ∧
-        u.readSlot IdleCDOEpochVariant.openingUnclaimedFees.slot =
-          s.readSlot IdleCDOEpochVariant.openingUnclaimedFees.slot ∧
-        (t.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val =
-          writeOffPostExpected u und ∧
-        ((s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val ≤
-          (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val →
-          (t.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val +
-            writeOffInterest u und =
-            (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val)
-  ```
-- **Reason**: Packages the single pending proof obligation for `writeOffDeposit_interest` after commit `440fe500bf` updated `IdleCDOEpochVariant.writeOffDeposit` to run `_updateAccounting` (`epochPrelude`) before `_trancheToUnderlyings` and compute proportional fee-floored write-off interest.
+### 1.1 Discharge integration
+The temporary write-off proposition introduced in `37d7cc0` is removed.
+Candidate `aa3eb032f68be63abf85836ff1777749ee77133c` supplies the proof body
+ported into the current `Interest1Stop.writeOffDeposit_interest` layout.
+The statement below retains the approved post-state formula and guarded
+reconciliation. Downstream theorem parameters carrying the former obligation
+are removed, while all other premises are retained. Compilation and same-head
+gates remain outstanding; this records the source change, not certification.
 
 ### 1.2 `Interest1Stop.writeOffBase`, `Interest1Stop.writeOffRawInterest`, `Interest1Stop.writeOffPostExpected` (new helper definitions)
 - **Names**:
@@ -109,7 +87,7 @@ Every difference from `6599011a` that is not a pure file move is listed below wi
   ```
 - **New text (`unblock`, `ParetoCreditVault/Audit/Verity/Source/Interest1Stop.lean:265-285`)**:
   ```lean
-  theorem writeOffDeposit_interest (hP : Pending.WriteOffInterest) {ctx : Contracts.ExecutableCallContext}
+  theorem writeOffDeposit_interest {ctx : Contracts.ExecutableCallContext}
       {strat tok aa bb : Address} {amount : Uint256} {tr : Address} {s t : ContractState}
       (href : RefinesPareto ctx s.thisAddress strat tok) (hw : CdoWired strat tok aa bb s)
       (h : IdleCDOEpochVariant.writeOffDeposit ctx amount tr s = .success () t) :
@@ -129,10 +107,10 @@ Every difference from `6599011a` that is not a pure file move is listed below wi
           (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val →
           (t.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val +
             writeOffInterest u und =
-            (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val) :=
-    hP href hw h
+            (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val) := by
+    -- Proof body ported from aa3eb032; see Interest1Stop.lean.
   ```
-- **Reason**: Restated for the `440fe500bf` `writeOffDeposit` body (which runs `_updateAccounting` (`epochPrelude`) before `_trancheToUnderlyings` and uses the fee-floored proportional formula) and parameterized by `(hP : Pending.WriteOffInterest)`.
+- **Reason**: Restated for the `440fe500bf` `writeOffDeposit` body (which runs `_updateAccounting` (`epochPrelude`) before `_trancheToUnderlyings` and uses the fee-floored proportional formula). The integration supplies a proof instead of an assumed obligation.
 
 ### 1.5 `Interest1Stop.writeoffSpec`, `Interest1Stop.WriteoffMath`, `Interest1Stop.writeOffInterest_spec`, `Interest1Stop.writeoffPreSpec`
 - **Names & Locations**:
@@ -184,73 +162,73 @@ Every difference from `6599011a` that is not a pure file move is listed below wi
   ```
 - **Reason**: Aligns `writeoffSpec`, `WriteoffMath`, `writeOffInterest_spec`, and `writeoffPreSpec` with the `440fe500bf` `writeOffDeposit` implementation (evaluating on `epochPrelude s strat tok` and requiring the fee-floor premise `pendingWithdrawFees ≤ expectedEpochInterest` for additive interest reduction).
 
-### 1.6 Declarations that gained `(hP / hW : Pending.WriteOffInterest)`
+### 1.6 Downstream declarations after removal of the temporary assumption
 - **Commits**: `37d7cc0` (`Interest1Stop.lean`) and `81208a2` (`KeyringBridgeInterest.lean`, `G5Interest.lean`, `Guarantees.lean`)
-- **Reason**: Thread the single pending hypothesis `Pending.WriteOffInterest` explicitly through every downstream theorem that depends on `writeOffDeposit_interest`.
+- **Reason**: The temporary assumption threaded by these commits is now removed from all downstream theorem headers and calls. The old/new headers below describe the integrated result; line numbers refer to the historical checkpoints.
 - **Exact declaration headers (`6599011a` → `unblock`)**:
   1. `Interest1Stop.writeOffDeposit_spec` (`ParetoCreditVault/Audit/Verity/Source/Interest1Stop.lean:808` → `:668`):
      - Old: `theorem writeOffDeposit_spec {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}`
-     - New: `theorem writeOffDeposit_spec (hP : Pending.WriteOffInterest) {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}`
+     - New: `theorem writeOffDeposit_spec {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}`
   2. `Interest1Stop.writeoff_step` (`ParetoCreditVault/Audit/Verity/Source/Interest1Stop.lean:879` → `:745`):
      - Old: `theorem writeoff_step {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}`
-     - New: `theorem writeoff_step (_hP : Pending.WriteOffInterest) {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}`
+     - New: `theorem writeoff_step {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}`
   3. `Interest1Stop.interestStep_sound` (`ParetoCreditVault/Audit/Verity/Source/Interest1Stop.lean:887` → `:753`):
      - Old: `theorem interestStep_sound {strat tok aa bb : Address} {s t : ContractState} {delta : Int}`
-     - New: `theorem interestStep_sound (hP : Pending.WriteOffInterest) {strat tok aa bb : Address} {s t : ContractState} {delta : Int}`
+     - New: `theorem interestStep_sound {strat tok aa bb : Address} {s t : ContractState} {delta : Int}`
   4. `Interest1Stop.interestTrace_sound` (`ParetoCreditVault/Audit/Verity/Source/Interest1Stop.lean:925` → `:791`):
      - Old: `theorem interestTrace_sound {strat tok aa bb : Address} {s t : ContractState} {delta : Int}`
-     - New: `theorem interestTrace_sound (hP : Pending.WriteOffInterest) {strat tok aa bb : Address} {s t : ContractState} {delta : Int}`
+     - New: `theorem interestTrace_sound {strat tok aa bb : Address} {s t : ContractState} {delta : Int}`
   5. `Interest1Stop.start_trace_correctEpochInterest` (`ParetoCreditVault/Audit/Verity/Source/Interest1Stop.lean:934` → `:800`):
      - Old: `theorem start_trace_correctEpochInterest {startCtx : Contracts.ExecutableCallContext}`
-     - New: `theorem start_trace_correctEpochInterest (hP : Pending.WriteOffInterest) {startCtx : Contracts.ExecutableCallContext}`
+     - New: `theorem start_trace_correctEpochInterest {startCtx : Contracts.ExecutableCallContext}`
   6. `Interest1Stop.start_trace_cash_settlement` (`ParetoCreditVault/Audit/Verity/Source/Interest1Stop.lean:998` → `:864`):
      - Old: `theorem start_trace_cash_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}`
-     - New: `theorem start_trace_cash_settlement (hW : Pending.WriteOffInterest) {startCtx stopCtx : Contracts.ExecutableCallContext}`
+     - New: `theorem start_trace_cash_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}`
   7. `Interest1Stop.start_trace_minted_settlement` (`ParetoCreditVault/Audit/Verity/Source/Interest1Stop.lean:1039` → `:905`):
      - Old: `theorem start_trace_minted_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}`
-     - New: `theorem start_trace_minted_settlement (hW : Pending.WriteOffInterest) {startCtx stopCtx : Contracts.ExecutableCallContext}`
+     - New: `theorem start_trace_minted_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}`
   8. `Interest1Stop.Episode.cash_composition` (`ParetoCreditVault/Audit/Verity/Source/Interest1Stop.lean:1257` → `:1123`):
      - Old: `theorem cash_composition :`
-     - New: `theorem cash_composition (hP : Pending.WriteOffInterest) :`
+     - New: `theorem cash_composition :`
   9. `KeyringBridgeInterest.writeoff_step` (`ParetoCreditVault/Audit/Verity/Source/KeyringBridgeInterest.lean:39` → `:39`):
      - Old: `theorem writeoff_step {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}`
-     - New: `theorem writeoff_step (_hP : Pending.WriteOffInterest) {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}`
+     - New: `theorem writeoff_step {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}`
   10. `KeyringBridgeInterest.interestStep_sound` (`ParetoCreditVault/Audit/Verity/Source/KeyringBridgeInterest.lean:47` → `:47`):
       - Old: `theorem interestStep_sound {strat tok aa bb : Address} {s t : ContractState} {delta : Int}`
-      - New: `theorem interestStep_sound (hP : Pending.WriteOffInterest) {strat tok aa bb : Address} {s t : ContractState} {delta : Int}`
+      - New: `theorem interestStep_sound {strat tok aa bb : Address} {s t : ContractState} {delta : Int}`
   11. `KeyringBridgeInterest.interestTrace_sound` (`ParetoCreditVault/Audit/Verity/Source/KeyringBridgeInterest.lean:85` → `:85`):
       - Old: `theorem interestTrace_sound {strat tok aa bb : Address} {s t : ContractState} {delta : Int}`
-      - New: `theorem interestTrace_sound (hP : Pending.WriteOffInterest) {strat tok aa bb : Address} {s t : ContractState} {delta : Int}`
+      - New: `theorem interestTrace_sound {strat tok aa bb : Address} {s t : ContractState} {delta : Int}`
   12. `KeyringBridgeInterest.start_trace_correctEpochInterest` (`ParetoCreditVault/Audit/Verity/Source/KeyringBridgeInterest.lean:94` → `:94`):
       - Old: `theorem start_trace_correctEpochInterest {startCtx : Contracts.ExecutableCallContext}`
-      - New: `theorem start_trace_correctEpochInterest (hP : Pending.WriteOffInterest) {startCtx : Contracts.ExecutableCallContext}`
+      - New: `theorem start_trace_correctEpochInterest {startCtx : Contracts.ExecutableCallContext}`
   13. `KeyringBridgeInterest.start_trace_cash_settlement` (`ParetoCreditVault/Audit/Verity/Source/KeyringBridgeInterest.lean:115` → `:115`):
       - Old: `theorem start_trace_cash_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}`
-      - New: `theorem start_trace_cash_settlement (hW : Pending.WriteOffInterest) {startCtx stopCtx : Contracts.ExecutableCallContext}`
+      - New: `theorem start_trace_cash_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}`
   14. `KeyringBridgeInterest.start_trace_minted_settlement` (`ParetoCreditVault/Audit/Verity/Source/KeyringBridgeInterest.lean:156` → `:156`):
       - Old: `theorem start_trace_minted_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}`
-      - New: `theorem start_trace_minted_settlement (hW : Pending.WriteOffInterest) {startCtx stopCtx : Contracts.ExecutableCallContext}`
+      - New: `theorem start_trace_minted_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}`
   15. `G5Interest.interest1_episode_commitment` (`ParetoCreditVault/Audit/Verity/Source/G5Interest.lean:110` → `:110`):
       - Old: `theorem interest1_episode_commitment {startCtx : Contracts.ExecutableCallContext}`
-      - New: `theorem interest1_episode_commitment (hW : Pending.WriteOffInterest) {startCtx : Contracts.ExecutableCallContext}`
+      - New: `theorem interest1_episode_commitment {startCtx : Contracts.ExecutableCallContext}`
   16. `G5Interest.interest1_episode_cash_settlement` (`ParetoCreditVault/Audit/Verity/Source/G5Interest.lean:127` → `:127`):
       - Old: `theorem interest1_episode_cash_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}`
-      - New: `theorem interest1_episode_cash_settlement (hW : Pending.WriteOffInterest) {startCtx stopCtx : Contracts.ExecutableCallContext}`
+      - New: `theorem interest1_episode_cash_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}`
   17. `G5Interest.interest1_episode_minted_settlement` (`ParetoCreditVault/Audit/Verity/Source/G5Interest.lean:158` → `:158`):
       - Old: `theorem interest1_episode_minted_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}`
-      - New: `theorem interest1_episode_minted_settlement (hW : Pending.WriteOffInterest) {startCtx stopCtx : Contracts.ExecutableCallContext}`
+      - New: `theorem interest1_episode_minted_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}`
   18. `G5Interest.interest1_joint_witness` (`ParetoCreditVault/Audit/Verity/Source/G5Interest.lean:188` → `:188`):
       - Old: `theorem interest1_joint_witness : ∃ (s started : ContractState),`
-      - New: `theorem interest1_joint_witness (hW : Pending.WriteOffInterest) : ∃ (s started : ContractState),`
+      - New: `theorem interest1_joint_witness : ∃ (s started : ContractState),`
   19. `Guarantees.interest1_episode_cash_settlement` (`ParetoCreditVault/Audit/Verity/Source/Guarantees.lean:491` → `:491`):
       - Old: `theorem interest1_episode_cash_settlement`
-      - New: `theorem interest1_episode_cash_settlement (hW : Pending.WriteOffInterest)`
+      - New: `theorem interest1_episode_cash_settlement`
   20. `Guarantees.interest1_episode_minted_settlement` (`ParetoCreditVault/Audit/Verity/Source/Guarantees.lean:530` → `:530`):
       - Old: `theorem interest1_episode_minted_settlement`
-      - New: `theorem interest1_episode_minted_settlement (hW : Pending.WriteOffInterest)`
+      - New: `theorem interest1_episode_minted_settlement`
   21. `Guarantees.interest1_episode_witness` (`ParetoCreditVault/Audit/Verity/Source/Guarantees.lean:568` → `:568`):
       - Old: `theorem interest1_episode_witness :`
-      - New: `theorem interest1_episode_witness (hW : Pending.WriteOffInterest) :`
+      - New: `theorem interest1_episode_witness :`
 
 ---
 
@@ -598,7 +576,6 @@ This is a stated premise of the `writeOffDeposit` step theorems (not an unproved
 ### 2. Declarations carrying `WriteoffMath` (directly or via `InterestStep` / `InterestTrace`) and affected `Guarantees`
 
 - **Direct `WriteoffMath` hypothesis**:
-  - `Pending.WriteOffInterest` (`ParetoCreditVault/Audit/Verity/Source/Pending.lean:60` — second conclusion is guarded by `(s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val ≤ (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val → ...`)
   - `Interest1Stop.writeOffDeposit_interest` (`ParetoCreditVault/Audit/Verity/Source/Interest1Stop.lean:265`, guard at `:281`)
   - `Interest1Stop.writeOffInterest_spec` (`ParetoCreditVault/Audit/Verity/Source/Interest1Stop.lean:655`, hypothesis `(_hb : WriteoffMath u strat und)` at `:658`)
   - `Interest1Stop.writeOffDeposit_spec` (`ParetoCreditVault/Audit/Verity/Source/Interest1Stop.lean:668`, hypothesis `(math : WriteoffMath (skimState s tok) strat (trancheToUnderlyingsValue (skimState s tok) amount tr))` at `:672`)
@@ -633,7 +610,7 @@ This is a stated premise of the `writeOffDeposit` step theorems (not an unproved
 ### 3. What `WriteoffMath` leaves out
 
 - A successful `writeOffDeposit` call from a state with `expectedEpochInterest < pendingWithdrawFees` is outside `InterestStep.writeoff` / `writeOffDeposit_spec`.
-- In that regime, the contract **raises** `expectedEpochInterest` to `pendingWithdrawFees` (`writeOffPostExpected u und = F` when `E ≤ F`), which is still covered unconditionally by the first conclusion of `Pending.WriteOffInterest` (`(t.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val = writeOffPostExpected u und`, which is total).
+- In that regime, the contract **raises** `expectedEpochInterest` to `pendingWithdrawFees` (`writeOffPostExpected u und = F` when `E ≤ F`), which is covered unconditionally by the post-state conclusion of `Interest1Stop.writeOffDeposit_interest` (`(t.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val = writeOffPostExpected u und`, which is total).
 
 ### 4. Why it is believed true whenever `writeOffDeposit` can succeed (Solidity at `2ac4eab34d`)
 
@@ -649,7 +626,7 @@ This is a stated premise of the `writeOffDeposit` step theorems (not an unproved
 
 ### 6. How tested
 
-- Foundry suite `tests/solidity/PendingWriteOffInterest.t.sol` (held by the steward; not present in `wt-unblock`), where `expectedEpochInterest < pendingWithdrawFees` during a running epoch was reachable only by directly seeding storage.
+- The write-off Foundry suite held by the steward (absent from the base checkout) reportedly reached `expectedEpochInterest < pendingWithdrawFees` during a running epoch only by directly seeding storage. The integration has not yet received or run that suite.
 
 ### 7. Status
 

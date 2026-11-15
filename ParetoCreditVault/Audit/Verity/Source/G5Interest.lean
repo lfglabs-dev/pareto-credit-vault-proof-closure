@@ -107,7 +107,7 @@ theorem stopPremises_of_facts {s : ContractState} (hi : InvFacts s) : StopPremis
 
 /-- INTEREST-1-EPISODE (under A-INV-FACTS): start-side commitment of the merged
 composition with every start premise derived from `InvFacts`. -/
-theorem interest1_episode_commitment (hW : Pending.WriteOffInterest) {startCtx : Contracts.ExecutableCallContext}
+theorem interest1_episode_commitment {startCtx : Contracts.ExecutableCallContext}
     {strat tok aa bb : Address} {s started stopping : ContractState} {delta : Int}
     (hi : InvFacts s)
     (hstart : IdleCDOEpochVariant.startEpoch startCtx s = .success () started)
@@ -119,12 +119,12 @@ theorem interest1_episode_commitment (hW : Pending.WriteOffInterest) {startCtx :
           nav.val (Interest1.strategyApr s).val (s.readSlot epochDurationSlot).val (Interest1.adjustmentOf s) : Int) + delta ∧
       Interest1.adjustmentOf started = 0 := by
   have hp := startPremises_of_facts hi
-  exact start_trace_correctEpochInterest hW hp.ne_s hp.ne_t hp.ts hp.pb hp.wired hstart htrace
+  exact start_trace_correctEpochInterest hp.ne_s hp.ne_t hp.ts hp.pb hp.wired hstart htrace
 
 /-- INTEREST-1-EPISODE cash settlement (under A-INV-FACTS, A-REFINES-PARETO, A-M3b2):
 full start → trace → normal cash `_stopEpoch` settlement with both start-side and
 stop-side wiring premises derived from `InvFacts`. -/
-theorem interest1_episode_cash_settlement (hW : Pending.WriteOffInterest) {startCtx stopCtx : Contracts.ExecutableCallContext}
+theorem interest1_episode_cash_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}
     {bb : Address} {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hiStart : InvFacts s) (hiStop : InvFacts stopping)
     (hstart : IdleCDOEpochVariant.startEpoch startCtx s = .success () started)
@@ -149,13 +149,13 @@ theorem interest1_episode_cash_settlement (hW : Pending.WriteOffInterest) {start
           (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) := by
   have hp := startPremises_of_facts hiStart
   have hq := stopPremises_of_facts hiStop
-  exact start_trace_cash_settlement hW hp.ne_s hp.ne_t hp.ts hp.pb hp.wired hstart htrace
+  exact start_trace_cash_settlement hp.ne_s hp.ne_t hp.ts hp.pb hp.wired hstart htrace
     href hq.stopInv hq.st_eq hq.cdo_eq hq.ut_ne hP hM hReady hstop
 
 /-- INTEREST-1-EPISODE minted settlement (under A-INV-FACTS, A-REFINES-PARETO, A-M3b2):
 full start → trace → normal minted `_stopEpoch` settlement with both start-side and
 stop-side wiring premises derived from `InvFacts`. -/
-theorem interest1_episode_minted_settlement (hW : Pending.WriteOffInterest) {startCtx stopCtx : Contracts.ExecutableCallContext}
+theorem interest1_episode_minted_settlement {startCtx stopCtx : Contracts.ExecutableCallContext}
     {bb : Address} {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hiStart : InvFacts s) (hiStop : InvFacts stopping)
     (hstart : IdleCDOEpochVariant.startEpoch startCtx s = .success () started)
@@ -180,12 +180,12 @@ theorem interest1_episode_minted_settlement (hW : Pending.WriteOffInterest) {sta
           (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) := by
   have hp := startPremises_of_facts hiStart
   have hq := stopPremises_of_facts hiStop
-  exact start_trace_minted_settlement hW hp.ne_s hp.ne_t hp.ts hp.pb hp.wired hstart htrace
+  exact start_trace_minted_settlement hp.ne_s hp.ne_t hp.ts hp.pb hp.wired hstart htrace
     href hq.stopInv hq.st_eq hq.cdo_eq hq.ut_ne hP hM hReady hstop
 
 /-- Joint witness: actual fresh generated deployment (InvFacts proved), actual
 generated `startEpoch`, empty trace; every hypothesis discharged. -/
-theorem interest1_joint_witness (hW : Pending.WriteOffInterest) : ∃ (s started : ContractState),
+theorem interest1_joint_witness : ∃ (s started : ContractState),
     InvFacts s ∧
     IdleCDOEpochVariant.startEpoch Steps.Witness.ctx s = .success () started ∧
     ∃ u nav u', Interest1Start.StartNavState s u ∧
@@ -195,7 +195,7 @@ theorem interest1_joint_witness (hW : Pending.WriteOffInterest) : ∃ (s started
           nav.val (Interest1.strategyApr s).val (s.readSlot epochDurationSlot).val (Interest1.adjustmentOf s) : Int) + 0 ∧
       Interest1.adjustmentOf started = 0 :=
   ⟨_, _, InvFactsDeploy.Witness.after_InvFacts, EpochFreshRunningWitness.start_success,
-    interest1_episode_commitment hW (strat := 0) (tok := 0) (aa := 0) (bb := 0)
+    interest1_episode_commitment (strat := 0) (tok := 0) (aa := 0) (bb := 0)
       InvFactsDeploy.Witness.after_InvFacts EpochFreshRunningWitness.start_success (.nil _)⟩
 
 end ParetoCreditVault.Audit.Verity.Source.G5Interest
