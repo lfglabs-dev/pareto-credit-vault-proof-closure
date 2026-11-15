@@ -59,11 +59,10 @@ theorem stopS0_override_loss_success {ctx : Contracts.ExecutableCallContext}
       rw [he] at hi
       exact (by decide : ¬ (1 : Uint256) > 1) hi
     have hz : (interest == 1) = false := beq_eq_false_iff_ne.mpr hne
-    simp only [hz, Bool.false_eq_true, pure_bind_c] at h
+    simp only [hz, hi, if_true, Bool.false_eq_true, pure_bind_c] at h
     peel checkedOverride w hoverride
     obtain ⟨-, hw⟩ := stopEpoch_checkNotAllowed_success _ _ _ hoverride
     subst w
-    simp only [if_false] at h
     refine ⟨u, ?_, ?_⟩
     · rw [hu]
       rfl
