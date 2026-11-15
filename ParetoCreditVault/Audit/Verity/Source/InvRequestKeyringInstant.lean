@@ -19,6 +19,11 @@ theorem cdo_requestWithdraw_preserves_instantDomain {ctx : Contracts.ExecutableC
   let bb := bbOf s
   have hw : CdoWired strat tok aa bb s := hi.1.1.1.1.deployment.cdo
   have hip := epochPrelude_preserves_instantDomain hi.1.1.1.1.deployment (requestInstantDomain_of_closure hi)
+  have hipJ (ev ca rd) : RequestInstantDomain strat
+      (withJ (epochPrelude s strat tok) ev ca rd) := by
+    apply requestInstantDomain_of_frame hip
+    · intros; rw [withJ_storageWords]
+    · intros; rw [withJ_storageWords]
   have href := Keyring.context_refines href allowed fails
   unfold IdleCDOEpochVariantKeyring.requestWithdraw at h
   peel _c1 s1 hc1
@@ -172,11 +177,11 @@ theorem cdo_requestWithdraw_preserves_instantDomain {ctx : Contracts.ExecutableC
           
           exact reqInstant_preserves_instantDomain
             (X := withJ (epochPrelude s strat tok) e1 c1 r1)
-            (requestInstantDomain_of_frame hip (by intros; rfl) (by intros; rfl))
+            (hipJ e1 c1 r1)
             hwU' hthis' hsndU' h
         · rw [if_neg hgt] at h
           peelu
-          have hres := reqNormal_preserves_instantDomain (X := withJ (epochPrelude s strat tok) e1 c1 r1) hrefU' hwU' (requestInstantDomain_of_frame hip (by intros; rfl) (by intros; rfl)) hthis' hsndU' h
+          have hres := reqNormal_preserves_instantDomain (X := withJ (epochPrelude s strat tok) e1 c1 r1) hrefU' hwU' (hipJ e1 c1 r1) hthis' hsndU' h
           have hI' : ¬ instantTaken (epochPrelude s strat tok) strat := by
             intro hh
             apply hgt
@@ -188,7 +193,7 @@ theorem cdo_requestWithdraw_preserves_instantDomain {ctx : Contracts.ExecutableC
         have hwU' := (hw.of_keep hkU).withJ' (e := e1) (c := c1) (r := r1)
         have hrefU' := href_of_keep href (hkU.trans (keep_withJ _ e1 c1 r1))
         subst ham hu0
-        have hres := reqNormal_preserves_instantDomain (X := withJ (epochPrelude s strat tok) e1 c1 r1) hrefU' hwU' (requestInstantDomain_of_frame hip (by intros; rfl) (by intros; rfl)) hthis hsndU h
+        have hres := reqNormal_preserves_instantDomain (X := withJ (epochPrelude s strat tok) e1 c1 r1) hrefU' hwU' (hipJ e1 c1 r1) hthis hsndU h
         have hI' : ¬ instantTaken (epochPrelude s strat tok) strat := by
           intro hh
           exact hI (hiev'.trans hh.1)
