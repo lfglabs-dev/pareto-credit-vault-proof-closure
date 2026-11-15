@@ -65,7 +65,9 @@ theorem normal_nonvacuous : ∃ s t v,
   have hok : okB ((normalBody ctx s).run s) = true := by decide +kernel
   obtain ⟨v,t,hv⟩ := ok_of_okB hok
   have h := run_success_iff.mp hv
-  have hpost := reqNormal_preserves_checkpointPair href hw hd hw.ne_aa rfl hab (Or.inl rfl) hp hf h
+  have hfloor : (1000000 : Uint256).val = (1000000000000000000 : Uint256).val *
+      (lastSavedNAVValue s (aaOf s)).val / (supplyAt s (aaOf s)).val := by decide +kernel
+  have hpost := reqNormal_preserves_checkpointPair href hw hd hw.ne_aa rfl hab (Or.inl rfl) hp hfloor h
   exact ⟨s,t,v,hi,href,hw,hd,hw.ne_aa,rfl,hab,Or.inl rfl,hp,hf,by decide +kernel,by decide +kernel,h,hpost⟩
 
 theorem instant_nonvacuous : ∃ s t v,
@@ -93,7 +95,9 @@ theorem instant_nonvacuous : ∃ s t v,
   have hok : okB ((instantBody ctx s).run s) = true := by decide +kernel
   obtain ⟨v,t,hv⟩ := ok_of_okB hok
   have h := run_success_iff.mp hv
-  have hpost := reqInstant_preserves_checkpointPair hd hw hw.ne_aa rfl hab (Or.inl rfl) hp hf h
+  have hfloor : (1000000 : Uint256).val = (1000000000000000000 : Uint256).val *
+      (lastSavedNAVValue s (aaOf s)).val / (supplyAt s (aaOf s)).val := by decide +kernel
+  have hpost := reqInstant_preserves_checkpointPair hd hw hw.ne_aa rfl hab (Or.inl rfl) hp hfloor h
   exact ⟨s,t,v,hi,href,hw,hd,hw.ne_aa,rfl,hab,Or.inl rfl,hp,hf,by decide +kernel,by decide +kernel,h,hpost⟩
 
 theorem public_nonvacuous : ∃ s t v,
