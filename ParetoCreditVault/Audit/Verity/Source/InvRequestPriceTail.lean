@@ -51,10 +51,6 @@ theorem withdrawOps_preserves_selectedCheckpoint_of_floor {s t : ContractState}
   have hb := withdrawOps_checked_amount_bound hne hi h
   have hlnav : lastSavedNAVValue s tr = selectedNav s tr := by
     simp only [lastSavedNAVValue, selectedNav]
-    split <;> simp_all [aaTrancheSlot, lastNAVAASlot, lastNAVBBSlot,
-      IdleCDOEpochVariant.AATranche, IdleCDOCreditVault.AATranche,
-      IdleCDOEpochVariant.lastNAVAA, IdleCDOCreditVault.lastNAVAA,
-      IdleCDOEpochVariant.lastNAVBB, IdleCDOCreditVault.lastNAVBB]
   rw [hlnav] at hf
   have hbounds := request_burn_checkpoint_arithmetic hb hcp hf
   have hj := withdrawOps_success hne h
