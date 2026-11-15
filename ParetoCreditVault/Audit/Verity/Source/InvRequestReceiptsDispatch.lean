@@ -36,7 +36,11 @@ theorem reqNormal_preserves_receiptDomain {ctx : Contracts.ExecutableCallContext
   dsimp only at h
   peel tf s2 htf
   obtain ⟨htfv, htff⟩ := totalWithdrawFees_value htf
-  obtain ⟨e1, c1, r1, rfl⟩ := ((jrnl_withJ X e1a c1a r1a).trans (frame_jrnl htff)).exists'
+  have hjtf : Jrnl (withJ X e1a c1a r1a) s2 := frame_jrnl htff
+  have hjX : Jrnl X s2 := by
+    unfold Jrnl at hjtf ⊢
+    simpa only [withJ] using hjtf
+  obtain ⟨e1, c1, r1, rfl⟩ := hjX.exists'
   astepE gross hgross
   astepE net hnet
   gget pw hpw
