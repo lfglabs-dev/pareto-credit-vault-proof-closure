@@ -19,6 +19,12 @@ theorem cdo_requestWithdraw_preserves_APR0Domain {ctx : Contracts.ExecutableCall
   let bb := bbOf s
   have hw : CdoWired strat tok aa bb s := hi.1.1.1.1.deployment.cdo
   have hip := epochPrelude_preserves_APR0Domain hi.1.1.1.1.deployment (requestAPR0Domain_of_closure hi)
+  have hipJ (ev ca rd) : RequestAPR0Domain strat
+      (s.readSlot IdleCDOEpochVariant.defaulted.slot) (s.readSlot 290)
+      (withJ (epochPrelude s strat tok) ev ca rd) := by
+    apply requestAPR0Domain_of_frame hip
+    · intros; rw [withJ_storageWords]
+    · intros; rw [withJ_storageWords]
   have heprefix : s.readSlot 290 = (epochPrelude s strat tok).readSlot 290 := by
     symm
     exact prelude_frame hw _ (by simp [OwnAlias]) (by simp [WfKey]) (by simp [AccW] <;> decide +kernel) (by simp [SkimW])
@@ -180,11 +186,11 @@ theorem cdo_requestWithdraw_preserves_APR0Domain {ctx : Contracts.ExecutableCall
           
           exact reqInstant_preserves_APR0Domain
             (X := withJ (epochPrelude s strat tok) e1 c1 r1)
-            (requestAPR0Domain_of_frame hip (by intros; rfl) (by intros; rfl))
+            (hipJ e1 c1 r1)
             (by simpa only [withJ_storageWords] using hinit) hwU' hthis' hsndU' h
         · rw [if_neg hgt] at h
           peelu
-          have hres := reqNormal_preserves_APR0Domain (X := withJ (epochPrelude s strat tok) e1 c1 r1) hrefU' hwU' (requestAPR0Domain_of_frame hip (by intros; rfl) (by intros; rfl)) (by simpa only [withJ_readSlot,IdleCDOEpochVariant.epochEndDate] using heprefix) (by simpa only [withJ_storageWords] using hinit) hthis' hsndU' h
+          have hres := reqNormal_preserves_APR0Domain (X := withJ (epochPrelude s strat tok) e1 c1 r1) hrefU' hwU' (hipJ e1 c1 r1) (by simpa only [withJ_readSlot,IdleCDOEpochVariant.epochEndDate] using heprefix) (by simpa only [withJ_storageWords] using hinit) hthis' hsndU' h
           have hI' : ¬ instantTaken (epochPrelude s strat tok) strat := by
             intro hh
             apply hgt
@@ -196,7 +202,7 @@ theorem cdo_requestWithdraw_preserves_APR0Domain {ctx : Contracts.ExecutableCall
         have hwU' := (hw.of_keep hkU).withJ' (e := e1) (c := c1) (r := r1)
         have hrefU' := href_of_keep href (hkU.trans (keep_withJ _ e1 c1 r1))
         subst ham hu0
-        have hres := reqNormal_preserves_APR0Domain (X := withJ (epochPrelude s strat tok) e1 c1 r1) hrefU' hwU' (requestAPR0Domain_of_frame hip (by intros; rfl) (by intros; rfl)) (by simpa only [withJ_readSlot,IdleCDOEpochVariant.epochEndDate] using heprefix) (by simpa only [withJ_storageWords] using hinit) hthis hsndU h
+        have hres := reqNormal_preserves_APR0Domain (X := withJ (epochPrelude s strat tok) e1 c1 r1) hrefU' hwU' (hipJ e1 c1 r1) (by simpa only [withJ_readSlot,IdleCDOEpochVariant.epochEndDate] using heprefix) (by simpa only [withJ_storageWords] using hinit) hthis hsndU h
         have hI' : ¬ instantTaken (epochPrelude s strat tok) strat := by
           intro hh
           exact hI (hiev'.trans hh.1)
