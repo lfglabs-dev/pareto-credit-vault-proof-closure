@@ -194,8 +194,10 @@ theorem generated_nondefault_prepared_stop_suffix_rate_frame
     unfold stopAccrualState managementAccruedState
     simpa [ContractState.readSlot,ContractState.storage,ContractState.writeSlot,
       pbSlot,IdleCDOEpochVariant.expectedEpochInterest,IdleCDOEpochVariant.pendingWithdrawFees,
-      unclaimedFeesSlot,latestHarvestBlockSlot,IdleCDOEpochVariant.isProgrammableBorrower,
-      IdleCDOCreditVault.unclaimedFees,IdleCDOCreditVault.latestHarvestBlock] using hI.base.pb0
+      unclaimedFeesSlot,latestHarvestBlockSlot,pendingManagementFeesSlot,
+      IdleCDOEpochVariant.isProgrammableBorrower,IdleCDOEpochVariant.pendingManagementFees,
+      IdleCDOCreditVault.unclaimedFees,IdleCDOCreditVault.latestHarvestBlock,
+      IdleCDOCreditVault.pendingManagementFees] using hI.base.pb0
   have hwst : w.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat := by
     change wordToAddress _ = strat
     rw [hk.keys (.addr IdleCDOEpochVariant.strategyToken.slot) trivial]
@@ -268,7 +270,7 @@ theorem stopS1_nonempty_cash_preparation_final_rate
   rw [stopEpoch_resolveInterest_success interest v hf.2.base.pb0] at hresolve
   cases hresolve
   peel isProg2 w2 hprog2
-  obtain ⟨rfl, rfl⟩ := getStorage_inv hprog2
+  obtain ⟨rfl, hw2⟩ := getStorage_inv hprog2; subst w2
   rw [hf.2.base.pb0] at h
   simp only [bne_self_eq_false] at h
   change (IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx strat interest >>= _) v = .success () t at h
