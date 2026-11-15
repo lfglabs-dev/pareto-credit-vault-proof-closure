@@ -213,90 +213,119 @@ theorem writeOffDeposit_epochWord_frame {ctx : Contracts.ExecutableCallContext}
     rcases htrAllowed with htr | htr
     · rw [htr, hw1.aa_eq]; exact hw1.ne_aa
     · rw [htr, hw1.bb_eq]; exact hw1.ne_bb
-  peel a U hskim
-  have hjU := skim_success (href_of_keep href hk1) hw1 hskim
-  have hobs : Jrnl (skimState s tok) U := by
+  peel a S hskim
+  have hjS := skim_success (href_of_keep href hk1) hw1 hskim
+  have hskimobs : Jrnl (skimState s tok) S := by
     obtain ⟨e, c, r, he⟩ := hj1.exists'
-    rw [he, skimState_withJ] at hjU
-    exact hjU.of_withJ
-  have hkU : AddrKeep s1 U := (keep_underlyingsTo s1 _ _ (by
+    rw [he, skimState_withJ] at hjS
+    exact hjS.of_withJ
+  have hkS : AddrKeep s1 S := (keep_underlyingsTo s1 _ _ (by
     change s1.thisAddress.toNat ≠ (s1.readAddrSlot 207).toNat
-    rw [hw1.tok_eq]; exact natne hw1.ne_tok)).of_jrnl hjU
-  have hwU := hw1.of_keep hkU
-  have hrel := Interest1Start.skim_rel (ctx := ctx)
-    (by change s1.thisAddress ≠ s1.readAddrSlot 207; rw [hw1.tok_eq]; exact hw1.ne_tok)
-    (by change s1.readAddrSlot 207 ≠ s1.readAddrSlot 212; rw [hw1.tok_eq, hw1.strat_eq]; exact hw1.strat_ne_tok.symm)
-    (by change s1.thisAddress ≠ s1.readAddrSlot 212; rw [hw1.strat_eq]; exact hw1.ne_strat) hskim
-  have hslots (n : Nat) : U.readSlot n = s.readSlot n := by
-    exact (hrel.1 (.slot n) trivial).trans (stopJrnl_readSlot hj1 n)
+    rw [hw1.tok_eq]; exact natne hw1.ne_tok)).of_jrnl hjS
+  have hwS := hw1.of_keep hkS
+  peel acc U hacc
+  obtain ⟨-, -, hjU⟩ := epochUpdateAccounting_success
+    (href_of_keep href (hk1.trans hkS)) hwS.ne_strat hwS.ne_tok
+    hwS.strat_ne_tok hwS.stratTok_eq hwS.tok_eq hacc
+  have hobs : Jrnl (epochPrelude s strat tok) U := by
+    obtain ⟨e, c, r, he⟩ := hskimobs.exists'
+    rw [he, updateAccountingState_withJ sdEpoch sdEpoch_withJ] at hjU
+    exact hjU.of_withJ
+  have hkU : AddrKeep S U := (keep_updateAccounting sdEpoch keep_sdEpoch S strat tok).of_jrnl hjU
+  have hwU := hwS.of_keep hkU
   peel und u hconv
   have hjconv := frame_jrnl (trancheToUnderlyings_value hconv).2
   have hku := (AddrKeep.refl U).of_jrnl hjconv
   have hwu := hwU.of_keep hku
-  have huslots (n : Nat) : u.readSlot n = s.readSlot n :=
-    (stopJrnl_readSlot hjconv n).trans (hslots n)
-  peel pair v hcalc
-  obtain ⟨hpair, hjv⟩ := calcInterestWithdrawRequest_value
-    (href_of_keep (href_of_keep href hk1) (hkU.trans hku)) hwu hcalc
-  rcases pair with ⟨interest, diff⟩
-  have hneTru : u.thisAddress ≠ tr := by rw [hku.this_eq, hkU.this_eq]; exact hneTr1
-  have hneTrv : v.thisAddress ≠ tr := by
-    rw [((AddrKeep.refl u).of_jrnl hjv).this_eq]; exact hneTru
-  peel dur s6 hdur
-  obtain ⟨edur, es6⟩ := getStorage_inv hdur; subst s6
-  peel iw s7 hiw
-  obtain ⟨hsiw, eiw⟩ := addI_success.mp hiw; subst s7
-  peel buf s8 hbuf
-  obtain ⟨ebuf, es8⟩ := getStorage_inv hbuf; subst s8
-  peel full s9 hfull
-  obtain ⟨hsfull, efull⟩ := addU_success.mp hfull; subst s9
-  peel scaled s10 hscaled
-  obtain ⟨hsscaled, escaled⟩ := mulU_success.mp hscaled; subst s10
-  peel off s11 hoff
-  obtain ⟨hsoff, eoff⟩ := divU_success.mp hoff; subst s11
-  peel a w hops
-  have hjw := withdrawOps_success hneTrv hops
-  have hwslot : w.readSlot n = v.readSlot n := by
-    rw [stopJrnl_readSlot hjw]
-    apply withdrawOps_frame
-    · simp [OwnAlias]
-    · trivial
-    · rcases hn with rfl | rfl <;>
-        simp [lastNAVAASlot,lastNAVBBSlot,trancheAPRSplitRatioSlot,
-          IdleCDOEpochVariant.isEpochRunning,IdleCDOEpochVariant.epochEndDate] <;> decide +kernel
-  have hwnestrat : w.thisAddress ≠ strat := by
-    rw [((AddrKeep.refl (withdrawOpsState v tr amount und)).of_jrnl hjw).this_eq]
-    have hvne : v.thisAddress ≠ strat := by
-      rw [((AddrKeep.refl u).of_jrnl hjv).this_eq]; exact hwu.ne_strat
-    simp only [withdrawOpsState, burnSharesState, updateSplitState]
-    split <;> split <;> exact hvne
-  peel st w1 hst
-  obtain ⟨est, ew1⟩ := getStorageAddr_inv hst; subst w1
-  have hstval : st = strat := by
-    rw [est]
-    have ha := withdrawOps_frame v tr amount und (.addr IdleCDOEpochVariant.strategy.slot)
-      (by simp [OwnAlias]) trivial (by simp)
-    change wordToAddress _ = strat
-    rw [((AddrKeep.refl (withdrawOpsState v tr amount und)).of_jrnl hjw).keys (.addr _) trivial, ha,
-      ((AddrKeep.refl u).of_jrnl hjv).keys (.addr _) trivial]
-    exact hwu.strat_eq
-  rw [hstval] at h
-  peel a z hburn
-  cases a
-  have hjz := stopLossBurn_success hwnestrat hburn
-  have hzslot : z.readSlot n = w.readSlot n := by
-    rw [stopJrnl_readSlot hjz]
-    unfold stopLossBurnState
-    apply hopEffect_readSlot (natne hwnestrat)
-    exact ClaimCore.ownWorld_trans (ownWorld_mapState _ _ _ _) (ownWorld_writeSlot _ _ _)
-  peel expected z1 hexpected
-  obtain ⟨eexpected, ez1⟩ := getStorage_inv hexpected; subst z1
-  peel next z2 hnext
-  obtain ⟨hsnext, enext⟩ := subU_success.mp hnext; subst z2
-  have ht := setStorage_inv h
-  subst t
-  rw [ContractState.readSlot_writeSlot_other _ (by
-    rcases hn with rfl | rfl <;> decide +kernel),hzslot,hwslot,stopJrnl_readSlot hjv,huslots]
+  have huslots : u.readSlot n = s.readSlot n := by
+    rw [stopJrnl_readSlot hjconv, stopJrnl_readSlot hobs, readSlot_eq_sw]
+    exact prelude_frame hw (.slot n) (by simp [OwnAlias]) trivial
+      (by rcases hn with rfl | rfl <;> simp [AccW, IdleCDOEpochVariant.isEpochRunning, IdleCDOEpochVariant.epochEndDate] <;> decide)
+      (by simp [SkimW])
+  have hneTru : u.thisAddress ≠ tr := by
+    rw [hku.this_eq, hkU.this_eq, hkS.this_eq]; exact hneTr1
+  peel expected s6 hexpected
+  obtain ⟨ee, es6⟩ := getStorage_inv hexpected
+  subst s6; subst expected
+  peel floor s7 hfloor
+  obtain ⟨ef, es7⟩ := getStorage_inv hfloor
+  subst s7; subst floor
+  dsimp only at h
+  split at h
+  on_goal 1 =>
+    rename_i hz
+    peelu
+  on_goal 2 =>
+    rename_i hcond
+    peel active z1 hactive
+    obtain ⟨-, ez1⟩ := subU_success.mp hactive; subst z1
+    peel prod z2 hprod
+    obtain ⟨-, ez2⟩ := mulU_success.mp hprod; subst z2
+    peel navA z3 hnavA
+    obtain ⟨-, ez3⟩ := getStorage_inv hnavA; subst z3
+    peel navB z4 hnavB
+    obtain ⟨-, ez4⟩ := getStorage_inv hnavB; subst z4
+    peel sum z5 hsum
+    obtain ⟨-, ez5⟩ := addU_success.mp hsum; subst z5
+    peel fees z6 hfees
+    obtain ⟨-, ez6⟩ := getStorage_inv hfees; subst z6
+    peel total z7 htotal
+    obtain ⟨-, ez7⟩ := addU_success.mp htotal; subst z7
+    peel opening z8 hopening
+    obtain ⟨-, ez8⟩ := getStorage_inv hopening; subst z8
+    peel base z9 hbase
+    obtain ⟨-, ez9⟩ := subU_success.mp hbase; subst z9
+    peel off z10 hi
+    obtain ⟨-, ez10⟩ := divU_success.mp hi; subst z10
+    peelu
+  all_goals
+    peel a w hops
+    have hjw := withdrawOps_success hneTru hops
+    have hwslot : w.readSlot n = u.readSlot n := by
+      rw [stopJrnl_readSlot hjw]
+      apply withdrawOps_frame
+      · simp [OwnAlias]
+      · trivial
+      · rcases hn with rfl | rfl <;>
+          simp [lastNAVAASlot,lastNAVBBSlot,trancheAPRSplitRatioSlot,
+            IdleCDOEpochVariant.isEpochRunning,IdleCDOEpochVariant.epochEndDate] <;> decide +kernel
+    have hwnestrat : w.thisAddress ≠ strat := by
+      rw [((AddrKeep.refl (withdrawOpsState u tr amount und)).of_jrnl hjw).this_eq]
+      simp only [withdrawOpsState, burnSharesState, updateSplitState]
+      split <;> split <;> exact hwu.ne_strat
+    peel st w1 hst
+    obtain ⟨est, ew1⟩ := getStorageAddr_inv hst; subst w1
+    have hstval : st = strat := by
+      rw [est]
+      have ha := withdrawOps_frame u tr amount und (.addr IdleCDOEpochVariant.strategy.slot)
+        (by simp [OwnAlias]) trivial (by simp)
+      change wordToAddress _ = strat
+      rw [((AddrKeep.refl (withdrawOpsState u tr amount und)).of_jrnl hjw).keys (.addr _) trivial, ha]
+      exact hwu.strat_eq
+    rw [hstval] at h
+    peel a z hburn
+    cases a
+    have hjz := stopLossBurn_success hwnestrat hburn
+    have hzslot : z.readSlot n = w.readSlot n := by
+      rw [stopJrnl_readSlot hjz]
+      unfold stopLossBurnState
+      apply hopEffect_readSlot (natne hwnestrat)
+      exact ClaimCore.ownWorld_trans (ownWorld_mapState _ _ _ _) (ownWorld_writeSlot _ _ _)
+    split at h
+    · obtain rfl := setStorage_inv h
+      rw [ContractState.readSlot_writeSlot_other _ (by
+        rcases hn with rfl | rfl <;> decide +kernel), hzslot, hwslot, huslots]
+    · peel rem z1 hrem
+      obtain ⟨-, ez1⟩ := subU_success.mp hrem; subst z1
+      split at h
+      · obtain rfl := setStorage_inv h
+        rw [ContractState.readSlot_writeSlot_other _ (by
+          rcases hn with rfl | rfl <;> decide +kernel), hzslot, hwslot, huslots]
+      · peel next z2 hnext
+        obtain ⟨-, ez2⟩ := subU_success.mp hnext; subst z2
+        obtain rfl := setStorage_inv h
+        rw [ContractState.readSlot_writeSlot_other _ (by
+          rcases hn with rfl | rfl <;> decide +kernel), hzslot, hwslot, huslots]
 
 /-- Full public write-off preserves the clause without default assumptions. -/
 theorem writeOffDeposit_preserves_RunningEndDate {ctx : Contracts.ExecutableCallContext}
