@@ -474,10 +474,6 @@ import ParetoCreditVault.Audit.Verity.Source.KeyringWitnesses
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.emergencyShutdown.eq_1
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.emergencyShutdown_bridge
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.emergencyShutdown_semantic_preservation
-#print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.epochNumber.eq_1
-#print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.epochNumber_bridge
-#print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.epochNumber_cei_compliant
-#print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.epochNumber_semantic_preservation
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.finalizeDefault.eq_1
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.finalizeDefault_bridge
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.finalizeDefault_semantic_preservation
@@ -1070,9 +1066,6 @@ import ParetoCreditVault.Audit.Verity.Source.KeyringWitnesses
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.paused_is_view
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.paused_semantic_preservation
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.paused_view_frame
-#print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.prepareStopEpochWithApr0Resolved.eq_1
-#print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.prepareStopEpochWithApr0Resolved_bridge
-#print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.prepareStopEpochWithApr0Resolved_semantic_preservation
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.renounceOwnership.eq_1
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.renounceOwnership_bridge
 #print axioms ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariantKeyring.renounceOwnership_semantic_preservation
