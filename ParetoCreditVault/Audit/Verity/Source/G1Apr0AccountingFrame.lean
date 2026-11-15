@@ -31,7 +31,7 @@ theorem generated_force_accounting_storage_frame {ctx : Contracts.ExecutableCall
   have hbase := updateAccounting_sw sdEpoch sdEpoch_sw
     (s.writeSlot IdleCDOEpochVariant.skipDefaultCheck.slot 1) strat tok k hk
   have hne : ¬ k = .slot IdleCDOEpochVariant.skipDefaultCheck.slot := by
-    intro he; apply hk; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr he)))))))
+    intro he; apply hk; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl he))))))))
   split at h
   · obtain ⟨_, ht⟩ := pure_success.mp h
     rw [← ht, withJ_storageWords, hbase, ContractState.storageWords_writeSlot, if_neg (by simpa only [beq_iff_eq] using hne)]
