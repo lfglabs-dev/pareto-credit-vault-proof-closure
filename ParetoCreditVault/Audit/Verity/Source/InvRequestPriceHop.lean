@@ -108,9 +108,9 @@ theorem requestPriceFrame_lastSavedNAV {s t : ContractState} {aa bb tr : Address
   have hnA : t.readSlot lastNAVAASlot = s.readSlot lastNAVAASlot := h _ (Or.inr (Or.inr (Or.inl rfl)))
   have hnB : t.readSlot lastNAVBBSlot = s.readSlot lastNAVBBSlot := h _ (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
   unfold lastSavedNAVValue
-  have ha' : t.readAddrSlot IdleCDOEpochVariant.AATranche.slot = s.readAddrSlot IdleCDOEpochVariant.AATranche.slot := ha
-  have hnA' : t.readSlot IdleCDOEpochVariant.lastNAVAA.slot = s.readSlot IdleCDOEpochVariant.lastNAVAA.slot := hnA
-  have hnB' : t.readSlot IdleCDOEpochVariant.lastNAVBB.slot = s.readSlot IdleCDOEpochVariant.lastNAVBB.slot := hnB
+  have ha' : t.readAddrSlot IdleCDOCreditVault.AATranche.slot = s.readAddrSlot IdleCDOCreditVault.AATranche.slot := ha
+  have hnA' : t.readSlot IdleCDOCreditVault.lastNAVAA.slot = s.readSlot IdleCDOCreditVault.lastNAVAA.slot := hnA
+  have hnB' : t.readSlot IdleCDOCreditVault.lastNAVBB.slot = s.readSlot IdleCDOCreditVault.lastNAVBB.slot := hnB
   rw [ha', hnA', hnB']
 
 /-- A checked conversion performed before dispatch supplies the floor premise
