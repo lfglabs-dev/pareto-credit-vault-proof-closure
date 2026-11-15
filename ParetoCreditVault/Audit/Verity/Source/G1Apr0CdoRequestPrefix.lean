@@ -42,7 +42,7 @@ theorem generated_cdo_normal_request_strategy_prefix {ctx : Contracts.Executable
   dsimp only at h
   peel tf s2 htf
   obtain ⟨htfv, htff⟩ := totalWithdrawFees_value htf
-  obtain ⟨e1, c1, r1, rfl⟩ := ((jrnl_withJ X e1a c1a r1a).trans (frame_jrnl htff)).exists'
+  obtain ⟨e1, c1, r1, rfl⟩ := (frame_jrnl htff).of_withJ.exists'
   astepE gross hgross
   astepE net hnet
   gget pw hpw
