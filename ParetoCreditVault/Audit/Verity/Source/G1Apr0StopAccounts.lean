@@ -234,8 +234,10 @@ theorem generated_nondefault_prepared_stop_suffix_account_frame
     unfold stopAccrualState managementAccruedState
     simpa [ContractState.readSlot,ContractState.storage,ContractState.writeSlot,
       pbSlot,IdleCDOEpochVariant.expectedEpochInterest,IdleCDOEpochVariant.pendingWithdrawFees,
-      unclaimedFeesSlot,latestHarvestBlockSlot,IdleCDOEpochVariant.isProgrammableBorrower,
-      IdleCDOCreditVault.unclaimedFees,IdleCDOCreditVault.latestHarvestBlock] using hI.base.pb0
+      unclaimedFeesSlot,latestHarvestBlockSlot,pendingManagementFeesSlot,
+      IdleCDOEpochVariant.isProgrammableBorrower,IdleCDOEpochVariant.pendingManagementFees,
+      IdleCDOCreditVault.unclaimedFees,IdleCDOCreditVault.latestHarvestBlock,
+      IdleCDOCreditVault.pendingManagementFees] using hI.base.pb0
   have hwst : w.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat := by
     change wordToAddress _ = strat
     rw [hk.keys (.addr IdleCDOEpochVariant.strategyToken.slot) trivial]
@@ -283,7 +285,8 @@ theorem stopS1_nonempty_cash_preparation_final_account
         .success ((stopPrepareApr0HopValues v strat tok interest).2.2,
           (stopPrepareApr0HopValues v strat tok interest).2.1) z ∧
       (∀ (user : Address) (offset : Nat), strategyAccountWord t strat user offset = strategyAccountWord z strat user offset) := by
-  simp only [stopS1, IdleCDOEpochVariant._beforeStopEpoch, pure_bind_c] at h
+  have hne0 : ((0 : Uint256) != 0) = false := by decide
+  simp only [stopS1, IdleCDOEpochVariant._beforeStopEpoch, hne0, Bool.false_eq_true, if_false, pure_bind_c] at h
   peel ignored v hskim
   have hj := stopSkim_success href hI hskim
   have hf := stop_skim_frame (strat := strat) (tok := tok) (aa := aa) ctx s ignored v hI hskim
@@ -306,6 +309,11 @@ theorem stopS1_nonempty_cash_preparation_final_account
   peel resolved w hresolve
   rw [stopEpoch_resolveInterest_success interest v hf.2.base.pb0] at hresolve
   cases hresolve
+  peel isProg2 w2 hprog2
+  obtain ⟨rfl, hw2⟩ := getStorage_inv hprog2; subst w2
+  rw [hf.2.base.pb0] at h
+  simp only [bne_self_eq_false] at h
+  change (IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx strat interest >>= _) v = .success () t at h
   peel result z hprepare
   obtain ⟨hr,hjp⟩ := stopPrepareApr0Hop_success (href_of_keep href hk) hf.2 hc hst hp hprepare
   have hfp := stop_prepare_frame ctx interest strat ⟨v,hf.2,hf.2.base.strat_eq.symm⟩ v result z hf.2 hprepare
