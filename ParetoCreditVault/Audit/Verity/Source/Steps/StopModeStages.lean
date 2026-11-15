@@ -4,27 +4,37 @@ namespace ParetoCreditVault.Audit.Verity.Source.Steps.StopValuesSupport
 open _root_.Verity ParetoCreditVault.Audit.Common.Exec
 open ParetoCreditVault.Audit.Verity.Source ParetoCreditVault.Audit.Verity.Source.Cdo
 open ParetoCreditVault.Audit.Verity.Source.Strategy ParetoCreditVault.Audit.Verity.Source.Steps
-set_option maxHeartbeats 1000000 in
-theorem stopS0_interest0_factor (ctx : Contracts.ExecutableCallContext) (apr loss : Uint256) :
-    stopS0 ctx apr 0 loss =
-      (stopNormalEntry >>= fun strat =>
-        getStorage IdleCDOEpochVariant.pendingWithdrawFees >>= fun pendingFees =>
-          stopS1 ctx apr 0 loss false strat pendingFees) := by
-  funext s
-  have hz : ((0 : Uint256) == 1) = false := by decide
-  have hg : ¬ (0 : Uint256) > 1 := by decide
-  simp only [stopS0, stopNormalEntry, hz, hg, Bool.false_eq_true, if_false, pure_bind_c,
-    bind_assoc_c, ite_bind_c]
+private theorem interest0Entry_factor (tail : Address → Uint256 → Contract Unit) :
+    (do
+      IdleCDOEpochVariant._checkOnlyOwnerOrManager
+      IdleCDOEpochVariant._checkProgrammableBorrowerMode
+      let strat ← getStorageAddr IdleCDOEpochVariant.strategy
+      let fees ← getStorage IdleCDOEpochVariant.pendingWithdrawFees
+      let running ← getStorage IdleCDOEpochVariant.isEpochRunning
+      let now ← blockTimestamp
+      let endDate ← getStorage IdleCDOEpochVariant.epochEndDate
+      if (running == 0 || decide (now < endDate)) = true then
+        Contracts.revertCustomError "NotAllowed" []
+      else
+        let pending ← IdleCDOEpochVariant._pendingInstant
+        IdleCDOEpochVariant._checkNotAllowed (pending != 0)
+      tail strat fees) =
+    (stopNormalEntry >>= fun strat =>
+      getStorage IdleCDOEpochVariant.pendingWithdrawFees >>= tail strat) := by
+  simp only [stopNormalEntry, pure_bind_c, bind_assoc_c, ite_bind_c]
   congr 1; funext _
   congr 1; funext _
   congr 1; funext strat
-  simp only [getStorage, Verity.bind, Bind.bind, Verity.pure, Pure.pure]
+  funext s
+  simp only [getStorage, blockTimestamp, Verity.bind, Bind.bind, Verity.pure, Pure.pure]
   by_cases hcond : ((s.readSlot IdleCDOEpochVariant.isEpochRunning.slot == 0 ||
       decide (s.blockTimestamp < s.readSlot IdleCDOEpochVariant.epochEndDate.slot)) = true)
-  · simp [hcond, Contracts.revertCustomError, Verity.require]
+  · simp only [hcond, if_true, Contracts.revertCustomError, Verity.require,
+      Verity.bind, Bind.bind, Verity.pure, Pure.pure, Bool.false_eq_true, if_false]
   · simp only [hcond, Bool.false_eq_true, if_false]
+    simp only [Verity.bind, Bind.bind]
     cases hp : IdleCDOEpochVariant._pendingInstant s with
-    | revert msg s1 => rfl
+    | «revert» msg s1 => rfl
     | success pending s1 =>
       have hp' := hp
       simp only [IdleCDOEpochVariant._pendingInstant,
@@ -34,9 +44,21 @@ theorem stopS0_interest0_factor (ctx : Contracts.ExecutableCallContext) (apr los
       by_cases heq : s.thisAddress = s.readAddrSlot IdleCDOEpochVariant.strategy.slot <;>
         simp [heq] at hp' <;>
         rcases hp' with ⟨rfl, rfl⟩ <;>
-        by_cases hpi : (pending != 0) = true <;>
-        simp [IdleCDOEpochVariant._checkNotAllowed, hpi, Contracts.revertCustomError, Verity.require,
+        simp [IdleCDOEpochVariant._checkNotAllowed, Contracts.revertCustomError, Verity.require,
+          Verity.bind, Bind.bind, Verity.pure, Pure.pure, getStorage,
           ContractState.enterHop, ContractState.exitHop, ContractState.readSlot, ContractState.storage]
+      all_goals split_ifs <;> simp [Verity.pure, Verity.require]
+
+set_option maxHeartbeats 1000000 in
+theorem stopS0_interest0_factor (ctx : Contracts.ExecutableCallContext) (apr loss : Uint256) :
+    stopS0 ctx apr 0 loss =
+      (stopNormalEntry >>= fun strat =>
+        getStorage IdleCDOEpochVariant.pendingWithdrawFees >>= fun pendingFees =>
+          stopS1 ctx apr 0 loss false strat pendingFees) := by
+  have hz : ((0 : Uint256) == 1) = false := by decide
+  have hg : ¬ (0 : Uint256) > 1 := by decide
+  simpa only [stopS0, hz, hg, if_false, pure_bind_c] using
+    interest0Entry_factor (stopS1 ctx apr 0 loss false)
 
 def stopInterest0Preparation (ctx : Contracts.ExecutableCallContext) (strat : Address)
     (loss : Uint256) : Contract StopPreparationPacket := do
