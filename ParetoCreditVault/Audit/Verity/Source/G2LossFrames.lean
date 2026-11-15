@@ -46,8 +46,13 @@ theorem cash_receipts_repricing (s : ContractState) (hi : InvFacts s)
     change strategyOf s ≠ wordToAddress (s.storageWords (.scoped (strategyOf s).toNat (.addr 204)))
     rw [hi.deployment.cdo.strat_tok]
     exact hi.deployment.cdo.strat_ne_tok
+  have hL : loss ≠ 0 := by
+    intro h0
+    subst h0
+    apply hactive
+    simp [stopLossPreviewValue, lossPreviewValue]
   exact ⟨fun n keys offset => cash_receipts href hI hi.deployment.cdo.stratTok_eq
-    hi.deployment.cdo.strat_cdo hUT hprincipal hcash hpull n keys offset h,
+    hi.deployment.cdo.strat_cdo hUT hprincipal hcash hL hpull n keys offset h,
     cash_repricing href hI hi.deployment.cdo.stratTok_eq hi.deployment.cdo.strat_cdo
       hUT hprincipal hcash hpull hactive h,
     full_stopEpoch_preserves_LossPriceEpochs ctx apr 0 loss hi.deployment hi.loss_price_epochs href h⟩
