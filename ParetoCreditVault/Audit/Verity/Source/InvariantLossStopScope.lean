@@ -102,6 +102,24 @@ theorem lossStop_hop {cdo strat tok aa : Address} {strict running : Bool} {α : 
     Hoare (lossStopFrm cdo strat tok aa strict running) (Contract.hopCall a body) :=
   lossStop_lift (lifecycleScope_hop a ha hw) (lossWords_hop a hl) hr
 
+theorem lossStop_prepareResolved {cdo strat tok aa : Address} {strict running : Bool}
+    (a : Address) (ctx : Contracts.ExecutableCallContext) (i : Uint256)
+    (hr : Hoare (stopFrm strat tok aa runningKeep) (Contract.hopCall a (IdleCreditVault.prepareStopEpochWithApr0Resolved ctx i false))) :
+    Hoare (lossStopFrm cdo strat tok aa strict running) (Contract.hopCall a (IdleCreditVault.prepareStopEpochWithApr0Resolved ctx i false)) := by
+  have ha : Hoare addressVersionsFrm (IdleCreditVault.prepareStopEpochWithApr0Resolved ctx i false) := by
+    intro s v t hi h
+    exact strategy_financial_addressVersions (.prepare ctx i) s v t hi
+      (by simp only [StrategyEpochEntry.body, IdleCreditVault.prepareStopEpochWithApr0, Verity.bind, Bind.bind, Pure.pure, Verity.pure, h, Prod.mk.eta]; rfl)
+  have hw : Hoare wordScopeFrm (IdleCreditVault.prepareStopEpochWithApr0Resolved ctx i false) := by
+    intro s v t hi h
+    exact strategy_financial_wordScope (.prepare ctx i) s v t hi
+      (by simp only [StrategyEpochEntry.body, IdleCreditVault.prepareStopEpochWithApr0, Verity.bind, Bind.bind, Pure.pure, Verity.pure, h, Prod.mk.eta]; rfl)
+  have hl : Hoare lossWordsFrm (IdleCreditVault.prepareStopEpochWithApr0Resolved ctx i false) := by
+    intro s v t hi h
+    exact strategy_financial_lossWords (.prepare ctx i) trivial s v t hi
+      (by simp only [StrategyEpochEntry.body, IdleCreditVault.prepareStopEpochWithApr0, Verity.bind, Bind.bind, Pure.pure, Verity.pure, h, Prod.mk.eta]; rfl)
+  exact lossStop_hop a ha hw hl hr
+
 theorem lossStop_pb0 {cdo strat tok aa : Address} {strict running : Bool} {β : Type} {k : Uint256 → Contract β}
     (hk : Hoare (lossStopFrm cdo strat tok aa strict running) (k 0)) :
     Hoare (lossStopFrm cdo strat tok aa strict running) (getStorage IdleCDOEpochVariant.isProgrammableBorrower >>= k) := by
@@ -146,6 +164,8 @@ elab "loss_stop_callee_leaf" : tactic => withMainContext do
     evalTactic (← `(tactic| exact lossStop_hop _ (strategy_financial_addressVersions (.apr _ _ _ _)) (strategy_financial_wordScope (.apr _ _ _ _)) (strategy_financial_lossWords (.apr _ _ _ _) trivial) (stop_hop_strategy (lossStop_read_stop (by assumption)) (fun x => setAprsWithBuffer_frame x _ _ _ _))))
   else if head.isConstOf ``IdleCreditVault.prepareStopEpochWithApr0 then
     evalTactic (← `(tactic| exact lossStop_hop _ (strategy_financial_addressVersions (.prepare _ _)) (strategy_financial_wordScope (.prepare _ _)) (strategy_financial_lossWords (.prepare _ _) trivial) (stop_hop_strategy (lossStop_read_stop (by assumption)) (fun x => prepareStopEpochWithApr0_frame x _ _))))
+  else if head.isConstOf ``IdleCreditVault.prepareStopEpochWithApr0Resolved then
+    evalTactic (← `(tactic| exact lossStop_prepareResolved _ _ _ (stop_hop_strategy (lossStop_read_stop (by assumption)) (fun x => prepareStopEpochWithApr0Resolved_frame x _ _ _))))
   else if head.isConstOf ``Tokens.ERC20.transfer then
     evalTactic (← `(tactic| exact lossStop_hop _ (token_transfer_addressVersions _ _) (token_transfer_wordScope _ _) (token_transfer_lossWords _ _) (stop_hop_token (lossStop_read_stop (by assumption)) (erc20_transfer_mapOnly _ _))))
   else if head.isConstOf ``Tokens.ERC20.transferFrom then
