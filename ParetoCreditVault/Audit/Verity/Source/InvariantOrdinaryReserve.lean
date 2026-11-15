@@ -214,8 +214,10 @@ theorem cashFixedFrm_mintSharesAtCurrPrice (cdo tok strat tr dst : Address)
     (ctx : Contracts.ExecutableCallContext) (amount : Uint256) (hne : cdo ≠ tr) :
     Hoare (cashFixedFrm cdo tok strat) (IdleCDOCreditVault._mintSharesAtCurrPrice ctx amount dst tr) := by
   simp -zeta only [IdleCDOCreditVault._mintSharesAtCurrPrice, IdleCDOCreditVault._lastSavedNAV, IdleCDOCreditVault._trancheSupply]
-  repeat' (first | with_reducible exact cashFixedFrm_mintShares _ _ _ _ _ _ _ _ hne | apply_assumption | hoare_jp | with_reducible hoare_step)
-  all_goals exact cashFixedFrm_viewRet _ _ _
+  refine Hoare.bind' (Hoare.bind' (Hoare.hopCallView' _ _ (cashFixedFrm_viewRet cdo tok strat)) (fun _ => Hoare.pure' _)) (fun supply => ?_)
+  hoare_jp
+  · refine Hoare.bind' (cashFixedFrm_mintShares cdo tok strat tr dst ctx _ _ hne) (fun _ => Hoare.pure' _)
+  · repeat' (first | exact hjp _ _ | with_reducible hoare_step)
 
 
 theorem cashFixedFrm_withCallsRd (cdo tok strat : Address) :
