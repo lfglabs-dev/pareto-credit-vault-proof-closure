@@ -55,6 +55,20 @@ theorem lifecycleScope_hop {strat tok aa : Address} {α : Type} {body : Contract
     Hoare (lifecycleScopeFrm strat tok aa) (Contract.hopCall a body) :=
   lifecycleScope_lift (addressVersions_hop a ha) (wordScope_hop a hw)
 
+theorem lifecycleScope_prepareResolved {strat tok aa : Address} (a : Address)
+    (ctx : Contracts.ExecutableCallContext) (i : Uint256) :
+    Hoare (lifecycleScopeFrm strat tok aa)
+      (Contract.hopCall a (IdleCreditVault.prepareStopEpochWithApr0Resolved ctx i false)) := by
+  have ha : Hoare addressVersionsFrm (IdleCreditVault.prepareStopEpochWithApr0Resolved ctx i false) := by
+    intro s v t hi h
+    exact strategy_financial_addressVersions (.prepare ctx i) s v t hi
+      (by simp only [StrategyEpochEntry.body, IdleCreditVault.prepareStopEpochWithApr0, Verity.bind, Bind.bind, Pure.pure, Verity.pure, h, Prod.mk.eta]; rfl)
+  have hw : Hoare wordScopeFrm (IdleCreditVault.prepareStopEpochWithApr0Resolved ctx i false) := by
+    intro s v t hi h
+    exact strategy_financial_wordScope (.prepare ctx i) s v t hi
+      (by simp only [StrategyEpochEntry.body, IdleCreditVault.prepareStopEpochWithApr0, Verity.bind, Bind.bind, Pure.pure, Verity.pure, h, Prod.mk.eta]; rfl)
+  exact lifecycleScope_hop a ha hw
+
 theorem lifecycleScope_bind_pb0 {strat tok aa : Address} {β : Type} {k : Uint256 → Contract β}
     (hk : Hoare (lifecycleScopeFrm strat tok aa) (k 0)) :
     Hoare (lifecycleScopeFrm strat tok aa) (getStorage IdleCDOEpochVariant.isProgrammableBorrower >>= k) := by
@@ -99,6 +113,8 @@ elab "lifecycle_scope_callee_leaf" : tactic => withMainContext do
     evalTactic (← `(tactic| exact lifecycleScope_hop _ (strategy_financial_addressVersions (.apr _ _ _ _)) (strategy_financial_wordScope (.apr _ _ _ _))))
   else if head.isConstOf ``IdleCreditVault.prepareStopEpochWithApr0 then
     evalTactic (← `(tactic| exact lifecycleScope_hop _ (strategy_financial_addressVersions (.prepare _ _)) (strategy_financial_wordScope (.prepare _ _))))
+  else if head.isConstOf ``IdleCreditVault.prepareStopEpochWithApr0Resolved then
+    evalTactic (← `(tactic| exact lifecycleScope_prepareResolved _ _ _))
   else if head.isConstOf ``IdleCreditVault.requestWithdraw then
     evalTactic (← `(tactic| exact lifecycleScope_hop _ (strategy_request_addressVersions (.normal _ _ _ _)) (strategy_request_wordScope (.normal _ _ _ _))))
   else if head.isConstOf ``IdleCreditVault.requestInstantWithdraw then
