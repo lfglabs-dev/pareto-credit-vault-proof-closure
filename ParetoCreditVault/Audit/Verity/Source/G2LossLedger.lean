@@ -237,17 +237,22 @@ theorem hop_pending_delta {ctx : Contracts.ExecutableCallContext}
     (t.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)).val =
       (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)).val +
         (stopPrepareApr0HopValues s strat tok interest).1.val := by
-  unfold IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 at h
+  unfold IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0
+    IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0Resolved at h
   peel value u hhop
   obtain ⟨_, rfl⟩ := pure_success.mp h
   obtain ⟨post, hb, rfl⟩ := (hopCall_success hI.base.this_ne_strat).mp hhop
+  have hwrap : IdleCreditVault.prepareStopEpochWithApr0 ctx interest
+      (s.enterHop s.thisAddress strat) = .success value post := by
+    simp only [IdleCreditVault.prepareStopEpochWithApr0, Verity.bind, Bind.bind,
+      hb, Verity.pure, Pure.pure]
   have hc : (s.enterHop s.thisAddress strat).readAddrSlot IdleCreditVault.idleCDO.slot = s.thisAddress := hC
   have hp : (s.enterHop s.thisAddress strat).readSlot IdleCreditVault.apr0TotalPrincipal.slot ≠ 0 := hP
   have hd := prepare_pending_delta (s := s.enterHop s.thisAddress strat)
     (cdo := s.thisAddress) (strat := strat) (tok := tok) href hI.base.this_ne_strat.symm hc hp
     hI.base.this_ne_strat hI.base.this_ne_tok hI.base.tok_ne_strat.symm
     (by change ((s.enterHop s.thisAddress strat).enterHop strat s.thisAddress).readAddrSlot _ = strat; rw [stopHop_back_readAddrSlot]; exact hST)
-    (by change ((s.enterHop s.thisAddress strat).enterHop strat s.thisAddress).readAddrSlot _ = tok; rw [stopHop_back_readAddrSlot]; exact hI.base.tok_eq) hb
+    (by change ((s.enterHop s.thisAddress strat).enterHop strat s.thisAddress).readAddrSlot _ = tok; rw [stopHop_back_readAddrSlot]; exact hI.base.tok_eq) hwrap
   rw [ContractState.exitHop_contractSlot_callee]
   exact hd
 
@@ -275,9 +280,13 @@ theorem s1_pending_delta {ctx : Contracts.ExecutableCallContext}
   have hk := (keep_stopSkim hI).of_jrnl hj
   peel resolved w hresolve
   rw [stopEpoch_resolveInterest_success interest v hf.2.base.pb0] at hresolve
-  cases hresolve
+  obtain ⟨hresolved, hw⟩ := ContractResult.success.inj hresolve
+  subst resolved
+  subst w
   peel isProg w0 hprog
-  obtain ⟨rfl, rfl⟩ := getStorage_inv hprog
+  obtain ⟨hisProg, hw0⟩ := getStorage_inv hprog
+  subst isProg
+  subst w0
   rw [hf.2.base.pb0] at h
   simp only [bne_self_eq_false, Bool.false_eq_true, if_false, Bool.false_or, pure_bind_c] at h
   by_cases hi0 : interest = 0
@@ -314,7 +323,9 @@ theorem s1_pending_delta {ctx : Contracts.ExecutableCallContext}
       rw [hv, withJ_storageWords, stopSkim_stratSlot hI]
       exact hP
     peel isProg2 w2 hprog2
-    obtain ⟨rfl, rfl⟩ := getStorage_inv hprog2
+    obtain ⟨hisProg2, hw2⟩ := getStorage_inv hprog2
+    subst isProg2
+    subst w2
     rw [hf1.2.base.pb0] at h
     simp only [bne_self_eq_false] at h
     change (IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx strat 0 >>= _)
@@ -338,7 +349,7 @@ theorem s1_pending_delta {ctx : Contracts.ExecutableCallContext}
       withJ_storageWords, withJ_storageWords, hsl] at hd
     exact hd
   · have hib : (interest != 0) = true := bne_iff_ne.mpr hi0
-    simp only [hib, IdleCDOEpochVariant._checkNotAllowed, if_true, pure_bind_c] at h
+    simp only [hib, IdleCDOEpochVariant._checkNotAllowed, if_true] at h
     peel rev w1 hrev
     exact False.elim (revertCustomError_not_success hrev)
 
