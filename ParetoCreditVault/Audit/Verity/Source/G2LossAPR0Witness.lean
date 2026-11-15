@@ -38,14 +38,14 @@ theorem receipt_backed :
     before.storageWords (.scoped stratAddr.toNat (.mapChain 219 [user.toNat] 0)) = 20 ∧
     before.storageWords (.scoped stratAddr.toNat (.map 101 user)) = 20 := by decide +kernel
 
-/-- APR0 net interest 14 enters the actual preview Q; principal is 20.
-This refutes identifying post-preparation Q with the entry principal alone,
-not the source allocation formula or a reachable-source vulnerability. -/
+/-- Under `440fe500bf`, `_beforeStopEpoch` with registered loss (`loss ≠ 0`) sets
+`expectedEpochInterest = pendingWithdrawFees` before `_strategyPrepareStopEpochWithApr0`,
+so APR0 net interest is 0 and post-preparation Q equals the entry principal 20. -/
 theorem actual_pending_values :
     (before.storageWords (.contractSlot stratAddr.toNat IdleCreditVault.pendingWithdraws.slot)).val = 20 ∧
-    (G2LossAPR0.stopLossApr0PreparedValues before stratAddr tokAddr).1.val = 14 ∧
+    (G2LossAPR0.stopLossApr0PreparedValues before stratAddr tokAddr).1.val = 0 ∧
     ((G2LossAPR0.stopLossApr0PrefixState before stratAddr tokAddr).storageWords
-      (.contractSlot stratAddr.toNat IdleCreditVault.pendingWithdraws.slot)).val = 34 := by decide +kernel
+      (.contractSlot stratAddr.toNat IdleCreditVault.pendingWithdraws.slot)).val = 20 := by decide +kernel
 
 /-- All APR0 public-allocation hypotheses jointly, with positive loss and a
 nonempty APR0 user receipt, on the generated public stop. -/
