@@ -26,17 +26,17 @@ theorem request_trancheToUnderlyings_checked_floor {s t : ContractState}
       rfl
     simp [haz]
   · rw [if_neg hz] at h
+    simp only [pure_bind_c] at h
     peel nav s1 hnav
     obtain ⟨hnavv, rfl⟩ := lastSavedNAV_value hnav
-    peel pr s2 hpr
+    peel sup s2 hsup
+    obtain ⟨hsupv, c1, r1, rfl⟩ := trancheSupply_inv hsup
+    peel pr s3 hpr
     obtain ⟨hm, rfl⟩ := mulU_success.mp hpr
-    peel sup s3 hsup
-    obtain ⟨hsupv, c1, r1, rfl⟩ := trancheSupply_value hsup
     peel q s4 hq
     obtain ⟨hd, rfl⟩ := divU_success.mp hq
     obtain ⟨rfl, rfl⟩ := pure_success.mp h
     rw [(safeDivU_some hd).2, (safeMulU_some hm).1, hnavv, hsupv]
-    rfl
 
 /-- Burning a bounded share amount and removing its rounded-down pro-rata NAV
 value preserves the raw checkpoint. Both subtractions are natural subtractions;
