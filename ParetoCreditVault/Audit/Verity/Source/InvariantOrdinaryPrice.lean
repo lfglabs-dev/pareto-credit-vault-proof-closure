@@ -112,25 +112,24 @@ macro "vp_split_checkpoint_bb" T:term : tactic => `(tactic| (
 set_option hygiene false in
 macro "vp_checkpoint_tree" T0:term : tactic => `(tactic| (
   astepE T hT_mgmt
-  subst hT_mgmt
   gaddr A hA
   rw [withCallsRd_readAddrSlot] at hA
   subst hA
   by_cases hAt0 : (tranche == s.readAddrSlot IdleCDOCreditVault.AATranche.slot) = true
-  · rw [if_pos hAt0] at h
+  · simp only [hAt0, Bool.true_eq, if_true] at h
     astepE bnav hbnav
     subst hbnav
     repeat peelu
     astepE bfProd hbfProd
     astepE bf hbf
     subst hbfProd hbf
-    vp_split_checkpoint_aa (Core.Int256.add $T0 (toInt256 mgmtFees))
-  · rw [if_neg hAt0] at h
+    vp_split_checkpoint_aa T
+  · simp only [hAt0, Bool.false_eq_true, if_false] at h
     repeat peelu
     astepE bfProd hbfProd
     astepE bf hbf
     subst hbfProd hbf
-    vp_split_checkpoint_bb (Core.Int256.add $T0 (toInt256 mgmtFees))))
+    vp_split_checkpoint_bb T))
 
 
 theorem virtualPrice_checkpoint {tranche : Address} {nav lastNAV lastTrancheNAV mgmtFees : Uint256}
@@ -197,9 +196,7 @@ theorem virtualPrice_checkpoint {tranche : Address} {nav lastNAV lastTrancheNAV 
           obtain ⟨rfl, rfl⟩ := pure_success.mp hpf
           clear hpf ha1 ha2
           peelu
-          astepE T0 hT0
-          subst hT0
-          vp_checkpoint_tree T0
+          vp_checkpoint_tree (Core.Int256.sub (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV)) (toInt256 (Core.Uint256.div (Core.Uint256.mul (toUint256 (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV))) (s.readSlot IdleCDOCreditVault.fee.slot)) IdleCDOCreditVault.FULL_ALLOC)))
         · rw [if_neg hpos] at h
           peelu
           vp_checkpoint_tree (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV))
@@ -483,16 +480,12 @@ theorem mintAtPrice_checkpoint {s t : ContractState} {ctx : Contracts.Executable
       rw [request_div_value hd, request_mul_value hm]
       unfold mintedValue
       rw [if_neg hz]
-      rfl
     have hmval := (safeMulU_some hm).1
     have hdval := (safeDivU_some hd).2
-    have hnavpos : (lastSavedNAVValue s tr).val ≠ 0 := safeDivU_ne_zero hd
+    have hnavpos : (lastSavedNAVValue s tr).val ≠ 0 := (safeDivU_some hd).1
     have hlnav : lastSavedNAVValue s tr = selectedNav s tr := by
       simp only [lastSavedNAVValue, selectedNav]
-      split <;> simp_all [aaTrancheSlot, lastNAVAASlot, lastNAVBBSlot,
-        IdleCDOEpochVariant.AATranche, IdleCDOCreditVault.AATranche,
-        IdleCDOEpochVariant.lastNAVAA, IdleCDOCreditVault.lastNAVAA,
-        IdleCDOEpochVariant.lastNAVBB, IdleCDOCreditVault.lastNAVBB]
+
     have hnavp : 0 < (selectedNav s tr).val := by
       rw [hlnav] at hnavpos
       exact Nat.pos_of_ne_zero hnavpos
