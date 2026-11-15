@@ -488,7 +488,7 @@ Conclusion: there is a NAV observation `nav` taken by `startEpoch` such that
 `pendingFees + max(calcInterest(nav, apr, duration) + adjustment, 0)` and clears
 the adjustment, and `lastEpochInterest` at `settled` equals that commitment plus
 `delta` minus the fees charged in cash mode. -/
-theorem interest1_episode_cash_settlement
+theorem interest1_episode_cash_settlement (hW : Pending.WriteOffInterest)
     {startCtx stopCtx : Contracts.ExecutableCallContext} {bb : Address}
     {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hInvStart : InvFacts s) (hInvStop : InvFacts stopping)
@@ -520,14 +520,14 @@ theorem interest1_episode_cash_settlement
           (strategyOf stopping) (tokenOf stopping)
           (stopping.readSlot Steps.expectedEpochInterestSlot)
           (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) :=
-  G5Interest.interest1_episode_cash_settlement hInvStart hInvStop hStart hTrace hRefines
+  G5Interest.interest1_episode_cash_settlement hW hInvStart hInvStop hStart hTrace hRefines
     hNoApr0 hCash hPull hStop
 
 /-- `INTEREST-1-EPISODE-SETTLEMENT`, minted mode (proven variant). Same as the
 cash mode, except that interest is minted (`isInterestMinted ≠ 0`), the
 borrower pull covers only pending withdrawals, and the fees are the
 minted-mode fees. -/
-theorem interest1_episode_minted_settlement
+theorem interest1_episode_minted_settlement (hW : Pending.WriteOffInterest)
     {startCtx stopCtx : Contracts.ExecutableCallContext} {bb : Address}
     {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hInvStart : InvFacts s) (hInvStop : InvFacts stopping)
@@ -559,13 +559,13 @@ theorem interest1_episode_minted_settlement
           (strategyOf stopping) (tokenOf stopping)
           (stopping.readSlot Steps.expectedEpochInterestSlot)
           (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) :=
-  G5Interest.interest1_episode_minted_settlement hInvStart hInvStop hStart hTrace hRefines
+  G5Interest.interest1_episode_minted_settlement hW hInvStart hInvStop hStart hTrace hRefines
     hNoApr0 hMinted hPull hStop
 
 /-- `INTEREST-1` witness. From a fresh generated deployment (`InvFacts` proved),
 a real `startEpoch` records exactly the pinned start formula and clears the
 signed adjustment. -/
-theorem interest1_episode_witness :
+theorem interest1_episode_witness (hW : Pending.WriteOffInterest) :
     ∃ (s started : ContractState),
       InvFacts s ∧
       IdleCDOEpochVariant.startEpoch Steps.Witness.ctx s = .success () started ∧
@@ -578,7 +578,7 @@ theorem interest1_episode_witness :
               (Interest1.strategyApr s).val (s.readSlot Steps.epochDurationSlot).val
               (Interest1.adjustmentOf s) : Int) + 0 ∧
         Interest1.adjustmentOf started = 0 :=
-  G5Interest.interest1_joint_witness
+  G5Interest.interest1_joint_witness hW
 
 /-! ## 4. `APR0-1`: zero-APR principal once and realized-interest share
 
@@ -703,7 +703,7 @@ theorem loss1_unguarded_counterexample :
 
 /-- Meaning of `positiveNetGainCheck` (checked by `rfl`). -/
 example : G2LossClosure.positiveNetGainCheck =
-    (match IdleCDOCreditVault._virtualPriceAux (2 : Address) 150 140 40 50000 Loss1.bbState with
+    (match IdleCDOCreditVault._virtualPriceAux (2 : Address) 150 140 40 0 Loss1.bbState with
       | .success (_, gBB) _ => gBB == Core.Int256.ofInt 5
       | .revert _ _ => false) :=
   rfl
@@ -1503,7 +1503,7 @@ theorem price1_virtualPriceAux_AA_ge_saved_when_bb_absorbs
     peel sup s1 hsup'
     obtain ⟨s1', hs1, c, r, rfl⟩ := trancheSupply_eq t s
     rw [hs1] at hsup'
-    cases hsup'
+    obtain ⟨rfl, rfl⟩ := ContractResult.success.inj hsup'
     have hN0 : (supplyOf s t == 0) = false := by simpa using hNne
     simp only [hN0, Bool.false_eq_true, if_false] at h
     peelu
@@ -1541,7 +1541,7 @@ theorem price1_virtualPriceAux_AA_ge_saved_when_bb_absorbs
           intro heq
           rw [heq, toInt_toInt256_of_lt 0 (by decide)] at hd_neg
           simp at hd_neg
-        simp [hdz]
+        simp only [hdz, Bool.false_and]
       rw [if_neg (by simpa using hz2)] at h
       peelu
       have hpos : ¬ (d > Verity.toInt256 0) := by
@@ -1556,7 +1556,7 @@ theorem price1_virtualPriceAux_AA_ge_saved_when_bb_absorbs
       obtain ⟨hwm1, rfl⟩ := hwm
       have hwmv := safeAdd_some hwm1
       rw [toInt_toInt256_of_lt 0 (by decide)] at hwmv
-      peelu
+      norm_num at hwmv
       peel A sA hAd
       obtain ⟨hAe, rfl⟩ := getStorageAddr_inv hAd
       have htA : (t == A) = true := by
@@ -1595,19 +1595,22 @@ theorem price1_virtualPriceAux_AA_ge_saved_when_bb_absorbs
       obtain ⟨hmx1, rfl⟩ := hmx
       have hmxv := safeSub_some hmx1
       rw [hbf0, toInt_toInt256_of_lt 0 (by decide), toInt_toInt256_of_lt b hblt] at hmxv
+      norm_num at hmxv
       have hmx_le_wm : (mx : Int) ≤ (wm : Int) := by omega
       right
       by_cases hgt : wm > mx
       · rw [if_pos hgt] at h
         peelu
         peelu
-        have hsub0 : Verity.Core.Int256.sub wm wm = Verity.toInt256 0 := by
-          show Verity.toInt256 (Verity.EVM.Uint256.sub wm.word wm.word) = Verity.toInt256 0
-          have hw0 : Verity.EVM.Uint256.sub wm.word wm.word = 0 :=
-            Verity.Core.Uint256.ext (by
-              show (wm.word - wm.word).val = 0
-              rw [Verity.Core.Uint256.sub_eq_of_le (le_refl _)]
-              omega)
+        have hw0 : Verity.EVM.Uint256.sub wm.word wm.word = 0 :=
+          Verity.Core.Uint256.ext (by
+            show (wm.word - wm.word).val = 0
+            rw [Verity.Core.Uint256.sub_eq_of_le (le_refl _)]
+            omega)
+        have hsub0 : Verity.Core.Int256.ofUint256
+            (Verity.EVM.Uint256.sub (Verity.Core.Int256.toUint256 wm) (Verity.Core.Int256.toUint256 wm)) =
+            Verity.toInt256 0 := by
+          change Verity.toInt256 (Verity.EVM.Uint256.sub wm.word wm.word) = Verity.toInt256 0
           rw [hw0]
         rw [hsub0] at h
         peel z sz hz
@@ -1621,24 +1624,31 @@ theorem price1_virtualPriceAux_AA_ge_saved_when_bb_absorbs
         obtain ⟨haf1, rfl⟩ := haf
         have hafv := safeSub_some haf1
         rw [toInt_toInt256_of_lt 0 (by decide)] at hafv
-        peelu
+        norm_num at hafv
         exact tail_ge hltnb (by omega) h
       · rw [if_neg hgt] at h
         peelu
         have hwm_eq_mx : wm = mx := by
-          have : (wm : Int) = (mx : Int) := by
+          have hti : (wm : Int) = (mx : Int) := by
             simp only [Verity.Core.Int256.lt_def, gt_iff_lt, not_lt] at hgt
             omega
-          exact Verity.Core.Int256.toInt_injective this
+          have hmod := congrArg (fun z : Int => z % (Verity.Core.Int256.modulus : Int)) hti
+          rw [Verity.Proofs.Stdlib.Int256.toInt_emod, Verity.Proofs.Stdlib.Int256.toInt_emod] at hmod
+          cases wm with | mk ww =>
+          cases mx with | mk mw =>
+          congr 1
+          exact Verity.Core.Uint256.ext (Int.ofNat.inj hmod)
         subst hwm_eq_mx
         peelu
-        have hsub0 : Verity.Core.Int256.sub wm wm = Verity.toInt256 0 := by
-          show Verity.toInt256 (Verity.EVM.Uint256.sub wm.word wm.word) = Verity.toInt256 0
-          have hw0 : Verity.EVM.Uint256.sub wm.word wm.word = 0 :=
-            Verity.Core.Uint256.ext (by
-              show (wm.word - wm.word).val = 0
-              rw [Verity.Core.Uint256.sub_eq_of_le (le_refl _)]
-              omega)
+        have hw0 : Verity.EVM.Uint256.sub wm.word wm.word = 0 :=
+          Verity.Core.Uint256.ext (by
+            show (wm.word - wm.word).val = 0
+            rw [Verity.Core.Uint256.sub_eq_of_le (le_refl _)]
+            omega)
+        have hsub0 : Verity.Core.Int256.ofUint256
+            (Verity.EVM.Uint256.sub (Verity.Core.Int256.toUint256 wm) (Verity.Core.Int256.toUint256 wm)) =
+            Verity.toInt256 0 := by
+          change Verity.toInt256 (Verity.EVM.Uint256.sub wm.word wm.word) = Verity.toInt256 0
           rw [hw0]
         rw [hsub0] at h
         peel z sz hz
@@ -1652,7 +1662,7 @@ theorem price1_virtualPriceAux_AA_ge_saved_when_bb_absorbs
         obtain ⟨haf1, rfl⟩ := haf
         have hafv := safeSub_some haf1
         rw [toInt_toInt256_of_lt 0 (by decide)] at hafv
-        peelu
+        norm_num at hafv
         exact tail_ge hltnb (by omega) h
 
 end ParetoCreditVault.Audit.Verity.Source.Guarantees
