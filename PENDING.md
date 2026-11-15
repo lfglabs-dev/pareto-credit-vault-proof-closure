@@ -1,4 +1,8 @@
+pending hypotheses: 1
+
 # Pending Proof Obligations (`unblock` branch)
+
+The sole pending hypothesis remains `Pending.WriteOffInterest`. The controller-approved `Loss1Full.NegativeWaterfallEnabled` / `BBFirstAccounting` model-definition port in `1e80b783` is not a pending hypothesis; its definitions and downstream conclusions are recorded in `SPEC-CHANGES.md` §§3–4. Decision 1C's 15 unique `StartNavState` declarations and Decisions 2/3 are recorded in §§5–6. The fixed Solidity target remains to be gated. The `WriteoffMath` fee-floor condition remains a stated premise, as documented below. These documentation repairs preserve the approved frozen statements and do not discharge the pending hypothesis.
 
 This document records the single pending proof obligation introduced on the `unblock` branch to unblock full compilation of the 247-module target cone while preserving sound axioms (`[propext, Classical.choice, Quot.sound]` only; zero `axiom`, `sorry`, `admit`, `native_decide`).
 

@@ -1,6 +1,6 @@
 # Specification & Statement Changes (`unblock` branch vs `6599011a`)
 
-Baseline for statement comparison: `6599011af78d79b31350a793399a3560d814f682`.
+Baseline for statement comparison: `6599011a703a7d489d230105bb1ec8596a9cd43b`.
 Every difference from `6599011a` that is not a pure file move is listed below with its name, `file:line`, commit, exact old text (`6599011a`), exact new text (`unblock`), and reason.
 
 ---
@@ -654,3 +654,84 @@ This is a stated premise of the `writeOffDeposit` step theorems (not an unproved
 ### 7. Status
 
 - **STATED PREMISE** per operator's decision of 15 Nov 10:06Z.
+
+---
+
+## 3. Controller-approved model-definition port (`Loss1Full`, commit `1e80b783`)
+
+The controller-approved port at `ParetoCreditVault/Audit/Verity/Source/Loss1Full.lean:1821-1831,1836-1853` changes the model definitions used by the negative-loss waterfall. The types are unchanged. `NegativeWaterfallEnabled` now includes the accrued management-fee term, and `BBFirstAccounting` uses the four-argument `accountingNetGain` introduced when `187cd0f4` added `mgmtFees`; the old ill-typed three-argument call and obsolete zero-fee cap are removed. The new BB/AA formulas are management-fee-adjusted and match `trancheGainOf`, including the fee-adjusted BB cap and AA remainder. The universal/kernel proofs remain proofs of the definitions, not hypotheses.
+
+The downstream conclusions are `Loss1Full.accounting_bbFirst`, `Loss1Full.cash_waterfall`, `Loss1Full.mint_waterfall`, `Loss1Full.NegativeWitness.waterfallEnabled`, `Loss1Full.NegativeWitness.waterfallNonvacuous`, `Loss1Full.NegativeMintWitness.waterfallEnabled`, `Loss1Full.NegativeMintWitness.waterfallNonvacuous`, `G2LossClosure.g2_loss_registered_cash_closure`, `G2LossClosure.g2_loss_accounting_waterfall_package`, and `Guarantees.loss1_registered_accounting_and_frame`. This is **not a pending hypothesis**. The fixed Solidity target remains to be gated.
+
+The last three names above are the controller's downstream labels. At the inspected `bcd309f6938d491fb75b379c14209263ad3a54db` source, the corresponding package declarations are named `G2LossClosure.stopEpoch_records_loss_prices_registeredLoss`, `G2LossClosure.loss1_waterfall_and_accounting_conservation`, and `Guarantees.loss1_bb_first_waterfall_and_conservation`; the controller labels are not additional declarations at this head.
+
+Both definition signatures remain `(s : ContractState) (strat tok : Address) : Prop`. The exact replacement body of `BBFirstAccounting` is:
+
+```lean
+  let mgmtFees := accruedPendingManagementFees s strat
+  let gain := accountingNetGain (uaFeeState s strat tok) (uaNav s strat tok) (uaLastNAV s) mgmtFees
+  let bbFee := EVM.Uint256.div (EVM.Uint256.mul mgmtFees (s.readSlot lastNAVBBSlot)) (uaLastNAV s)
+  let bbFeeAA := EVM.Uint256.div
+    (EVM.Uint256.mul mgmtFees (EVM.Uint256.sub (uaLastNAV s) (s.readSlot lastNAVAASlot)))
+    (uaLastNAV s)
+  let cap := Core.Int256.sub (toInt256 bbFee) (toInt256 (s.readSlot lastNAVBBSlot))
+  let capAA := Core.Int256.sub (toInt256 bbFeeAA)
+    (toInt256 (EVM.Uint256.sub (uaLastNAV s) (s.readSlot lastNAVAASlot)))
+  let bb := if gain > cap then gain else cap
+  let bbAA := if gain > capAA then gain else capAA
+  NegativeWaterfallEnabled s strat tok →
+    (uaBB s strat tok).2 = Core.Int256.sub bb (toInt256 bbFee) ∧
+    (uaAA s strat tok).2 = Core.Int256.sub
+      (Core.Int256.ofUint256
+        (EVM.Uint256.sub (Core.Int256.toUint256 gain) (Core.Int256.toUint256 bbAA)))
+      (toInt256 (EVM.Uint256.sub mgmtFees bbFeeAA))
+```
+
+Previously `gain` omitted the final `mgmtFees` argument, `cap` was `Core.Int256.neg (toInt256 (s.readSlot lastNAVBBSlot))`, and the conclusion was `(uaBB s strat tok).2 = bb ∧ (uaAA s strat tok).2 = Core.Int256.sub gain bb`. The enabled predicate likewise changes its last conjunct from the ill-typed `¬ accountingNetGain u (uaNav s strat tok) (uaLastNAV s) > toInt256 0` to `¬ accountingNetGain u (uaNav s strat tok) (uaLastNAV s) mgmtFees > toInt256 0`, with `mgmtFees := accruedPendingManagementFees s strat`. `accounting_bbFirst` is universally quantified over `s`, `strat`, and `tok`; each negative witness establishes the selectors with `decide +kernel` and composes the full-stop conclusion. These are source proof descriptions, not new execution receipts.
+
+## 4. Loss1Full receipts, domain sums, and resolved-state helpers
+
+`Loss1Full` now requires and propagates `hL : loss ≠ 0` through cash/mint receipts and `cash_fullDomain_sums`/`mint_fullDomain_sums`; the normal-loss-zero branches were removed from these registered-loss statements. `ReceiptFrame` normal-state removals accompany that specialization. The added repair helpers are `recovery_prepareResolved`, `runStageCheck_pull_withJ`, `lifecycleScope_prepareResolved`, and `lossStop_prepareResolved`.
+
+Specifically, commit `1e80b783` adds the hypothesis between `hM` and `hReady` in `cash_receipts` (`Loss1Full.lean:1658`), `cash_fullDomain_sums` (`:1681`), `mint_receipts` (`:1708`), and `mint_fullDomain_sums` (`:1731`). Their receipt-equality and sum-equality conclusions remain unchanged, but their domain now excludes loss zero. It deletes `Loss1Full.ReceiptFrame.normalCashState` and `Loss1Full.ReceiptFrame.normalMintState`; the registered-loss `cashState` and `mintState` remain. The cash/minted `receiptsNonvacuous` witnesses supply `(20 : Uint256) ≠ 0` by kernel decision.
+
+New helper locations and introducing commits (paths relative to `ParetoCreditVault/Audit/Verity/Source/`):
+
+| Helper | Location | Commit | Purpose |
+| --- | --- | --- | --- |
+| `recovery_prepareResolved` | `InvariantRecoveryFrames.lean:227` | `8e35d5c` | Frame the resolved preparation call for recovery. |
+| `Loss1Full.Witness.runStageCheck_pull_withJ` | `Loss1Full.lean:778` | `1e80b783` | Show the borrower-pull stage check is unchanged by journal replacement. |
+| `lifecycleScope_prepareResolved` | `InvariantEpochLifecycleScope.lean:58` | `cd3aadc` | Frame resolved preparation in lifecycle scope. |
+| `lossStop_prepareResolved` | `InvariantLossStopScope.lean:105` | `221a155` | Frame resolved preparation in loss-stop scope. |
+
+## 5. Decision 1C — exact `StartNavState` downstream declarations
+
+The actual source has **15 unique declarations** in the `StartNavState` downstream set (including the defining start theorem):
+
+1. `Interest1Start.startEpoch_expectedEpochInterest`
+2. `Interest1Stop.start_trace_correctEpochInterest` (`Interest1Stop.lean:800`)
+3. `Interest1Stop.start_trace_cash_settlement` (`Interest1Stop.lean:864`)
+4. `Interest1Stop.start_trace_minted_settlement` (`Interest1Stop.lean:905`)
+5. `Interest1Stop.Episode.cash_composition` (`Interest1Stop.lean:1123`)
+6. `KeyringBridgeInterest.start_trace_correctEpochInterest` (`KeyringBridgeInterest.lean:94`)
+7. `KeyringBridgeInterest.start_trace_cash_settlement` (`KeyringBridgeInterest.lean:115`)
+8. `KeyringBridgeInterest.start_trace_minted_settlement` (`KeyringBridgeInterest.lean:156`)
+9. `G5Interest.interest1_episode_commitment` (`G5Interest.lean:110`)
+10. `G5Interest.interest1_episode_cash_settlement` (`G5Interest.lean:127`)
+11. `G5Interest.interest1_episode_minted_settlement` (`G5Interest.lean:158`)
+12. `G5Interest.interest1_joint_witness` (`G5Interest.lean:188`)
+13. `Guarantees.interest1_episode_cash_settlement` (`Guarantees.lean:491`)
+14. `Guarantees.interest1_episode_minted_settlement` (`Guarantees.lean:530`)
+15. `Guarantees.interest1_episode_witness` (`Guarantees.lean:568`)
+
+This is a declaration count, not an occurrence or group count: 1 + 4 + 3 + 4 + 3 = 15. The defining structure and its documentation comment are excluded. The `interestTrace_sound` declarations do not themselves contain `StartNavState` and are not extra members. The structure change in §2(c) changes the meaning of these conclusions without changing their displayed `StartNavState s u` text.
+
+## 6. Decisions 2/3 — resource controls, shard split, and axiom checks
+
+- Three open `maxHeartbeats` raises are recorded: `InvariantDepositCash.cashFixedFrm_epoch_mintSharesAtCurrPrice` (`InvariantDepositCash.lean:424`, option at `:423`) cash `2.4M → 9.6M`; `Steps.finalizeDefault_fees` and `Steps.finalizeDefault_unclaimedFees` (`Steps/Claims.lean:3441,3779`) each `default → 4M`. Per the controller's Decision 2 record, commit `3a2f941` restores only one separate copy, so it does not erase the two Claims decision items. That commit is not available in this checkout's object database; no restoration is inferred for this head.
+- Nine limits were lowered as part of the resource-control repair.
+- 116 declarations were moved outside `Elab.async=false`, across 24 shard headers.
+- Local irreducibles: `Steps/StopWitnessStages.lean:3` sets `stopS1 stopS2 stopS3 stopS4 stopS5` locally irreducible. Decision 3 also records `epochPrelude`; no `local irreducible` attribute for `epochPrelude` is present in the inspected head, so this item requires controller reconciliation rather than a claim of a source change here.
+- Seven stale Keyring `#print axioms` lines were removed by `cee0a25` from `AxiomsTrack/Keyring.lean`: under `Cdo.IdleCDOEpochVariantKeyring`, `epochNumber.eq_1`, `epochNumber_bridge`, `epochNumber_cei_compliant`, `epochNumber_semantic_preservation`, `prepareStopEpochWithApr0Resolved.eq_1`, `prepareStopEpochWithApr0Resolved_bridge`, and `prepareStopEpochWithApr0Resolved_semantic_preservation`. The real wrapper checks were retained; these removals are diagnostic-command cleanup, not deletion of proof declarations.
+
+These record Decisions 2/3, with source discrepancies identified explicitly. The counts of nine lowered limits, 116 moved declarations, and 24 shard headers are the controller's decision inventory, not newly reproduced checker totals. They do not alter the sole pending proof obligation or the stated `WriteoffMath` fee-floor premise. Build certification and fixed-target Solidity gating remain outstanding.
