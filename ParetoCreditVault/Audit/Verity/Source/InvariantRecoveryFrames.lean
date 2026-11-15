@@ -224,6 +224,23 @@ theorem recovery_hop {strat tok aa : Address} {α : Type} {body : Contract α} (
     (recoveryWords_hop a hd _ _ _ trivial h).1.foreign strat.toNat 225
       (natne hi.base.this_ne_strat.symm) rfl⟩
 
+theorem recovery_prepareResolved {strat tok aa : Address}
+    (a : Address) (ctx : Contracts.ExecutableCallContext) (i : Uint256) :
+    Hoare (recoveryFrm strat tok aa) (Contract.hopCall a (IdleCreditVault.prepareStopEpochWithApr0Resolved ctx i false)) := by
+  have ha : Hoare addressVersionsFrm (IdleCreditVault.prepareStopEpochWithApr0Resolved ctx i false) := by
+    intro s v t hi h
+    exact strategy_financial_addressVersions (.prepare ctx i) s v t hi
+      (by simp only [StrategyEpochEntry.body, IdleCreditVault.prepareStopEpochWithApr0, Verity.bind, Bind.bind, Pure.pure, Verity.pure, h, Prod.mk.eta]; rfl)
+  have hw : Hoare wordScopeFrm (IdleCreditVault.prepareStopEpochWithApr0Resolved ctx i false) := by
+    intro s v t hi h
+    exact strategy_financial_wordScope (.prepare ctx i) s v t hi
+      (by simp only [StrategyEpochEntry.body, IdleCreditVault.prepareStopEpochWithApr0, Verity.bind, Bind.bind, Pure.pure, Verity.pure, h, Prod.mk.eta]; rfl)
+  have hd : Hoare recoveryWordsFrm (IdleCreditVault.prepareStopEpochWithApr0Resolved ctx i false) := by
+    intro s v t hi h
+    exact strategy_financial_recoveryWords (.prepare ctx i) s v t hi
+      (by simp only [StrategyEpochEntry.body, IdleCreditVault.prepareStopEpochWithApr0, Verity.bind, Bind.bind, Pure.pure, Verity.pure, h, Prod.mk.eta]; rfl)
+  exact recovery_hop a ha hw hd
+
 theorem recovery_bind_pb0 {strat tok aa : Address} {β : Type} {k : Uint256 → Contract β}
     (hk : Hoare (recoveryFrm strat tok aa) (k 0)) :
     Hoare (recoveryFrm strat tok aa) (getStorage IdleCDOEpochVariant.isProgrammableBorrower >>= k) := by
@@ -267,6 +284,8 @@ elab "recovery_scope_callee_leaf" : tactic => withMainContext do
     evalTactic (← `(tactic| exact recovery_hop _ (strategy_financial_addressVersions (.apr _ _ _ _)) (strategy_financial_wordScope (.apr _ _ _ _)) (strategy_financial_recoveryWords (.apr _ _ _ _))))
   else if head.isConstOf ``IdleCreditVault.prepareStopEpochWithApr0 then
     evalTactic (← `(tactic| exact recovery_hop _ (strategy_financial_addressVersions (.prepare _ _)) (strategy_financial_wordScope (.prepare _ _)) (strategy_financial_recoveryWords (.prepare _ _))))
+  else if head.isConstOf ``IdleCreditVault.prepareStopEpochWithApr0Resolved then
+    evalTactic (← `(tactic| exact recovery_prepareResolved _ _ _))
   else if head.isConstOf ``IdleCreditVault._setApr then
     evalTactic (← `(tactic| exact recovery_hop _ (strategy_setApr_addressVersions _ _) (strategy_setApr_wordScope _ _) (strategy_setApr_recoveryWords _ _)))
   else if head.isConstOf ``Tokens.IdleCDOTranche.mint then
