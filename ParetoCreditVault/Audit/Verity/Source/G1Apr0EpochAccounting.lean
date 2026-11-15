@@ -255,8 +255,10 @@ theorem generated_running_nondefault_prepared_stop_epoch_nat
     unfold stopAccrualState managementAccruedState
     simpa [ContractState.readSlot,ContractState.storage,ContractState.writeSlot,
       pbSlot,IdleCDOEpochVariant.expectedEpochInterest,IdleCDOEpochVariant.pendingWithdrawFees,
-      unclaimedFeesSlot,latestHarvestBlockSlot,IdleCDOEpochVariant.isProgrammableBorrower,
-      IdleCDOCreditVault.unclaimedFees,IdleCDOCreditVault.latestHarvestBlock] using hI.base.pb0
+      unclaimedFeesSlot,latestHarvestBlockSlot,pendingManagementFeesSlot,
+      IdleCDOEpochVariant.isProgrammableBorrower,IdleCDOEpochVariant.pendingManagementFees,
+      IdleCDOCreditVault.unclaimedFees,IdleCDOCreditVault.latestHarvestBlock,
+      IdleCDOCreditVault.pendingManagementFees] using hI.base.pb0
   have hwst : w.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat := by
     change wordToAddress _ = strat
     rw [hk.keys (.addr IdleCDOEpochVariant.strategyToken.slot) trivial]
@@ -281,8 +283,10 @@ theorem generated_running_nondefault_prepared_stop_epoch_nat
     unfold stopAccrualState managementAccruedState
     simpa [ContractState.readSlot,ContractState.storage,ContractState.writeSlot,
       IdleCDOEpochVariant.expectedEpochInterest,IdleCDOEpochVariant.pendingWithdrawFees,
-      unclaimedFeesSlot,latestHarvestBlockSlot,IdleCDOEpochVariant.isEpochRunning,
-      IdleCDOCreditVault.unclaimedFees,IdleCDOCreditVault.latestHarvestBlock] using hrunning
+      unclaimedFeesSlot,latestHarvestBlockSlot,pendingManagementFeesSlot,
+      IdleCDOEpochVariant.isEpochRunning,IdleCDOEpochVariant.pendingManagementFees,
+      IdleCDOCreditVault.unclaimedFees,IdleCDOCreditVault.latestHarvestBlock,
+      IdleCDOCreditVault.pendingManagementFees] using hrunning
   have he := generated_running_nondefault_cash_pull_tail_epoch_nat
     (href_of_keep href hk) hwi hwst hwc hwut hwr hnd hsuffix
   have hwe : strategySlot w strat 216 = strategySlot s strat 216 := by
@@ -304,7 +308,8 @@ theorem stopS1_running_nonempty_cash_epoch_nat
     (hnd : t.readSlot IdleCDOEpochVariant.defaulted.slot = 0)
     (h : stopS1 ctx 0 interest 0 false strat pendingFees s = .success () t) :
     (strategySlot t strat 216).val = (strategySlot s strat 216).val + 1 := by
-  simp only [stopS1, IdleCDOEpochVariant._beforeStopEpoch, pure_bind_c] at h
+  have hne0 : ((0 : Uint256) != 0) = false := by decide
+  simp only [stopS1, IdleCDOEpochVariant._beforeStopEpoch, hne0, Bool.false_eq_true, if_false, pure_bind_c] at h
   peel ignored v hskim
   have hj := stopSkim_success href hI hskim
   have hf := stop_skim_frame (strat := strat) (tok := tok) (aa := aa) ctx s ignored v hI hskim
@@ -327,6 +332,11 @@ theorem stopS1_running_nonempty_cash_epoch_nat
   peel resolved w hresolve
   rw [stopEpoch_resolveInterest_success interest v hf.2.base.pb0] at hresolve
   cases hresolve
+  peel isProg2 w2 hprog2
+  obtain ⟨rfl, hw2⟩ := getStorage_inv hprog2; subst w2
+  rw [hf.2.base.pb0] at h
+  simp only [bne_self_eq_false] at h
+  change (IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx strat interest >>= _) v = .success () t at h
   peel result z hprepare
   obtain ⟨hr,hjp⟩ := stopPrepareApr0Hop_success (href_of_keep href hk) hf.2 hc hst hp hprepare
   have hfp := stop_prepare_frame ctx interest strat ⟨v,hf.2,hf.2.base.strat_eq.symm⟩ v result z hf.2 hprepare
