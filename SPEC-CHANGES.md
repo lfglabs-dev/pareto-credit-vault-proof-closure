@@ -705,7 +705,7 @@ This is a declaration count, not an occurrence or group count: 1 + 4 + 3 + 4 + 3
 
 ## 6. Decisions 2/3 — resource controls, shard split, and axiom checks
 
-- All three recorded `maxHeartbeats` raises are restored in the integration source: `InvariantDepositCash.cashFixedFrm_epoch_mintSharesAtCurrPrice` returns from `9.6M` to `2.4M` using candidate `3a2f941`; the local `4M` overrides on `Steps.finalizeDefault_fees` and `Steps.finalizeDefault_unclaimedFees` are removed, matching baseline `6599011a`. These are source restorations; compilation under the restored limits remains to be verified.
+- Three resource limits are retained as operator-approved listed deviations: `Steps.finalizeDefault_fees` and `Steps.finalizeDefault_unclaimedFees` each retain `maxHeartbeats 4000000` because the baseline attempt did not finish within 66 minutes; `DepositClosure.cashFixedFrm_epoch_mintSharesAtCurrPrice` in `InvariantDepositCash.lean` retains `maxHeartbeats 9600000` because restoring its baseline limit forces a rebuild of `InvariantOrdinaryReserve` that exceeds the 8.5 GB build cap. These resource bounds do not change theorem statements.
 - Nine limits were lowered as part of the resource-control repair.
 - 116 declarations were moved outside `Elab.async=false`, across 24 shard headers.
 - Local irreducibles: `Steps/StopWitnessStages.lean:3` sets `stopS1 stopS2 stopS3 stopS4 stopS5` locally irreducible. Decision 3 also records `epochPrelude`; no `local irreducible` attribute for `epochPrelude` is present in the inspected head, so this item requires controller reconciliation rather than a claim of a source change here.

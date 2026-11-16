@@ -420,7 +420,7 @@ theorem cashFixedFrm_epoch_mintShares (cdo tok strat tr dst : Address)
   repeat' (first | with_reducible hoare_step)
   all_goals exact cashFixedFrm_writeSlot _ _ _ _ _ (by decide +kernel)
 
-set_option maxHeartbeats 2400000 in
+set_option maxHeartbeats 9600000 in
 theorem cashFixedFrm_epoch_mintSharesAtCurrPrice (cdo tok strat tr dst : Address)
     (ctx : Contracts.ExecutableCallContext) (amount : Uint256) (hne : cdo ≠ tr) :
     Hoare (cashFixedFrm cdo tok strat) (IdleCDOEpochVariant._mintSharesAtCurrPrice ctx amount dst tr) := by

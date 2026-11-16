@@ -23,7 +23,7 @@ statement changes remain documented in `SPEC-CHANGES.md`.
 ## Outstanding validation
 
 - Compile the integrated proof and all affected dependents.
-- Compile under all three restored resource limits: cash `2.4M`, and baseline default for both Claims declarations (local `4M` overrides removed).
+- Three resource limits are retained as listed deviations: cash `9,600,000`; `finalizeDefault_fees` and `finalizeDefault_unclaimedFees` each `4,000,000`. Pending hypotheses: none.
 - Obtain the trusted integration commit with both candidate ancestries.
 - After steward verification/push, run statement comparison against
   `6599011a703a7d489d230105bb1ec8596a9cd43b`, integration, full build, restricted
