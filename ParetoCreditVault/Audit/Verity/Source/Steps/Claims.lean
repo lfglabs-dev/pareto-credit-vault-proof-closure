@@ -3437,7 +3437,6 @@ theorem _forceUpdateAccounting_fee_frame (strat tok : Address)
     | exact StepsCdo.cdo_withEvent
     | exact StepsCdo.cdo_writeSlot _ _ (by decide) (by decide)
 
-set_option maxHeartbeats 4000000 in
 theorem finalizeDefault_fees {strat tok : Address} {ctx : Contracts.ExecutableCallContext}
     {amount : Uint256} {source : Address} {s t : ContractState} {u : Unit}
     (hI : StepsCdo.CdoInv strat tok s)
@@ -3775,7 +3774,6 @@ theorem _forceUpdateAccounting_zeroFees {ctx : Contracts.ExecutableCallContext} 
   claims_run
   all_goals simp_all [Cdo.IdleCDOEpochVariant.skipDefaultCheck,ContractState.readSlot,
     ContractState.storage,ContractState.writeSlot,ContractState.withStorageWords]
-set_option maxHeartbeats 4000000 in
 theorem finalizeDefault_unclaimedFees {strat tok : Address} {ctx : Contracts.ExecutableCallContext}
     {amount : Uint256} {source : Address} {s t : ContractState} {u : Unit}
     (hI : StepsCdo.CdoInv strat tok s)

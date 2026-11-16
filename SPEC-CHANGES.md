@@ -705,7 +705,7 @@ This is a declaration count, not an occurrence or group count: 1 + 4 + 3 + 4 + 3
 
 ## 6. Decisions 2/3 — resource controls, shard split, and axiom checks
 
-- Three open `maxHeartbeats` raises are recorded: `InvariantDepositCash.cashFixedFrm_epoch_mintSharesAtCurrPrice` (`InvariantDepositCash.lean:424`, option at `:423`) cash `2.4M → 9.6M`; `Steps.finalizeDefault_fees` and `Steps.finalizeDefault_unclaimedFees` (`Steps/Claims.lean:3441,3779`) each `default → 4M`. Per the controller's Decision 2 record, commit `3a2f941` restores only one separate copy, so it does not erase the two Claims decision items. That commit is not available in this checkout's object database; no restoration is inferred for this head.
+- All three recorded `maxHeartbeats` raises are restored in the integration source: `InvariantDepositCash.cashFixedFrm_epoch_mintSharesAtCurrPrice` returns from `9.6M` to `2.4M` using candidate `3a2f941`; the local `4M` overrides on `Steps.finalizeDefault_fees` and `Steps.finalizeDefault_unclaimedFees` are removed, matching baseline `6599011a`. These are source restorations; compilation under the restored limits remains to be verified.
 - Nine limits were lowered as part of the resource-control repair.
 - 116 declarations were moved outside `Elab.async=false`, across 24 shard headers.
 - Local irreducibles: `Steps/StopWitnessStages.lean:3` sets `stopS1 stopS2 stopS3 stopS4 stopS5` locally irreducible. Decision 3 also records `epochPrelude`; no `local irreducible` attribute for `epochPrelude` is present in the inspected head, so this item requires controller reconciliation rather than a claim of a source change here.
