@@ -1,4 +1,7 @@
 import ParetoCreditVault.Audit.Verity.Source.Pending
+import ParetoCreditVault.Audit.Verity.Source.KeyringRequest
+import ParetoCreditVault.Audit.Verity.Source.FeeFloorShardDeposit
+import ParetoCreditVault.Audit.Verity.Source.FeeFloorShardA
 import ParetoCreditVault.Audit.Verity.Source.Interest1StopSpec
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopLossNormal
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Mint
@@ -898,6 +901,266 @@ theorem writeOffDeposit_spec_of_feeFloor {ctx : Contracts.ExecutableCallContext}
     exact hle
   exact writeOffDeposit_spec href hw h hmath
 
+theorem requestWithdraw_not_requestW_isEpochRunning {strat tok tr : Address} {s : ContractState} :
+    ¬ RequestW s strat tok tr (.slot IdleCDOEpochVariant.isEpochRunning.slot) := by
+  simp [RequestW, AccW, SkimW, BurnW, StratReqW,
+    IdleCDOEpochVariant.isEpochRunning,
+    unclaimedFeesSlot, latestHarvestBlockSlot, lastNAVAASlot, lastNAVBBSlot,
+    priceAASlot, priceBBSlot, pausedSlot, allowBBWithdrawRequestSlot,
+    skipDefaultCheckSlot, pendingManagementFeesSlot,
+    trancheAPRSplitRatioSlot, pendingWithdrawFeesSlot, adjustmentSlot]
+  decide
+
+theorem withdrawAllowed_false_of_both_zero {s : ContractState} {tr : Address}
+    (haa : s.readSlot IdleCDOEpochVariant.allowAAWithdrawRequest.slot = 0)
+    (hbb : s.readSlot IdleCDOEpochVariant.allowBBWithdrawRequest.slot = 0) :
+    ¬ withdrawAllowed s tr := by
+  unfold withdrawAllowed
+  split <;> [exact fun h => h haa; exact fun h => h hbb]
+
+theorem epochPrelude_allowBB_zero {strat tok : Address} {s : ContractState}
+    (hbb0 : s.readSlot IdleCDOEpochVariant.allowBBWithdrawRequest.slot = 0) :
+    (epochPrelude s strat tok).readSlot IdleCDOEpochVariant.allowBBWithdrawRequest.slot = 0 := by
+  unfold epochPrelude updateAccountingState
+  dsimp only
+  rw [readSlot_eq_sw,
+    ContractState.storageWords_writeSlot, if_neg (by simp; decide),
+    ContractState.storageWords_writeSlot, if_neg (by simp; decide)]
+  split
+  · unfold sdEpoch
+    rw [ContractState.storageWords_writeSlot, if_neg (by simp; decide),
+      ContractState.storageWords_writeSlot]
+    simp
+  · unfold uaNavState
+    rw [ContractState.storageWords_writeSlot, if_neg (by simp; decide),
+      ContractState.storageWords_writeSlot, if_neg (by simp; decide),
+      ContractState.storageWords_writeSlot, if_neg (by simp; decide),
+      ← readSlot_eq_sw,
+      uaFeeState_readSlot _ _ _ _ (by decide) (by decide) (by decide)]
+    unfold skimState
+    rw [readSlot_eq_sw,
+      underlyingsTo_frame s _ _ _ (by simp [OwnAlias]) (by simp [WfKey]) (by simp),
+      ← readSlot_eq_sw]
+    exact hbb0
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 8000000 in
+theorem writeOffDeposit_frame_slots {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa bb : Address} {amount : Uint256} {tr : Address} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hw : CdoWired strat tok aa bb s)
+    (h : IdleCDOEpochVariant.writeOffDeposit ctx amount tr s = .success () t) :
+    t.readSlot IdleCDOEpochVariant.isEpochRunning.slot =
+      s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ∧
+    t.readSlot IdleCDOEpochVariant.allowAAWithdrawRequest.slot =
+      s.readSlot IdleCDOEpochVariant.allowAAWithdrawRequest.slot ∧
+    t.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot =
+      s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot ∧
+    (s.readSlot IdleCDOEpochVariant.allowBBWithdrawRequest.slot = 0 →
+      t.readSlot IdleCDOEpochVariant.allowBBWithdrawRequest.slot = 0) := by
+  unfold IdleCDOEpochVariant.writeOffDeposit at h
+  peel b s1 hb
+  have hj1 := (borrower_value hw.ne_strat hw.strat_eq hb).2
+  have hk1 := (AddrKeep.refl s).of_jrnl hj1
+  have hw1 := hw.of_keep hk1
+  peel snd s2 hsnd
+  obtain ⟨rfl, es⟩ := msgSender_inv hsnd; subst s2
+  peel running s3 hr
+  obtain ⟨rfl, er⟩ := getStorage_inv hr; subst s3
+  peel a s4 ha
+  obtain ⟨-, ea⟩ := checkNotAllowed_success ha; subst s4
+  peel a s5 htrCall
+  obtain ⟨htrAllowed, etr⟩ := checkTranche_success htrCall; subst s5
+  have hneTr1 : s1.thisAddress ≠ tr := by
+    rcases htrAllowed with htr | htr
+    · rw [htr, hw1.aa_eq]; exact hw1.ne_aa
+    · rw [htr, hw1.bb_eq]; exact hw1.ne_bb
+  peel a S hskim
+  have hjS := skim_success (href_of_keep href hk1) hw1 hskim
+  have hskimobs : Jrnl (skimState s tok) S := by
+    obtain ⟨e, c, r, he⟩ := hj1.exists'
+    rw [he, skimState_withJ] at hjS
+    exact hjS.of_withJ
+  have hkS : AddrKeep s1 S := (keep_underlyingsTo s1 _ _ (by
+    change s1.thisAddress.toNat ≠ (s1.readAddrSlot 207).toNat
+    rw [hw1.tok_eq]; exact natne hw1.ne_tok)).of_jrnl hjS
+  have hwS := hw1.of_keep hkS
+  peel acc U hacc
+  obtain ⟨-, -, hjU⟩ := epochUpdateAccounting_success
+    (href_of_keep href (hk1.trans hkS)) hwS.ne_strat hwS.ne_tok
+    hwS.strat_ne_tok hwS.stratTok_eq hwS.tok_eq hacc
+  have hobs : Jrnl (epochPrelude s strat tok) U := by
+    obtain ⟨e, c, r, he⟩ := hskimobs.exists'
+    rw [he, updateAccountingState_withJ sdEpoch sdEpoch_withJ] at hjU
+    exact hjU.of_withJ
+  have hkU : AddrKeep S U := (keep_updateAccounting sdEpoch keep_sdEpoch S strat tok).of_jrnl hjU
+  have hwU := hwS.of_keep hkU
+  peel und u hconv
+  have hjconv := frame_jrnl (trancheToUnderlyings_value hconv).2
+  have hku := (AddrKeep.refl U).of_jrnl hjconv
+  have hwu := hwU.of_keep hku
+  have huslots (n : Nat) (hn : ¬ AccW (.slot n)) : u.readSlot n = s.readSlot n := by
+    rw [stopJrnl_readSlot hjconv, stopJrnl_readSlot hobs, readSlot_eq_sw]
+    exact prelude_frame hw (.slot n) (by simp [OwnAlias]) trivial hn (by simp [SkimW])
+  have hu_run := huslots IdleCDOEpochVariant.isEpochRunning.slot (by simp [AccW]; decide)
+  have hu_aa := huslots IdleCDOEpochVariant.allowAAWithdrawRequest.slot (by simp [AccW]; decide)
+  have hu_pf := huslots IdleCDOEpochVariant.pendingWithdrawFees.slot (by simp [AccW]; decide)
+  have hu_bb (hbb0 : s.readSlot IdleCDOEpochVariant.allowBBWithdrawRequest.slot = 0) :
+      u.readSlot IdleCDOEpochVariant.allowBBWithdrawRequest.slot = 0 := by
+    rw [stopJrnl_readSlot hjconv, stopJrnl_readSlot hobs]
+    exact epochPrelude_allowBB_zero hbb0
+  have hneTru : u.thisAddress ≠ tr := by
+    rw [hku.this_eq, hkU.this_eq, hkS.this_eq]; exact hneTr1
+  peel expected s6 hexpected
+  obtain ⟨ee, es6⟩ := getStorage_inv hexpected
+  subst s6; subst expected
+  peel floor s7 hfloor
+  obtain ⟨ef, es7⟩ := getStorage_inv hfloor
+  subst s7; subst floor
+  dsimp only at h
+  split at h
+  on_goal 1 =>
+    rename_i hz
+    peelu
+  on_goal 2 =>
+    rename_i hcond
+    peel active z1 hactive
+    obtain ⟨-, ez1⟩ := subU_success.mp hactive; subst z1
+    peel prod z2 hprod
+    obtain ⟨-, ez2⟩ := mulU_success.mp hprod; subst z2
+    peel navA z3 hnavA
+    obtain ⟨-, ez3⟩ := getStorage_inv hnavA; subst z3
+    peel navB z4 hnavB
+    obtain ⟨-, ez4⟩ := getStorage_inv hnavB; subst z4
+    peel sum z5 hsum
+    obtain ⟨-, ez5⟩ := addU_success.mp hsum; subst z5
+    peel fees z6 hfees
+    obtain ⟨-, ez6⟩ := getStorage_inv hfees; subst z6
+    peel total z7 htotal
+    obtain ⟨-, ez7⟩ := addU_success.mp htotal; subst z7
+    peel opening z8 hopening
+    obtain ⟨-, ez8⟩ := getStorage_inv hopening; subst z8
+    peel base z9 hbase
+    obtain ⟨-, ez9⟩ := subU_success.mp hbase; subst z9
+    peel off z10 hi
+    obtain ⟨-, ez10⟩ := divU_success.mp hi; subst z10
+    peelu
+  all_goals
+    peel a w hops
+    have hjw := withdrawOps_success hneTru hops
+    have hwslot (n : Nat)
+        (hn : ¬ (StorageKey.slot n = .contractSlot tr.toNat 2 ∨
+          StorageKey.slot n = .scoped tr.toNat (.map 0 u.sender) ∨
+          StorageKey.slot n = .slot lastNAVAASlot ∨
+          StorageKey.slot n = .slot lastNAVBBSlot ∨
+          StorageKey.slot n = .slot trancheAPRSplitRatioSlot)) :
+        w.readSlot n = u.readSlot n := by
+      rw [stopJrnl_readSlot hjw]
+      exact withdrawOps_frame u tr amount und (.slot n) (by simp [OwnAlias]) trivial hn
+    have hwnestrat : w.thisAddress ≠ strat := by
+      rw [((AddrKeep.refl (withdrawOpsState u tr amount und)).of_jrnl hjw).this_eq]
+      simp only [withdrawOpsState, burnSharesState, updateSplitState]
+      split <;> split <;> exact hwu.ne_strat
+    peel st w1 hst
+    obtain ⟨est, ew1⟩ := getStorageAddr_inv hst; subst w1
+    have hstval : st = strat := by
+      rw [est]
+      have ha := withdrawOps_frame u tr amount und (.addr IdleCDOEpochVariant.strategy.slot)
+        (by simp [OwnAlias]) trivial (by simp)
+      change wordToAddress _ = strat
+      rw [((AddrKeep.refl (withdrawOpsState u tr amount und)).of_jrnl hjw).keys (.addr _) trivial, ha]
+      exact hwu.strat_eq
+    rw [hstval] at h
+    peel a z hburn
+    cases a
+    have hjz := stopLossBurn_success hwnestrat hburn
+    have hzslot (n : Nat) : z.readSlot n = w.readSlot n := by
+      rw [stopJrnl_readSlot hjz]
+      unfold stopLossBurnState
+      apply hopEffect_readSlot (natne hwnestrat)
+      exact ClaimCore.ownWorld_trans (ownWorld_mapState _ _ _ _) (ownWorld_writeSlot _ _ _)
+    have htail (v : Uint256) :
+        (z.writeSlot IdleCDOEpochVariant.expectedEpochInterest.slot v).readSlot
+          IdleCDOEpochVariant.isEpochRunning.slot =
+          s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ∧
+        (z.writeSlot IdleCDOEpochVariant.expectedEpochInterest.slot v).readSlot
+          IdleCDOEpochVariant.allowAAWithdrawRequest.slot =
+          s.readSlot IdleCDOEpochVariant.allowAAWithdrawRequest.slot ∧
+        (z.writeSlot IdleCDOEpochVariant.expectedEpochInterest.slot v).readSlot
+          IdleCDOEpochVariant.pendingWithdrawFees.slot =
+          s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot ∧
+        (s.readSlot IdleCDOEpochVariant.allowBBWithdrawRequest.slot = 0 →
+          (z.writeSlot IdleCDOEpochVariant.expectedEpochInterest.slot v).readSlot
+            IdleCDOEpochVariant.allowBBWithdrawRequest.slot = 0) := by
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · rw [ContractState.readSlot_writeSlot_other _ (by decide),
+          hzslot, hwslot _ (by simp [lastNAVAASlot, lastNAVBBSlot, trancheAPRSplitRatioSlot,
+            IdleCDOEpochVariant.isEpochRunning]; decide), hu_run]
+      · rw [ContractState.readSlot_writeSlot_other _ (by decide),
+          hzslot, hwslot _ (by simp [lastNAVAASlot, lastNAVBBSlot, trancheAPRSplitRatioSlot,
+            IdleCDOEpochVariant.allowAAWithdrawRequest]; decide), hu_aa]
+      · rw [ContractState.readSlot_writeSlot_other _ (by decide),
+          hzslot, hwslot _ (by simp [lastNAVAASlot, lastNAVBBSlot, trancheAPRSplitRatioSlot,
+            IdleCDOEpochVariant.pendingWithdrawFees]; decide), hu_pf]
+      · intro hbb0
+        rw [ContractState.readSlot_writeSlot_other _ (by decide),
+          hzslot, hwslot _ (by simp [lastNAVAASlot, lastNAVBBSlot, trancheAPRSplitRatioSlot,
+            IdleCDOEpochVariant.allowBBWithdrawRequest]; decide), hu_bb hbb0]
+    split at h
+    · obtain rfl := setStorage_inv h
+      exact htail _
+    · peel rem z1 hrem
+      obtain ⟨-, ez1⟩ := subU_success.mp hrem; subst z1
+      split at h
+      · obtain rfl := setStorage_inv h
+        exact htail _
+      · peel next z2 hnext
+        obtain ⟨-, ez2⟩ := subU_success.mp hnext; subst z2
+        obtain rfl := setStorage_inv h
+        exact htail _
+
+theorem _root_.ParetoCreditVault.Audit.Verity.Source.feeFloorRequest_proved : Pending.FeeFloorRequest := by
+  constructor
+  · intro ctx strat tok aa bb amount tr s t v href hw hkey hff h hrun_t
+    obtain ⟨-, hwa, -, -, -⟩ := Steps.cdo_requestWithdraw_success href hw hkey h
+    have hrun_eq : t.readSlot IdleCDOEpochVariant.isEpochRunning.slot =
+        s.readSlot IdleCDOEpochVariant.isEpochRunning.slot := by
+      rw [readSlot_eq_sw, readSlot_eq_sw]
+      exact Steps.cdo_requestWithdraw_frame href hw hkey h
+        (.slot IdleCDOEpochVariant.isEpochRunning.slot)
+        (by simp [OwnAlias]) (by simp [WfKey])
+        requestWithdraw_not_requestW_isEpochRunning
+    have hrun_s : s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0 := by
+      rw [← hrun_eq]; exact hrun_t
+    obtain ⟨haa_s, hbb_s, -⟩ := hff hrun_s
+    exact False.elim (withdrawAllowed_false_of_both_zero haa_s hbb_s hwa)
+  · intro ctx allowed fails strat tok aa bb amount tr s t v href hw hff h hrun_t
+    obtain ⟨-, -, hwa, -, -, -⟩ := Keyring.cdo_requestWithdraw_success ctx allowed fails href hw h
+    have hrun_eq : t.readSlot IdleCDOEpochVariant.isEpochRunning.slot =
+        s.readSlot IdleCDOEpochVariant.isEpochRunning.slot := by
+      rw [readSlot_eq_sw, readSlot_eq_sw]
+      exact Keyring.cdo_requestWithdraw_frame ctx allowed fails href hw h
+        (.slot IdleCDOEpochVariant.isEpochRunning.slot)
+        (by simp [OwnAlias]) (by simp [WfKey])
+        requestWithdraw_not_requestW_isEpochRunning
+    have hrun_s : s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0 := by
+      rw [← hrun_eq]; exact hrun_t
+    obtain ⟨haa_s, hbb_s, -⟩ := hff hrun_s
+    exact False.elim (withdrawAllowed_false_of_both_zero haa_s hbb_s hwa)
+
+theorem _root_.ParetoCreditVault.Audit.Verity.Source.feeFloorWriteOff_proved : Pending.FeeFloorWriteOff := by
+  intro ctx strat tok aa bb amount tr s t href hw hff h hrun_t
+  obtain ⟨hrun_eq, haa_eq, hpf_eq, hbb_imp⟩ := writeOffDeposit_frame_slots href hw h
+  have hrun_s : s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0 := by
+    rw [← hrun_eq]; exact hrun_t
+  obtain ⟨haa_s, hbb_s, -⟩ := hff hrun_s
+  obtain ⟨-, u, und, -, -, -, -, -, hF, -, ht_val, -⟩ :=
+    writeOffDeposit_interest href hw h
+  refine ⟨haa_eq.trans haa_s, hbb_imp hbb_s, ?_⟩
+  rw [hpf_eq, ht_val, ← hF]
+  unfold writeOffPostExpected
+  dsimp only
+  split <;> omega
+
 /-- Environment transition: clock and caller may change; storage, address,
 and all other observations remain unchanged. -/
 def tickState (s : ContractState) (now : Uint256) (caller : Address) : ContractState :=
@@ -958,11 +1221,6 @@ theorem writeoff_step {ctx : Contracts.ExecutableCallContext} {strat tok aa bb :
   InterestStep.writeoff href hw h
 
 theorem interestStep_sound
-    (hDep : Pending.FeeFloorDeposit)
-    (hWO : Pending.FeeFloorWriteOff)
-    (hReq : Pending.FeeFloorRequest)
-    (hRes : Pending.FeeFloorRestore)
-    (hPres : Pending.FeeFloorPreserve)
     {strat tok aa bb : Address} {s t : ContractState} {delta : Int}
     (hff : FeeFloorInv s)
     (h : InterestStep strat tok aa bb s t delta) :
@@ -972,7 +1230,7 @@ theorem interestStep_sound
   | tick now caller _ =>
     exact ⟨tickState_feeFloor now caller hff, rfl⟩
   | @deposit ctx s t amount tr v href hw hkey math h =>
-    refine ⟨hDep.1 href hw hkey hff h, ?_⟩
+    refine ⟨feeFloorDeposit_proved.1 href hw hkey hff h, ?_⟩
     have he := depositDuringEpoch_expectedEpochInterest href hw hkey h
     rw [received_expectedInterest _ _ _ _ _ _ hw] at he
     by_cases hz : amount = 0
@@ -989,17 +1247,17 @@ theorem interestStep_sound
         rw [Core.Uint256.add_eq_of_lt (by rw [hd]; exact ha), hd]
       rw [he, hadd]; omega
   | request href hw hkey h =>
-    refine ⟨hReq.1 href hw hkey hff h, ?_⟩
+    refine ⟨feeFloorRequest_proved.1 href hw hkey hff h, ?_⟩
     rw [cdo_requestWithdraw_expectedEpochInterest href hw hkey h]; omega
   | writeoff href hw h =>
-    refine ⟨hWO href hw hff h, ?_⟩
+    refine ⟨feeFloorWriteOff_proved href hw hff h, ?_⟩
     have hd := writeOffDeposit_spec_of_feeFloor href hw hff h
     omega
   | restore h =>
-    obtain ⟨hfft, he⟩ := hRes hff h
+    obtain ⟨hfft, he⟩ := feeFloorRestore_proved hff h
     exact ⟨hfft, by rw [he]; omega⟩
   | preserve entry frame h =>
-    obtain ⟨hfft, he⟩ := hPres entry frame hff h
+    obtain ⟨hfft, he⟩ := feeFloorPreserve_proved entry frame hff h
     exact ⟨hfft, by rw [he]; omega⟩
 
 inductive InterestTrace (strat tok aa bb : Address) : ContractState → ContractState → Int → Prop where
@@ -1010,11 +1268,6 @@ inductive InterestTrace (strat tok aa bb : Address) : ContractState → Contract
       InterestTrace strat tok aa bb s t (d + rest)
 
 theorem interestTrace_sound
-    (hDep : Pending.FeeFloorDeposit)
-    (hWO : Pending.FeeFloorWriteOff)
-    (hReq : Pending.FeeFloorRequest)
-    (hRes : Pending.FeeFloorRestore)
-    (hPres : Pending.FeeFloorPreserve)
     {strat tok aa bb : Address} {s t : ContractState} {delta : Int}
     (hff : FeeFloorInv s)
     (h : InterestTrace strat tok aa bb s t delta) :
@@ -1023,7 +1276,7 @@ theorem interestTrace_sound
   induction h with
   | nil => exact ⟨hff, by omega⟩
   | cons step tail ih =>
-    obtain ⟨hffu, hs⟩ := interestStep_sound hDep hWO hReq hRes hPres hff step
+    obtain ⟨hffu, hs⟩ := interestStep_sound hff step
     obtain ⟨hfft, ht⟩ := ih hffu
     exact ⟨hfft, by omega⟩
 
@@ -1031,12 +1284,6 @@ theorem interestTrace_sound
 sum of independently specified deltas, with no reconstructed start argument
 and no `WriteoffMath` premise. -/
 theorem start_trace_correctEpochInterest
-    (hStart : Pending.FeeFloorStart)
-    (hDep : Pending.FeeFloorDeposit)
-    (hWO : Pending.FeeFloorWriteOff)
-    (hReq : Pending.FeeFloorRequest)
-    (hRes : Pending.FeeFloorRestore)
-    (hPres : Pending.FeeFloorPreserve)
     {startCtx : Contracts.ExecutableCallContext}
     {strat tok aa bb : Address} {s started stopping : ContractState} {delta : Int}
     (hne_s : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
@@ -1055,8 +1302,8 @@ theorem start_trace_correctEpochInterest
       FeeFloorInv stopping := by
   obtain ⟨u, nav, u', hu, hv, hs⟩ := Interest1Start.startEpoch_expectedEpochInterest
     s started startCtx hne_s hne_t hts hpb hw hstart
-  have hff0 := hStart hne_s hne_t hts hpb hw hstart
-  obtain ⟨hffStop, ht⟩ := interestTrace_sound hDep hWO hReq hRes hPres hff0 htrace
+  have hff0 := feeFloorStart_proved hne_s hne_t hts hpb hw hstart
+  obtain ⟨hffStop, ht⟩ := interestTrace_sound hff0 htrace
   exact ⟨u, nav, u', hu, hv, by rw [ht, hs.1], hs.2, hffStop⟩
 
 /-- Charged cash fees: pending fees plus the capped accounting fee. -/
@@ -1104,13 +1351,6 @@ theorem mintNet_spec (s : ContractState) (strat tok : Address) (gross pending : 
 
 /-- Pairs the unchanged start predicate with the local independent formula on the ACTUAL STOP interest slot. -/
 theorem start_trace_cash_settlement
-    (hStart : Pending.FeeFloorStart)
-    (hDep : Pending.FeeFloorDeposit)
-    (hWO : Pending.FeeFloorWriteOff)
-    (hReq : Pending.FeeFloorRequest)
-    (hRes : Pending.FeeFloorRestore)
-    (hPres : Pending.FeeFloorPreserve)
-    (hStop : Pending.FeeFloorStop)
     {startCtx stopCtx : Contracts.ExecutableCallContext}
     {strat tok aa bb : Address} {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hne_s : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
@@ -1138,11 +1378,11 @@ theorem start_trace_cash_settlement
         (Interest1.adjustmentOf started) delta (cashChargedFees (stopPullState (stopNormalCashPrefixState stopping strat tok) strat (EVM.Uint256.add (stopping.readSlot expectedEpochInterestSlot) (stopping.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)))) strat tok (stopping.readSlot expectedEpochInterestSlot) (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) ∧
       FeeFloorInv settled := by
   obtain ⟨u, nav, u', hu, hv, hs, hadj, hffStopping⟩ := start_trace_correctEpochInterest
-    hStart hDep hWO hReq hRes hPres hne_s hne_t hts hpb hw hstart htrace
+    hne_s hne_t hts hpb hw hstart htrace
   have he := stopEpoch_cash_interest href hI hST hC hUT hP hM hReady h
-  have hff0 := hStart hne_s hne_t hts hpb hw hstart
-  obtain ⟨-, ht⟩ := interestTrace_sound hDep hWO hReq hRes hPres hff0 htrace
-  refine ⟨u, nav, u', hu, hv, ⟨?_, ?_⟩, hStop hI h⟩
+  have hff0 := feeFloorStart_proved hne_s hne_t hts hpb hw hstart
+  obtain ⟨-, ht⟩ := interestTrace_sound hff0 htrace
+  refine ⟨u, nav, u', hu, hv, ⟨?_, ?_⟩, feeFloorStop_proved hI h⟩
   · exact ⟨by omega, hadj⟩
   ·
     rw [he, cashNet_spec]
@@ -1155,13 +1395,6 @@ theorem start_trace_cash_settlement
 
 /-- Pairs the unchanged start predicate with the local independent formula on the ACTUAL STOP interest slot. -/
 theorem start_trace_minted_settlement
-    (hStart : Pending.FeeFloorStart)
-    (hDep : Pending.FeeFloorDeposit)
-    (hWO : Pending.FeeFloorWriteOff)
-    (hReq : Pending.FeeFloorRequest)
-    (hRes : Pending.FeeFloorRestore)
-    (hPres : Pending.FeeFloorPreserve)
-    (hStop : Pending.FeeFloorStop)
     {startCtx stopCtx : Contracts.ExecutableCallContext}
     {strat tok aa bb : Address} {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hne_s : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
@@ -1189,11 +1422,11 @@ theorem start_trace_minted_settlement
         (Interest1.adjustmentOf started) delta (mintChargedFees (stopPullState (stopNormalCashPrefixState stopping strat tok) strat (EVM.Uint256.add 0 (stopping.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)))) strat tok (stopping.readSlot expectedEpochInterestSlot) (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) ∧
       FeeFloorInv settled := by
   obtain ⟨u, nav, u', hu, hv, hs, hadj, hffStopping⟩ := start_trace_correctEpochInterest
-    hStart hDep hWO hReq hRes hPres hne_s hne_t hts hpb hw hstart htrace
+    hne_s hne_t hts hpb hw hstart htrace
   have he := stopEpoch_minted_interest href hI hST hC hUT hP hM hReady h
-  have hff0 := hStart hne_s hne_t hts hpb hw hstart
-  obtain ⟨-, ht⟩ := interestTrace_sound hDep hWO hReq hRes hPres hff0 htrace
-  refine ⟨u, nav, u', hu, hv, ⟨?_, ?_⟩, hStop hI h⟩
+  have hff0 := feeFloorStart_proved hne_s hne_t hts hpb hw hstart
+  obtain ⟨-, ht⟩ := interestTrace_sound hff0 htrace
+  refine ⟨u, nav, u', hu, hv, ⟨?_, ?_⟩, feeFloorStop_proved hI h⟩
   · exact ⟨by omega, hadj⟩
   ·
     rw [he, mintNet_spec]
@@ -1379,18 +1612,10 @@ theorem trace : InterestTrace Witness.strat Witness.tok Witness.aa Witness.bb st
     (InterestTrace.cons hd (InterestTrace.cons
       (InterestStep.tick 31537000 Witness.user (by decide +kernel)) (InterestTrace.nil stopping)))
 
-/-- This applies the composed theorem itself. Below the `Pending.FeeFloor*`
-per-function hypotheses, every concrete premise is discharged, including
-generated successes, independent-delta arithmetic, StopInv, refinement, and
-A-M3b2-1 borrower readiness. -/
-theorem cash_composition
-    (hStart : Pending.FeeFloorStart)
-    (hDep : Pending.FeeFloorDeposit)
-    (hWO : Pending.FeeFloorWriteOff)
-    (hReq : Pending.FeeFloorRequest)
-    (hRes : Pending.FeeFloorRestore)
-    (hPres : Pending.FeeFloorPreserve)
-    (hStop : Pending.FeeFloorStop) :
+/-- This applies the composed theorem itself. Every concrete premise is
+discharged, including generated successes, independent-delta arithmetic,
+StopInv, refinement, and A-M3b2-1 borrower readiness. -/
+theorem cash_composition :
     ∃ u nav u', Interest1Start.StartNavState initial u ∧
       IdleCDOEpochVariant.getContractValue Witness.ctx u = .success nav u' ∧
       Interest1StopSpec.CorrectEpochSettlement
@@ -1406,7 +1631,6 @@ theorem cash_composition
             (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) ∧
       FeeFloorInv settled := by
   exact start_trace_cash_settlement
-    hStart hDep hWO hReq hRes hPres hStop
     (s := initial) (started := started) (stopping := stopping) (settled := settled)
     (strat := Witness.strat) (tok := Witness.tok) (delta := 500000) (apr := 0)
     (startCtx := Witness.ctx) (stopCtx := Witness.ctx) (aa := Witness.aa) (bb := Witness.bb)

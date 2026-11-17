@@ -715,33 +715,34 @@ These record Decisions 2/3, with source discrepancies identified explicitly. The
 
 ---
 
-## 7. Fee-floor strengthening ("Hypotheses First" version vs `6599011a` / `383281cc`)
+## 7. Fee-floor strengthening (`N = 0` pending hypotheses vs `6599011a` / `383281cc`)
 
-Per operator amendment (`Hypotheses First`), `INTEREST-1` removes the `WriteoffMath` arithmetic/fee-floor premise from `InterestStep.writeoff` and `writeoff_step` (both in `Interest1Stop.lean` and `KeyringBridgeInterest.lean`) and instead threads the running-epoch invariant `FeeFloorInv` (`Pending.lean:43-48`) using `N = 8` explicit per-function `Prop` hypotheses in `ParetoCreditVault/Audit/Verity/Source/Pending.lean` (`Pending.FeeFloorStart`, `Pending.FeeFloorDeposit`, `Pending.FeeFloorWriteOff`, `Pending.FeeFloorRequest`, `Pending.FeeFloorRestore`, `Pending.FeeFloorPreserve`, `Pending.FeeFloorStop`, `Pending.FeeFloorDefault`; zero `axiom`, zero `sorry`).
+`INTEREST-1` removes the `WriteoffMath` arithmetic/fee-floor premise from `InterestStep.writeoff` and `writeoff_step` (both in `Interest1Stop.lean` and `KeyringBridgeInterest.lean`) and instead threads the running-epoch invariant `FeeFloorInv` (`Pending.lean:43-48`), with all 8 per-function `Pending.FeeFloor*` obligations proved (`N = 0` pending hypotheses; zero `axiom`, zero `sorry`) by `feeFloorStart_proved`, `feeFloorDeposit_proved`, `feeFloorWriteOff_proved`, `feeFloorRequest_proved`, `feeFloorRestore_proved`, `feeFloorPreserve_proved`, `feeFloorStop_proved`, and `feeFloorDefault_proved`.
 
-### 7.1 New definitions in `Pending.lean`
+### 7.1 New definitions in `Pending.lean` and proved theorems in `FeeFloorShardDeposit.lean`, `FeeFloorShardA.lean`, and `Interest1Stop.lean`
 - `Interest1Stop.FeeFloorInv`, `Interest1Stop.feeFloorSlot`, `Interest1Stop.feeFloorFrame` (`Pending.lean:43-65`).
-- `Pending.FeeFloorStart` (`:83`), `Pending.FeeFloorDeposit` (`:98`), `Pending.FeeFloorWriteOff` (`:120`), `Pending.FeeFloorRequest` (`:134`), `Pending.FeeFloorRestore` (`:155`), `Pending.FeeFloorPreserve` (`:165`), `Pending.FeeFloorStop` (`:178`), `Pending.FeeFloorDefault` (`:188`) — full Lean text and contract line mapping in `PENDING.md`.
+- `Pending.FeeFloorStart` (`:83`, proved by `feeFloorStart_proved` in `FeeFloorShardA.lean`), `Pending.FeeFloorDeposit` (`:98`, proved by `feeFloorDeposit_proved` in `FeeFloorShardDeposit.lean`), `Pending.FeeFloorWriteOff` (`:120`, proved by `feeFloorWriteOff_proved` in `Interest1Stop.lean`), `Pending.FeeFloorRequest` (`:134`, proved by `feeFloorRequest_proved` in `Interest1Stop.lean`), `Pending.FeeFloorRestore` (`:155`, proved by `feeFloorRestore_proved` in `FeeFloorShardA.lean`), `Pending.FeeFloorPreserve` (`:165`, proved by `feeFloorPreserve_proved` in `FeeFloorShardA.lean`), `Pending.FeeFloorStop` (`:178`, proved by `feeFloorStop_proved` in `FeeFloorShardA.lean`), `Pending.FeeFloorDefault` (`:188`, proved by `feeFloorDefault_proved` in `FeeFloorShardA.lean`) — full Lean text and contract line mapping in `PENDING.md`.
 
 ### 7.2 New helper lemmas in `Interest1Stop.lean`
-- `Interest1Stop.writeOffDeposit_running` (`Interest1Stop.lean:877`): extracts `s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0` from a successful `IdleCDOEpochVariant.writeOffDeposit`.
-- `Interest1Stop.writeOffDeposit_spec_of_feeFloor` (`Interest1Stop.lean:903`): derives `WriteoffMath (skimState s tok) strat ...` from `FeeFloorInv s` via `writeOffDeposit_running` and `underlyingsTo_frame`, discharging `writeOffDeposit_spec` without assuming `WriteoffMath`.
-- `Interest1Stop.tickState_feeFloor` (`Interest1Stop.lean:919`): `tickState` preserves `FeeFloorInv`.
+- `Interest1Stop.writeOffDeposit_running`: extracts `s.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0` from a successful `IdleCDOEpochVariant.writeOffDeposit`.
+- `Interest1Stop.writeOffDeposit_spec_of_feeFloor`: derives `WriteoffMath (skimState s tok) strat ...` from `FeeFloorInv s` via `writeOffDeposit_running` and `underlyingsTo_frame`, discharging `writeOffDeposit_spec` without assuming `WriteoffMath`.
+- `Interest1Stop.tickState_feeFloor`: `tickState` preserves `FeeFloorInv`.
+- `feeFloorRequest_proved : Pending.FeeFloorRequest` and `feeFloorWriteOff_proved : Pending.FeeFloorWriteOff`.
 
 ### 7.3 Updated inductive/theorem statements vs `6599011a`
-1. `Interest1Stop.InterestStep` (`Interest1Stop.lean:924`) and `KeyringBridgeInterest.InterestStep` (`KeyringBridgeInterest.lean:11`):
+1. `Interest1Stop.InterestStep` and `KeyringBridgeInterest.InterestStep`:
    - `writeoff` constructor: **drops** `(math : WriteoffMath (skimState s tok) strat (trancheToUnderlyingsValue (skimState s tok) amount tr))`.
    - Adds `| restore {s t : ContractState} (h : IdleCDOEpochVariant.restoreOperations s = .success () t) : InterestStep strat tok aa bb s t 0`.
    - `preserve` constructor: strengthens `Hoare interestFrame (entry ctx)` to `Hoare feeFloorFrame (entry ctx)`.
-2. `Interest1Stop.writeoff_step` (`Interest1Stop.lean:953`) and `KeyringBridgeInterest.writeoff_step` (`KeyringBridgeInterest.lean:40`):
+2. `Interest1Stop.writeoff_step` and `KeyringBridgeInterest.writeoff_step`:
    - **Drops** `(math : WriteoffMath ...)`.
-3. `Interest1Stop.interestStep_sound` (`Interest1Stop.lean:960`), `Interest1Stop.interestTrace_sound` (`:1012`), `KeyringBridgeInterest.interestStep_sound` (`KeyringBridgeInterest.lean:48`), `KeyringBridgeInterest.interestTrace_sound` (`:100`):
-   - Take `(hDep : Pending.FeeFloorDeposit) (hWO : Pending.FeeFloorWriteOff) (hReq : Pending.FeeFloorRequest) (hRes : Pending.FeeFloorRestore) (hPres : Pending.FeeFloorPreserve)` and `(hff : FeeFloorInv s)`, and conclude `FeeFloorInv t ∧ ((t.readSlot expectedEpochInterestSlot).val : Int) = ...`.
-4. `Interest1Stop.start_trace_correctEpochInterest` (`Interest1Stop.lean:1033`), `KeyringBridgeInterest.start_trace_correctEpochInterest` (`KeyringBridgeInterest.lean:121`), and `G5Interest.interest1_episode_commitment` (`G5Interest.lean:112`):
-   - Take `(hStart : Pending.FeeFloorStart) (hDep : Pending.FeeFloorDeposit) (hWO : Pending.FeeFloorWriteOff) (hReq : Pending.FeeFloorRequest) (hRes : Pending.FeeFloorRestore) (hPres : Pending.FeeFloorPreserve)` and append `∧ FeeFloorInv stopping` to the existential conclusion.
-5. `Interest1Stop.start_trace_cash_settlement` (`Interest1Stop.lean:1106`), `Interest1Stop.start_trace_minted_settlement` (`:1157`), `Interest1Stop.Episode.cash_composition` (`:1386`), `KeyringBridgeInterest.start_trace_cash_settlement` (`KeyringBridgeInterest.lean:154`), `KeyringBridgeInterest.start_trace_minted_settlement` (`:205`), `G5Interest.interest1_episode_cash_settlement` (`G5Interest.lean:141`), `G5Interest.interest1_episode_minted_settlement` (`:189`), `Guarantees.interest1_episode_cash_settlement` (`Guarantees.lean:498`), and `Guarantees.interest1_episode_minted_settlement` (`:551`):
-   - Take the seven `Pending.FeeFloor*` start/in-epoch/stop hypotheses (`FeeFloorStart`, `FeeFloorDeposit`, `FeeFloorWriteOff`, `FeeFloorRequest`, `FeeFloorRestore`, `FeeFloorPreserve`, `FeeFloorStop`) and append `∧ FeeFloorInv settled` to the existential conclusion, with no `WriteoffMath` premise on any write-off step in `InterestTrace`.
-6. `G5Interest.interest1_episode_default_reset` (`G5Interest.lean:237`) and `Guarantees.interest1_episode_default_reset` (`Guarantees.lean:602`):
-   - New theorem recording epoch-ending borrower default (`_handleBorrowerDefault`) re-establishing `FeeFloorInv` under `Pending.FeeFloorDefault`.
-7. `G5Interest.interest1_joint_witness` (`G5Interest.lean:247`) and `Guarantees.interest1_episode_witness` (`Guarantees.lean:613`):
+3. `Interest1Stop.interestStep_sound`, `Interest1Stop.interestTrace_sound`, `KeyringBridgeInterest.interestStep_sound`, `KeyringBridgeInterest.interestTrace_sound`:
+   - Take `(hff : FeeFloorInv s)` (with all `Pending.FeeFloor*` obligations discharged internally) and conclude `FeeFloorInv t ∧ ((t.readSlot expectedEpochInterestSlot).val : Int) = ...`.
+4. `Interest1Stop.start_trace_correctEpochInterest`, `KeyringBridgeInterest.start_trace_correctEpochInterest`, and `G5Interest.interest1_episode_commitment`:
+   - Unconditional (no `Pending.FeeFloor*` parameters) and append `∧ FeeFloorInv stopping` to the existential conclusion.
+5. `Interest1Stop.start_trace_cash_settlement`, `Interest1Stop.start_trace_minted_settlement`, `Interest1Stop.Episode.cash_composition`, `KeyringBridgeInterest.start_trace_cash_settlement`, `KeyringBridgeInterest.start_trace_minted_settlement`, `G5Interest.interest1_episode_cash_settlement`, `G5Interest.interest1_episode_minted_settlement`, `Guarantees.interest1_episode_cash_settlement`, and `Guarantees.interest1_episode_minted_settlement`:
+   - Unconditional (no `Pending.FeeFloor*` parameters) and append `∧ FeeFloorInv settled` to the existential conclusion, with no `WriteoffMath` premise on any write-off step in `InterestTrace`.
+6. `G5Interest.interest1_episode_default_reset` and `Guarantees.interest1_episode_default_reset`:
+   - Unconditional theorem recording epoch-ending borrower default (`_handleBorrowerDefault`) re-establishing `FeeFloorInv` via `feeFloorDefault_proved`.
+7. `G5Interest.interest1_joint_witness` and `Guarantees.interest1_episode_witness`:
    - Unchanged statement vs `6599011a` / `383281cc` (zero pending hypotheses needed; proved directly from `InvFactsDeploy.Witness.after_InvFacts`, `EpochFreshRunningWitness.start_success`, and `Interest1Start.startEpoch_expectedEpochInterest`).

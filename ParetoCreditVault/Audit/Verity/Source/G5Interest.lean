@@ -109,16 +109,10 @@ theorem stopPremises_of_facts {s : ContractState} (hi : InvFacts s) : StopPremis
   rw [hc.strat_tok]
   exact hc.strat_ne_tok
 
-/-- INTEREST-1-EPISODE (under A-INV-FACTS and `Pending.FeeFloor*`): start-side
+/-- INTEREST-1-EPISODE (under A-INV-FACTS): start-side
 commitment of the merged composition with every start premise derived from
 `InvFacts` and no `WriteoffMath` premise on write-off steps. -/
 theorem interest1_episode_commitment
-    (hStart : Pending.FeeFloorStart)
-    (hDep : Pending.FeeFloorDeposit)
-    (hWO : Pending.FeeFloorWriteOff)
-    (hReq : Pending.FeeFloorRequest)
-    (hRes : Pending.FeeFloorRestore)
-    (hPres : Pending.FeeFloorPreserve)
     {startCtx : Contracts.ExecutableCallContext}
     {strat tok aa bb : Address} {s started stopping : ContractState} {delta : Int}
     (hi : InvFacts s)
@@ -132,21 +126,14 @@ theorem interest1_episode_commitment
       Interest1.adjustmentOf started = 0 ∧
       FeeFloorInv stopping := by
   have hp := startPremises_of_facts hi
-  exact start_trace_correctEpochInterest hStart hDep hWO hReq hRes hPres
+  exact start_trace_correctEpochInterest
     hp.ne_s hp.ne_t hp.ts hp.pb hp.wired hstart htrace
 
-/-- INTEREST-1-EPISODE cash settlement (under A-INV-FACTS, A-REFINES-PARETO, A-M3b2,
-`Pending.FeeFloor*`): full start → trace → normal cash `_stopEpoch` settlement
+/-- INTEREST-1-EPISODE cash settlement (under A-INV-FACTS, A-REFINES-PARETO, A-M3b2):
+full start → trace → normal cash `_stopEpoch` settlement
 with both start-side and stop-side wiring premises derived from `InvFacts` and
 no `WriteoffMath` premise. -/
 theorem interest1_episode_cash_settlement
-    (hStart : Pending.FeeFloorStart)
-    (hDep : Pending.FeeFloorDeposit)
-    (hWO : Pending.FeeFloorWriteOff)
-    (hReq : Pending.FeeFloorRequest)
-    (hRes : Pending.FeeFloorRestore)
-    (hPres : Pending.FeeFloorPreserve)
-    (hStop : Pending.FeeFloorStop)
     {startCtx stopCtx : Contracts.ExecutableCallContext}
     {bb : Address} {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hiStart : InvFacts s) (hiStop : InvFacts stopping)
@@ -173,22 +160,15 @@ theorem interest1_episode_cash_settlement
       FeeFloorInv settled := by
   have hp := startPremises_of_facts hiStart
   have hq := stopPremises_of_facts hiStop
-  exact start_trace_cash_settlement hStart hDep hWO hReq hRes hPres hStop
+  exact start_trace_cash_settlement
     hp.ne_s hp.ne_t hp.ts hp.pb hp.wired hstart htrace
     href hq.stopInv hq.st_eq hq.cdo_eq hq.ut_ne hP hM hReady hstop
 
-/-- INTEREST-1-EPISODE minted settlement (under A-INV-FACTS, A-REFINES-PARETO, A-M3b2,
-`Pending.FeeFloor*`): full start → trace → normal minted `_stopEpoch` settlement
+/-- INTEREST-1-EPISODE minted settlement (under A-INV-FACTS, A-REFINES-PARETO, A-M3b2):
+full start → trace → normal minted `_stopEpoch` settlement
 with both start-side and stop-side wiring premises derived from `InvFacts` and
 no `WriteoffMath` premise. -/
 theorem interest1_episode_minted_settlement
-    (hStart : Pending.FeeFloorStart)
-    (hDep : Pending.FeeFloorDeposit)
-    (hWO : Pending.FeeFloorWriteOff)
-    (hReq : Pending.FeeFloorRequest)
-    (hRes : Pending.FeeFloorRestore)
-    (hPres : Pending.FeeFloorPreserve)
-    (hStop : Pending.FeeFloorStop)
     {startCtx stopCtx : Contracts.ExecutableCallContext}
     {bb : Address} {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hiStart : InvFacts s) (hiStop : InvFacts stopping)
@@ -215,19 +195,18 @@ theorem interest1_episode_minted_settlement
       FeeFloorInv settled := by
   have hp := startPremises_of_facts hiStart
   have hq := stopPremises_of_facts hiStop
-  exact start_trace_minted_settlement hStart hDep hWO hReq hRes hPres hStop
+  exact start_trace_minted_settlement
     hp.ne_s hp.ne_t hp.ts hp.pb hp.wired hstart htrace
     href hq.stopInv hq.st_eq hq.cdo_eq hq.ut_ne hP hM hReady hstop
 
 /-- Epoch-ending borrower default (`_handleBorrowerDefault`) re-establishes
-`FeeFloorInv` at the defaulted state (`Pending.FeeFloorDefault`). -/
+`FeeFloorInv` at the defaulted state. -/
 theorem interest1_episode_default_reset
-    (hDef : Pending.FeeFloorDefault)
     {ctx : Contracts.ExecutableCallContext} {amount : Uint256}
     {s defaulted : ContractState}
     (h : IdleCDOEpochVariant._handleBorrowerDefault ctx amount s = .success () defaulted) :
     FeeFloorInv defaulted :=
-  hDef h
+  feeFloorDefault_proved h
 
 /-- Joint witness: actual fresh generated deployment (InvFacts proved), actual
 generated `startEpoch`; every concrete hypothesis discharged. -/

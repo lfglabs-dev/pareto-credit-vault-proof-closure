@@ -46,11 +46,6 @@ theorem writeoff_step {ctx : Contracts.ExecutableCallContext} {strat tok aa bb :
   InterestStep.writeoff href hw h
 
 theorem interestStep_sound
-    (hDep : Pending.FeeFloorDeposit)
-    (hWO : Pending.FeeFloorWriteOff)
-    (hReq : Pending.FeeFloorRequest)
-    (hRes : Pending.FeeFloorRestore)
-    (hPres : Pending.FeeFloorPreserve)
     {strat tok aa bb : Address} {s t : ContractState} {delta : Int}
     (hff : FeeFloorInv s)
     (h : InterestStep strat tok aa bb s t delta) :
@@ -60,7 +55,7 @@ theorem interestStep_sound
   | tick now caller _ =>
     exact ⟨tickState_feeFloor now caller hff, rfl⟩
   | @deposit ctx allowed fails s t amount tr v href hw math h =>
-    refine ⟨hDep.2 href hw hff h, ?_⟩
+    refine ⟨feeFloorDeposit_proved.2 href hw hff h, ?_⟩
     have he := KeyringBridge.depositDuringEpoch_expectedEpochInterest allowed fails href hw h
     rw [received_expectedInterest _ _ _ _ _ _ hw] at he
     by_cases hz : amount = 0
@@ -77,17 +72,17 @@ theorem interestStep_sound
         rw [Core.Uint256.add_eq_of_lt (by rw [hd]; exact ha), hd]
       rw [he, hadd]; omega
   | @request ctx allowed fails s t amount tr v href hw h =>
-    refine ⟨hReq.2 href hw hff h, ?_⟩
+    refine ⟨feeFloorRequest_proved.2 href hw hff h, ?_⟩
     rw [KeyringBridge.cdo_requestWithdraw_expectedEpochInterest allowed fails href hw h]; omega
   | writeoff href hw h =>
-    refine ⟨hWO href hw hff h, ?_⟩
+    refine ⟨feeFloorWriteOff_proved href hw hff h, ?_⟩
     have hd := writeOffDeposit_spec_of_feeFloor href hw hff h
     omega
   | restore h =>
-    obtain ⟨hfft, he⟩ := hRes hff h
+    obtain ⟨hfft, he⟩ := feeFloorRestore_proved hff h
     exact ⟨hfft, by rw [he]; omega⟩
   | preserve entry frame h =>
-    obtain ⟨hfft, he⟩ := hPres entry frame hff h
+    obtain ⟨hfft, he⟩ := feeFloorPreserve_proved entry frame hff h
     exact ⟨hfft, by rw [he]; omega⟩
 
 inductive InterestTrace (strat tok aa bb : Address) : ContractState → ContractState → Int → Prop where
@@ -98,11 +93,6 @@ inductive InterestTrace (strat tok aa bb : Address) : ContractState → Contract
       InterestTrace strat tok aa bb s t (d + rest)
 
 theorem interestTrace_sound
-    (hDep : Pending.FeeFloorDeposit)
-    (hWO : Pending.FeeFloorWriteOff)
-    (hReq : Pending.FeeFloorRequest)
-    (hRes : Pending.FeeFloorRestore)
-    (hPres : Pending.FeeFloorPreserve)
     {strat tok aa bb : Address} {s t : ContractState} {delta : Int}
     (hff : FeeFloorInv s)
     (h : InterestTrace strat tok aa bb s t delta) :
@@ -111,7 +101,7 @@ theorem interestTrace_sound
   induction h with
   | nil => exact ⟨hff, by omega⟩
   | cons step tail ih =>
-    obtain ⟨hffu, hs⟩ := interestStep_sound hDep hWO hReq hRes hPres hff step
+    obtain ⟨hffu, hs⟩ := interestStep_sound hff step
     obtain ⟨hfft, ht⟩ := ih hffu
     exact ⟨hfft, by omega⟩
 
@@ -119,12 +109,6 @@ theorem interestTrace_sound
 sum of independently specified deltas, with no reconstructed start argument
 and no `WriteoffMath` premise. -/
 theorem start_trace_correctEpochInterest
-    (hStart : Pending.FeeFloorStart)
-    (hDep : Pending.FeeFloorDeposit)
-    (hWO : Pending.FeeFloorWriteOff)
-    (hReq : Pending.FeeFloorRequest)
-    (hRes : Pending.FeeFloorRestore)
-    (hPres : Pending.FeeFloorPreserve)
     {startCtx : Contracts.ExecutableCallContext}
     {strat tok aa bb : Address} {s started stopping : ContractState} {delta : Int}
     (hne_s : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
@@ -143,19 +127,12 @@ theorem start_trace_correctEpochInterest
       FeeFloorInv stopping := by
   obtain ⟨u, nav, u', hu, hv, hs⟩ := Interest1Start.startEpoch_expectedEpochInterest
     s started startCtx hne_s hne_t hts hpb hw hstart
-  have hff0 := hStart hne_s hne_t hts hpb hw hstart
-  obtain ⟨hffStop, ht⟩ := interestTrace_sound hDep hWO hReq hRes hPres hff0 htrace
+  have hff0 := feeFloorStart_proved hne_s hne_t hts hpb hw hstart
+  obtain ⟨hffStop, ht⟩ := interestTrace_sound hff0 htrace
   exact ⟨u, nav, u', hu, hv, by rw [ht, hs.1], hs.2, hffStop⟩
 
 
 theorem start_trace_cash_settlement
-    (hStart : Pending.FeeFloorStart)
-    (hDep : Pending.FeeFloorDeposit)
-    (hWO : Pending.FeeFloorWriteOff)
-    (hReq : Pending.FeeFloorRequest)
-    (hRes : Pending.FeeFloorRestore)
-    (hPres : Pending.FeeFloorPreserve)
-    (hStop : Pending.FeeFloorStop)
     {startCtx stopCtx : Contracts.ExecutableCallContext}
     {strat tok aa bb : Address} {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hne_s : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
@@ -183,11 +160,11 @@ theorem start_trace_cash_settlement
         (Interest1.adjustmentOf started) delta (cashChargedFees (stopPullState (stopNormalCashPrefixState stopping strat tok) strat (EVM.Uint256.add (stopping.readSlot expectedEpochInterestSlot) (stopping.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)))) strat tok (stopping.readSlot expectedEpochInterestSlot) (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) ∧
       FeeFloorInv settled := by
   obtain ⟨u, nav, u', hu, hv, hs, hadj, _⟩ := start_trace_correctEpochInterest
-    hStart hDep hWO hReq hRes hPres hne_s hne_t hts hpb hw hstart htrace
+    hne_s hne_t hts hpb hw hstart htrace
   have he := stopEpoch_cash_interest href hI hST hC hUT hP hM hReady h
-  have hff0 := hStart hne_s hne_t hts hpb hw hstart
-  obtain ⟨-, ht⟩ := interestTrace_sound hDep hWO hReq hRes hPres hff0 htrace
-  refine ⟨u, nav, u', hu, hv, ⟨?_, ?_⟩, hStop hI h⟩
+  have hff0 := feeFloorStart_proved hne_s hne_t hts hpb hw hstart
+  obtain ⟨-, ht⟩ := interestTrace_sound hff0 htrace
+  refine ⟨u, nav, u', hu, hv, ⟨?_, ?_⟩, feeFloorStop_proved hI h⟩
   · exact ⟨by omega, hadj⟩
   ·
     rw [he, cashNet_spec]
@@ -200,13 +177,6 @@ theorem start_trace_cash_settlement
 
 /-- Pairs the unchanged start predicate with the local independent formula on the ACTUAL STOP interest slot. -/
 theorem start_trace_minted_settlement
-    (hStart : Pending.FeeFloorStart)
-    (hDep : Pending.FeeFloorDeposit)
-    (hWO : Pending.FeeFloorWriteOff)
-    (hReq : Pending.FeeFloorRequest)
-    (hRes : Pending.FeeFloorRestore)
-    (hPres : Pending.FeeFloorPreserve)
-    (hStop : Pending.FeeFloorStop)
     {startCtx stopCtx : Contracts.ExecutableCallContext}
     {strat tok aa bb : Address} {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hne_s : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
@@ -234,11 +204,11 @@ theorem start_trace_minted_settlement
         (Interest1.adjustmentOf started) delta (mintChargedFees (stopPullState (stopNormalCashPrefixState stopping strat tok) strat (EVM.Uint256.add 0 (stopping.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)))) strat tok (stopping.readSlot expectedEpochInterestSlot) (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) ∧
       FeeFloorInv settled := by
   obtain ⟨u, nav, u', hu, hv, hs, hadj, _⟩ := start_trace_correctEpochInterest
-    hStart hDep hWO hReq hRes hPres hne_s hne_t hts hpb hw hstart htrace
+    hne_s hne_t hts hpb hw hstart htrace
   have he := stopEpoch_minted_interest href hI hST hC hUT hP hM hReady h
-  have hff0 := hStart hne_s hne_t hts hpb hw hstart
-  obtain ⟨-, ht⟩ := interestTrace_sound hDep hWO hReq hRes hPres hff0 htrace
-  refine ⟨u, nav, u', hu, hv, ⟨?_, ?_⟩, hStop hI h⟩
+  have hff0 := feeFloorStart_proved hne_s hne_t hts hpb hw hstart
+  obtain ⟨-, ht⟩ := interestTrace_sound hff0 htrace
+  refine ⟨u, nav, u', hu, hv, ⟨?_, ?_⟩, feeFloorStop_proved hI h⟩
   · exact ⟨by omega, hadj⟩
   ·
     rw [he, mintNet_spec]

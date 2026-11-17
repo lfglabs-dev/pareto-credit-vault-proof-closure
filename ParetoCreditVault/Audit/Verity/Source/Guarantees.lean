@@ -475,18 +475,15 @@ theorem interest1_override_replaces_commitment :
   Interest1Stop.interest2_override_refuted
 
 /-- `INTEREST-1-EPISODE-SETTLEMENT`, cash mode (proven variant, without `WriteoffMath`,
-parameterized by the explicit per-function `Pending.FeeFloor*` hypotheses).
+unconditional: all `Pending.FeeFloor*` obligations discharged).
 
-Assumptions: `Pending.FeeFloorStart`, `Pending.FeeFloorDeposit`,
-`Pending.FeeFloorWriteOff`, `Pending.FeeFloorRequest`,
-`Pending.FeeFloorRestore`, `Pending.FeeFloorPreserve`, and
-`Pending.FeeFloorStop`; `InvFacts` at the start state `s` and at the stopping
-state; `startEpoch` succeeds from `s` to `started`; an `InterestTrace` (the
-modeled in-epoch operations without `WriteoffMath`, total commitment change
-`delta`) leads from `started` to `stopping`; external calls refine the
-deployment; no APR0 principal; interest is not minted (cash mode); the borrower
-cash pull succeeds; and the normal stop `_stopEpoch stopCtx apr 0 0` (no
-override, no loss) succeeds, giving `settled`.
+Assumptions: `InvFacts` at the start state `s` and at the stopping state;
+`startEpoch` succeeds from `s` to `started`; an `InterestTrace` (the modeled
+in-epoch operations without `WriteoffMath`, total commitment change `delta`)
+leads from `started` to `stopping`; external calls refine the deployment; no
+APR0 principal; interest is not minted (cash mode); the borrower cash pull
+succeeds; and the normal stop `_stopEpoch stopCtx apr 0 0` (no override, no
+loss) succeeds, giving `settled`.
 
 Conclusion: there is a NAV observation `nav` taken by `startEpoch` such that
 `CorrectEpochSettlement` holds and `FeeFloorInv settled` holds: the start
@@ -494,13 +491,6 @@ commitment equals `pendingFees + max(calcInterest(nav, apr, duration) + adjustme
 and clears the adjustment, and `lastEpochInterest` at `settled` equals that
 commitment plus `delta` minus the fees charged in cash mode. -/
 theorem interest1_episode_cash_settlement
-    (hFFStart : Pending.FeeFloorStart)
-    (hFFDep : Pending.FeeFloorDeposit)
-    (hFFWO : Pending.FeeFloorWriteOff)
-    (hFFReq : Pending.FeeFloorRequest)
-    (hFFRes : Pending.FeeFloorRestore)
-    (hFFPres : Pending.FeeFloorPreserve)
-    (hFFStop : Pending.FeeFloorStop)
     {startCtx stopCtx : Contracts.ExecutableCallContext} {bb : Address}
     {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hInvStart : InvFacts s) (hInvStop : InvFacts stopping)
@@ -533,21 +523,15 @@ theorem interest1_episode_cash_settlement
           (stopping.readSlot Steps.expectedEpochInterestSlot)
           (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) ∧
       Interest1Stop.FeeFloorInv settled :=
-  G5Interest.interest1_episode_cash_settlement hFFStart hFFDep hFFWO hFFReq hFFRes hFFPres hFFStop
+  G5Interest.interest1_episode_cash_settlement
     hInvStart hInvStop hStart hTrace hRefines hNoApr0 hCash hPull hStop
 
 /-- `INTEREST-1-EPISODE-SETTLEMENT`, minted mode (proven variant, without
-`WriteoffMath`, parameterized by `Pending.FeeFloor*`). Same as the cash mode,
-except that interest is minted (`isInterestMinted ≠ 0`), the borrower pull
-covers only pending withdrawals, and the fees are the minted-mode fees. -/
+`WriteoffMath`, unconditional: all `Pending.FeeFloor*` obligations discharged).
+Same as the cash mode, except that interest is minted (`isInterestMinted ≠ 0`),
+the borrower pull covers only pending withdrawals, and the fees are the
+minted-mode fees. -/
 theorem interest1_episode_minted_settlement
-    (hFFStart : Pending.FeeFloorStart)
-    (hFFDep : Pending.FeeFloorDeposit)
-    (hFFWO : Pending.FeeFloorWriteOff)
-    (hFFReq : Pending.FeeFloorRequest)
-    (hFFRes : Pending.FeeFloorRestore)
-    (hFFPres : Pending.FeeFloorPreserve)
-    (hFFStop : Pending.FeeFloorStop)
     {startCtx stopCtx : Contracts.ExecutableCallContext} {bb : Address}
     {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hInvStart : InvFacts s) (hInvStop : InvFacts stopping)
@@ -580,18 +564,17 @@ theorem interest1_episode_minted_settlement
           (stopping.readSlot Steps.expectedEpochInterestSlot)
           (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) ∧
       Interest1Stop.FeeFloorInv settled :=
-  G5Interest.interest1_episode_minted_settlement hFFStart hFFDep hFFWO hFFReq hFFRes hFFPres hFFStop
+  G5Interest.interest1_episode_minted_settlement
     hInvStart hInvStop hStart hTrace hRefines hNoApr0 hMinted hPull hStop
 
 /-- `INTEREST-1` epoch-ending default reset: `_handleBorrowerDefault`
-re-establishes `FeeFloorInv` (`Pending.FeeFloorDefault`). -/
+re-establishes `FeeFloorInv` (`feeFloorDefault_proved`). -/
 theorem interest1_episode_default_reset
-    (hFFDef : Pending.FeeFloorDefault)
     {ctx : Contracts.ExecutableCallContext} {amount : Uint256}
     {s defaulted : ContractState}
     (hDefault : IdleCDOEpochVariant._handleBorrowerDefault ctx amount s = .success () defaulted) :
     Interest1Stop.FeeFloorInv defaulted :=
-  G5Interest.interest1_episode_default_reset hFFDef hDefault
+  G5Interest.interest1_episode_default_reset hDefault
 
 /-- `INTEREST-1` witness. From a fresh generated deployment (`InvFacts` proved),
 a real `startEpoch` records exactly the pinned start formula and clears the

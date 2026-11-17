@@ -1,9 +1,10 @@
-# Pending Hypotheses (`N = 8` fee-floor per-function `Prop` hypotheses)
+# Pending Hypotheses (`N = 0` pending hypotheses)
 
 `INTEREST-1` (`Interest1Stop`, `KeyringBridgeInterest`, `G5Interest`, and
 `Guarantees`) is proved **without** the `WriteoffMath` premise on
-`InterestStep.writeoff` / `writeoff_step`. Instead, `Pending.lean` defines the
-running-epoch invariant `FeeFloorInv`:
+`InterestStep.writeoff` / `writeoff_step` and **without** any pending
+hypotheses (`N = 0`). `Pending.lean` defines the running-epoch invariant
+`FeeFloorInv`:
 
 ```lean
 def FeeFloorInv (s : ContractState) : Prop :=
@@ -20,12 +21,15 @@ directly from `FeeFloorInv s` using `writeOffDeposit_running`
 (`IdleCDOEpochVariant.sol` L957: `!isEpochRunning` reverts) and
 `underlyingsTo_frame`.
 
-Zero `axiom` and zero `sorry` declarations are used. Every pending obligation is
-an explicit named `Prop` definition in
-`ParetoCreditVault/Audit/Verity/Source/Pending.lean` (`namespace
-ParetoCreditVault.Audit.Verity.Source.Pending`) passed as a theorem argument:
+Zero `axiom` and zero `sorry` declarations are used, and all 8 `Pending.FeeFloor*`
+propositions defined in `ParetoCreditVault/Audit/Verity/Source/Pending.lean`
+are proved as theorems (`feeFloorStart_proved`, `feeFloorDeposit_proved`,
+`feeFloorWriteOff_proved`, `feeFloorRequest_proved`, `feeFloorRestore_proved`,
+`feeFloorPreserve_proved`, `feeFloorStop_proved`, `feeFloorDefault_proved`) and
+folded directly into `Interest1Stop`, `KeyringBridgeInterest`, `G5Interest`, and
+`Guarantees`:
 
-## 1. `Pending.FeeFloorStart`
+## 1. `Pending.FeeFloorStart` — **PROVED** (`feeFloorStart_proved`, `FeeFloorShardA.lean`)
 - **Contract lines (`reference/solidity/contracts/IdleCDOEpochVariant.sol`)**:
   `startEpoch()` L234-L306 (specifically L246-L265 setting `isEpochRunning = true`,
   `allowAAWithdrawRequest = false`, `allowBBWithdrawRequest = false`,
@@ -45,7 +49,7 @@ def FeeFloorStart : Prop :=
     FeeFloorInv started
 ```
 
-## 2. `Pending.FeeFloorDeposit`
+## 2. `Pending.FeeFloorDeposit` — **PROVED** (`feeFloorDeposit_proved`, `FeeFloorShardDeposit.lean`)
 - **Contract lines (`reference/solidity/contracts/IdleCDOEpochVariant.sol`)**:
   `depositDuringEpoch(uint256, address)` L664-L727 (specifically L675 checking
   `!isEpochRunning`, L679-L681 zero-amount early return, L722 checked
@@ -72,7 +76,7 @@ def FeeFloorDeposit : Prop :=
     FeeFloorInv t)
 ```
 
-## 3. `Pending.FeeFloorWriteOff`
+## 3. `Pending.FeeFloorWriteOff` — **PROVED** (`feeFloorWriteOff_proved`, `Interest1Stop.lean`)
 - **Contract lines (`reference/solidity/contracts/IdleCDOEpochVariant.sol`)**:
   `writeOffDeposit(uint256, address)` L955-L984 (specifically L957 checking
   `!isEpochRunning` and L979-L983 clamping `expectedEpochInterest` at or above
@@ -90,7 +94,7 @@ def FeeFloorWriteOff : Prop :=
     FeeFloorInv t
 ```
 
-## 4. `Pending.FeeFloorRequest`
+## 4. `Pending.FeeFloorRequest` — **PROVED** (`feeFloorRequest_proved`, `Interest1Stop.lean`)
 - **Contract lines (`reference/solidity/contracts/IdleCDOEpochVariant.sol`)**:
   `requestWithdraw(uint256, address)` L746-L798 (specifically L748-L751 reverting
   when `_tranche == AATranche ? !allowAAWithdrawRequest : !allowBBWithdrawRequest`,
@@ -117,7 +121,7 @@ def FeeFloorRequest : Prop :=
     FeeFloorInv t)
 ```
 
-## 5. `Pending.FeeFloorRestore`
+## 5. `Pending.FeeFloorRestore` — **PROVED** (`feeFloorRestore_proved`, `FeeFloorShardA.lean`)
 - **Contract lines (`reference/solidity/contracts/IdleCDOEpochVariant.sol`)**:
   `restoreOperations()` L627-L640 (specifically L631-L634 setting
   `skipDefaultCheck = false` and returning immediately when `isEpochRunning`
@@ -134,7 +138,7 @@ def FeeFloorRestore : Prop :=
     t.readSlot expectedEpochInterestSlot = s.readSlot expectedEpochInterestSlot
 ```
 
-## 6. `Pending.FeeFloorPreserve`
+## 6. `Pending.FeeFloorPreserve` — **PROVED** (`feeFloorPreserve_proved`, `FeeFloorShardA.lean`)
 - **Contract lines (`reference/solidity/contracts/IdleCDOEpochVariant.sol`)**:
   Remaining non-epoch-mutating entry points framed by `Hoare feeFloorFrame`
   (`feeFloorSlot`: `isEpochRunning`, `allowAAWithdrawRequest`,
@@ -151,7 +155,7 @@ def FeeFloorPreserve : Prop :=
     t.readSlot expectedEpochInterestSlot = s.readSlot expectedEpochInterestSlot
 ```
 
-## 7. `Pending.FeeFloorStop`
+## 7. `Pending.FeeFloorStop` — **PROVED** (`feeFloorStop_proved`, `FeeFloorShardA.lean`)
 - **Contract lines (`reference/solidity/contracts/IdleCDOEpochVariant.sol`)**:
   `_stopEpoch(uint256, uint256, uint256)` L332-L512 (invoked by `stopEpoch` L321-L323
   and `stopEpochWithDuration` L530-L536; clears `isEpochRunning = false` at L482 on
@@ -167,7 +171,7 @@ def FeeFloorStop : Prop :=
     FeeFloorInv t
 ```
 
-## 8. `Pending.FeeFloorDefault`
+## 8. `Pending.FeeFloorDefault` — **PROVED** (`feeFloorDefault_proved`, `FeeFloorShardA.lean`)
 - **Contract lines (`reference/solidity/contracts/IdleCDOEpochVariant.sol`)**:
   `_handleBorrowerDefault(uint256)` L585-L607 (specifically L600-L604 setting
   `isEpochRunning = false`, `allowAAWithdrawRequest = false`, and
