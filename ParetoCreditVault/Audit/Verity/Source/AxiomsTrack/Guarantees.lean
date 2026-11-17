@@ -26,6 +26,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Guarantees.interest1_override_replaces_commitment
 #print axioms Guarantees.interest1_episode_cash_settlement
 #print axioms Guarantees.interest1_episode_minted_settlement
+#print axioms Guarantees.interest1_episode_default_reset
 #print axioms Guarantees.interest1_episode_witness
 
 -- 4. APR0-1

@@ -21,6 +21,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms G5Interest.interest1_episode_commitment
 #print axioms G5Interest.interest1_episode_cash_settlement
 #print axioms G5Interest.interest1_episode_minted_settlement
+#print axioms G5Interest.interest1_episode_default_reset
 #print axioms G5Interest.interest1_joint_witness
 #print axioms Interest1Stop.interest2_override_refuted
 

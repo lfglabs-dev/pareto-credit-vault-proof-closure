@@ -84,3 +84,6 @@ end ParetoCreditVault.Audit.Verity.Source
 #print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.pull_okB_withJ
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.writeOffDeposit_spec
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.writeOffDeposit_running
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.writeOffDeposit_spec_of_feeFloor
+#print axioms ParetoCreditVault.Audit.Verity.Source.Interest1Stop.tickState_feeFloor
