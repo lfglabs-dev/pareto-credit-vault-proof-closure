@@ -37,11 +37,11 @@ def probeState : ContractState :=
   -- the AA tranche token's own `_totalSupply` (ERC-20 slot 2, namespaced world)
   ContractState.writeContractSlot s4 (1 : Address).toNat 2 26
 
-/-- NAV 1000 -> 1100 on a single-class vault (`_lastNAV == _lastTrancheNAV`),
-zero management fees: gain 100, net of the 10% fee 90, new tranche NAV 1090,
+/-- NAV 1000 -> 1090 (after performance fees) on a single-class vault (`_lastNAV == _lastTrancheNAV`),
+zero management fees: gain 90, new tranche NAV 1090,
 AA supply 26, price `floor(1090e18 / 26) = 41923076923076923076`. -/
 def virtualPriceAuxProbe : Bool :=
-  match IdleCDOCreditVault._virtualPriceAux (1 : Address) 1100 1000 1000 0 probeState with
+  match IdleCDOCreditVault._virtualPriceAux (1 : Address) 1090 1000 1000 0 probeState with
   | .success (p, g) _ => p == (41923076923076923076 : Uint256) && g == _root_.Verity.Core.Int256.ofInt 90
   | .revert _ _ => false
 

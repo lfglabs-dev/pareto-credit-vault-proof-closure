@@ -251,12 +251,11 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     let apr ← _strategyGetApr _strategy
     return apr
 
-  -- L539-541: `_checkOnlyOwnerOrGuardian() internal view`
+  -- L537-539: `_checkOnlyOwnerOrGuardian() internal view`
   function allow_post_interaction_writes internal _checkOnlyOwnerOrGuardian () : Unit := do
     let sender ← msgSender
     let _guardian ← getStorageAddr guardian
-    let _owner ← owner
-    _checkNotAuthorized (sender != _guardian && sender != _owner)
+    if sender != _guardian then _checkOnlyOwner else pure ()
 
   -- ---------------------------------------------------------------------------
   -- Views and accounting (source order: L119-427, L494-501, L552-561)
@@ -323,12 +322,16 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     else
       return 0
 
-  -- L569-571: `_performanceFee(uint256 gain) internal view`
-  function internal _performanceFee (gain : Uint256) : Uint256 := do
-    let _fee ← getStorage fee
-    let prod ← mulPanic gain _fee
-    let r ← divPanic prod FULL_ALLOC
-    return r
+  -- L562-566: `_performanceFee(uint256 interest, uint256 managementFees) internal view returns (uint256 fees)`
+  function internal _performanceFee (_interest : Uint256, _managementFees : Uint256) : Uint256 := do
+    if _managementFees < _interest then
+      let diff ← subPanic _interest _managementFees
+      let _fee ← getStorage fee
+      let prod ← mulPanic diff _fee
+      let fees ← divPanic prod FULL_ALLOC
+      return fees
+    else
+      return 0
 
   -- L575-579: `_calculateManagementFee(uint256 _nav, uint256 _duration) internal view`
   function allow_post_interaction_writes internal _calculateManagementFee (_nav : Uint256, _duration : Uint256) : Uint256 := do
@@ -360,7 +363,8 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     setStorage unclaimedFees newFees
     setStorage latestHarvestBlock now
 
-  -- L289-345: `_virtualPriceAux(...) internal virtual view returns (uint256 _virtualPrice, int256 _totalTrancheGain)`
+  -- L289-337: `_virtualPriceAux(...) internal virtual view returns (uint256 _virtualPrice, int256 _totalTrancheGain)`
+  -- @param _nav current NAV after performance fees
   function allow_post_interaction_writes internal virtual _virtualPriceAux (_tranche : IdleCDOTranche, _nav : Uint256, _lastNAV : Uint256, _lastTrancheNAV : Uint256, _managementFees : Uint256) : Tuple [Uint256, Int256] := do
     -- L298-300
     let trancheSupply ← _trancheSupply _tranche
@@ -383,14 +387,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
       return (saved, toInt256 0)
     else
       pure ()
-    -- L315-318: `unchecked { totalGain -= int256(_performanceFee(uint256(totalGain))); }`
-    if totalGain > toInt256 0 then
-      let perfFee ← _performanceFee (toUint256 totalGain)
-      let net := sub totalGain (toInt256 perfFee)
-      totalGain := net
-    else
-      pure ()
-    -- L321-324
+    -- L315-318
     let withMgmt ← addPanic totalGain (toInt256 _managementFees)
     totalGain := withMgmt
     let _AATranche ← getStorageAddr AATranche
@@ -610,23 +607,16 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
   function internal virtual _emergencyShutdown (isAAWithdrawAllowed : Bool) : Unit := do
     pure ()
 
-  -- L226-258: `_updateAccounting() internal virtual returns (bool shutdown)`
+  -- L227-255: `_updateAccounting() internal virtual returns (bool shutdown)`
   function internal reentrancy_trusted allow_post_interaction_writes virtual _updateAccounting () : Bool := do
     _accrueManagementFee()
     let _lastNAVAA ← getStorage lastNAVAA
     let _lastNAVBB ← getStorage lastNAVBB
     let _lastNAV ← addPanic _lastNAVAA _lastNAVBB
+    -- Checkpoints accrue management fees; stopEpoch books the performance fee separately.
+    -- getContractValue already excludes both through unclaimedFees.
     let nav ← getContractValue()
-    -- L235-237
-    if nav > _lastNAV then
-      let gain ← subPanic nav _lastNAV
-      let feeAmount ← _performanceFee gain
-      let _unclaimedFees ← getStorage unclaimedFees
-      let next ← addPanic _unclaimedFees feeAmount
-      setStorage unclaimedFees next
-    else
-      pure ()
-    -- L238-244
+    -- L235-241
     let _pendingManagementFees ← getStorage pendingManagementFees
     let _AATranche ← getStorageAddr AATranche
     let _BBTranche ← getStorageAddr BBTranche

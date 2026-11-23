@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "repository": "Idle-Labs/idle-tranches",
-  "commit": "2ac4eab34d72478a3914ead646e1834976f37427",
+  "commit": "508955c350a2094c6f9a83617b57e96bb5d305ba",
   "roots": [
     "contracts/IdleCDOCreditVault.sol",
     "contracts/IdleCDOEpochVariant.sol",
@@ -243,20 +243,20 @@
     {
       "path": "contracts/IdleCDOCreditVault.sol",
       "source_unit": "contracts/IdleCDOCreditVault.sol",
-      "sha256": "88572d2d4be4f7f9aa8c861f95979dc37b9d22daf6b2f78a77f538d7368ac89f",
-      "git_blob": "8460c6a51cc91108f15214b90013ef5068841a57"
+      "sha256": "0062baf09b4b5cda2aae4e1c1d367ca9d18ac8d2deaf923b4aca549ead3147af",
+      "git_blob": "f22a1dc1be204df95085d725b9b9a8bdec0fd391"
     },
     {
       "path": "contracts/IdleCDOEpochVariant.sol",
       "source_unit": "contracts/IdleCDOEpochVariant.sol",
-      "sha256": "588fc5ca69bfbbadce236af2fb07e77cf023ec5b6d08c950bd84e3c383c7cde3",
-      "git_blob": "87e9e8836760c06862d66d0854e383a21af0902f"
+      "sha256": "8bff58b04dc0bba4ad038919b6adf81eb2b4ac2c6d21dc5a9b24d1d41bd5d778",
+      "git_blob": "ea22f9323f363c638849e82bfbbd20041530ecb4"
     },
     {
       "path": "contracts/IdleCDOStorage.sol",
       "source_unit": "contracts/IdleCDOStorage.sol",
-      "sha256": "9b3a610bfa32b067ed25ba7315cb2d783b1ac16d85125a8957256958e8793152",
-      "git_blob": "6330711142de5fe94a30bf8c1fb8f6be127d4fc7"
+      "sha256": "e87789bdcda33559c2c766bd5cf2b83fe41000911eb25bfca432dce041314e15",
+      "git_blob": "4bb7e9e53ddd08a8e740e1038a3f89c970e0621a"
     },
     {
       "path": "contracts/IdleCDOTranche.sol",

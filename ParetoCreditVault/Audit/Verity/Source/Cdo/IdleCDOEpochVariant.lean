@@ -371,20 +371,15 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
       pure ()
     return _duration
 
-  -- L918-922: `_totalWithdrawFees(uint256 _principal, uint256 _interest) private view`
+  -- L926-930: `_totalWithdrawFees(uint256 _principal, uint256 _interest) private view`
   function allow_post_interaction_writes internal _totalWithdrawFees (_principal : Uint256, _interest : Uint256) : Uint256 := do
     let feeDuration ← _withdrawRequestManagementFeeDuration
     let _mgmtFee ← _calculateManagementFee _principal feeDuration
-    if _mgmtFee >= _interest then
-      return _mgmtFee
-    else
-      pure ()
-    let rem ← subPanic _interest _mgmtFee
-    let perf ← _performanceFee rem
+    let perf ← _performanceFee _interest _mgmtFee
     let total ← addPanic _mgmtFee perf
     return total
 
-  -- L734-740: `_projectedTrancheNAV(uint256 interest, address tranche, uint256 amount) internal view returns (uint256)`
+  -- L740-748: `_projectedTrancheNAV(uint256 interest, address tranche, uint256 amount) internal view returns (uint256)`
   function allow_post_interaction_writes internal _projectedTrancheNAV (interest : Uint256, tranche : IdleCDOTranche, amount : Uint256) : Uint256 := do
     let _lastNAVAA ← getStorage lastNAVAA
     let _lastNAVBB ← getStorage lastNAVBB
@@ -396,7 +391,13 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
     let now ← blockTimestamp
     let rem ← subPanic _epochEndDate now
     let managementFees ← _calculateManagementFee nav rem
-    let navWithInt ← addPanic nav interest
+    let _unclaimedFees ← getStorage unclaimedFees
+    let _openingUnclaimedFees ← getStorage openingUnclaimedFees
+    let mgmtPlusUnclaimed ← addPanic managementFees _unclaimedFees
+    let epochMgmtFees ← subPanic mgmtPlusUnclaimed _openingUnclaimedFees
+    let perf ← _performanceFee interest epochMgmtFees
+    let netInterest ← subPanic interest perf
+    let navWithInt ← addPanic nav netInterest
     let netNav ← subPanic navWithInt managementFees
     let (_vp, gain) ← _virtualPriceAux tranche netNav nav trancheNAV managementFees
     let projected ← addPanic (toInt256 trancheNAV) gain
@@ -734,7 +735,8 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
       _checkNotAllowed (now < bufferEnd || _epochDuration == 0)
     _checkProgrammableBorrowerMode
     _skimDonatedAssets()
-    -- L245-252
+    -- L245-254: opening carried fees must already be reflected in saved NAV
+    let _accountingOk ← _updateAccounting()
     let _unclaimedFees0 ← getStorage unclaimedFees
     setStorage openingUnclaimedFees _unclaimedFees0
     setStorage isEpochRunning 1
@@ -945,7 +947,15 @@ verity_contract IdleCDOEpochVariant is IdleCDOCreditVault where
            _transferUnderlyings _strategy _totBorrowed
          else
            pure ()
-         -- L434-439
+         -- L436-439: charge performance fees on active interest minus epoch management fees
+         let _interestForPerf ← subPanic _grossInterest _pendingWithdrawFees
+         let _unclaimedForPerf ← getStorage unclaimedFees
+         let _openingFees ← getStorage openingUnclaimedFees
+         let _epochMgmtFees ← subPanic _unclaimedForPerf _openingFees
+         let _perfFees ← _performanceFee _interestForPerf _epochMgmtFees
+         let _nextUnclaimedFees ← addPanic _unclaimedForPerf _perfFees
+         setStorage unclaimedFees _nextUnclaimedFees
+         -- L440-445
          if _mintInterest then
            if _grossInterest != 0 then
              _strategyMintStrategyTokens _strategy _grossInterest

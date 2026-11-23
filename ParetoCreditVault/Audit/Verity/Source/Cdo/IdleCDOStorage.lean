@@ -81,6 +81,7 @@ verity_contract IdleCDOStorage where
     managementFee : Uint256 := slot 241
     isBBDepositEnabled : Uint256 := slot 242
     pendingManagementFees : Uint256 := slot 243
+    -- Solidity L135: `uint256 public openingUnclaimedFees` (visibility changed from `internal` to `public`)
     openingUnclaimedFees : Uint256 := slot 244
 
   event_defs
