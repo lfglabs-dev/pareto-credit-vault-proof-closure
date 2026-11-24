@@ -30,7 +30,7 @@ theorem lossMintBefore_thisAddress {strat tok aa : Address} {s : ContractState}
     hk.this_eq]
 def LossCashEndValues (s : ContractState) (strat tok : Address) (apr pending pendingFees gross loss epoch : Uint256)
     (t : ContractState) : Prop :=
-  let funded := stopLossCashFundingState s strat pending pendingFees
+  let funded := stopLossCashFundingState s strat pending pendingFees gross
   let feePaid := stopCashFees funded strat tok gross pendingFees
   let net := stopCashNetValue gross pendingFees feePaid
   let settled := lossCashSettlementState s strat tok pending pendingFees gross

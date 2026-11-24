@@ -6,7 +6,7 @@ open ParetoCreditVault.Audit.Verity.Source.Strategy ParetoCreditVault.Audit.Veri
 
 def CashEndValues (s : ContractState) (strat tok : Address) (apr pendingFees gross : Uint256)
     (t : ContractState) : Prop :=
-  let funded := stopCashFundingState s strat pendingFees
+  let funded := stopCashFundingState s strat pendingFees gross
   let feePaid := stopCashFees funded strat tok gross pendingFees
   let net := stopCashNetValue gross pendingFees feePaid
   t.readSlot IdleCDOEpochVariant.lastEpochInterest.slot = net ∧
@@ -23,7 +23,7 @@ theorem cashTail_finish_other {strat tok aa : Address} {s : ContractState} (apr 
     (n : Nat) (hf : n ∉ stopCashFlagSlots)
     (hi : n ≠ IdleCDOEpochVariant.lastEpochInterest.slot) (ha : n ≠ IdleCDOEpochVariant.lastEpochApr.slot) :
     (stopCashTailState s strat tok apr pendingFees gross).readSlot n =
-      (stopCashAccountingState (stopCashFundingState s strat pendingFees) strat tok gross pendingFees).readSlot n := by
+      (stopCashAccountingState (stopCashFundingState s strat pendingFees gross) strat tok gross pendingFees).readSlot n := by
   unfold stopCashTailState stopCashSettlementState
   rw [stopCashFinishState_eq]
   apply stopFinishWithDepositState_other _ _ _ _ _ ?_ n hf hi ha
@@ -37,9 +37,9 @@ theorem cashTail_cdo_values {strat tok aa : Address} {s : ContractState} (apr pe
   have hk := keep_stopCashSettlement pendingFees gross hI hUT
   have hn : (stopCashSettlementState s strat tok pendingFees gross).thisAddress ≠ strat := by
     rw [hk.this_eq]; exact hI.base.this_ne_strat
-  have hf := keep_stopCashFunding pendingFees hI hUT
-  have hnt : (stopCashFundingState s strat pendingFees).thisAddress ≠
-      (stopCashFundingState s strat pendingFees).readAddrSlot tokenAddrSlot := by
+  have hf := keep_stopCashFunding pendingFees gross hI hUT
+  have hnt : (stopCashFundingState s strat pendingFees gross).thisAddress ≠
+      (stopCashFundingState s strat pendingFees gross).readAddrSlot tokenAddrSlot := by
     rw [hf.this_eq]
     change s.thisAddress ≠ wordToAddress _
     rw [hf.keys (.addr tokenAddrSlot) trivial]

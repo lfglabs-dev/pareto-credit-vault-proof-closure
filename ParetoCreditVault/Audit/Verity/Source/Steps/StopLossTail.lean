@@ -6,7 +6,7 @@ open ParetoCreditVault.Audit.Verity.Source.Strategy ParetoCreditVault.Audit.Veri
 
 def stopLossCashTailState (s : ContractState) (strat tok : Address)
     (apr pending pendingFees gross loss : Uint256) : ContractState :=
-  stopLossCashAccountingFinishState (stopLossCashFundingState s strat pending pendingFees)
+  stopLossCashAccountingFinishState (stopLossCashFundingState s strat pending pendingFees gross)
     strat tok apr pendingFees gross loss
 
 set_option maxHeartbeats 1500000 in
@@ -19,14 +19,14 @@ theorem stopS5_loss_cash_success {ctx : Contracts.ExecutableCallContext} {strat 
     (h : stopS5 ctx apr false strat pendingFees expected borrowed gross false pending loss 0 s = .success () t) :
     Jrnl (stopLossCashTailState s strat tok apr pending pendingFees gross loss) t := by
   unfold stopLossCashTailState
-  generalize hX : stopLossCashFundingState s strat pending pendingFees = X
+  generalize hX : stopLossCashFundingState s strat pending pendingFees gross = X
   rw [stopS5_loss_cash_factor] at h
   peel funded u hfund
   cases funded
   have hj := stopLossCashFunding_success hI hUT hfund
-  have hf := stopCashFunding_frame ctx strat pending pendingFees
+  have hf := stopCashFunding_frame ctx strat pending pendingFees gross
     ⟨s, hI, hI.base.strat_eq.symm⟩ s () u hI hfund
-  have hk := (keep_stopLossCashFunding pending pendingFees hI hUT).of_jrnl hj
+  have hk := (keep_stopLossCashFunding pending pendingFees gross hI hUT).of_jrnl hj
   have hc : stratTok u strat IdleCreditVault.idleCDO.slot = u.thisAddress := by
     unfold stratTok
     rw [hk.keys (.scoped strat.toNat (.addr IdleCreditVault.idleCDO.slot))

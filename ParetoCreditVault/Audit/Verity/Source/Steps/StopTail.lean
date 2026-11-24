@@ -36,7 +36,7 @@ theorem stopCashSettlement_frame {strat tok aa : Address} (ctx : Contracts.Execu
     (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ strategy = s.readAddrSlot strategySlot) :
     Hoare (stopFrm strat tok aa stopKeep) (stopCashSettlement ctx strategy pending pendingFees gross) := by
   unfold stopCashSettlement stopCashAccounting stopCashAvailability
-  refine Hoare.bind' (stopCashFunding_frame ctx strategy pending pendingFees ha) (fun _ => ?_)
+  refine Hoare.bind' (stopCashFunding_frame ctx strategy pending pendingFees gross ha) (fun _ => ?_)
   repeat' (first
     | exact stop_updateAccounting_frame ctx
     | exact stop_transferFeeUnderlyings_frame ctx _
@@ -70,17 +70,17 @@ theorem keep_stopCollectFull (s : ContractState)
       (AddrKeep.hop hne (keep_erc20TransferFrom _ _ _ _))
   · exact AddrKeep.writeSlot _ _ _
 
-theorem keep_stopCashFunding {strat tok aa : Address} {s : ContractState} (pendingFees : Uint256)
+theorem keep_stopCashPay {strat tok aa : Address} {s : ContractState} (pendingFees : Uint256)
     (hI : StopInv strat tok aa s)
     (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot) :
-    AddrKeep s (stopCashFundingState s strat pendingFees) := by
+    AddrKeep s (stopCashPayState s strat pendingFees) := by
   have hc : AddrKeep s (stopCollectFullHopState s strat) := by
     unfold stopCollectFullHopState
     apply AddrKeep.hop (natne hI.base.this_ne_strat)
     apply keep_stopCollectFull
     change strat.toNat ≠ (stratTok s strat IdleCreditVault.underlyingToken.slot).toNat
     exact natne hUT
-  unfold stopCashFundingState
+  unfold stopCashPayState
   exact hc.trans (keep_stopTransferFee _ _ (by
     rw [hc.this_eq]
     have ha := hc.keys (.addr tokenAddrSlot) trivial
@@ -89,6 +89,13 @@ theorem keep_stopCashFunding {strat tok aa : Address} {s : ContractState} (pendi
     change s.thisAddress.toNat ≠ (s.readAddrSlot tokenSlot).toNat
     rw [hI.base.tok_eq]
     exact natne hI.base.this_ne_tok))
+
+theorem keep_stopCashFunding {strat tok aa : Address} {s : ContractState} (pendingFees gross : Uint256)
+    (hI : StopInv strat tok aa s)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot) :
+    AddrKeep s (stopCashFundingState s strat pendingFees gross) := by
+  unfold stopCashFundingState stopPerfChargeState
+  exact (keep_stopCashPay pendingFees hI hUT).trans (AddrKeep.writeSlot _ _ _)
 
 theorem keep_stopCashAccounting (s : ContractState) (strat tok : Address)
     (gross pendingFees : Uint256)
@@ -112,7 +119,7 @@ theorem keep_stopCashSettlement {strat tok aa : Address} {s : ContractState}
     (pendingFees gross : Uint256) (hI : StopInv strat tok aa s)
     (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot) :
     AddrKeep s (stopCashSettlementState s strat tok pendingFees gross) := by
-  have hf := keep_stopCashFunding pendingFees hI hUT
+  have hf := keep_stopCashFunding pendingFees gross hI hUT
   unfold stopCashSettlementState
   exact hf.trans (keep_stopCashAccounting _ strat tok gross pendingFees (by
     rw [hf.this_eq]
@@ -127,7 +134,7 @@ theorem keep_stopCashSettlement {strat tok aa : Address} {s : ContractState}
 def stopCashTailState (s : ContractState) (strat tok : Address)
     (apr pendingFees gross : Uint256) : ContractState :=
   let settled := stopCashSettlementState s strat tok pendingFees gross
-  let fees := stopCashFees (stopCashFundingState s strat pendingFees) strat tok gross pendingFees
+  let fees := stopCashFees (stopCashFundingState s strat pendingFees gross) strat tok gross pendingFees
   stopCashFinishState settled strat apr (stopCashNetValue gross pendingFees fees)
 
 set_option maxHeartbeats 2500000 in
@@ -144,7 +151,7 @@ theorem stopS5_cash_success {ctx : Contracts.ExecutableCallContext}
   unfold stopCashTailState
   dsimp only
   generalize hX : stopCashSettlementState s strat tok pendingFees gross = X
-  generalize hF : stopCashFees (stopCashFundingState s strat pendingFees) strat tok gross pendingFees = F
+  generalize hF : stopCashFees (stopCashFundingState s strat pendingFees gross) strat tok gross pendingFees = F
   rw [stopS5_cash_settlement_factor] at h
   peel fees u hsettle
   obtain ⟨hfees, hj⟩ := stopCashSettlement_success href hI hST hUT hsettle

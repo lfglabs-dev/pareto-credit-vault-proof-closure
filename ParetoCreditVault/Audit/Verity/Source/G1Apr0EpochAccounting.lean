@@ -106,7 +106,7 @@ theorem collectHop_readSlot_frame (s : ContractState) (strat : Address) (n : Nat
 theorem cashFunding_readSlot_frame {s : ContractState} {strat tok aa : Address}
     (pendingFees : Uint256) (hI : StopInv strat tok aa s)
     (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot) (n : Nat) :
-    (stopCashFundingState s strat pendingFees).readSlot n = s.readSlot n := by
+    (stopCashFundingState s strat pendingFees gross).readSlot n = s.readSlot n := by
   have hk := keep_stopCollectFullHop hI hUT
   unfold stopCashFundingState
   rw [stopTransferFeeState_readSlot]
@@ -139,7 +139,7 @@ theorem generated_running_cash_funding_tail_epoch_nat
   have hf := stopCashFunding_frame ctx strat
     (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)) pendingFees
     ⟨s, hI, hI.base.strat_eq.symm⟩ s () w hI hfund
-  have hk := (keep_stopCashFunding pendingFees hI hUT).of_jrnl hj
+  have hk := (keep_stopCashFunding pendingFees gross hI hUT).of_jrnl hj
   have hwr : w.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0 := by
     rw [stopJrnl_readSlot hj,cashFunding_readSlot_frame pendingFees hI hUT]
     exact hrunning
@@ -158,7 +158,7 @@ theorem generated_running_cash_funding_tail_epoch_nat
   have hwe : strategySlot w strat 216 = strategySlot s strat 216 := by
     change w.storageWords _ = _
     rw [hj]
-    change strategySlot (stopCashFundingState s strat pendingFees) strat 216 = _
+    change strategySlot (stopCashFundingState s strat pendingFees gross) strat 216 = _
     have hc := keep_stopCollectFullHop hI hUT
     unfold stopCashFundingState
     rw [transferFee_strategySlot _ strat _ (by rw [hc.this_eq]; exact hI.base.this_ne_strat)]

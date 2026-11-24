@@ -163,34 +163,141 @@ theorem stopCollectFullHop_success {ctx : Contracts.ExecutableCallContext}
   exact stopCollectFull_success (by simpa [stratTok, ContractState.readAddrSlot, ContractState.storageAddr,
     ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords] using hUT) hc'
 
-/-- The two generated calls on the normal cash funding segment. -/
-def stopCashFunding (ctx : Contracts.ExecutableCallContext) (strat : Address)
+/-- The two generated payment calls on the normal cash funding segment. -/
+def stopCashPay (ctx : Contracts.ExecutableCallContext) (strat : Address)
     (pending pendingFees : Uint256) : Contract Unit := do
   IdleCDOEpochVariant._strategyCollectWithdrawFunds ctx strat pending
   IdleCDOEpochVariant._transferFeeUnderlyings ctx pendingFees
 
-/-- Pure storage effect of that segment when its full pending basis is funded. -/
-def stopCashFundingState (s : ContractState) (strat : Address) (pendingFees : Uint256) : ContractState :=
+/-- Pure storage effect of the payments when the full pending basis is funded. -/
+def stopCashPayState (s : ContractState) (strat : Address) (pendingFees : Uint256) : ContractState :=
   stopTransferFeeState (stopCollectFullHopState s strat) pendingFees
+
+/-- The generated performance-fee charge on the epoch's net interest, in excess of
+the management fees accrued since the epoch opened. -/
+def stopPerfCharge (gross pendingFees : Uint256) : Contract Unit := do
+  let interest ← Verity.Stdlib.Math.SubPanic.subPanic gross pendingFees
+  let unclaimed ← getStorage IdleCDOEpochVariant.unclaimedFees
+  let opening ← getStorage IdleCDOEpochVariant.openingUnclaimedFees
+  let mgmt ← Verity.Stdlib.Math.SubPanic.subPanic unclaimed opening
+  let perf ← IdleCDOEpochVariant._performanceFee interest mgmt
+  let next ← Verity.Stdlib.Math.AddPanic.addPanic unclaimed perf
+  setStorage IdleCDOEpochVariant.unclaimedFees next
+
+/-- Performance fee charged by `stopPerfCharge`. -/
+def stopPerfFeeValue (s : ContractState) (gross pendingFees : Uint256) : Uint256 :=
+  performanceFeeValue s (EVM.Uint256.sub gross pendingFees)
+    (EVM.Uint256.sub (s.readSlot IdleCDOEpochVariant.unclaimedFees.slot)
+      (s.readSlot IdleCDOEpochVariant.openingUnclaimedFees.slot))
+
+/-- Storage effect of the performance-fee charge. -/
+def stopPerfChargeState (s : ContractState) (gross pendingFees : Uint256) : ContractState :=
+  s.writeSlot IdleCDOEpochVariant.unclaimedFees.slot
+    (EVM.Uint256.add (s.readSlot IdleCDOEpochVariant.unclaimedFees.slot)
+      (stopPerfFeeValue s gross pendingFees))
+
+set_option maxHeartbeats 1000000 in
+theorem stopPerfCharge_success {gross pendingFees : Uint256} {s t : ContractState} {u : Unit}
+    (h : stopPerfCharge gross pendingFees s = .success u t) :
+    t = stopPerfChargeState s gross pendingFees := by
+  unfold stopPerfCharge at h
+  peel interest s1 hi
+  obtain ⟨hia, hs1⟩ := subU_success.mp hi
+  subst s1
+  have hiv := request_sub_value hia
+  subst interest
+  peel unclaimed s2 hu
+  obtain ⟨huv, hs2⟩ := getStorage_inv hu
+  subst s2
+  subst unclaimed
+  peel opening s3 ho
+  obtain ⟨hov, hs3⟩ := getStorage_inv ho
+  subst s3
+  subst opening
+  peel mgmt s4 hm
+  obtain ⟨hma, hs4⟩ := subU_success.mp hm
+  subst s4
+  have hmv := request_sub_value hma
+  subst mgmt
+  peel perf s5 hp
+  obtain ⟨hpv, hs5⟩ := performanceFee_value hp
+  subst s5
+  subst perf
+  peel next s6 hn
+  obtain ⟨hna, hs6⟩ := addU_success.mp hn
+  subst s6
+  have hnv := request_add_value hna
+  subst next
+  exact setStorage_inv h
+
+theorem stopPerfFeeValue_withJ (s : ContractState) e c r (gross pendingFees : Uint256) :
+    stopPerfFeeValue (withJ s e c r) gross pendingFees = stopPerfFeeValue s gross pendingFees := by
+  simp only [stopPerfFeeValue, performanceFeeValue, withJ_readSlot]
+
+theorem stopPerfChargeState_withJ (s : ContractState) e c r (gross pendingFees : Uint256) :
+    stopPerfChargeState (withJ s e c r) gross pendingFees =
+      withJ (stopPerfChargeState s gross pendingFees) e c r := by
+  simp only [stopPerfChargeState, stopPerfFeeValue_withJ, withJ_readSlot, writeSlot_withJ]
+
+theorem stopPerfCharge_jrnl {gross pendingFees : Uint256} {X s t : ContractState}
+    (hs : Jrnl X s) (h : stopPerfCharge gross pendingFees s = .success () t) :
+    Jrnl (stopPerfChargeState X gross pendingFees) t := by
+  obtain ⟨e, c, r, rfl⟩ := hs.exists'
+  rw [stopPerfCharge_success h, stopPerfChargeState_withJ]
+  exact jrnl_withJ _ _ _ _
+
+theorem stopPerfChargeState_readSlot (s : ContractState) (gross pendingFees : Uint256) (n : Nat)
+    (hn : n ≠ IdleCDOEpochVariant.unclaimedFees.slot) :
+    (stopPerfChargeState s gross pendingFees).readSlot n = s.readSlot n := by
+  unfold stopPerfChargeState
+  exact ContractState.readSlot_writeSlot_other _ hn _
+
+theorem stopPerfChargeState_readAddrSlot (s : ContractState) (gross pendingFees : Uint256) (n : Nat) :
+    (stopPerfChargeState s gross pendingFees).readAddrSlot n = s.readAddrSlot n :=
+  readAddrSlot_writeSlot _ _ _ _
+
+@[simp] theorem stopPerfChargeState_thisAddress (s : ContractState) (gross pendingFees : Uint256) :
+    (stopPerfChargeState s gross pendingFees).thisAddress = s.thisAddress := rfl
+
+theorem stopPerfCharge_frame {strat tok aa : Address} (gross pendingFees : Uint256) :
+    Hoare (stopFrm strat tok aa stopKeep) (stopPerfCharge gross pendingFees) := by
+  unfold stopPerfCharge
+  repeat' (first
+    | exact stop_performanceFee_frame _ _
+    | stop_slot
+    | apply_assumption
+    | hoare_jp
+    | hoare_step)
+
+/-- The generated normal cash funding segment: payments, then the performance charge. -/
+def stopCashFunding (ctx : Contracts.ExecutableCallContext) (strat : Address)
+    (pending pendingFees gross : Uint256) : Contract Unit := do
+  stopCashPay ctx strat pending pendingFees
+  stopPerfCharge gross pendingFees
+
+/-- Pure storage effect of that segment when its full pending basis is funded. -/
+def stopCashFundingState (s : ContractState) (strat : Address)
+    (pendingFees gross : Uint256) : ContractState :=
+  stopPerfChargeState (stopCashPayState s strat pendingFees) gross pendingFees
 
 set_option maxHeartbeats 1500000 in
 theorem stopS5_cash_factor (ctx : Contracts.ExecutableCallContext) (apr : Uint256)
     (strat : Address) (pendingFees expected borrowed gross pending : Uint256) :
     stopS5 ctx apr false strat pendingFees expected borrowed gross false pending 0 0 =
-      (stopCashFunding ctx strat pending pendingFees >>= fun _ =>
+      (stopCashFunding ctx strat pending pendingFees gross >>= fun _ =>
         stopS6 ctx apr false strat pendingFees expected borrowed gross false 0) := by
-  simp only [stopS5, stopCashFunding, Bool.false_and, Bool.false_eq_true,
+  simp only [stopS5, stopCashFunding, stopCashPay, stopPerfCharge, Bool.false_and, Bool.false_eq_true,
     if_false, pure_bind_c, bind_assoc_c]
 
 set_option maxHeartbeats 1500000 in
-theorem stopCashFunding_success {ctx : Contracts.ExecutableCallContext}
+theorem stopCashPay_success {ctx : Contracts.ExecutableCallContext}
     {strat tok aa : Address} {s t : ContractState} {pendingFees : Uint256}
     (hI : StopInv strat tok aa s)
     (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
-    (h : stopCashFunding ctx strat
+    (h : stopCashPay ctx strat
       (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)) pendingFees s =
-      .success () t) : Jrnl (stopCashFundingState s strat pendingFees) t := by
-  unfold stopCashFunding at h
+      .success () t) : Jrnl (stopCashPayState s strat pendingFees) t := by
+  unfold stopCashPay at h
   peel ignored u hc
   cases ignored
   have hf := stop_collect_frame ctx
@@ -204,6 +311,34 @@ theorem stopCashFunding_success {ctx : Contracts.ExecutableCallContext}
   simp only [stopFeeReceiverValue, withJ_readSlot, withJ_readAddrSlot,
     underlyingsToState_withJ] at hx
   exact hx.of_withJ
+
+theorem stopCashPay_frame {strat tok aa : Address} (ctx : Contracts.ExecutableCallContext)
+    (strategy : Address) (pending pendingFees : Uint256)
+    (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ strategy = s.readAddrSlot strategySlot) :
+    Hoare (stopFrm strat tok aa stopKeep) (stopCashPay ctx strategy pending pendingFees) := by
+  unfold stopCashPay
+  exact Hoare.bind' (stop_collect_frame ctx pending strategy ha)
+    (fun _ => stop_transferFeeUnderlyings_frame ctx pendingFees)
+
+theorem stopCashFunding_frame {strat tok aa : Address} (ctx : Contracts.ExecutableCallContext)
+    (strategy : Address) (pending pendingFees gross : Uint256)
+    (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ strategy = s.readAddrSlot strategySlot) :
+    Hoare (stopFrm strat tok aa stopKeep) (stopCashFunding ctx strategy pending pendingFees gross) := by
+  unfold stopCashFunding
+  exact Hoare.bind' (stopCashPay_frame ctx strategy pending pendingFees ha)
+    (fun _ => stopPerfCharge_frame gross pendingFees)
+
+theorem stopCashFunding_success {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {s t : ContractState} {pendingFees gross : Uint256}
+    (hI : StopInv strat tok aa s)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (h : stopCashFunding ctx strat
+      (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)) pendingFees gross s =
+      .success () t) : Jrnl (stopCashFundingState s strat pendingFees gross) t := by
+  unfold stopCashFunding at h
+  peel ignored u hpay
+  cases ignored
+  exact stopPerfCharge_jrnl (stopCashPay_success hI hUT hpay) h
 
 /-- Cash transfers leave every CDO scalar slot untouched. -/
 theorem stopUnderlyingsTo_readSlot (s : ContractState) (dst : Address) (amount : Uint256)
@@ -414,12 +549,12 @@ theorem stopCashAccountingState_withJ (s : ContractState) e c r (strat tok : Add
 /-- The generated normal cash settlement, ending immediately before S7. -/
 def stopCashSettlement (ctx : Contracts.ExecutableCallContext) (strat : Address)
     (pending pendingFees gross : Uint256) : Contract Uint256 := do
-  stopCashFunding ctx strat pending pendingFees
+  stopCashFunding ctx strat pending pendingFees gross
   stopCashAccounting ctx gross pendingFees
 
 def stopCashSettlementState (s : ContractState) (strat tok : Address)
     (pendingFees gross : Uint256) : ContractState :=
-  stopCashAccountingState (stopCashFundingState s strat pendingFees) strat tok gross pendingFees
+  stopCashAccountingState (stopCashFundingState s strat pendingFees gross) strat tok gross pendingFees
 
 set_option maxHeartbeats 1000000 in
 theorem stopS5_cash_settlement_factor (ctx : Contracts.ExecutableCallContext) (apr : Uint256)
@@ -429,14 +564,6 @@ theorem stopS5_cash_settlement_factor (ctx : Contracts.ExecutableCallContext) (a
         stopS7 ctx apr false strat pendingFees expected borrowed gross false 0 fees) := by
   rw [stopS5_cash_factor]
   simp only [stopS6_cash_factor, stopCashSettlement, bind_assoc_c]
-
-theorem stopCashFunding_frame {strat tok aa : Address} (ctx : Contracts.ExecutableCallContext)
-    (strategy : Address) (pending pendingFees : Uint256)
-    (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ strategy = s.readAddrSlot strategySlot) :
-    Hoare (stopFrm strat tok aa stopKeep) (stopCashFunding ctx strategy pending pendingFees) := by
-  unfold stopCashFunding
-  exact Hoare.bind' (stop_collect_frame ctx pending strategy ha)
-    (fun _ => stop_transferFeeUnderlyings_frame ctx pendingFees)
 
 set_option maxHeartbeats 1000000 in
 theorem stopCashSettlement_success {ctx : Contracts.ExecutableCallContext}
@@ -448,14 +575,14 @@ theorem stopCashSettlement_success {ctx : Contracts.ExecutableCallContext}
     (h : stopCashSettlement ctx strat
       (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)) pendingFees gross s =
       .success fees t) :
-    fees = stopCashFees (stopCashFundingState s strat pendingFees) strat tok gross pendingFees ∧
+    fees = stopCashFees (stopCashFundingState s strat pendingFees gross) strat tok gross pendingFees ∧
       Jrnl (stopCashSettlementState s strat tok pendingFees gross) t := by
   unfold stopCashSettlement at h
   peel ignored u hfunding
   cases ignored
   have hj := stopCashFunding_success hI hUT hfunding
   have hf := stopCashFunding_frame ctx strat
-    (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)) pendingFees
+    (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)) pendingFees gross
     ⟨s, hI, hI.base.strat_eq.symm⟩ s () u hI hfunding
   have href' : RefinesPareto ctx u.thisAddress strat tok := by
     rw [hf.1.this_eq]

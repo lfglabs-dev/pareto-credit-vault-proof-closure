@@ -161,15 +161,16 @@ theorem stopCashTailState_withJ (s : ContractState) e c r (strat tok : Address)
     (apr pendingFees gross : Uint256) :
     stopCashTailState (withJ s e c r) strat tok apr pendingFees gross =
       withJ (stopCashTailState s strat tok apr pendingFees gross) e c r := by
-  unfold stopCashTailState stopCashSettlementState stopCashFundingState stopCollectFullHopState
+  unfold stopCashTailState stopCashSettlementState stopCashFundingState stopCashPayState
+    stopCollectFullHopState
   rw [hopEffect_withJ (fun X e c r => by
     unfold stopCollectFullState
     simp only [withJ_readSlot, writeSlot_withJ, withJ_readAddrSlot, withJ_thisAddress]
     split
     · exact hopEffect_withJ (fun X e c r => erc20TransferFromState_withJ X e c r _ _ _) _ _ _ _ _
     · rfl)]
-  simp only [stopTransferFeeState_withJ, stopCashAccountingState_withJ, stopCashFees_withJ,
-    stopCashFinishState_withJ]
+  simp only [stopTransferFeeState_withJ, stopPerfChargeState_withJ, stopCashAccountingState_withJ,
+    stopCashFees_withJ, stopCashFinishState_withJ]
 
 def stopPulledCashState (s : ContractState) (strat tok : Address)
     (apr pendingFees gross amount : Uint256) : ContractState :=

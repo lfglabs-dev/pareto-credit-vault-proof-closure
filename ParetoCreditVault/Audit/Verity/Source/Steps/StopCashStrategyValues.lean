@@ -21,14 +21,14 @@ theorem cashTail_strategy_other {strat tok aa : Address} {s : ContractState} (ap
     (h3 : n ≠ 213) (h4 : n ≠ 216) (h5 : n ≠ 103) :
     strategySlot (stopCashTailState s strat tok apr pendingFees gross) strat n =
       strategySlot (stopCollectFullHopState s strat) strat n := by
-  have hf := keep_stopCashFunding pendingFees hI hUT
+  have hf := keep_stopCashFunding pendingFees gross hI hUT
   have hc := keep_stopCollectFullHop hI hUT
   unfold stopCashTailState
   rw [stopCashFinishState_eq, finish_other _ _ _ _ _ n h1 h2 h3 h4 h5]
   unfold stopCashSettlementState
   rw [cashAccounting_strategySlot _ _ _ _ _ (by rw [hf.this_eq]; exact hI.base.this_ne_strat) n]
-  unfold stopCashFundingState
-  rw [transferFee_strategySlot _ strat _ (by rw [hc.this_eq]; exact hI.base.this_ne_strat) n]
+  unfold stopCashFundingState stopPerfChargeState stopCashPayState
+  rw [writeSlot_strategySlot, transferFee_strategySlot _ strat _ (by rw [hc.this_eq]; exact hI.base.this_ne_strat) n]
 
 theorem cashTail_strategy_values {strat tok aa : Address} {s : ContractState} (apr pendingFees gross epoch : Uint256)
     (hI : StopInv strat tok aa s) (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot) :
@@ -37,7 +37,7 @@ theorem cashTail_strategy_values {strat tok aa : Address} {s : ContractState} (a
   have hk := keep_stopCashSettlement pendingFees gross hI hUT
   have hn : (stopCashSettlementState s strat tok pendingFees gross).thisAddress ≠ strat := by
     rw [hk.this_eq]; exact hI.base.this_ne_strat
-  have hf := keep_stopCashFunding pendingFees hI hUT
+  have hf := keep_stopCashFunding pendingFees gross hI hUT
   have hc := keep_stopCollectFullHop hI hUT
   unfold CashStrategyEndValues
   dsimp only
@@ -56,8 +56,8 @@ theorem cashTail_strategy_values {strat tok aa : Address} {s : ContractState} (a
     rw [stopCashFinishState_eq, finish_rate]
     unfold stopCashSettlementState
     rw [cashAccounting_strategyRate _ _ _ _ _ epoch (by rw [hf.this_eq]; exact hI.base.this_ne_strat)]
-    unfold stopCashFundingState
-    rw [transferFee_strategyRate _ strat _ epoch (by rw [hc.this_eq]; exact hI.base.this_ne_strat)]
+    unfold stopCashFundingState stopPerfChargeState stopCashPayState
+    rw [writeSlot_strategyRate, transferFee_strategyRate _ strat _ epoch (by rw [hc.this_eq]; exact hI.base.this_ne_strat)]
     exact collectHop_rate s strat epoch
 
 theorem cashStrategyEndValues_jrnl {s X t : ContractState} {strat tok : Address}

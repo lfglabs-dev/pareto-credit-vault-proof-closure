@@ -6,12 +6,12 @@ open ParetoCreditVault.Audit.Verity.Source.Strategy ParetoCreditVault.Audit.Veri
 
 def stopCloseSettlement (ctx : Contracts.ExecutableCallContext) (strat : Address)
     (pending pendingFees borrowed gross : Uint256) : Contract Uint256 := do
-  stopCloseFunding ctx strat pending pendingFees borrowed
+  stopCloseFunding ctx strat pending pendingFees borrowed gross
   stopCashAccounting ctx gross pendingFees
 
 def stopCloseSettlementState (s : ContractState) (strat tok : Address)
     (pendingFees borrowed gross : Uint256) : ContractState :=
-  stopCashAccountingState (stopCloseFundingState s strat pendingFees borrowed) strat tok gross pendingFees
+  stopCashAccountingState (stopCloseFundingState s strat pendingFees borrowed gross) strat tok gross pendingFees
 
 set_option maxHeartbeats 1000000 in
 theorem stopS5_close_settlement_factor (ctx : Contracts.ExecutableCallContext) (apr : Uint256)
@@ -32,14 +32,14 @@ theorem stopCloseSettlement_success {ctx : Contracts.ExecutableCallContext}
     (h : stopCloseSettlement ctx strat
       (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)) pendingFees borrowed gross s =
       .success fees t) :
-    fees = stopCashFees (stopCloseFundingState s strat pendingFees borrowed) strat tok gross pendingFees ∧
+    fees = stopCashFees (stopCloseFundingState s strat pendingFees borrowed gross) strat tok gross pendingFees ∧
       Jrnl (stopCloseSettlementState s strat tok pendingFees borrowed gross) t := by
   unfold stopCloseSettlement at h
   peel ignored u hfunding
   cases ignored
   have hj := stopCloseFunding_success hI hUT hfunding
   have hf := stopCloseFunding_frame ctx strat
-    (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)) pendingFees borrowed
+    (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)) pendingFees borrowed gross
     ⟨s, hI, hI.base.strat_eq.symm⟩ s () u hI hfunding
   have href' : RefinesPareto ctx u.thisAddress strat tok := by
     rw [hf.1.this_eq]
@@ -57,7 +57,7 @@ theorem stopCloseSettlement_frame {strat tok aa : Address} (ctx : Contracts.Exec
     (ha : ∃ s, (stopFrm strat tok aa stopKeep).I s ∧ strategy = s.readAddrSlot strategySlot) :
     Hoare (stopFrm strat tok aa stopKeep) (stopCloseSettlement ctx strategy pending pendingFees borrowed gross) := by
   unfold stopCloseSettlement stopCashAccounting stopCashAvailability
-  refine Hoare.bind' (stopCloseFunding_frame ctx strategy pending pendingFees borrowed ha) (fun _ => ?_)
+  refine Hoare.bind' (stopCloseFunding_frame ctx strategy pending pendingFees borrowed gross ha) (fun _ => ?_)
   repeat' (first
     | exact stop_updateAccounting_frame ctx
     | exact stop_transferFeeUnderlyings_frame ctx _
@@ -66,11 +66,12 @@ theorem stopCloseSettlement_frame {strat tok aa : Address} (ctx : Contracts.Exec
     | hoare_step)
 
 theorem keep_stopCloseFunding {strat tok aa : Address} {s : ContractState}
-    (pendingFees borrowed : Uint256) (hI : StopInv strat tok aa s)
+    (pendingFees borrowed gross : Uint256) (hI : StopInv strat tok aa s)
     (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot) :
-    AddrKeep s (stopCloseFundingState s strat pendingFees borrowed) := by
-  have hf := keep_stopCashFunding pendingFees hI hUT
-  unfold stopCloseFundingState
+    AddrKeep s (stopCloseFundingState s strat pendingFees borrowed gross) := by
+  have hf := keep_stopCashPay pendingFees hI hUT
+  unfold stopCloseFundingState stopPerfChargeState
+  refine AddrKeep.trans ?_ (AddrKeep.writeSlot _ _ _)
   exact hf.trans (keep_underlyingsTo _ strat borrowed (by
     rw [hf.this_eq]
     have ha := hf.keys (.addr tokenAddrSlot) trivial
@@ -84,7 +85,7 @@ theorem keep_stopCloseSettlement {strat tok aa : Address} {s : ContractState}
     (pendingFees borrowed gross : Uint256) (hI : StopInv strat tok aa s)
     (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot) :
     AddrKeep s (stopCloseSettlementState s strat tok pendingFees borrowed gross) := by
-  have hf := keep_stopCloseFunding pendingFees borrowed hI hUT
+  have hf := keep_stopCloseFunding pendingFees borrowed gross hI hUT
   unfold stopCloseSettlementState
   exact hf.trans (keep_stopCashAccounting _ strat tok gross pendingFees (by
     rw [hf.this_eq]
@@ -99,7 +100,7 @@ theorem keep_stopCloseSettlement {strat tok aa : Address} {s : ContractState}
 def stopCloseTailState (s : ContractState) (strat tok : Address)
     (apr pendingFees borrowed gross : Uint256) : ContractState :=
   let settled := stopCloseSettlementState s strat tok pendingFees borrowed gross
-  let fees := stopCashFees (stopCloseFundingState s strat pendingFees borrowed) strat tok gross pendingFees
+  let fees := stopCashFees (stopCloseFundingState s strat pendingFees borrowed gross) strat tok gross pendingFees
   stopCloseFinishState settled strat apr (stopCashNetValue gross pendingFees fees) (stopCashNetValue gross pendingFees fees)
 
 set_option maxHeartbeats 2500000 in
@@ -116,7 +117,7 @@ theorem stopS5_close_success {ctx : Contracts.ExecutableCallContext}
   unfold stopCloseTailState
   dsimp only
   generalize hX : stopCloseSettlementState s strat tok pendingFees borrowed gross = X
-  generalize hF : stopCashFees (stopCloseFundingState s strat pendingFees borrowed) strat tok gross pendingFees = F
+  generalize hF : stopCashFees (stopCloseFundingState s strat pendingFees borrowed gross) strat tok gross pendingFees = F
   rw [stopS5_close_settlement_factor] at h
   peel fees u hsettle
   obtain ⟨hfees, hj⟩ := stopCloseSettlement_success href hI hST hUT hsettle

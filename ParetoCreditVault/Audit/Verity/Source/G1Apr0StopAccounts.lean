@@ -107,7 +107,7 @@ theorem cashTail_account_frame {strat tok aa : Address} {s : ContractState}
     (user : Address) (offset : Nat) :
     strategyAccountWord (stopCashTailState s strat tok apr pendingFees gross) strat user offset =
       strategyAccountWord s strat user offset := by
-  have hf := keep_stopCashFunding pendingFees hI hUT
+  have hf := keep_stopCashFunding pendingFees gross hI hUT
   have hc := keep_stopCollectFullHop hI hUT
   unfold stopCashTailState
   rw [stopCashFinishState_eq, finish_account]

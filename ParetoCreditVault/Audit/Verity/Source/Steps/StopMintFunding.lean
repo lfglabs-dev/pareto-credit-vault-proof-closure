@@ -29,13 +29,14 @@ theorem stopMintInterest_success {ctx : Contracts.ExecutableCallContext} {strat 
 def stopMintFunding (ctx : Contracts.ExecutableCallContext) (strat : Address)
     (pending pendingFees gross : Uint256) : Contract Unit := do
   IdleCDOEpochVariant._strategyCollectWithdrawFunds ctx strat pending
+  stopPerfCharge gross pendingFees
   stopMintInterest ctx strat gross
   let fees ← getStorage IdleCDOEpochVariant.unclaimedFees
   let total ← Verity.Stdlib.Math.AddPanic.addPanic fees pendingFees
   setStorage IdleCDOEpochVariant.unclaimedFees total
 
 def stopMintFundingState (s : ContractState) (strat : Address) (pendingFees gross : Uint256) : ContractState :=
-  let collected := stopCollectFullHopState s strat
+  let collected := stopPerfChargeState (stopCollectFullHopState s strat) gross pendingFees
   let minted := stopMintInterestState collected strat gross
   minted.writeSlot IdleCDOEpochVariant.unclaimedFees.slot
     (EVM.Uint256.add (minted.readSlot IdleCDOEpochVariant.unclaimedFees.slot) pendingFees)
@@ -46,7 +47,7 @@ theorem stopS5_minted_factor (ctx : Contracts.ExecutableCallContext) (apr : Uint
     stopS5 ctx apr false strat pendingFees expected borrowed gross true pending 0 0 =
       (stopMintFunding ctx strat pending pendingFees gross >>= fun _ =>
         stopS6 ctx apr false strat pendingFees expected borrowed gross true 0) := by
-  simp only [stopS5, stopMintFunding, stopMintInterest, Bool.false_eq_true,
+  simp only [stopS5, stopMintFunding, stopMintInterest, stopPerfCharge, Bool.false_eq_true,
     Bool.true_and, bne_self_eq_false, if_false, if_true, pure_bind_c, bind_assoc_c, ite_bind_c]
 
 theorem stopMintInterestState_withJ (s : ContractState) e c r (strat : Address) (gross : Uint256) :
@@ -65,15 +66,20 @@ theorem stopMintFunding_success {ctx : Contracts.ExecutableCallContext} {strat t
       .success () t) : Jrnl (stopMintFundingState s strat pendingFees gross) t := by
   unfold stopMintFundingState
   dsimp only
-  generalize hX : stopCollectFullHopState s strat = X
+  generalize hX : stopPerfChargeState (stopCollectFullHopState s strat) gross pendingFees = X
   generalize hY : stopMintInterestState X strat gross = Y
   unfold stopMintFunding at h
-  peel collected v hcollect
+  peel collected v0 hcollect
   cases collected
-  have hj := stopCollectFullHop_success hI hUT hcollect
-  have hf := stop_collect_frame ctx
+  have hj0 := stopCollectFullHop_success hI hUT hcollect
+  have hf0 := stop_collect_frame ctx
     (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)) strat
-    ⟨s, hI, hI.base.strat_eq.symm⟩ s () v hI hcollect
+    ⟨s, hI, hI.base.strat_eq.symm⟩ s () v0 hI hcollect
+  peel charged v hcharge
+  cases charged
+  have hj := stopPerfCharge_jrnl hj0 hcharge
+  have hf := stopPerfCharge_frame (strat := strat) (tok := tok) (aa := aa) gross pendingFees
+    v0 () v hf0.2 hcharge
   peel minted u hmint
   cases minted
   have hjm := stopMintInterest_success hf.2 hmint

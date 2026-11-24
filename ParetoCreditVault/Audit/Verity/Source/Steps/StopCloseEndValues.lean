@@ -40,7 +40,7 @@ theorem closeFinish_strategyRate (s : ContractState) (strat : Address) (apr net 
   split <;> simp only [writeSlot_strategyRate]
 def CloseEndValues (s : ContractState) (strat tok : Address) (apr pendingFees borrowed gross : Uint256)
     (t : ContractState) : Prop :=
-  let funded := stopCloseFundingState s strat pendingFees borrowed
+  let funded := stopCloseFundingState s strat pendingFees borrowed gross
   let feePaid := stopCashFees funded strat tok gross pendingFees
   let net := stopCashNetValue gross pendingFees feePaid
   t.readSlot IdleCDOEpochVariant.lastEpochInterest.slot = net ∧
@@ -61,7 +61,7 @@ theorem closeTail_finish_other {strat tok aa : Address} {s : ContractState} (apr
     (h4 : n ≠ IdleCDOEpochVariant.epochEndDate.slot)
     (hi : n ≠ IdleCDOEpochVariant.lastEpochInterest.slot) (ha : n ≠ IdleCDOEpochVariant.lastEpochApr.slot) :
     (stopCloseTailState s strat tok apr pendingFees borrowed gross).readSlot n =
-      (stopCashAccountingState (stopCloseFundingState s strat pendingFees borrowed) strat tok gross pendingFees).readSlot n := by
+      (stopCashAccountingState (stopCloseFundingState s strat pendingFees borrowed gross) strat tok gross pendingFees).readSlot n := by
   unfold stopCloseTailState stopCloseSettlementState
   rw [closeFinish_readSlot _ _ _ _ _ _ h1 h2 h3 h4]
   apply stopFinishWithDepositState_other _ _ _ _ _ ?_ n hf hi ha
@@ -75,9 +75,9 @@ theorem closeTail_cdo_values {strat tok aa : Address} {s : ContractState} (apr p
   have hk := keep_stopCloseSettlement pendingFees borrowed gross hI hUT
   have hn : (stopCloseSettlementState s strat tok pendingFees borrowed gross).thisAddress ≠ strat := by
     rw [hk.this_eq]; exact hI.base.this_ne_strat
-  have hf := keep_stopCloseFunding pendingFees borrowed hI hUT
-  have hnt : (stopCloseFundingState s strat pendingFees borrowed).thisAddress ≠
-      (stopCloseFundingState s strat pendingFees borrowed).readAddrSlot tokenAddrSlot := by
+  have hf := keep_stopCloseFunding pendingFees borrowed gross hI hUT
+  have hnt : (stopCloseFundingState s strat pendingFees borrowed gross).thisAddress ≠
+      (stopCloseFundingState s strat pendingFees borrowed gross).readAddrSlot tokenAddrSlot := by
     rw [hf.this_eq]
     change s.thisAddress ≠ wordToAddress _
     rw [hf.keys (.addr tokenAddrSlot) trivial]

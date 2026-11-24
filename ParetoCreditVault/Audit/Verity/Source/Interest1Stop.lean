@@ -72,7 +72,7 @@ theorem performanceFee_success {s t : ContractState} {interest management paid :
 from the net-interest formula. Pending fees are paid separately in cash mode. -/
 def cashNet (s : ContractState) (strat tok : Address) (gross pendingFees : Uint256) : Uint256 :=
   stopCashNetValue gross pendingFees
-    (stopCashFees (stopCashFundingState s strat pendingFees) strat tok gross pendingFees)
+    (stopCashFees (stopCashFundingState s strat pendingFees gross) strat tok gross pendingFees)
 
 theorem cashTail_lastInterest (s : ContractState) (strat tok : Address)
     (apr pendingFees gross : Uint256) (hne : s.thisAddress ≠ strat) :
@@ -544,7 +544,7 @@ theorem closeFinish_lastInterest (s : ContractState) (strat : Address)
 
 def closeNet (s : ContractState) (strat tok : Address) (gross pendingFees borrowed : Uint256) : Uint256 :=
   stopCashNetValue gross pendingFees
-    (stopCashFees (stopCloseFundingState s strat pendingFees borrowed) strat tok gross pendingFees)
+    (stopCashFees (stopCloseFundingState s strat pendingFees borrowed gross) strat tok gross pendingFees)
 
 theorem closeTail_lastInterest (s : ContractState) (strat tok : Address)
     (apr pendingFees borrowed gross : Uint256) (hne : s.thisAddress ≠ strat) :
@@ -622,7 +622,7 @@ theorem cashAccounting_this (s : ContractState) (strat tok : Address) (gross pen
   rw [transferFee_this, (keep_updateAccounting sdEpoch keep_sdEpoch _ strat tok).this_eq]
 
 theorem lossCashFunding_this (s : ContractState) (strat : Address) (pending pendingFees : Uint256) :
-    (stopLossCashFundingState s strat pending pendingFees).thisAddress = s.thisAddress := by
+    (stopLossCashFundingState s strat pending pendingFees gross).thisAddress = s.thisAddress := by
   unfold stopLossCashFundingState
   rw [transferFee_this]
   rfl
@@ -635,7 +635,7 @@ theorem lossMintFunding_this (s : ContractState) (strat : Address) (pending pend
 
 def lossCashNet (s : ContractState) (strat tok : Address) (pending gross pendingFees : Uint256) : Uint256 :=
   stopCashNetValue gross pendingFees
-    (stopCashFees (stopLossCashFundingState s strat pending pendingFees) strat tok gross pendingFees)
+    (stopCashFees (stopLossCashFundingState s strat pending pendingFees gross) strat tok gross pendingFees)
 
 def lossMintNet (s : ContractState) (strat tok : Address) (pending gross pendingFees : Uint256) : Uint256 :=
   stopMintNetValue gross

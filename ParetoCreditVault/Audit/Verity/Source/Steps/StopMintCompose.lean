@@ -117,10 +117,13 @@ theorem keep_stopMintFunding {strat tok aa : Address} {s : ContractState}
     (pendingFees gross : Uint256) (hI : StopInv strat tok aa s)
     (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot) :
     AddrKeep s (stopMintFundingState s strat pendingFees gross) := by
-  have hc := keep_stopCollectFullHop hI hUT
-  unfold stopMintFundingState
+  have hc := (keep_stopCollectFullHop hI hUT).trans
+    (AddrKeep.writeSlot (stopCollectFullHopState s strat) IdleCDOEpochVariant.unclaimedFees.slot
+      (EVM.Uint256.add ((stopCollectFullHopState s strat).readSlot IdleCDOEpochVariant.unclaimedFees.slot)
+        (stopPerfFeeValue (stopCollectFullHopState s strat) gross pendingFees)))
+  unfold stopMintFundingState stopPerfChargeState
   dsimp only
-  have hm := keep_stopMintInterest (stopCollectFullHopState s strat) strat gross
+  have hm := keep_stopMintInterest _ strat gross
     (by rw [hc.this_eq]; exact hI.base.this_ne_strat)
   exact hc.trans (hm.trans (AddrKeep.writeSlot _ _ _))
 
@@ -130,6 +133,7 @@ theorem stopMintFunding_frame {strat tok aa : Address} (ctx : Contracts.Executab
     Hoare (stopFrm strat tok aa stopKeep) (stopMintFunding ctx strat0 pending pendingFees gross) := by
   unfold stopMintFunding stopMintInterest
   refine Hoare.bind' (stop_collect_frame ctx pending strat0 ha) (fun _ => ?_)
+  refine Hoare.bind' (stopPerfCharge_frame gross pendingFees) (fun _ => ?_)
   repeat' (first
     | (apply stop_mintStrategy_frame; exact ha)
     | (apply stop_writeSlot <;> simp [stopKeep] <;> decide)
@@ -153,7 +157,7 @@ theorem stopMintFundingState_withJ (s : ContractState) e c r (strat : Address)
       withJ (stopMintFundingState s strat pendingFees gross) e c r := by
   unfold stopMintFundingState
   dsimp only
-  rw [stopCollectFullHopState_withJ, stopMintInterestState_withJ]
+  rw [stopCollectFullHopState_withJ, stopPerfChargeState_withJ, stopMintInterestState_withJ]
   simp only [withJ_readSlot, writeSlot_withJ]
 
 theorem stopMintAccountingFinishState_withJ (s : ContractState) e c r (strat tok aa : Address)

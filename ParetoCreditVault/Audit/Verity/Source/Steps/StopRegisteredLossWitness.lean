@@ -15,7 +15,7 @@ def entry := runStagePost (stopNormalEntry) state
 def preparation := runStagePost (stopInterest0Preparation ctx stratAddr 20) entry
 def accrual := runStagePost (interest0Accrual ctx stratAddr 20 10 10) preparation
 def pulled := runStagePost (stopNormalPull ctx 10 17) accrual
-def funding := runStagePost (stopCashFunding ctx stratAddr 17 10) pulled
+def funding := runStagePost (stopCashFunding ctx stratAddr 17 10 10) pulled
 def accounting := runStagePost (stopCashAccounting ctx 10 10) funding
 def netted := runStagePost (stopCashNet 10 10 0) accounting
 def finish := runStagePost (stopCashFinish ctx 7 stratAddr 10 0 10 0) netted
@@ -29,7 +29,7 @@ theorem accrual_check : runStageCheck (interest0Accrual ctx stratAddr 20 10 10) 
 
 theorem pulled_check : runStageCheck (stopNormalPull ctx 10 17) () accrual = true := by decide +kernel
 
-theorem funding_check : runStageCheck (stopCashFunding ctx stratAddr 17 10) () pulled = true := by decide +kernel
+theorem funding_check : runStageCheck (stopCashFunding ctx stratAddr 17 10 10) () pulled = true := by decide +kernel
 
 theorem accounting_check : runStageCheck (stopCashAccounting ctx 10 10) 0 funding = true := by decide +kernel
 

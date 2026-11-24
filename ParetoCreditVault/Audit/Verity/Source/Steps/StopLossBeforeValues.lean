@@ -6,13 +6,13 @@ open ParetoCreditVault.Audit.Verity.Source.Strategy ParetoCreditVault.Audit.Veri
 
 
 def lossCashSettlementState (s : ContractState) (strat tok : Address) (pending pendingFees gross : Uint256) : ContractState :=
-  stopCashAccountingState (stopLossCashFundingState s strat pending pendingFees) strat tok gross pendingFees
+  stopCashAccountingState (stopLossCashFundingState s strat pending pendingFees gross) strat tok gross pendingFees
 
 theorem keep_lossCashSettlement {strat tok aa : Address} {s : ContractState}
     (pending pendingFees gross : Uint256) (hI : StopInv strat tok aa s)
     (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot) :
     AddrKeep s (lossCashSettlementState s strat tok pending pendingFees gross) := by
-  have hf := keep_stopLossCashFunding pending pendingFees hI hUT
+  have hf := keep_stopLossCashFunding pending pendingFees gross hI hUT
   unfold lossCashSettlementState
   exact hf.trans (keep_stopCashAccounting _ strat tok gross pendingFees (by
     rw [hf.this_eq]
@@ -25,14 +25,14 @@ theorem keep_lossCashSettlement {strat tok aa : Address} {s : ContractState}
 
 def lossCashBeforeFinalState (s : ContractState) (strat tok : Address) (apr pending pendingFees gross : Uint256) : ContractState :=
   let settled := lossCashSettlementState s strat tok pending pendingFees gross
-  let fees := stopCashFees (stopLossCashFundingState s strat pending pendingFees) strat tok gross pendingFees
+  let fees := stopCashFees (stopLossCashFundingState s strat pending pendingFees gross) strat tok gross pendingFees
   stopCashFinishState settled strat apr (stopCashNetValue gross pendingFees fees)
 
 def lossMintBeforeFinalState (s : ContractState) (strat tok aa : Address) (apr pending pendingFees gross : Uint256) : ContractState :=
   stopMintAccountingFinishState (stopLossMintFundingState s strat pending pendingFees gross) strat tok aa apr gross
 def LossCashBeforeValues (s : ContractState) (strat tok : Address) (apr pending pendingFees gross : Uint256)
     (t : ContractState) : Prop :=
-  let funded := stopLossCashFundingState s strat pending pendingFees
+  let funded := stopLossCashFundingState s strat pending pendingFees gross
   let feePaid := stopCashFees funded strat tok gross pendingFees
   let net := stopCashNetValue gross pendingFees feePaid
   t.readSlot IdleCDOEpochVariant.lastEpochInterest.slot = net ∧
@@ -49,7 +49,7 @@ theorem lossCashBefore_finish_other {strat tok aa : Address} {s : ContractState}
     (n : Nat) (hf : n ∉ stopCashFlagSlots)
     (hi : n ≠ IdleCDOEpochVariant.lastEpochInterest.slot) (ha : n ≠ IdleCDOEpochVariant.lastEpochApr.slot) :
     (lossCashBeforeFinalState s strat tok apr pending pendingFees gross).readSlot n =
-      (stopCashAccountingState (stopLossCashFundingState s strat pending pendingFees) strat tok gross pendingFees).readSlot n := by
+      (stopCashAccountingState (stopLossCashFundingState s strat pending pendingFees gross) strat tok gross pendingFees).readSlot n := by
   unfold lossCashBeforeFinalState lossCashSettlementState
   rw [stopCashFinishState_eq]
   apply stopFinishWithDepositState_other _ _ _ _ _ ?_ n hf hi ha
@@ -63,9 +63,9 @@ theorem lossCashBefore_cdo_values {strat tok aa : Address} {s : ContractState} (
   have hk := keep_lossCashSettlement pending pendingFees gross hI hUT
   have hn : (lossCashSettlementState s strat tok pending pendingFees gross).thisAddress ≠ strat := by
     rw [hk.this_eq]; exact hI.base.this_ne_strat
-  have hf := keep_stopLossCashFunding pending pendingFees hI hUT
-  have hnt : (stopLossCashFundingState s strat pending pendingFees).thisAddress ≠
-      (stopLossCashFundingState s strat pending pendingFees).readAddrSlot tokenAddrSlot := by
+  have hf := keep_stopLossCashFunding pending pendingFees gross hI hUT
+  have hnt : (stopLossCashFundingState s strat pending pendingFees gross).thisAddress ≠
+      (stopLossCashFundingState s strat pending pendingFees gross).readAddrSlot tokenAddrSlot := by
     rw [hf.this_eq]
     change s.thisAddress ≠ wordToAddress _
     rw [hf.keys (.addr tokenAddrSlot) trivial]
@@ -115,14 +115,14 @@ theorem lossCashBefore_strategy_other {strat tok aa : Address} {s : ContractStat
     (h3 : n ≠ 213) (h4 : n ≠ 216) (h5 : n ≠ 103) :
     strategySlot (lossCashBeforeFinalState s strat tok apr pending pendingFees gross) strat n =
       strategySlot (stopLossCollectHopState s strat pending) strat n := by
-  have hf := keep_stopLossCashFunding pending pendingFees hI hUT
+  have hf := keep_stopLossCashFunding pending pendingFees gross hI hUT
   have hc := keep_stopLossCollectHop pending hI hUT
   unfold lossCashBeforeFinalState
   rw [stopCashFinishState_eq, finish_other _ _ _ _ _ n h1 h2 h3 h4 h5]
   unfold lossCashSettlementState
   rw [cashAccounting_strategySlot _ _ _ _ _ (by rw [hf.this_eq]; exact hI.base.this_ne_strat) n]
-  unfold stopLossCashFundingState
-  rw [transferFee_strategySlot _ strat _ (by rw [hc.this_eq]; exact hI.base.this_ne_strat) n]
+  unfold stopLossCashFundingState stopPerfChargeState stopLossCashPayState
+  rw [writeSlot_strategySlot, transferFee_strategySlot _ strat _ (by rw [hc.this_eq]; exact hI.base.this_ne_strat) n]
 
 theorem lossCashBefore_strategy_values {strat tok aa : Address} {s : ContractState} (apr pending pendingFees gross epoch : Uint256)
     (hI : StopInv strat tok aa s) (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot) :
@@ -131,7 +131,7 @@ theorem lossCashBefore_strategy_values {strat tok aa : Address} {s : ContractSta
   have hk := keep_lossCashSettlement pending pendingFees gross hI hUT
   have hn : (lossCashSettlementState s strat tok pending pendingFees gross).thisAddress ≠ strat := by
     rw [hk.this_eq]; exact hI.base.this_ne_strat
-  have hf := keep_stopLossCashFunding pending pendingFees hI hUT
+  have hf := keep_stopLossCashFunding pending pendingFees gross hI hUT
   have hc := keep_stopLossCollectHop pending hI hUT
   unfold LossCashStrategyBeforeValues
   dsimp only
@@ -150,8 +150,8 @@ theorem lossCashBefore_strategy_values {strat tok aa : Address} {s : ContractSta
     rw [stopCashFinishState_eq, finish_rate]
     unfold lossCashSettlementState
     rw [cashAccounting_strategyRate _ _ _ _ _ epoch (by rw [hf.this_eq]; exact hI.base.this_ne_strat)]
-    unfold stopLossCashFundingState
-    rw [transferFee_strategyRate _ strat _ epoch (by rw [hc.this_eq]; exact hI.base.this_ne_strat)]
+    unfold stopLossCashFundingState stopPerfChargeState stopLossCashPayState
+    rw [writeSlot_strategyRate, transferFee_strategyRate _ strat _ epoch (by rw [hc.this_eq]; exact hI.base.this_ne_strat)]
     exact lossCollectHop_rate s strat pending epoch
 
 theorem lossCashStrategyBeforeValues_jrnl {s X t : ContractState} {strat tok : Address}

@@ -21,16 +21,16 @@ theorem closeTail_strategy_other {strat tok aa : Address} {s : ContractState} (a
     (h3 : n ≠ 213) (h4 : n ≠ 216) (h5 : n ≠ 103) :
     strategySlot (stopCloseTailState s strat tok apr pendingFees borrowed gross) strat n =
       strategySlot (stopCollectFullHopState s strat) strat n := by
-  have hf := keep_stopCloseFunding pendingFees borrowed hI hUT
+  have hf := keep_stopCloseFunding pendingFees borrowed gross hI hUT
   have hc := keep_stopCollectFullHop hI hUT
   unfold stopCloseTailState
   rw [closeFinish_strategySlot, finish_other _ _ _ _ _ n h1 h2 h3 h4 h5]
   unfold stopCloseSettlementState
   rw [cashAccounting_strategySlot _ _ _ _ _ (by rw [hf.this_eq]; exact hI.base.this_ne_strat) n]
-  unfold stopCloseFundingState
-  rw [underlying_strategySlot _ strat _ _ (by
-    rw [(keep_stopCashFunding pendingFees hI hUT).this_eq]; exact hI.base.this_ne_strat) n]
-  unfold stopCashFundingState
+  unfold stopCloseFundingState stopPerfChargeState
+  rw [writeSlot_strategySlot, underlying_strategySlot _ strat _ _ (by
+    rw [(keep_stopCashPay pendingFees hI hUT).this_eq]; exact hI.base.this_ne_strat) n]
+  unfold stopCashPayState
   rw [transferFee_strategySlot _ strat _ (by rw [hc.this_eq]; exact hI.base.this_ne_strat) n]
 
 theorem closeTail_strategy_values {strat tok aa : Address} {s : ContractState} (apr pendingFees borrowed gross epoch : Uint256)
@@ -40,7 +40,7 @@ theorem closeTail_strategy_values {strat tok aa : Address} {s : ContractState} (
   have hk := keep_stopCloseSettlement pendingFees borrowed gross hI hUT
   have hn : (stopCloseSettlementState s strat tok pendingFees borrowed gross).thisAddress ≠ strat := by
     rw [hk.this_eq]; exact hI.base.this_ne_strat
-  have hf := keep_stopCloseFunding pendingFees borrowed hI hUT
+  have hf := keep_stopCloseFunding pendingFees borrowed gross hI hUT
   have hc := keep_stopCollectFullHop hI hUT
   unfold CloseStrategyEndValues
   dsimp only
@@ -59,10 +59,10 @@ theorem closeTail_strategy_values {strat tok aa : Address} {s : ContractState} (
     rw [closeFinish_strategyRate, finish_rate]
     unfold stopCloseSettlementState
     rw [cashAccounting_strategyRate _ _ _ _ _ epoch (by rw [hf.this_eq]; exact hI.base.this_ne_strat)]
-    unfold stopCloseFundingState
-    rw [underlying_strategyRate _ strat _ _ epoch (by
-      rw [(keep_stopCashFunding pendingFees hI hUT).this_eq]; exact hI.base.this_ne_strat)]
-    unfold stopCashFundingState
+    unfold stopCloseFundingState stopPerfChargeState
+    rw [writeSlot_strategyRate, underlying_strategyRate _ strat _ _ epoch (by
+      rw [(keep_stopCashPay pendingFees hI hUT).this_eq]; exact hI.base.this_ne_strat)]
+    unfold stopCashPayState
     rw [transferFee_strategyRate _ strat _ epoch (by rw [hc.this_eq]; exact hI.base.this_ne_strat)]
     exact collectHop_rate s strat epoch
 
