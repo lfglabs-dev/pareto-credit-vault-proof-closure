@@ -575,6 +575,19 @@ theorem settlement_check : runStageCheck (stopCashSettlement ctx stratAddr 190 1
 theorem net_check : runStageCheck (stopCashNet 10 10 0) (10, 0) settlement = true := by decide +kernel
 theorem finish_check : runStageCheck (stopCashFinish ctx 0 stratAddr 10 0 10 0) () net = true := by decide +kernel
 
+theorem stop_performance_fee_basis :
+    pulled.readSlot IdleCDOEpochVariant.fee.slot = 10000 ∧
+    pulled.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot = 10 ∧
+    pulled.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot = 10 ∧
+    pulled.readSlot IdleCDOEpochVariant.unclaimedFees.slot =
+      pulled.readSlot IdleCDOEpochVariant.openingUnclaimedFees.slot ∧
+    runStageCheck (IdleCDOEpochVariant._performanceFee
+      (pulled.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot -
+        pulled.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
+      (pulled.readSlot IdleCDOEpochVariant.unclaimedFees.slot -
+        pulled.readSlot IdleCDOEpochVariant.openingUnclaimedFees.slot)) 0 pulled = true ∧
+    runStageCheck (IdleCDOEpochVariant._performanceFee 100 0) 10 pulled = true := by decide +kernel
+
 theorem accrual_pb0 : accrual.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0 := by decide +kernel
 
 /-- Actual generated stop, factored using only the merged step equalities. -/

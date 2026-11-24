@@ -78,8 +78,8 @@ theorem cashAccounting_strategyAccountWord (s : ContractState) (strat tok : Addr
     strategyAccountWord (stopCashAccountingState s strat tok gross pendingFees) strat user offset = strategyAccountWord s strat user offset := by
   unfold stopCashAccountingState
   rw [writeSlot_strategyAccountWord, transferFee_strategyAccountWord]
-  · exact accounting_strategyAccountWord _ _ _ _ _
-  · rw [(keep_updateAccounting sdEpoch keep_sdEpoch s strat tok).this_eq]
+  · simp only [accounting_strategyAccountWord, writeSlot_strategyAccountWord]
+  · rw [(keep_updateAccounting sdEpoch keep_sdEpoch _ strat tok).this_eq]
     exact hne
 
 theorem collectFull_account (s : ContractState) (user : Address) (offset : Nat) :

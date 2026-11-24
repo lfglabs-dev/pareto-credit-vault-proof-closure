@@ -16,13 +16,13 @@ theorem cashAccounting_readSlot_frame {s : ContractState} {strat tok aa : Addres
     (gross pendingFees : Uint256) (hI : StopInv strat tok aa s) (n : Nat)
     (hacc : ¬ AccW (.slot n)) (hfees : n ≠ IdleCDOEpochVariant.unclaimedFees.slot) :
     (stopCashAccountingState s strat tok gross pendingFees).readSlot n = s.readSlot n := by
-  have hk := keep_updateAccounting sdEpoch keep_sdEpoch s strat tok
   unfold stopCashAccountingState
   rw [ContractState.readSlot_writeSlot_other _ hfees,stopTransferFeeState_readSlot]
-  · exact updateAccounting_sw sdEpoch sdEpoch_sw s strat tok (.slot n) hacc
-  · rw [hk.this_eq]
+  · refine (updateAccounting_sw sdEpoch sdEpoch_sw _ strat tok (.slot n) hacc).trans ?_
+    first | rfl | exact ContractState.readSlot_writeSlot_other _ hfees _
+  · rw [(keep_updateAccounting sdEpoch keep_sdEpoch _ strat tok).this_eq]
     change s.thisAddress ≠ wordToAddress _
-    rw [hk.keys (.addr tokenAddrSlot) trivial]
+    rw [(keep_updateAccounting sdEpoch keep_sdEpoch _ strat tok).keys (.addr tokenAddrSlot) trivial]
     change s.thisAddress ≠ s.readAddrSlot tokenSlot
     rw [hI.base.tok_eq]
     exact hI.base.this_ne_tok

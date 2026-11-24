@@ -121,9 +121,8 @@ elab "apr0_start_scope_structural" : tactic => withMainContext do
     evalTactic (← `(tactic| refine apr0_start_selfCall ?_))
   else evalTactic (← `(tactic| funds_structural))
 
-theorem public_startEpoch_apr0_frame (strat tok aa : Address) (ctx : Contracts.ExecutableCallContext) :
-    Hoare (apr0StartFrm strat tok aa) (IdleCDOEpochVariant.startEpoch ctx) := by
-  repeat' (first
+local macro "apr0_start_frame_step" : tactic =>
+  `(tactic| first
     | apr0_start_scope_write_leaf
     | apr0_start_scope_token_leaf
     | apr0_start_scope_callee_leaf
@@ -140,6 +139,13 @@ theorem public_startEpoch_apr0_frame (strat tok aa : Address) (ctx : Contracts.E
     | hoare_step)
 
 
+private theorem startAccounting_apr0_frame (strat tok aa : Address) (ctx : Contracts.ExecutableCallContext) :
+    Hoare (apr0StartFrm strat tok aa) (IdleCDOEpochVariant._updateAccounting ctx) := by
+  repeat' apr0_start_frame_step
+
+theorem public_startEpoch_apr0_frame (strat tok aa : Address) (ctx : Contracts.ExecutableCallContext) :
+    Hoare (apr0StartFrm strat tok aa) (IdleCDOEpochVariant.startEpoch ctx) := by
+  repeat' (first | exact startAccounting_apr0_frame strat tok aa ctx | apr0_start_frame_step)
 
 theorem public_startEpoch_apr0_frames {ctx : Contracts.ExecutableCallContext}
     {s t : ContractState} (hi : InvInterface.InvFacts s)
