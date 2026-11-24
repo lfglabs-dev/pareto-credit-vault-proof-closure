@@ -33,8 +33,8 @@ theorem cdoDeployFrm_epoch_calculateManagementFee (tok strat : Address) (nav dur
   repeat' (first | deploy_assumption | deploy_join | with_reducible hoare_step)
   all_goals exact cdoDeployFrm_viewRet _ _
 
-theorem cdoDeployFrm_epoch_performanceFee (tok strat : Address) (gain : Uint256) :
-    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._performanceFee gain) := by
+theorem cdoDeployFrm_epoch_performanceFee (tok strat : Address) (interest mgmt : Uint256) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._performanceFee interest mgmt) := by
   simp -zeta only [IdleCDOEpochVariant._performanceFee]
   repeat' (first | deploy_assumption | deploy_join | with_reducible hoare_step)
 

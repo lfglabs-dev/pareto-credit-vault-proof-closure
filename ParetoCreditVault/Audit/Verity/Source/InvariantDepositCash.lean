@@ -272,8 +272,8 @@ theorem cashFrm_epoch_calculateManagementFee (tok strat : Address) (nav duration
   all_goals exact cashFrm_viewRet _ _
 
 
-theorem cashFrm_epoch_performanceFee (tok strat : Address) (gain : Uint256) :
-    Hoare (cashFrm tok strat) (IdleCDOEpochVariant._performanceFee gain) := by
+theorem cashFrm_epoch_performanceFee (tok strat : Address) (interest mgmt : Uint256) :
+    Hoare (cashFrm tok strat) (IdleCDOEpochVariant._performanceFee interest mgmt) := by
   simp -zeta only [IdleCDOEpochVariant._performanceFee]
   repeat' (first | deploy_assumption | deploy_join | with_reducible hoare_step)
 
