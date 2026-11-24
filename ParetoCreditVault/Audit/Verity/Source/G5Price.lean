@@ -159,6 +159,24 @@ def LifecycleNavBound (ctx : Contracts.ExecutableCallContext) (s : ContractState
       nav.val + ((s1.readSlot IdleCDOCreditVault.unclaimedFees.slot).val -
         (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val)
 
+def NoUnregisteredNavDropAt (ctx : Contracts.ExecutableCallContext) (pre : ContractState) : Prop :=
+  ∀ s1 s2 nav, IdleCDOCreditVault._accrueManagementFee ctx pre = .success () s1 →
+    IdleCDOCreditVault.getContractValue ctx s1 = .success nav s2 →
+    nav.val < 2 ^ 255 ∧
+    (pre.readSlot IdleCDOCreditVault.lastNAVAA.slot).val +
+        (pre.readSlot IdleCDOCreditVault.lastNAVBB.slot).val ≤
+      nav.val + (unclaimedFeesOf s1 - unclaimedFeesOf pre) + pendingManagementFeesOf pre
+
+theorem noUnregisteredNavDropAt_of_lifecycleNavBound {ctx pre}
+    (h : LifecycleNavBound ctx pre) : NoUnregisteredNavDropAt ctx pre := by
+  intro s1 s2 nav ha hv
+  obtain ⟨hr, hb⟩ := h s1 s2 nav ha hv
+  exact ⟨hr, Nat.le_trans hb (Nat.le_add_right _ _)⟩
+
+theorem pendingNavBound_of_backing_arithmetic {L S T U P U₁ nav : Nat}
+    (hp : P ≤ U) (hb : L + (U - P) ≤ S) (hr : nav + U₁ = S + T) :
+    L ≤ nav + (U₁ - U) + P := by omega
+
 def lifecycleNoUnregisteredNavDrop (ctx : Contracts.ExecutableCallContext) (s : ContractState) : Prop :=
   ∀ u, lifecycleAccountingEntry s u → LifecycleNavBound ctx u
 
@@ -271,6 +289,44 @@ theorem lifecycle_nav_bound_of_formula {s : ContractState} {ctx : Contracts.Exec
   have hnav_eq : nav = Steps.uaNav a (strategyOf s) (tokenOf s) := hnv
   rw [hnav_eq, huf]
   simpa only [a, Steps.withJ_readSlot] using hmath
+
+theorem lifecycle_accounting_drop_of_pending_bound {s t u a : ContractState} {b : Bool}
+    {ctx : Contracts.ExecutableCallContext}
+    (dom : G5PriceDomain s) (entry : lifecycleAccountingEntry s u)
+    (bound : NoUnregisteredNavDropAt ctx u)
+    (call : IdleCDOEpochVariant._updateAccounting ctx u = .success b a)
+    (post : t.readSlot Steps.priceAASlot = a.readSlot Steps.priceAASlot)
+    (drop : priceAAOf t < priceAAOf s) : lifecycleManagementFeeAccrual s := by
+  by_cases hf : ∃ v, IdleCDOCreditVault._accrueManagementFee ctx u = .success () v ∧
+      0 < pendingManagementFeesOf u + (unclaimedFeesOf v - unclaimedFeesOf u)
+  · obtain ⟨v, ha, hp⟩ := hf
+    exact ⟨ctx, u, v, entry, ha, hp⟩
+  have hN : LifecycleNavBound ctx u := by
+    intro v w nav ha hv
+    obtain ⟨hr, hb⟩ := bound v w nav ha hv
+    have hz : ¬ 0 < pendingManagementFeesOf u + (unclaimedFeesOf v - unclaimedFeesOf u) :=
+      fun hp => hf ⟨v, ha, hp⟩
+    refine ⟨hr, ?_⟩
+    unfold unclaimedFeesOf at hb hz
+    omega
+  obtain ⟨h0, h1, h2, h3⟩ := lifecycle_priceBounds dom.1 dom.2.2.1 dom.2.2.2 entry
+  rcases epochUpdateAccounting_priceAA_ge ctx u a b call h0 h1 h2 h3 hN with hge | ⟨v,ha,hp⟩
+  · have hpre : priceAAOf u = priceAAOf s :=
+      congrArg Core.Uint256.val ((lifecycleAccountingEntry_priceView dom.1 entry).2.1 _)
+    have hpost : priceAAOf t = priceAAOf a := congrArg Core.Uint256.val post
+    change priceAAOf u ≤ priceAAOf a at hge
+    omega
+  · exact ⟨ctx, u, v, entry, ha, hp⟩
+
+theorem startEpoch_drop_of_pending_bound {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
+    (dom : G5PriceDomain s) (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (bound : ∀ u, lifecycleAccountingEntry s u → NoUnregisteredNavDropAt ctx u)
+    (call : IdleCDOEpochVariant.startEpoch ctx s = .success () t)
+    (drop : priceAAOf t < priceAAOf s) : lifecycleManagementFeeAccrual s := by
+  obtain ⟨e,c,r,b,a,ha,hp⟩ := Steps.startEpoch_price_factors href dom.1.deployment call
+  have entry : lifecycleAccountingEntry s (Steps.withJ (Steps.skimState s (tokenOf s)) e c r) :=
+    ⟨e,c,r,rfl⟩
+  exact lifecycle_accounting_drop_of_pending_bound dom entry (bound _ entry) ha hp drop
 
 def FullLifecycleException (s t : ContractState) : Prop :=
   registeredLossInSourceStep s t ∨ defaultFinalizationInSourceStep s t ∨
