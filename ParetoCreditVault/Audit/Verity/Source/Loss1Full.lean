@@ -1394,11 +1394,7 @@ theorem stratBurn (s : ContractState) (a : Address) (v : Uint256) : ChainFrame s
 theorem managed (s : ContractState) (strat : Address) : ChainFrame s (managementAccruedState s strat) :=
   ((ChainFrame.writeSlot _ _ _).trans (ChainFrame.writeSlot _ _ _)).trans (ChainFrame.writeSlot _ _ _)
 theorem accounted (s : ContractState) (strat tok : Address) : ChainFrame s (updateAccountingState sdEpoch s strat tok) := by
-  have hfee : ChainFrame s (uaFeeState s strat tok) := by
-    unfold uaFeeState
-    split
-    · exact (managed _ _).trans (ChainFrame.writeSlot _ _ _)
-    · exact managed _ _
+  have hfee : ChainFrame s (uaFeeState s strat tok) := managed s strat
   have hnav : ChainFrame s (uaNavState s strat tok) :=
     ((hfee.trans (ChainFrame.writeSlot _ _ _)).trans (ChainFrame.writeSlot _ _ _)).trans (ChainFrame.writeSlot _ _ _)
   have hsd : ChainFrame s (sdEpoch (uaNavState s strat tok)) := by
