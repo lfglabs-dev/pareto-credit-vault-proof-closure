@@ -116,6 +116,7 @@ theorem interest1_episode_commitment
     {startCtx : Contracts.ExecutableCallContext}
     {strat tok aa bb : Address} {s started stopping : ContractState} {delta : Int}
     (hi : InvFacts s)
+    (hrefS : RefinesPareto startCtx s.thisAddress (strategyOf s) (tokenOf s))
     (hstart : IdleCDOEpochVariant.startEpoch startCtx s = .success () started)
     (htrace : InterestTrace strat tok aa bb started stopping delta) :
     ∃ u nav u', Interest1Start.StartNavState s u ∧
@@ -127,7 +128,7 @@ theorem interest1_episode_commitment
       FeeFloorInv stopping := by
   have hp := startPremises_of_facts hi
   exact start_trace_correctEpochInterest
-    hp.ne_s hp.ne_t hp.ts hp.pb hp.wired hstart htrace
+    hp.ne_s hp.ne_t hp.ts hp.pb hp.wired hrefS hi.deployment.cdo hstart htrace
 
 /-- INTEREST-1-EPISODE cash settlement (under A-INV-FACTS, A-REFINES-PARETO, A-M3b2):
 full start → trace → normal cash `_stopEpoch` settlement
@@ -137,6 +138,7 @@ theorem interest1_episode_cash_settlement
     {startCtx stopCtx : Contracts.ExecutableCallContext}
     {bb : Address} {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hiStart : InvFacts s) (hiStop : InvFacts stopping)
+    (hrefS : RefinesPareto startCtx s.thisAddress (strategyOf s) (tokenOf s))
     (hstart : IdleCDOEpochVariant.startEpoch startCtx s = .success () started)
     (htrace : InterestTrace (strategyOf stopping) (tokenOf stopping) (aaOf stopping) bb started stopping delta)
     (href : RefinesPareto stopCtx stopping.thisAddress (strategyOf stopping) (tokenOf stopping))
@@ -161,7 +163,7 @@ theorem interest1_episode_cash_settlement
   have hp := startPremises_of_facts hiStart
   have hq := stopPremises_of_facts hiStop
   exact start_trace_cash_settlement
-    hp.ne_s hp.ne_t hp.ts hp.pb hp.wired hstart htrace
+    hp.ne_s hp.ne_t hp.ts hp.pb hp.wired hrefS hiStart.deployment.cdo hstart htrace
     href hq.stopInv hq.st_eq hq.cdo_eq hq.ut_ne hP hM hReady hstop
 
 /-- INTEREST-1-EPISODE minted settlement (under A-INV-FACTS, A-REFINES-PARETO, A-M3b2):
@@ -172,6 +174,7 @@ theorem interest1_episode_minted_settlement
     {startCtx stopCtx : Contracts.ExecutableCallContext}
     {bb : Address} {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hiStart : InvFacts s) (hiStop : InvFacts stopping)
+    (hrefS : RefinesPareto startCtx s.thisAddress (strategyOf s) (tokenOf s))
     (hstart : IdleCDOEpochVariant.startEpoch startCtx s = .success () started)
     (htrace : InterestTrace (strategyOf stopping) (tokenOf stopping) (aaOf stopping) bb started stopping delta)
     (href : RefinesPareto stopCtx stopping.thisAddress (strategyOf stopping) (tokenOf stopping))
@@ -196,7 +199,7 @@ theorem interest1_episode_minted_settlement
   have hp := startPremises_of_facts hiStart
   have hq := stopPremises_of_facts hiStop
   exact start_trace_minted_settlement
-    hp.ne_s hp.ne_t hp.ts hp.pb hp.wired hstart htrace
+    hp.ne_s hp.ne_t hp.ts hp.pb hp.wired hrefS hiStart.deployment.cdo hstart htrace
     href hq.stopInv hq.st_eq hq.cdo_eq hq.ut_ne hP hM hReady hstop
 
 /-- Epoch-ending borrower default (`_handleBorrowerDefault`) re-establishes
@@ -207,6 +210,14 @@ theorem interest1_episode_default_reset
     (h : IdleCDOEpochVariant._handleBorrowerDefault ctx amount s = .success () defaulted) :
     FeeFloorInv defaulted :=
   feeFloorDefault_proved h
+
+theorem after_refines : RefinesPareto Steps.Witness.ctx Deployment.Witness.after.thisAddress
+    (strategyOf Deployment.Witness.after) (tokenOf Deployment.Witness.after) := by
+  have h1 : Deployment.Witness.after.thisAddress = Steps.Witness.cdo := by decide +kernel
+  have h2 : strategyOf Deployment.Witness.after = Steps.Witness.strat := by decide +kernel
+  have h3 : tokenOf Deployment.Witness.after = Steps.Witness.tok := by decide +kernel
+  rw [h1, h2, h3]
+  exact pareto_refines Steps.Witness.cdo Steps.Witness.strat Steps.Witness.tok
 
 /-- Joint witness: actual fresh generated deployment (InvFacts proved), actual
 generated `startEpoch`; every concrete hypothesis discharged. -/
@@ -220,7 +231,7 @@ theorem interest1_joint_witness : ∃ (s started : ContractState),
           nav.val (Interest1.strategyApr s).val (s.readSlot Steps.epochDurationSlot).val (Interest1.adjustmentOf s) : Int) + 0 ∧
       Interest1.adjustmentOf started = 0 := by
   obtain ⟨u, nav, u', hu, hv, hs, hadj, _⟩ := interest1_episode_commitment
-    InvFactsDeploy.Witness.after_InvFacts EpochFreshRunningWitness.start_success
+    InvFactsDeploy.Witness.after_InvFacts after_refines EpochFreshRunningWitness.start_success
     (InterestTrace.nil (strat := strategyOf Deployment.Witness.after) (tok := tokenOf Deployment.Witness.after)
       (aa := aaOf Deployment.Witness.after) (bb := Deployment.Witness.after.readAddrSlot IdleCDOEpochVariant.BBTranche.slot) _)
   exact ⟨_, _, InvFactsDeploy.Witness.after_InvFacts, EpochFreshRunningWitness.start_success,

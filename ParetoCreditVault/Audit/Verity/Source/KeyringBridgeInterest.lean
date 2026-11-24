@@ -116,6 +116,8 @@ theorem start_trace_correctEpochInterest
     (hts : s.readAddrSlot IdleCDOEpochVariant.token.slot ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
     (hpb : s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0)
     (hw : StepsStrategy.StratWired s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot))
+    {strat₀ tok₀ aa₀ bb₀ : Address} (hrefS : RefinesPareto startCtx s.thisAddress strat₀ tok₀)
+    (hwS : CdoWired strat₀ tok₀ aa₀ bb₀ s)
     (hstart : IdleCDOEpochVariant.startEpoch startCtx s = .success () started)
     (htrace : InterestTrace strat tok aa bb started stopping delta) :
     ∃ u nav u', Interest1Start.StartNavState s u ∧
@@ -126,7 +128,7 @@ theorem start_trace_correctEpochInterest
       Interest1.adjustmentOf started = 0 ∧
       FeeFloorInv stopping := by
   obtain ⟨u, nav, u', hu, hv, hs⟩ := Interest1Start.startEpoch_expectedEpochInterest
-    s started startCtx hne_s hne_t hts hpb hw hstart
+    s started startCtx hne_s hne_t hts hpb hw hrefS hwS hstart
   have hff0 := feeFloorStart_proved hne_s hne_t hts hpb hw hstart
   obtain ⟨hffStop, ht⟩ := interestTrace_sound hff0 htrace
   exact ⟨u, nav, u', hu, hv, by rw [ht, hs.1], hs.2, hffStop⟩
@@ -140,6 +142,8 @@ theorem start_trace_cash_settlement
     (hts : s.readAddrSlot IdleCDOEpochVariant.token.slot ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
     (hpb : s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0)
     (hw : StepsStrategy.StratWired s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot))
+    {strat₀ tok₀ aa₀ bb₀ : Address} (hrefS : RefinesPareto startCtx s.thisAddress strat₀ tok₀)
+    (hwS : CdoWired strat₀ tok₀ aa₀ bb₀ s)
     (hstart : IdleCDOEpochVariant.startEpoch startCtx s = .success () started)
     (htrace : InterestTrace strat tok aa bb started stopping delta)
     (href : RefinesPareto stopCtx stopping.thisAddress strat tok) (hI : StopInv strat tok aa stopping)
@@ -160,7 +164,7 @@ theorem start_trace_cash_settlement
         (Interest1.adjustmentOf started) delta (cashChargedFees (stopPullState (stopNormalCashPrefixState stopping strat tok) strat (EVM.Uint256.add (stopping.readSlot expectedEpochInterestSlot) (stopping.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)))) strat tok (stopping.readSlot expectedEpochInterestSlot) (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) ∧
       FeeFloorInv settled := by
   obtain ⟨u, nav, u', hu, hv, hs, hadj, _⟩ := start_trace_correctEpochInterest
-    hne_s hne_t hts hpb hw hstart htrace
+    hne_s hne_t hts hpb hw hrefS hwS hstart htrace
   have he := stopEpoch_cash_interest href hI hST hC hUT hP hM hReady h
   have hff0 := feeFloorStart_proved hne_s hne_t hts hpb hw hstart
   obtain ⟨-, ht⟩ := interestTrace_sound hff0 htrace
@@ -184,6 +188,8 @@ theorem start_trace_minted_settlement
     (hts : s.readAddrSlot IdleCDOEpochVariant.token.slot ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
     (hpb : s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0)
     (hw : StepsStrategy.StratWired s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot))
+    {strat₀ tok₀ aa₀ bb₀ : Address} (hrefS : RefinesPareto startCtx s.thisAddress strat₀ tok₀)
+    (hwS : CdoWired strat₀ tok₀ aa₀ bb₀ s)
     (hstart : IdleCDOEpochVariant.startEpoch startCtx s = .success () started)
     (htrace : InterestTrace strat tok aa bb started stopping delta)
     (href : RefinesPareto stopCtx stopping.thisAddress strat tok) (hI : StopInv strat tok aa stopping)
@@ -204,7 +210,7 @@ theorem start_trace_minted_settlement
         (Interest1.adjustmentOf started) delta (mintChargedFees (stopPullState (stopNormalCashPrefixState stopping strat tok) strat (EVM.Uint256.add 0 (stopping.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)))) strat tok (stopping.readSlot expectedEpochInterestSlot) (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) ∧
       FeeFloorInv settled := by
   obtain ⟨u, nav, u', hu, hv, hs, hadj, _⟩ := start_trace_correctEpochInterest
-    hne_s hne_t hts hpb hw hstart htrace
+    hne_s hne_t hts hpb hw hrefS hwS hstart htrace
   have he := stopEpoch_minted_interest href hI hST hC hUT hP hM hReady h
   have hff0 := feeFloorStart_proved hne_s hne_t hts hpb hw hstart
   obtain ⟨-, ht⟩ := interestTrace_sound hff0 htrace

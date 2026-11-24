@@ -494,6 +494,7 @@ theorem interest1_episode_cash_settlement
     {startCtx stopCtx : Contracts.ExecutableCallContext} {bb : Address}
     {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hInvStart : InvFacts s) (hInvStop : InvFacts stopping)
+    (hRefinesStart : RefinesPareto startCtx s.thisAddress (strategyOf s) (tokenOf s))
     (hStart : IdleCDOEpochVariant.startEpoch startCtx s = .success () started)
     (hTrace : Interest1Stop.InterestTrace (strategyOf stopping) (tokenOf stopping)
       (aaOf stopping) bb started stopping delta)
@@ -524,7 +525,7 @@ theorem interest1_episode_cash_settlement
           (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) ∧
       Interest1Stop.FeeFloorInv settled :=
   G5Interest.interest1_episode_cash_settlement
-    hInvStart hInvStop hStart hTrace hRefines hNoApr0 hCash hPull hStop
+    hInvStart hInvStop hRefinesStart hStart hTrace hRefines hNoApr0 hCash hPull hStop
 
 /-- `INTEREST-1-EPISODE-SETTLEMENT`, minted mode (proven variant, without
 `WriteoffMath`, unconditional: all `Pending.FeeFloor*` obligations discharged).
@@ -535,6 +536,7 @@ theorem interest1_episode_minted_settlement
     {startCtx stopCtx : Contracts.ExecutableCallContext} {bb : Address}
     {s started stopping settled : ContractState} {delta : Int} {apr : Uint256}
     (hInvStart : InvFacts s) (hInvStop : InvFacts stopping)
+    (hRefinesStart : RefinesPareto startCtx s.thisAddress (strategyOf s) (tokenOf s))
     (hStart : IdleCDOEpochVariant.startEpoch startCtx s = .success () started)
     (hTrace : Interest1Stop.InterestTrace (strategyOf stopping) (tokenOf stopping)
       (aaOf stopping) bb started stopping delta)
@@ -565,7 +567,7 @@ theorem interest1_episode_minted_settlement
           (stopping.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)) ∧
       Interest1Stop.FeeFloorInv settled :=
   G5Interest.interest1_episode_minted_settlement
-    hInvStart hInvStop hStart hTrace hRefines hNoApr0 hMinted hPull hStop
+    hInvStart hInvStop hRefinesStart hStart hTrace hRefines hNoApr0 hMinted hPull hStop
 
 /-- `INTEREST-1` epoch-ending default reset: `_handleBorrowerDefault`
 re-establishes `FeeFloorInv` (`feeFloorDefault_proved`). -/

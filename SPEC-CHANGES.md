@@ -746,3 +746,66 @@ These record Decisions 2/3, with source discrepancies identified explicitly. The
    - Unconditional theorem recording epoch-ending borrower default (`_handleBorrowerDefault`) re-establishing `FeeFloorInv` via `feeFloorDefault_proved`.
 7. `G5Interest.interest1_joint_witness` and `Guarantees.interest1_episode_witness`:
    - Unchanged statement vs `6599011a` / `383281cc` (zero pending hypotheses needed; proved directly from `InvFactsDeploy.Witness.after_InvFacts`, `EpochFreshRunningWitness.start_success`, and `Interest1Start.startEpoch_expectedEpochInterest`).
+
+## 8. `Interest1Start` — `_updateAccounting` in the `startEpoch` prefix (gen2 model)
+
+The regenerated `IdleCDOEpochVariant.startEpoch` runs `_skimDonatedAssets` and then
+`_updateAccounting` before the NAV read. The old `StartNavState` compared the NAV-read
+state with the raw pre-state, which is false under the new model because accounting
+rewrites `unclaimedFees`, `lastNAVAA/BB`, the prices and the strategy world. This is
+a **correction, not a weakening**: the frame is now exact against `startPrelude s`
+(`= epochPrelude s strat tok` at the pre-state wiring), excluding the same five slots.
+The formula statement (`CorrectEpochInterest`) is unchanged: pending fees, duration,
+APR and adjustment are outside `AccW`, so they are still read from `s` (proved via
+`prelude_slot`).
+
+### 8.1 `Interest1Start.startPrelude` (new), `Interest1Start.prelude_slot` (new)
+```lean
+def startPrelude (s : ContractState) : ContractState :=
+  epochPrelude s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot) (s.readAddrSlot IdleCDOEpochVariant.token.slot)
+
+theorem prelude_slot {strat tok aa bb : Address} {s : ContractState}
+    (hw : CdoWired strat tok aa bb s) (n : Nat) (hn : ¬ AccW (.slot n)) :
+    (epochPrelude s strat tok).readSlot n = s.readSlot n
+```
+
+### 8.2 `Interest1Start.StartNavState`
+- **Old**:
+  ```lean
+  opening_fees : u.readSlot IdleCDOEpochVariant.openingUnclaimedFees.slot =
+    s.readSlot IdleCDOEpochVariant.unclaimedFees.slot
+  slot_eq : ∀ n, … → u.readSlot n = s.readSlot n
+  strategy_world : KeyAgree (fun c => c ≠ (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat) s u
+  ```
+- **New**:
+  ```lean
+  opening_fees : u.readSlot IdleCDOEpochVariant.openingUnclaimedFees.slot =
+    (startPrelude s).readSlot IdleCDOEpochVariant.unclaimedFees.slot
+  slot_eq : ∀ n, … → u.readSlot n = (startPrelude s).readSlot n
+  strategy_world : KeyAgree (fun c => c ≠ (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat) (startPrelude s) u
+  ```
+  `this_eq` and `addr_eq` are unchanged (still against `s`). The excluded slots are unchanged
+  (`isEpochRunning`, `_paused`, `allowAAWithdrawRequest`, `allowBBWithdrawRequest`,
+  `openingUnclaimedFees`). `startNavState_latestHarvestBlock` now concludes
+  `= (startPrelude s).readSlot latestHarvestBlock`.
+
+### 8.3 `Interest1Start.startEpoch_expectedEpochInterest`
+- **Added premises**:
+  ```lean
+  {strat tok aa bb : Address} (href : RefinesPareto ctx s.thisAddress strat tok)
+  (hwS : CdoWired strat tok aa bb s)
+  ```
+  These are needed to symbolically execute the skim and `_updateAccounting` (the same
+  premises `epochUpdateAccounting_success` / `epochPrelude_keep` already use).
+
+### 8.4 Callers (premise propagation only, conclusions unchanged)
+- `Interest1Stop` and `KeyringBridgeInterest`: `start_trace_correctEpochInterest`,
+  `start_trace_cash_settlement`, `start_trace_minted_settlement` gain
+  `{strat₀ tok₀ aa₀ bb₀} (hrefS : RefinesPareto startCtx s.thisAddress strat₀ tok₀) (hwS : CdoWired strat₀ tok₀ aa₀ bb₀ s)`.
+- `G5Interest.interest1_episode_{commitment,cash_settlement,minted_settlement}` and
+  `Guarantees.interest1_episode_{cash,minted}_settlement` gain
+  `(hrefS : RefinesPareto startCtx s.thisAddress (strategyOf s) (tokenOf s))`; `CdoWired` is
+  derived from `InvFacts` (`hi.deployment.cdo`).
+- Witnesses are discharged with `pareto_refines` (new `Interest1Stop.Episode.initial_this`,
+  `G5Interest.after_refines`).
+- `FeeFloorShardA.feeFloorStart_proved`: unchanged (it already stepped through the skim and accounting).
