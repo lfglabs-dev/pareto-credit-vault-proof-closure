@@ -325,10 +325,20 @@ theorem run_feeReceiver_zero (cdo strategy token aa bb owner manager borrower fu
     (s.exitHop first s.thisAddress strategy).thisAddress ≠ strategy from hd)).mp hw
   obtain ⟨_, _, _, _, _, _, _, _, _, hpark, _⟩ := Initialization.strategy_initialize_observations hinit
   have hwpark := (Initialization.strategy_whitelist_observations hwhite).2.2.2
-  rw [Invariant.exitHop_scoped_other_word _ _ _ _ _ _ hn hs, hwpark _ (by simp),
-    Invariant.enterHop_scoped_other _ _ _ _ _ hn hs,
-    Invariant.exitHop_scoped_other_word _ _ _ _ _ _ hn hs, hpark,
-    Invariant.enterHop_scoped_other _ _ _ _ _ hn hs, hfresh] <;> rfl
+  let key := StorageKey.scoped cdo.toNat (.addr 228)
+  have firstZero : first.storageWords key = 0 :=
+    (hpark cdo.toNat (.addr 228)).trans ((Invariant.enterHop_scoped_other s s.thisAddress
+      strategy cdo.toNat (.addr 228) hn hs).trans (hfresh key))
+  let mid := s.exitHop first s.thisAddress strategy
+  have midZero : mid.storageWords key = 0 :=
+    (Invariant.exitHop_scoped_other_word s first s.thisAddress strategy cdo.toNat (.addr 228)
+      hn hs).trans firstZero
+  have lastZero : last.storageWords key = 0 :=
+    (hwpark key (by simp [key])).trans ((Invariant.enterHop_scoped_other mid mid.thisAddress
+      strategy cdo.toNat (.addr 228) hn hs).trans midZero)
+  have postZero := (Invariant.exitHop_scoped_other_word mid last mid.thisAddress strategy
+    cdo.toNat (.addr 228) hn hs).trans lastZero
+  exact congrArg wordToAddress postZero
 
 attribute [local irreducible] Cdo.IdleCDOEpochVariant._deployTranche
 
@@ -377,13 +387,11 @@ theorem run_backingInv (cdo strategy token aa bb owner manager borrower fund : A
   have hp : BackingDefs.pendingMgmtFeesOf after = 0 := zeroVal 243 (by simp [Protected])
   change BackingDefs.BackingInv after
   refine ⟨by simp [hp, hu], by simp [haa, hbb, hu, hp], ⟨fun _ => haa, fun _ => hbb⟩, ?_, ?_⟩
-  · dsimp only [after]
-    rw [run_feeReceiver_zero cdo strategy token aa bb owner manager borrower fund
-      decimals apr limit split name hfresh howner hocdo hcs h]
-    exact hc0.symm
-  · dsimp only [after]
-    rw [run_owner_field cdo strategy token aa bb owner manager borrower fund
-      decimals apr limit split name howner hocdo h]
-    exact hocdo
+  · exact fun he => hc0 (he.symm.trans (run_feeReceiver_zero cdo strategy token aa bb owner
+      manager borrower fund decimals apr limit split name hfresh howner hocdo hcs h))
+  · exact fun he => hocdo ((run_owner_field cdo strategy token aa bb owner manager borrower fund
+      decimals apr limit split name howner hocdo h).symm.trans he)
+
+#print axioms run_backingInv
 
 end ParetoCreditVault.Audit.Verity.Source.BackingDeploy
