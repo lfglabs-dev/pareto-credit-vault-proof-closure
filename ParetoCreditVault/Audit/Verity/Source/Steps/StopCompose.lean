@@ -184,10 +184,17 @@ fun x _newApr _isRequestingAllFunds _strategy _pendingWithdrawFees _expectedInte
       _pendingWithdraws
   have __do_jp : Unit → Verity.Contract Unit := fun y =>
     have __do_jp := fun y =>
-      have __do_jp := fun y =>
-        have __do_jp := fun y =>
+      have __do_jp := fun y => do
+        let _interestForPerf ← Verity.Stdlib.Math.SubPanic.subPanic _grossInterest _pendingWithdrawFees
+        let _unclaimedForPerf ← Verity.getStorage IdleCDOEpochVariant.unclaimedFees
+        let _openingFees ← Verity.getStorage IdleCDOEpochVariant.openingUnclaimedFees
+        let _epochMgmtFees ← Verity.Stdlib.Math.SubPanic.subPanic _unclaimedForPerf _openingFees
+        let _perfFees ← IdleCDOEpochVariant._performanceFee _interestForPerf _epochMgmtFees
+        let _nextUnclaimedFees ← Verity.Stdlib.Math.AddPanic.addPanic _unclaimedForPerf _perfFees
+        Verity.setStorage IdleCDOEpochVariant.unclaimedFees _nextUnclaimedFees
+        have __do_jp : Unit → Verity.Contract Unit := fun y =>
           stopS6 x _newApr _isRequestingAllFunds _strategy
-            _pendingWithdrawFees _expectedInterest _totBorrowed _grossInterest _mintInterest _lossAmount;
+            _pendingWithdrawFees _expectedInterest _totBorrowed _grossInterest _mintInterest _lossAmount
         if _mintInterest = Bool.true then
           have __do_jp := fun y => do
             let _unclaimedFees0 ←
@@ -583,6 +590,12 @@ theorem stopS6_frame {strat tok aa : Address}
     | hoare_step)
 
 
+theorem stop_performanceFee_frame {strat tok aa : Address} (interest management : Uint256) :
+    Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._performanceFee interest management) := by
+  apply stop_of_cdo
+  simp -zeta only [IdleCDOEpochVariant._performanceFee]
+  repeat' (first | hoare_jp | hoare_step)
+
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 10000 in
 theorem stopS5_frame {strat tok aa : Address}
@@ -606,6 +619,7 @@ theorem stopS5_frame {strat tok aa : Address}
     | stop_guarded_jp
     | stop_structural
     | (apply stopS6_frame; exact ha)
+    | exact stop_performanceFee_frame _ _
     | exact stop_collect_frame _ _ _ ha
     | exact stop_transferFeeUnderlyings_frame _ _
     | exact stop_transferUnderlyings_frame _ _ _
