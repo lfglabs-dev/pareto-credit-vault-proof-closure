@@ -12,8 +12,7 @@ set_option maxHeartbeats 8000000
 theorem uaNavState_paused (s : ContractState) (strat tok : Address) :
     (uaNavState s strat tok).readSlot pausedSlot = s.readSlot pausedSlot := by
   unfold uaNavState uaFeeState
-  dsimp only
-  split <;> simp [managementAccruedState, ContractState.readSlot, ContractState.storage,
+  simp [managementAccruedState, ContractState.readSlot, ContractState.storage,
     ContractState.writeSlot, pausedSlot, lastNAVAASlot, lastNAVBBSlot,
     unclaimedFeesSlot, latestHarvestBlockSlot, pendingManagementFeesSlot,
     IdleCDOCreditVault.lastNAVAA, IdleCDOCreditVault.lastNAVBB,

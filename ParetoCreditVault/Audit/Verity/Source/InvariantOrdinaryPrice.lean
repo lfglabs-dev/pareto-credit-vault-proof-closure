@@ -174,40 +174,14 @@ theorem virtualPrice_checkpoint {tranche : Address} {nav lastNAV lastTrancheNAV 
         simpa only [hn,tranchePriceValue_withCallsRd] using hi
       · rw [if_neg hz2] at h
         peelu
-        by_cases hpos : Core.Int256.sub (toInt256 nav) (toInt256 lastNAV) > toInt256 0
-        · rw [if_pos hpos] at h
-          rw [bindM_success] at h
-          obtain ⟨pf, spf, hpf, h⟩ := h
-          unfold IdleCDOCreditVault._performanceFee at hpf
-          rw [bindM_success] at hpf
-          obtain ⟨f, _, hf0, hpf⟩ := hpf
-          obtain ⟨hf, rfl⟩ := getStorage_inv hf0
-          rw [withCallsRd_readSlot] at hf
-          subst hf
-          clear hf0
-          rw [bindM_success] at hpf
-          obtain ⟨fp, _, hfp, hpf⟩ := hpf
-          obtain ⟨ha1, rfl⟩ := mulU_success.mp hfp
-          obtain rfl := request_mul_value ha1
-          rw [bindM_success] at hpf
-          obtain ⟨fc, _, hfc, hpf⟩ := hpf
-          obtain ⟨ha2, rfl⟩ := divU_success.mp hfc
-          obtain rfl := request_div_value ha2
-          obtain ⟨rfl, rfl⟩ := pure_success.mp hpf
-          clear hpf ha1 ha2
-          peelu
-          vp_checkpoint_tree (Core.Int256.sub (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV)) (toInt256 (Core.Uint256.div (Core.Uint256.mul (toUint256 (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV))) (s.readSlot IdleCDOCreditVault.fee.slot)) IdleCDOCreditVault.FULL_ALLOC)))
-        · rw [if_neg hpos] at h
-          peelu
-          vp_checkpoint_tree (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV))
+        vp_checkpoint_tree (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV))
 
 theorem fee_state_frame (s : ContractState) (strat tok : Address) (k : StorageKey)
     (h1 : k ≠ .slot unclaimedFeesSlot) (h2 : k ≠ .slot latestHarvestBlockSlot)
     (h3 : k ≠ .slot pendingManagementFeesSlot := by decide +kernel) :
     (uaFeeState s strat tok).storageWords k = s.storageWords k := by
   unfold uaFeeState managementAccruedState
-  dsimp only
-  split <;> simp [ContractState.writeSlot,h1,h2,h3]
+  simp [ContractState.writeSlot,h1,h2,h3]
 
 theorem fee_state_supply (s : ContractState) (strat tok tr : Address) :
     supplyAt (uaFeeState s strat tok) tr = supplyAt s tr := by
@@ -285,50 +259,11 @@ theorem uaBody_price_bounds (E : Bool → Contract Unit)
   have hnav' : nav = uaNav s strat tok := hnav1
   clear hlA hlB hL hnav1
   subst hlA' hlB' hL' hnav'
-  dsimp only at h
-  by_cases hgt : uaNav s strat tok > uaLastNAV s
-  · rw [if_pos hgt] at h
-    astepE gain hgain
-    rw [bindM_success] at h
-    obtain ⟨fa, sfa, hfa0, h⟩ := h
-    unfold IdleCDOCreditVault._performanceFee at hfa0
-    rw [bindM_success] at hfa0
-    obtain ⟨fee, _, hfee0, hfa0⟩ := hfa0
-    obtain ⟨hfee, rfl⟩ := getStorage_inv hfee0
-    rw [withCallsRd_readSlot, withCallsRd_readSlot] at hfee
-    clear hfee0
-    rw [bindM_success] at hfa0
-    obtain ⟨fp, _, hfp0, hfa0⟩ := hfa0
-    obtain ⟨ha1, rfl⟩ := mulU_success.mp hfp0
-    have hfp := request_mul_value ha1
-    rw [bindM_success] at hfa0
-    obtain ⟨fc, _, hfc0, hfa0⟩ := hfa0
-    obtain ⟨ha2, rfl⟩ := divU_success.mp hfc0
-    have hfa := request_div_value ha2
-    obtain ⟨rfl, rfl⟩ := pure_success.mp hfa0
-    clear hfa0 hfp0 hfc0 ha1 ha2
-    gget uf huf
-    astepE nx hnx
-    peel y sy hy
-    obtain rfl := setStorage_inv hy
-    clear hy
-    obtain ⟨cF, rF, hF⟩ : ∃ c r, (((withCallsRd (withCallsRd (managementAccruedState s strat) c0 r0) c1 r1).writeSlot
-        IdleCDOCreditVault.unclaimedFees.slot nx)) = withCallsRd (uaFeeState s strat tok) c r := by
-      refine ⟨c1, r1, ?_⟩
-      unfold uaFeeState
-      dsimp only
-      rw [if_pos hgt]
-      subst hnx hfa hfp hgain huf hfee
-      rfl
-    rw [hF] at h
-    ua_checkpoint_tail
-  · rw [if_neg hgt] at h
-    peelu
-    have hF : (withCallsRd (withCallsRd (managementAccruedState s strat) c0 r0) c1 r1) =
-        withCallsRd (uaFeeState s strat tok) c1 r1 := by
-      unfold uaFeeState; dsimp only; rw [if_neg hgt]; rfl
-    rw [hF] at h
-    ua_checkpoint_tail
+  try dsimp only at h
+  have hF : (withCallsRd (withCallsRd (managementAccruedState s strat) c0 r0) c1 r1) =
+      withCallsRd (uaFeeState s strat tok) c1 r1 := rfl
+  rw [hF] at h
+  ua_checkpoint_tail
 
 theorem trancheSupplyAfterMint_bound (sup sh : Uint256) :
     (trancheSupplyAfterMint sup sh).val ≤ sup.val + sh.val := by
