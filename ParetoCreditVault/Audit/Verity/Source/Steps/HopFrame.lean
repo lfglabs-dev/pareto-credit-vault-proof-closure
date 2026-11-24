@@ -270,8 +270,7 @@ theorem updateAccounting_sw (sd : ContractState → ContractState)
     simp only [ContractState.writeSlot]
     rw [if_neg (by simpa using h10), if_neg (by simpa using h4), if_neg (by simpa using h3)]
     unfold uaFeeState managementAccruedState
-    dsimp only
-    split <;> simp [ContractState.writeSlot, h1, h2, h10]
+    simp [ContractState.writeSlot, h1, h2, h10]
   split
   · rw [hsd _ _ hk]; exact hn
   · exact hn
