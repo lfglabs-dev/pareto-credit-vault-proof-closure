@@ -1,5 +1,6 @@
 import ParetoCreditVault.Audit.Verity.Source.Price1Proof
 import ParetoCreditVault.Audit.Verity.Source.Steps.EpochDepositEntry
+import ParetoCreditVault.Audit.Verity.Source.InvariantEpochFunds
 import ParetoCreditVault.Audit.Verity.Source.InvariantEpochLifecycleScope
 import ParetoCreditVault.Audit.Verity.Source.Interest1Start
 
@@ -312,8 +313,6 @@ theorem cdo_requestWithdraw_price_factors {ctx : Contracts.ExecutableCallContext
         unfold requestWithdrawState; dsimp only; rw [if_neg hI']; exact hs2.of_withJ
 
 
-/-- Starting an epoch never writes the saved AA price, including its catch path.
-The frame protects precisely the price word, not the mutable cash/NAV view. -/
 theorem price_cdo_of_eq {strat tok : Address} {keep : Nat → Prop} {α : Type} {c : Contract α}
     (h : Hoare Interest1Start.eqFrm c) : Hoare (StepsCdo.cdoFrm strat tok keep) c := by
   intro s v t hi hs
@@ -327,6 +326,89 @@ theorem cdo_hop_strategy_slot {strat tok a : Address} {keep : Nat → Prop} {α 
   obtain ⟨s0, hI0, rfl⟩ := ha
   rw [hI0.strat_eq]
   exact StepsCdo.cdo_hop_strategy hb
+
+theorem startEpoch_price_factors {ctx : Contracts.ExecutableCallContext} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress (Invariant.strategyOf s) (Invariant.tokenOf s))
+    (hw : Invariant.DeploymentWiring s)
+    (h : IdleCDOEpochVariant.startEpoch ctx s = .success () t) :
+    ∃ e c r b u,
+      IdleCDOEpochVariant._updateAccounting ctx (withJ (skimState s (Invariant.tokenOf s)) e c r) = .success b u ∧
+      t.readSlot priceAASlot = u.readSlot priceAASlot := by
+  unfold IdleCDOEpochVariant.startEpoch at h
+  peel auth s1 hauth
+  have hI1 := (_checkOnlyOwnerOrManager_frame _ _ Invariant.lifecycleKeep s auth s1
+    (Invariant.deployment_cdoFrm hw _) hauth).2
+  obtain ⟨rd, rfl⟩ := stopEpoch_authorize_state s s1 (by cases auth; exact hauth)
+  peel ed s2 h2
+  obtain ⟨rfl, hs⟩ := getStorage_inv h2; subst s2
+  peel df s3 h3
+  obtain ⟨rfl, hs⟩ := getStorage_inv h3; subst s3
+  split at h
+  · peel u s4 h4
+    exact absurd h4 revertCustomError_not_success
+  peel now s4 h4
+  obtain ⟨rfl, hs⟩ := blockTimestamp_inv h4; subst s4
+  peel ee s5 h5
+  obtain ⟨rfl, hs⟩ := getStorage_inv h5; subst s5
+  peel bp s6 h6
+  obtain ⟨rfl, hs⟩ := getStorage_inv h6; subst s6
+  peel be s7 h7
+  obtain ⟨_, hs⟩ := addU_success.mp h7; subst s7
+  peel guard s8 h8
+  obtain ⟨_, hs⟩ := Interest1Start.checkNotAllowed_inv h8; subst s8
+  repeat peelu
+  peel mode s9 h9
+  rw [stopEpoch_mode_success { s with returndata := rd } hw.programmable_zero] at h9
+  cases h9
+  peel sk s10 hsk
+  have hs := skim_success href (hw.cdo.withJ' (e := s.events) (c := s.calls) (r := rd)) hsk
+  rw [skimState_withJ] at hs
+  have hI10 := (_skimDonatedAssets_frame _ _ Invariant.lifecycleKeep ctx _ _ _ hI1 hsk).2
+  peel b u hacc
+  have hIu := (Invariant.cdo_inner_accounting_epoch_frame _ _ ctx _ _ _ hI10 hacc).2
+  obtain ⟨e,c,r,he⟩ := hs.of_withJ.exists'
+  refine ⟨e,c,r,b,u,by rw [← he]; exact hacc,?_⟩
+  have finish {tail : Contract Unit} (ht : tail u = .success () t)
+      (hf : Hoare (StepsCdo.cdoFrm (Invariant.strategyOf s) (Invariant.tokenOf s)
+        (fun n => n = priceAASlot)) tail) : t.readSlot priceAASlot = u.readSlot priceAASlot :=
+    (Hoare.apply' hf hIu ht).1.keep_eq _ (Or.inl rfl)
+  refine finish h ?_
+  simp only [IdleCDOEpochVariant._strategyTotEpochDeposits,
+    IdleCDOEpochVariant._strategySendInterestAndDeposits, IdleCDOEpochVariant._pendingInstant,
+    IdleCDOEpochVariant._strategyPendingInstantWithdraws,IdleCDOEpochVariant._contractTokenBalance,
+    IdleCDOEpochVariant._strategyPendingWithdraws, IdleCDOEpochVariant._strategyCollectInstantWithdrawFunds,
+    IdleCDOEpochVariant._transferUnderlyings, IdleCDOEpochVariant._safeTransfer,
+    IdleCDOEpochVariant._strategyReserveDefaultRecovery,IdleCDOEpochVariant.sendFundsToBorrower,
+    IdleCDOEpochVariant._borrower, IdleCDOEpochVariant._strategyBorrower,
+    IdleCDOEpochVariant._checkNotAllowed, IdleCDOEpochVariant._handleBorrowerDefault,
+    IdleCDOEpochVariant.paused,IdleCDOEpochVariant._pause,IdleCDOEpochVariant._msgSender,
+    IdleCDOEpochVariant._startEpochProgrammableBorrower]
+  repeat' (first
+    | exact price_cdo_of_eq (Interest1Start.getContractValue_eq ctx)
+    | (intro s v t hi h
+       have hh := Interest1Start.calcInterest_inv (by rw [hi.strat_eq]; exact hi.this_ne_strat) h
+       rw [hh.1]
+       exact StepsCdo.cdo_storage_eq hi rfl rfl)
+    | exact StepsCdo.cdo_hop_strategy (fun x => StepsStrategy.sendInterestAndDeposits_frame x _ _)
+    | exact StepsCdo.cdo_hop_strategy (fun x => StepsStrategy.collectInstantWithdrawFunds_frame x _ _)
+    | exact StepsCdo.cdo_hop_strategy (fun x => StepsStrategy.reserveDefaultRecovery_frame x _)
+    | exact cdo_hop_strategy_slot (fun x => StepsStrategy.sendInterestAndDeposits_frame x _ _) ‹_›
+    | exact cdo_hop_strategy_slot (fun x => StepsStrategy.collectInstantWithdrawFunds_frame x _ _) ‹_›
+    | exact cdo_hop_strategy_slot (fun x => StepsStrategy.reserveDefaultRecovery_frame x _) ‹_›
+    | exact StepsCdo.cdo_hop_token (StepsStrategy.erc20_transfer_mapOnly _ _) ‹_›
+    | (refine StepsCdo.bind_pb0 ?_; simp only [bne_self_eq_false,Bool.false_eq_true,↓reduceIte])
+    | refine Hoare.tryWith' ?_ (fun _ => ?_) (fun _ => ?_)
+    | refine StepsCdo.cdo_selfCall ?_
+    | exact StepsCdo.cdo_writeSlot _ _ (by decide) (by decide)
+    | exact StepsCdo.cdo_withEvent
+    | exact StepsCdo.cdo_withCallsRd
+    | exact StepsCdo.cdo_viewRet
+    | exact Hoare.stateless (fun _ _ _ h => (ParetoCreditVault.Audit.Common.Exec.addI_success.mp h).2)
+    | epoch_zeta_scalar
+    | epoch_guarded_jp
+    | funds_structural
+    | apply_assumption
+    | hoare_step)
 
 theorem startEpoch_priceAA_frame (strat tok : Address) (ctx : Contracts.ExecutableCallContext) :
     Hoare (StepsCdo.cdoFrm strat tok (fun n => n = priceAASlot))

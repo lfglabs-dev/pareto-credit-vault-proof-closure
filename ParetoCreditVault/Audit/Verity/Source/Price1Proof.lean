@@ -10,18 +10,18 @@ assumptions (brief `audit/briefs/guarantee-price-1.md`, `audit/assumptions.yaml`
 A-P1, A-P2, A-P3).
 
 Saved prices are written only by `IdleCDOCreditVault._updateAccounting`
-(L222-249; `_forceUpdateAccounting` calls it with `skipDefaultCheck = 1`), so
+(L227-255; `_forceUpdateAccounting` calls it with `skipDefaultCheck = 1`), so
 the accounting step is the transition the property constrains.
 
 1. `virtualPriceAux_ge_saved` (T1, every state, every tranche): the generated
    `_virtualPriceAux` (L287-337) never returns a price below the saved price
-   when the NAV did not fall (`lastNAV ≤ nav`), the NAVs are in int256 range,
+   when post-fee NAV did not fall (`lastNAV ≤ nav`), the NAVs are in int256 range,
    the performance fee is at most `FULL_ALLOC` and the checkpoint is coherent
    (`saved * supply ≤ lastTrancheNAV * ONE_TRANCHE_TOKEN`, `supply` the
    tranche token's own `_totalSupply`, `supplyOf`) on a nonempty tranche
    (`0 < supply`). All branches: zero supply (excluded by nonemptiness),
    `lastNAV = nav = 0`,
-   zero delta under ordinary accounting (saved price), performance-fee cut,
+   zero delta under ordinary accounting (saved price),
    `lastTrancheNAV = 0`, single-tranche gain, AA/BB split of a positive gain
    (`FULL_ALLOC - split` checked by the generated `subPanic`), and the BB-first
    loss branch with a zero gain.
@@ -497,7 +497,7 @@ private theorem fee0_tail_ge {ltn N : Verity.Core.Uint256} {G : Verity.Core.Int2
     exact tail_ge hltn (by omega) h
 
 /-- Gain-split subtree of `_virtualPriceAux` when `_managementFees = 0` and
-`0 ≤ T < 2^255` (`T` is `totalGain` after performance-fee deduction and `+ 0`). -/
+`0 ≤ T < 2^255` (`T` is the gain computed from post-fee NAV with zero management fees). -/
 private theorem split_zero_mgmt_ge (s : ContractState) (t : Address) (c : List Verity.ExternalCall)
     (r : List Nat) (lastNAV ltn : Verity.Core.Uint256) (T : Verity.Core.Int256)
     (p : Verity.Core.Uint256) (g : Verity.Core.Int256) (s' : ContractState)
@@ -788,45 +788,8 @@ theorem virtualPriceAux_ge_saved (s : ContractState) (t : Address)
       split <;> simp_all [ContractState.readAddrSlot, ContractState.readSlot, ContractState.storageAddr, ContractState.storage]
     · rw [if_neg hz2] at h
       peelu
-      by_cases hpos : d > Verity.toInt256 0
-      · rw [if_pos hpos] at h
-        peel pf spf hpf
-        unfold IdleCDOCreditVault._performanceFee at hpf
-        rw [bindM_success] at hpf
-        obtain ⟨f, sf, hf, hpf⟩ := hpf
-        obtain ⟨rfl, rfl⟩ := getStorage_inv hf
-        rw [bindM_success] at hpf
-        obtain ⟨fp, sfp, hfp, hpf⟩ := hpf
-        rw [mulU_success] at hfp
-        obtain ⟨hfp1, rfl⟩ := hfp
-        have hfpv := safeMulU_some hfp1
-        rw [bindM_success] at hpf
-        obtain ⟨fc, sfc, hfc, hpf⟩ := hpf
-        rw [divU_success] at hfc
-        obtain ⟨hfc1, rfl⟩ := hfc
-        have hfcv := safeDivU_some hfc1
-        rw [pure_success] at hpf
-        obtain ⟨rfl, rfl⟩ := hpf
-        peelu
-        have hfull : ((IdleCDOCreditVault.FULL_ALLOC : Verity.Core.Uint256)).val = 100000 := by decide
-        have hfee' : (({ s with calls := c, returndata := r } : ContractState).readSlot
-            IdleCDOCreditVault.fee.slot).val ≤ 100000 := hfee
-        have hdw := word_val_of_toInt_nonneg d hd0
-        have huw : (Verity.toUint256 d : Verity.Core.Uint256).val = d.word.val := rfl
-        have hfc_le : fc.val ≤ d.word.val := by
-          rw [hfcv, hfpv, huw, hfull]
-          exact (Nat.div_le_iff_le_mul_add_pred (by decide)).mpr
-            (by have := Nat.mul_le_mul_left d.word.val hfee'; omega)
-        have hfc_lt : fc.val < 2 ^ 255 := by omega
-        have hfc_int := toInt_toInt256_of_lt fc hfc_lt
-        have hnet := sub_int256_of_bounds d (Verity.toInt256 fc) hd0 hdb (by omega) (by omega)
-        right
-        exact split_zero_mgmt_ge s t c r lastNAV ltn (Verity.Core.Int256.sub d (Verity.toInt256 fc))
-          p g s' hltn hlastb (by omega) (by omega) h
-      · rw [if_neg hpos] at h
-        peelu
-        right
-        exact split_zero_mgmt_ge s t c r lastNAV ltn d p g s' hltn hlastb hd0 hdb h
+      right
+      exact split_zero_mgmt_ge s t c r lastNAV ltn d p g s' hltn hlastb hd0 hdb h
 
 
 /-- Explicit BB instantiation of `virtualPriceAux_ge_saved`.  The generated
@@ -1224,116 +1187,47 @@ theorem updateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext) (s s
     rcases Nat.mul_eq_zero.mp hm with h0 | h0
     · exact h0
     · omega
-  split at h
-  · peel gain sg hg
-    rw [subU_success] at hg
-    obtain ⟨-, rfl⟩ := hg
-    peel fa sfa hfa
-    unfold IdleCDOCreditVault._performanceFee at hfa
-    rw [bindM_success] at hfa
-    obtain ⟨fe, sfe, hfe, hfa⟩ := hfa
-    obtain ⟨-, rfl⟩ := getStorage_inv hfe
-    rw [bindM_success] at hfa
-    obtain ⟨fp, sfp, hfp, hfa⟩ := hfa
-    rw [mulU_success] at hfp
-    obtain ⟨-, rfl⟩ := hfp
-    rw [bindM_success] at hfa
-    obtain ⟨far, sfar, hfar, hfa⟩ := hfa
-    rw [divU_success] at hfar
-    obtain ⟨-, rfl⟩ := hfar
-    rw [pure_success] at hfa
-    obtain ⟨-, rfl⟩ := hfa
-    peel uf suf huf
-    obtain ⟨hufe, rfl⟩ := getStorage_inv huf
-    peel nx snx hnx
-    rw [addU_success] at hnx
-    obtain ⟨-, rfl⟩ := hnx
-    peel u4 s3 hu4
-    have e3 := setStorage_inv hu4
-    subst e3
-    dsimp only at h
-    peel pm spm hpm
-    obtain ⟨hpme, rfl⟩ := getStorage_inv hpm
-    have hpm0 : pm = 0 := by
-      rw [hpme]
-      simp (disch := decide) only [ContractState.readSlot_writeSlot_other,
-        ContractState.readSlot_writeSlot_same, frame_readSlot hf2]
-      exact hp0
-    rw [hpm0] at h
-    peel AA sAA hAA
-    obtain ⟨hAAe, rfl⟩ := getStorageAddr_inv hAA
-    peel BB sBB hBB
-    obtain ⟨hBBe, rfl⟩ := getStorageAddr_inv hBB
-    peel dA sdA hdA
-    obtain ⟨pAA0, gAA⟩ := dA
-    have hAAge : (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ pAA0.val := by
-      have hA := virtualPriceAux_ge_saved _ AA nav L lA pAA0 gAA sdA hdA hnavb hLle
-        (by rw [hLv]; omega) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hfee0) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hbbw)
-        (by rw [hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; exact hsup)
-        (by unfold savedPrice; rw [if_pos hAAe, hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; rw [hlA']; exact hck)
-      unfold savedPrice at hA
-      rw [if_pos hAAe] at hA
-      simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2] at hA
-      exact hA
-    dsimp only at h
-    peel dB sdB hdB
-    obtain ⟨pBB, gBB⟩ := dB
-    dsimp only at h
-    peel nA snA hnA
-    peel u2 su2 hu2
-    peel nB snB hnB
-    peel u3 su3 hu3
-    repeat' (first
-      | (have hfin := last_write h; clear h)
-      | (exfalso; exact revert_bind h)
-      | split at h
-      | (rw [bindM_success] at h; obtain ⟨_, _, _, h⟩ := h))
-    all_goals (left; rw [hfin]; try simp only [beq_iff_eq] at *)
-    all_goals first
-      | exact hAAge
-      | (rw [hzero (by assumption)]; simp)
-  · peelu
-    dsimp only at h
-    peel pm spm hpm
-    obtain ⟨hpme, rfl⟩ := getStorage_inv hpm
-    have hpm0 : pm = 0 := by
-      rw [hpme]
-      simp (disch := decide) only [ContractState.readSlot_writeSlot_other,
-        ContractState.readSlot_writeSlot_same, frame_readSlot hf2]
-      exact hp0
-    rw [hpm0] at h
-    peel AA sAA hAA
-    obtain ⟨hAAe, rfl⟩ := getStorageAddr_inv hAA
-    peel BB sBB hBB
-    obtain ⟨hBBe, rfl⟩ := getStorageAddr_inv hBB
-    peel dA sdA hdA
-    obtain ⟨pAA0, gAA⟩ := dA
-    have hAAge : (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ pAA0.val := by
-      have hA := virtualPriceAux_ge_saved _ AA nav L lA pAA0 gAA sdA hdA hnavb hLle
-        (by rw [hLv]; omega) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hfee0) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hbbw)
-        (by rw [hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; exact hsup)
-        (by unfold savedPrice; rw [if_pos hAAe, hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; rw [hlA']; exact hck)
-      unfold savedPrice at hA
-      rw [if_pos hAAe] at hA
-      simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2] at hA
-      exact hA
-    dsimp only at h
-    peel dB sdB hdB
-    obtain ⟨pBB, gBB⟩ := dB
-    dsimp only at h
-    peel nA snA hnA
-    peel u2 su2 hu2
-    peel nB snB hnB
-    peel u3 su3 hu3
-    repeat' (first
-      | (have hfin := last_write h; clear h)
-      | (exfalso; exact revert_bind h)
-      | split at h
-      | (rw [bindM_success] at h; obtain ⟨_, _, _, h⟩ := h))
-    all_goals (left; rw [hfin]; try simp only [beq_iff_eq] at *)
-    all_goals first
-      | exact hAAge
-      | (rw [hzero (by assumption)]; simp)
+  dsimp only at h
+  peel pm spm hpm
+  obtain ⟨hpme, rfl⟩ := getStorage_inv hpm
+  have hpm0 : pm = 0 := by
+    rw [hpme]
+    simp (disch := decide) only [ContractState.readSlot_writeSlot_other,
+      ContractState.readSlot_writeSlot_same, frame_readSlot hf2]
+    exact hp0
+  rw [hpm0] at h
+  peel AA sAA hAA
+  obtain ⟨hAAe, rfl⟩ := getStorageAddr_inv hAA
+  peel BB sBB hBB
+  obtain ⟨hBBe, rfl⟩ := getStorageAddr_inv hBB
+  peel dA sdA hdA
+  obtain ⟨pAA0, gAA⟩ := dA
+  have hAAge : (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ pAA0.val := by
+    have hA := virtualPriceAux_ge_saved _ AA nav L lA pAA0 gAA sdA hdA hnavb hLle
+      (by rw [hLv]; omega) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hfee0) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hbbw)
+      (by rw [hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; exact hsup)
+      (by unfold savedPrice; rw [if_pos hAAe, hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; rw [hlA']; exact hck)
+    unfold savedPrice at hA
+    rw [if_pos hAAe] at hA
+    simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf, frame_readAddrSlot hf2] at hA
+    exact hA
+  dsimp only at h
+  peel dB sdB hdB
+  obtain ⟨pBB, gBB⟩ := dB
+  dsimp only at h
+  peel nA snA hnA
+  peel u2 su2 hu2
+  peel nB snB hnB
+  peel u3 su3 hu3
+  repeat' (first
+    | (have hfin := last_write h; clear h)
+    | (exfalso; exact revert_bind h)
+    | split at h
+    | (rw [bindM_success] at h; obtain ⟨_, _, _, h⟩ := h))
+  all_goals (left; rw [hfin]; try simp only [beq_iff_eq] at *)
+  all_goals first
+    | exact hAAge
+    | (rw [hzero (by assumption)]; simp)
 
 set_option maxHeartbeats 2000000 in
 /-- The same statement for the accounting step of the DEPLOYED contract.
@@ -1372,8 +1266,6 @@ theorem epochUpdateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext)
       IdleCDOCreditVault._accrueManagementFee c := fun _ => rfl
   have eGcv : ∀ c, IdleCDOEpochVariant.getContractValue c =
       IdleCDOCreditVault.getContractValue c := fun _ => rfl
-  have ePfe : ∀ g, IdleCDOEpochVariant._performanceFee g =
-      IdleCDOCreditVault._performanceFee g := fun _ => rfl
   have eVpa : ∀ a b d e f, IdleCDOEpochVariant._virtualPriceAux a b d e f =
       IdleCDOCreditVault._virtualPriceAux a b d e f := fun _ _ _ _ _ => rfl
   have eAA : IdleCDOEpochVariant.AATranche = IdleCDOCreditVault.AATranche := rfl
@@ -1390,7 +1282,7 @@ theorem epochUpdateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext)
       IdleCDOCreditVault.trancheAPRSplitRatio := rfl
   have eUf : IdleCDOEpochVariant.unclaimedFees = IdleCDOCreditVault.unclaimedFees := rfl
   simp (config := { zeta := false, zetaDelta := false, maxSteps := 4000000 }) only
-    [eAcc, eGcv, ePfe, eVpa, eAA, eBB, eFA, eFee, eNA, eNB, ePA, ePB, ePm, eSk, eSp, eUf] at h
+    [eAcc, eGcv, eVpa, eAA, eBB, eFA, eFee, eNA, eNB, ePA, ePB, ePm, eSk, eSp, eUf] at h
   peel u s1 hu
   by_cases hacc : 0 < (s.readSlot IdleCDOCreditVault.pendingManagementFees.slot).val +
       ((s1.readSlot IdleCDOCreditVault.unclaimedFees.slot).val -
@@ -1436,116 +1328,47 @@ theorem epochUpdateAccounting_priceAA_ge (ctx : Contracts.ExecutableCallContext)
     rcases Nat.mul_eq_zero.mp hm with h0 | h0
     · exact h0
     · omega
-  split at h
-  · peel gain sg hg
-    rw [subU_success] at hg
-    obtain ⟨-, rfl⟩ := hg
-    peel fa sfa hfa
-    unfold IdleCDOCreditVault._performanceFee at hfa
-    rw [bindM_success] at hfa
-    obtain ⟨fe, sfe, hfe, hfa⟩ := hfa
-    obtain ⟨-, rfl⟩ := getStorage_inv hfe
-    rw [bindM_success] at hfa
-    obtain ⟨fp, sfp, hfp, hfa⟩ := hfa
-    rw [mulU_success] at hfp
-    obtain ⟨-, rfl⟩ := hfp
-    rw [bindM_success] at hfa
-    obtain ⟨far, sfar, hfar, hfa⟩ := hfa
-    rw [divU_success] at hfar
-    obtain ⟨-, rfl⟩ := hfar
-    rw [pure_success] at hfa
-    obtain ⟨-, rfl⟩ := hfa
-    peel uf suf huf
-    obtain ⟨hufe, rfl⟩ := getStorage_inv huf
-    peel nx snx hnx
-    rw [addU_success] at hnx
-    obtain ⟨-, rfl⟩ := hnx
-    peel u4 s3 hu4
-    have e3 := setStorage_inv hu4
-    subst e3
-    dsimp only at h
-    peel pm spm hpm
-    obtain ⟨hpme, rfl⟩ := getStorage_inv hpm
-    have hpm0 : pm = 0 := by
-      rw [hpme]
-      simp (disch := decide) only [ContractState.readSlot_writeSlot_other,
-        ContractState.readSlot_writeSlot_same, frame_readSlot hf2]
-      exact hp0
-    rw [hpm0] at h
-    peel AA sAA hAA
-    obtain ⟨hAAe, rfl⟩ := getStorageAddr_inv hAA
-    peel BB sBB hBB
-    obtain ⟨hBBe, rfl⟩ := getStorageAddr_inv hBB
-    peel dA sdA hdA
-    obtain ⟨pAA0, gAA⟩ := dA
-    have hAAge : (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ pAA0.val := by
-      have hA := virtualPriceAux_ge_saved _ AA nav L lA pAA0 gAA sdA hdA hnavb hLle
-        (by rw [hLv]; omega) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hfee0) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hbbw)
-        (by rw [hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; exact hsup)
-        (by unfold savedPrice; rw [if_pos hAAe, hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; rw [hlA']; exact hck)
-      unfold savedPrice at hA
-      rw [if_pos hAAe] at hA
-      simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2] at hA
-      exact hA
-    dsimp only at h
-    peel dB sdB hdB
-    obtain ⟨pBB, gBB⟩ := dB
-    dsimp only at h
-    peel nA snA hnA
-    peel u2 su2 hu2
-    peel nB snB hnB
-    peel u3 su3 hu3
-    repeat' (first
-      | (have hfin := last_write h; clear h)
-      | (exfalso; exact revert_bind h)
-      | split at h
-      | (rw [bindM_success] at h; obtain ⟨_, _, _, h⟩ := h))
-    all_goals (left; rw [hfin]; try simp only [beq_iff_eq] at *)
-    all_goals first
-      | exact hAAge
-      | (rw [hzero (by assumption)]; simp)
-  · peelu
-    dsimp only at h
-    peel pm spm hpm
-    obtain ⟨hpme, rfl⟩ := getStorage_inv hpm
-    have hpm0 : pm = 0 := by
-      rw [hpme]
-      simp (disch := decide) only [ContractState.readSlot_writeSlot_other,
-        ContractState.readSlot_writeSlot_same, frame_readSlot hf2]
-      exact hp0
-    rw [hpm0] at h
-    peel AA sAA hAA
-    obtain ⟨hAAe, rfl⟩ := getStorageAddr_inv hAA
-    peel BB sBB hBB
-    obtain ⟨hBBe, rfl⟩ := getStorageAddr_inv hBB
-    peel dA sdA hdA
-    obtain ⟨pAA0, gAA⟩ := dA
-    have hAAge : (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ pAA0.val := by
-      have hA := virtualPriceAux_ge_saved _ AA nav L lA pAA0 gAA sdA hdA hnavb hLle
-        (by rw [hLv]; omega) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hfee0) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hbbw)
-        (by rw [hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; exact hsup)
-        (by unfold savedPrice; rw [if_pos hAAe, hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; rw [hlA']; exact hck)
-      unfold savedPrice at hA
-      rw [if_pos hAAe] at hA
-      simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2] at hA
-      exact hA
-    dsimp only at h
-    peel dB sdB hdB
-    obtain ⟨pBB, gBB⟩ := dB
-    dsimp only at h
-    peel nA snA hnA
-    peel u2 su2 hu2
-    peel nB snB hnB
-    peel u3 su3 hu3
-    repeat' (first
-      | (have hfin := last_write h; clear h)
-      | (exfalso; exact revert_bind h)
-      | split at h
-      | (rw [bindM_success] at h; obtain ⟨_, _, _, h⟩ := h))
-    all_goals (left; rw [hfin]; try simp only [beq_iff_eq] at *)
-    all_goals first
-      | exact hAAge
-      | (rw [hzero (by assumption)]; simp)
+  dsimp only at h
+  peel pm spm hpm
+  obtain ⟨hpme, rfl⟩ := getStorage_inv hpm
+  have hpm0 : pm = 0 := by
+    rw [hpme]
+    simp (disch := decide) only [ContractState.readSlot_writeSlot_other,
+      ContractState.readSlot_writeSlot_same, frame_readSlot hf2]
+    exact hp0
+  rw [hpm0] at h
+  peel AA sAA hAA
+  obtain ⟨hAAe, rfl⟩ := getStorageAddr_inv hAA
+  peel BB sBB hBB
+  obtain ⟨hBBe, rfl⟩ := getStorageAddr_inv hBB
+  peel dA sdA hdA
+  obtain ⟨pAA0, gAA⟩ := dA
+  have hAAge : (s.readSlot IdleCDOCreditVault.priceAA.slot).val ≤ pAA0.val := by
+    have hA := virtualPriceAux_ge_saved _ AA nav L lA pAA0 gAA sdA hdA hnavb hLle
+      (by rw [hLv]; omega) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hfee0) (by simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2]; exact hbbw)
+      (by rw [hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; exact hsup)
+      (by unfold savedPrice; rw [if_pos hAAe, hAAe]; simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf2, supplyOf_frame hf, supplyOf_frame hf2, supplyOf_writeSlot]; rw [hlA']; exact hck)
+    unfold savedPrice at hA
+    rw [if_pos hAAe] at hA
+    simp (disch := decide) only [ContractState.readSlot_writeSlot_other, frame_readSlot hf, frame_readSlot hf2, readAddrSlot_writeSlot', frame_readAddrSlot hf, frame_readAddrSlot hf, frame_readAddrSlot hf2] at hA
+    exact hA
+  dsimp only at h
+  peel dB sdB hdB
+  obtain ⟨pBB, gBB⟩ := dB
+  dsimp only at h
+  peel nA snA hnA
+  peel u2 su2 hu2
+  peel nB snB hnB
+  peel u3 su3 hu3
+  repeat' (first
+    | (have hfin := last_write h; clear h)
+    | (exfalso; exact revert_bind h)
+    | split at h
+    | (rw [bindM_success] at h; obtain ⟨_, _, _, h⟩ := h))
+  all_goals (left; rw [hfin]; try simp only [beq_iff_eq] at *)
+  all_goals first
+    | exact hAAge
+    | (rw [hzero (by assumption)]; simp)
 
 /-! ### Instantiation of the revised PRICE-1 predicate -/
 
@@ -1842,21 +1665,26 @@ theorem checkOnlyOwnerOrGuardian_inv {s st : ContractState} {u : Unit}
   rw [bindM_success] at h
   obtain ⟨g, s2, h2, h⟩ := h
   obtain ⟨-, rfl⟩ := getStorageAddr_inv h2
-  rw [bindM_success] at h
-  obtain ⟨o, s3, h3, h⟩ := h
-  unfold IdleCDOCreditVault.owner at h3
-  rw [bindM_success] at h3
-  obtain ⟨o', s4, h4, h3⟩ := h3
-  obtain ⟨-, rfl⟩ := getStorageAddr_inv h4
-  rw [pure_success] at h3
-  obtain ⟨-, rfl⟩ := h3
-  unfold IdleCDOCreditVault._checkNotAuthorized at h
   split at h
-  · exact absurd h (by simp [Contracts.revertCustomError, Verity.bind, Bind.bind,
-      Verity.require, Pure.pure, Verity.pure])
-  · rw [pure_success] at h
-    obtain ⟨-, rfl⟩ := h
-    rfl
+  · unfold IdleCDOCreditVault._checkOnlyOwner at h
+    rw [bindM_success] at h
+    obtain ⟨o, s3, h3, h⟩ := h
+    unfold IdleCDOCreditVault.owner at h3
+    rw [bindM_success] at h3
+    obtain ⟨o', s4, h4, h3⟩ := h3
+    obtain ⟨-, rfl⟩ := getStorageAddr_inv h4
+    rw [pure_success] at h3
+    obtain ⟨-, rfl⟩ := h3
+    rw [bindM_success] at h
+    obtain ⟨sender', s5, h5, h⟩ := h
+    simp only [Verity.msgSender, ContractResult.success.injEq] at h5
+    obtain ⟨-, rfl⟩ := h5
+    unfold IdleCDOCreditVault._checkNotAuthorized at h
+    split at h
+    · exact absurd h (by simp [Contracts.revertCustomError, Verity.bind, Bind.bind,
+        Verity.require, Pure.pure, Verity.pure])
+    · exact (pure_success.mp h).2.symm
+  · exact (pure_success.mp h).2.symm
 
 open ParetoCreditVault.Audit.Verity.Source.Price1 in
 /-- The deployed public accounting entry point (source L157-161). -/

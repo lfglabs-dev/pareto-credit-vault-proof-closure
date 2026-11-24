@@ -8,9 +8,9 @@ PRICE-1 on the generated model (brief `audit/briefs/guarantee-price-1.md`).
 Primary result: a labeled COUNTEREXAMPLE to the exception restriction of the
 owner statement ("included epoch/accounting transitions do not reduce tranche
 prices except manager-registered loss or hard-default finalization"). The
-generated `IdleCDOCreditVault._updateAccounting` (source L222-249) first
-accrues the management fee into `unclaimedFees` (`_accrueManagementFee`,
-L552-555) and then reads `nav = getContractValue()` (L125-128), which
+generated `IdleCDOCreditVault._updateAccounting` (source L227-255) first
+accrues the management fee into `pendingManagementFees` and `unclaimedFees`
+(`_accrueManagementFee`) and then reads `nav = getContractValue()` (L125-128), which
 subtracts `unclaimedFees`. On an AA-only vault the whole signed gain
 `nav - lastNAV` goes to the AA tranche (L321-322), so the accrued fee lowers
 `priceAA` although no loss was registered and no default was finalized.
@@ -128,7 +128,7 @@ def preState : ContractState :=
 /-- The saved AA price of a state, as a natural number. -/
 abbrev priceAAOf (s : ContractState) : Nat := (s.readSlot priceAASlot).val
 
-/-- The generated accounting step (`_updateAccounting`, L222-249) as a
+/-- The generated accounting step (`_updateAccounting`, L227-255) as a
 transition relation. -/
 abbrev stepUpdateAccounting (s s' : ContractState) : Prop :=
   ∃ b : Bool, (IdleCDOCreditVault._updateAccounting ctx).run s = ContractResult.success b s'
@@ -209,11 +209,11 @@ def keptCheck : Bool :=
 
 theorem no_management_fee_keeps_priceAA : keptCheck = true := by decide
 
-/-- A positive gain (`nav > lastNAV`, net of the 10% performance fee, zero
-management fees) yields a virtual price at or above the saved price (L312-314,
-L336). -/
+/-- `_virtualPriceAux` takes post-fee NAV: a gross gain of 1,000,000 less a
+10% performance fee leaves 900,000. With zero management fees, the AA price
+is at least the saved price. -/
 def gainCheck : Bool :=
-  match IdleCDOCreditVault._virtualPriceAux (1 : Address) (navBase + 1000000) navBase navBase 0 preState with
+  match IdleCDOCreditVault._virtualPriceAux (1 : Address) (navBase + 900000) navBase navBase 0 preState with
   | .success (p, _) _ => decide (priceAAOf preState ≤ p.val)
   | .revert _ _ => false
 
@@ -232,12 +232,10 @@ theorem zero_delta_keeps_saved_price : zeroDeltaCheck = true := by decide
 
 "Prices only go down after a registered loss, a default, or management-fee
 accrual" (`Spec.PricePreservationWithFees`). The management-fee exception is
-observed on the generated model itself: `_updateAccounting` starts with
-`_accrueManagementFee()` (L223) on the step's pre-state, so the amount the
-step accrues is the `unclaimedFees` increment of that call run alone on the
-pre-state (`managementFeeAccruedOf`). The exception is "that amount is
-positive"; the performance fee on a positive gain (L230-232, also added to
-`unclaimedFees`) is NOT counted, so it cannot excuse a reduction.
+observed on the generated model itself: `managementFeeAccruedOf` adds the
+pre-state's `pendingManagementFees` to the `unclaimedFees` increment from
+`_accrueManagementFee()`. The exception applies when this sum is positive.
+`_stopEpoch` books performance fees separately; they do not count toward it.
 
 CE-1 falls inside the new exception (`ce1_is_management_fee_accrual`), so it
 is no counterexample to the revised statement
@@ -247,7 +245,7 @@ same step keeps the price (`no_management_fee_no_accrual` with
 state under the named assumptions A-P1/A-P2/A-P3 in `Source/Price1Proof.lean`
 (`price1_revised_under_assumptions`). -/
 
-/-- `pendingManagementFees` word of a state (`440fe500bf` stages accrued
+/-- `unclaimedFees` word of a state (`_accrueManagementFee` stages accrued
 management fees into both `unclaimedFees` and `pendingManagementFees`, and
 `_updateAccounting` clears `pendingManagementFees` after applying the
 BB-first / AA-spillover waterfall). -/
