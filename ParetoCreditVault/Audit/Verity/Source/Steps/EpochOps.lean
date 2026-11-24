@@ -245,6 +245,35 @@ theorem withdrawRequestManagementFeeDuration_value {s t : ContractState} {v : Ui
   all_goals (refine ⟨?_, rfl⟩; simp_all [withdrawFeeDurationValue, epochEndDateSlot, bufferPeriodSlot, epochDurationSlot])
 
 
+/-- `_performanceFee(interest, managementFees)`: the fee on the interest in excess of the
+management fees, zero when the management fees cover the interest. -/
+def performanceFeeValue (s : ContractState) (interest mgmt : Uint256) : Uint256 :=
+  if mgmt < interest then
+    EVM.Uint256.div (EVM.Uint256.mul (EVM.Uint256.sub interest mgmt) (s.readSlot feeSlot'))
+      IdleCDOCreditVault.FULL_ALLOC
+  else 0
+
+@[simp] theorem performanceFeeValue_withCallsRd (s : ContractState) (c r) (interest mgmt : Uint256) :
+    performanceFeeValue (withCallsRd s c r) interest mgmt = performanceFeeValue s interest mgmt := rfl
+
+theorem performanceFee_value {interest mgmt : Uint256} {s t : ContractState} {v : Uint256}
+    (h : IdleCDOEpochVariant._performanceFee interest mgmt s = .success v t) :
+    v = performanceFeeValue s interest mgmt ∧ t = s := by
+  unfold IdleCDOEpochVariant._performanceFee at h
+  unfold performanceFeeValue
+  by_cases hc : mgmt < interest
+  · rw [if_pos hc] at h ⊢
+    astepE d hd
+    ggetK f hf
+    astepE p hp
+    astepE q hq
+    obtain ⟨hv, ht⟩ := pure_success.mp h
+    subst hv hq hp hf hd
+    exact ⟨rfl, ht.symm⟩
+  · rw [if_neg hc] at h ⊢
+    obtain ⟨hv, ht⟩ := pure_success.mp h
+    exact ⟨hv.symm, ht.symm⟩
+
 /-- `_totalWithdrawFees`: management fee, or management fee plus performance fee on remaining interest. -/
 def totalWithdrawFeesValue (s : ContractState) (principal interest : Uint256) : Uint256 :=
   let mgmt := managementFeeValue s principal (withdrawFeeDurationValue s)
@@ -264,31 +293,23 @@ theorem totalWithdrawFees_value {principal interest : Uint256} {s t : ContractSt
   obtain rfl := hh1.symm
   peel m s2 hm
   obtain ⟨hmv, c1, r1, rfl⟩ := calculateManagementFee_value _ _ hm
-  unfold totalWithdrawFeesValue
   subst hdv hmv
+  peel perf sperf hperf
+  obtain ⟨hperfv, rfl⟩ := performanceFee_value hperf
+  astepE tot htot
+  obtain ⟨hv, rfl⟩ := pure_success.mp h
+  refine ⟨?_, c1, r1, rfl⟩
+  subst hv htot hperfv
+  unfold totalWithdrawFeesValue performanceFeeValue
+  dsimp only
   by_cases hc : managementFeeValue s principal (withdrawFeeDurationValue s) >= interest
-  · simp only [hc, if_true] at h ⊢
-    obtain ⟨hv, rfl⟩ := pure_success.mp h
-    exact ⟨hv.symm, c1, r1, rfl⟩
-  · simp only [hc, if_false, pure_bind_c] at h ⊢
-    astepE rem hrem
-    unfold IdleCDOEpochVariant._performanceFee at h
-    peel perf sperf hperf
-    have hfee : perf = EVM.Uint256.div
-        (EVM.Uint256.mul rem ((withCallsRd s c1 r1).readSlot feeSlot'))
-        IdleCDOCreditVault.FULL_ALLOC ∧ sperf = withCallsRd s c1 r1 := by
-      have h := hperf
-      ggetK f hf
-      astepE p hp
-      astepE v hv
-      obtain ⟨hvalue, hstate⟩ := pure_success.mp h
-      subst hvalue hv hp hf
-      exact ⟨rfl, hstate.symm⟩
-    obtain ⟨hperfv, rfl⟩ := hfee
-    astepE tot htot
-    obtain ⟨hv, rfl⟩ := pure_success.mp h
-    refine ⟨?_, c1, r1, rfl⟩
-    subst hv htot hperfv hrem
+  · have hlt : ¬ managementFeeValue s principal (withdrawFeeDurationValue s) < interest :=
+      Nat.not_lt.mpr hc
+    rw [if_pos hc, if_neg hlt]
+    exact Core.Uint256.add_zero _
+  · have hlt : managementFeeValue s principal (withdrawFeeDurationValue s) < interest :=
+      Nat.lt_of_not_le hc
+    rw [if_neg hc, if_pos hlt]
     rfl
 
 /-- Reading a plain-slot view of `callee` through a bound view hop. -/
@@ -388,6 +409,8 @@ theorem strategyUnscaledApr_value {strat : Address} {s t : ContractState} {v : U
     calcInterestWithAprValue (withJ X e c r) a b = calcInterestWithAprValue X a b := rfl
 @[simp] theorem withdrawFeeDurationValue_withJ (X : ContractState) e c r :
     withdrawFeeDurationValue (withJ X e c r) = withdrawFeeDurationValue X := rfl
+@[simp] theorem performanceFeeValue_withJ (X : ContractState) e c r a b :
+    performanceFeeValue (withJ X e c r) a b = performanceFeeValue X a b := rfl
 @[simp] theorem totalWithdrawFeesValue_withJ (X : ContractState) e c r a b :
     totalWithdrawFeesValue (withJ X e c r) a b = totalWithdrawFeesValue X a b := rfl
 @[simp] theorem trancheBalanceValue_withJ (X : ContractState) e c r a b :
