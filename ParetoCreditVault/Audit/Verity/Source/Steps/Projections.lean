@@ -89,14 +89,10 @@ theorem updateAccounting_lastNAVBB (sd : ContractState → ContractState)
   · rw [hsd]; exact uaNavState_lastNAVBB s strat tok
   · exact uaNavState_lastNAVBB s strat tok
 
-/-- Unclaimed fees after the accounting step: accrued management fees plus the performance fee
-on a positive gain. -/
+/-- Unclaimed fees after the accounting step: the accrued management fees. The checkpoint
+books no performance fee (`stopEpoch` charges it). -/
 def uaUnclaimedFees (s : ContractState) (strat tok : Address) : Uint256 :=
-  if uaNav s strat tok > uaLastNAV s then
-    EVM.Uint256.add (accruedManagementFees s strat)
-      (EVM.Uint256.div (EVM.Uint256.mul (EVM.Uint256.sub (uaNav s strat tok) (uaLastNAV s))
-        (s.readSlot feeSlot)) IdleCDOCreditVault.FULL_ALLOC)
-  else accruedManagementFees s strat
+  accruedManagementFees s strat
 
 theorem managementAccrued_unclaimedFees (s : ContractState) (strat : Address) :
     (managementAccruedState s strat).readSlot unclaimedFeesSlot = accruedManagementFees s strat := by
@@ -117,10 +113,7 @@ theorem managementAccrued_harvest (s : ContractState) (strat : Address) :
 theorem uaFeeState_unclaimedFees (s : ContractState) (strat tok : Address) :
     (uaFeeState s strat tok).readSlot unclaimedFeesSlot = uaUnclaimedFees s strat tok := by
   unfold uaFeeState uaUnclaimedFees
-  dsimp only
-  split
-  · rw [ContractState.readSlot_writeSlot_same, managementAccrued_unclaimedFees, managementAccrued_fee]
-  · exact managementAccrued_unclaimedFees s strat
+  exact managementAccrued_unclaimedFees s strat
 
 /-- Unclaimed fees after the accounting step, for a shutdown hook that leaves them alone. -/
 theorem updateAccounting_unclaimedFees (sd : ContractState → ContractState)
@@ -148,12 +141,9 @@ theorem updateAccounting_latestHarvestBlock (sd : ContractState → ContractStat
   rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_other _ (by decide)]
   have hn : (uaNavState s strat tok).readSlot latestHarvestBlockSlot = s.blockTimestamp := by
     unfold uaNavState uaFeeState
-    dsimp only
-    rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_other _ (by decide)]
-    split
-    · rw [ContractState.readSlot_writeSlot_other _ (by decide)]
-      exact managementAccrued_harvest s strat
-    · exact managementAccrued_harvest s strat
+    rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_other _ (by decide),
+      ContractState.readSlot_writeSlot_other _ (by decide)]
+    exact managementAccrued_harvest s strat
   split
   · rw [hsd]; exact hn
   · exact hn
@@ -167,6 +157,33 @@ theorem sdEpoch_unclaimedFees (u : ContractState) : (sdEpoch u).readSlot unclaim
 theorem sdEpoch_latestHarvestBlock (u : ContractState) :
     (sdEpoch u).readSlot latestHarvestBlockSlot = u.readSlot latestHarvestBlockSlot :=
   sdEpoch_readSlot_nav u _ (by decide) (by decide) (by decide)
+
+/-- `IdleCDOStorage.openingUnclaimedFees` (slot 244): the fee snapshot `startEpoch` takes. -/
+abbrev openingUnclaimedFeesSlot : Nat := IdleCDOEpochVariant.openingUnclaimedFees.slot
+
+theorem sdEpoch_openingUnclaimedFees (u : ContractState) :
+    (sdEpoch u).readSlot openingUnclaimedFeesSlot = u.readSlot openingUnclaimedFeesSlot :=
+  sdEpoch_readSlot_nav u _ (by decide) (by decide) (by decide)
+
+/-- The accounting step leaves the opening fee snapshot alone, for a shutdown hook that does. -/
+theorem updateAccounting_openingUnclaimedFees (sd : ContractState → ContractState)
+    (hsd : ∀ u, (sd u).readSlot openingUnclaimedFeesSlot = u.readSlot openingUnclaimedFeesSlot)
+    (s : ContractState) (strat tok : Address) :
+    (updateAccountingState sd s strat tok).readSlot openingUnclaimedFeesSlot =
+      s.readSlot openingUnclaimedFeesSlot := by
+  unfold updateAccountingState
+  dsimp only
+  rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_other _ (by decide)]
+  have hn : (uaNavState s strat tok).readSlot openingUnclaimedFeesSlot =
+      s.readSlot openingUnclaimedFeesSlot := by
+    unfold uaNavState
+    rw [ContractState.readSlot_writeSlot_other _ (by decide),
+      ContractState.readSlot_writeSlot_other _ (by decide),
+      ContractState.readSlot_writeSlot_other _ (by decide)]
+    exact uaFeeState_readSlot s strat tok _ (by decide) (by decide) (by decide)
+  split
+  · rw [hsd]; exact hn
+  · exact hn
 
 
 theorem readSlot_eq_sw (s : ContractState) (n : Nat) : s.readSlot n = s.storageWords (.slot n) := rfl

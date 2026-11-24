@@ -93,10 +93,8 @@ theorem keep_strategyDeposit (u : ContractState) (amount : Uint256)
 theorem keep_accrue (s : ContractState) (strat : Address) : AddrKeep s (managementAccruedState s strat) :=
   ((AddrKeep.writeSlot _ _ _).trans (AddrKeep.writeSlot _ _ _)).trans (AddrKeep.writeSlot _ _ _)
 
-theorem keep_feeState (s : ContractState) (strat tok : Address) : AddrKeep s (uaFeeState s strat tok) := by
-  unfold uaFeeState; dsimp only; split
-  · exact (keep_accrue _ _).trans (AddrKeep.writeSlot _ _ _)
-  · exact keep_accrue _ _
+theorem keep_feeState (s : ContractState) (strat tok : Address) : AddrKeep s (uaFeeState s strat tok) :=
+  keep_accrue s strat
 
 theorem keep_updateAccounting (sd : ContractState → ContractState) (hsd : ∀ u, AddrKeep u (sd u))
     (s : ContractState) (strat tok : Address) : AddrKeep s (updateAccountingState sd s strat tok) := by
@@ -320,11 +318,8 @@ theorem managementAccruedState_withJ (X : ContractState) e c r a :
 
 
 @[simp] theorem uaFeeState_withJ (X : ContractState) e c r a b :
-    uaFeeState (withJ X e c r) a b = withJ (uaFeeState X a b) e c r := by
-  unfold uaFeeState
-  dsimp only
-  simp only [uaNav_withJ, uaLastNAV_withJ, managementAccruedState_withJ, withJ_readSlot]
-  split <;> rfl
+    uaFeeState (withJ X e c r) a b = withJ (uaFeeState X a b) e c r :=
+  managementAccruedState_withJ X e c r a
 
 @[simp] theorem virtualPriceValue_withJ (X : ContractState) e c r t a b d f :
     virtualPriceValue (withJ X e c r) t a b d f = virtualPriceValue X t a b d f := rfl

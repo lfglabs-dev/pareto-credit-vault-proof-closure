@@ -570,7 +570,6 @@ theorem _forceUpdateAccounting_frame (strat tok : Address)
     Cdo.IdleCDOEpochVariant._strategyEpochNumber,
     Cdo.IdleCDOEpochVariant.getContractValue, Cdo.IdleCDOEpochVariant._contractTokenBalance,
     Cdo.IdleCDOEpochVariant._erc20BalanceOf, Cdo.IdleCDOEpochVariant._virtualPriceAux,
-    Cdo.IdleCDOEpochVariant._performanceFee,
     Cdo.IdleCDOEpochVariant._trancheSupply, Cdo.IdleCDOEpochVariant._tranchePrice,
     Cdo.IdleCDOEpochVariant._emergencyShutdown, Cdo.IdleCDOEpochVariant.paused,
     Cdo.IdleCDOEpochVariant._pause, Cdo.IdleCDOEpochVariant._msgSender]
@@ -3426,7 +3425,6 @@ theorem _forceUpdateAccounting_fee_frame (strat tok : Address)
     Cdo.IdleCDOEpochVariant._strategyEpochNumber,
     Cdo.IdleCDOEpochVariant.getContractValue, Cdo.IdleCDOEpochVariant._contractTokenBalance,
     Cdo.IdleCDOEpochVariant._erc20BalanceOf, Cdo.IdleCDOEpochVariant._virtualPriceAux,
-    Cdo.IdleCDOEpochVariant._performanceFee,
     Cdo.IdleCDOEpochVariant._trancheSupply, Cdo.IdleCDOEpochVariant._tranchePrice,
     Cdo.IdleCDOEpochVariant._emergencyShutdown, Cdo.IdleCDOEpochVariant.paused,
     Cdo.IdleCDOEpochVariant._pause, Cdo.IdleCDOEpochVariant._msgSender]
@@ -3620,7 +3618,6 @@ set_option maxHeartbeats 4000000 in
 theorem _virtualPriceAux_readonly (tranche : Address) (nav last trancheNav mgmtFees : Uint256) :
     Hoare readonlyFrm (Cdo.IdleCDOEpochVariant._virtualPriceAux tranche nav last trancheNav mgmtFees) := by
   simp -zeta only [Cdo.IdleCDOEpochVariant._virtualPriceAux,
-    Cdo.IdleCDOEpochVariant._performanceFee,
     Cdo.IdleCDOEpochVariant._trancheSupply,Cdo.IdleCDOEpochVariant._tranchePrice]
   repeat' (first | apply_assumption | exact hoare_mulI _ _ _ | exact hoare_divI _ _ _ | hoare_jp | hoare_step)
   all_goals exact fun s t _ => ⟨⟨rfl,rfl,rfl,rfl⟩,trivial⟩
@@ -3723,7 +3720,6 @@ theorem _updateAccounting_zeroFees {ctx : Contracts.ExecutableCallContext} {s t 
     t.readSlot 225 = 0 ∧ t.readSlot 204 = s.blockTimestamp ∧
     t.readSlot 227 = 0 ∧ t.readSlot 241 = 0 := by
   simp -zeta only [Cdo.IdleCDOEpochVariant._updateAccounting,
-    Cdo.IdleCDOEpochVariant._performanceFee,
     Cdo.IdleCDOEpochVariant._emergencyShutdown,Cdo.IdleCDOEpochVariant.paused,
     Cdo.IdleCDOEpochVariant._msgSender,
     Contracts.emit,bind_assoc_c,pure_bind_c] at h
@@ -3905,7 +3901,6 @@ theorem _forceUpdateAccounting_clock (ctx : Contracts.ExecutableCallContext) :
     Cdo.IdleCDOEpochVariant._strategyEpochNumber,
     Cdo.IdleCDOEpochVariant.getContractValue,Cdo.IdleCDOEpochVariant._contractTokenBalance,
     Cdo.IdleCDOEpochVariant._erc20BalanceOf,Cdo.IdleCDOEpochVariant._virtualPriceAux,
-    Cdo.IdleCDOEpochVariant._performanceFee,
     Cdo.IdleCDOEpochVariant._trancheSupply,Cdo.IdleCDOEpochVariant._tranchePrice,
     Cdo.IdleCDOEpochVariant._emergencyShutdown,Cdo.IdleCDOEpochVariant.paused,
     Cdo.IdleCDOEpochVariant._pause,Cdo.IdleCDOEpochVariant._msgSender]
