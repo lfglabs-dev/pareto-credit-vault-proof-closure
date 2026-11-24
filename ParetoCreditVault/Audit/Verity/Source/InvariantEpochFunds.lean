@@ -129,7 +129,7 @@ theorem cdo_force_accounting_epoch_frame (strat tok : Address) (ctx : Contracts.
 theorem cdo_updateAccounting_epoch_frame (strat tok : Address) (ctx : Contracts.ExecutableCallContext) :
     Hoare (cdoFrm strat tok lifecycleKeep) (IdleCDOEpochVariant.updateAccounting ctx) := by
   simp -zeta only [IdleCDOEpochVariant.updateAccounting,IdleCDOEpochVariant._checkOnlyOwnerOrGuardian,
-    IdleCDOEpochVariant.owner,IdleCDOEpochVariant._checkNotAuthorized,
+    IdleCDOEpochVariant._checkOnlyOwner,IdleCDOEpochVariant.owner,IdleCDOEpochVariant._checkNotAuthorized,
     IdleCDOEpochVariant._contractTokenBalance,IdleCDOEpochVariant._transferUnderlyings,
     IdleCDOEpochVariant._safeTransfer]
   repeat' (first

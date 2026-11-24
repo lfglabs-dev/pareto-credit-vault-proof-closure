@@ -14,11 +14,15 @@ theorem startEpoch_nonzero_endDate {s t : ContractState} {ctx : Contracts.Execut
     (hi : DeploymentWiring s)
     (h : IdleCDOEpochVariant.startEpoch ctx s = .success () t) :
     t.readSlot IdleCDOEpochVariant.epochEndDate.slot ≠ 0 := by
-  have hne_s := hi.cdo.ne_strat
-  have hne_t := hi.cdo.ne_tok
-  have hts := hi.cdo.strat_ne_tok.symm
-  have hpb := hi.programmable_zero
-  have hw := (deployment_cdoFrm hi (fun _ => False)).wired
+  have writeInv {q : ContractState} (n : Nat) (v : Uint256) (hn : n ≠ pbSlot)
+      (hq : CdoInv (strategyOf s) (tokenOf s) q) :
+      CdoInv (strategyOf s) (tokenOf s) (q.writeSlot n v) :=
+    (cdo_writeSlot (strat := strategyOf s) (tok := tokenOf s) (keep := fun _ => False) n v
+      (fun hk => hk) hn q hq).2
+  have sameInv {q r : ContractState} (hq : CdoInv (strategyOf s) (tokenOf s) q)
+      (hw : r.storageWords = q.storageWords) (ht : r.thisAddress = q.thisAddress) :
+      CdoInv (strategyOf s) (tokenOf s) r :=
+    (cdo_storage_eq (strat := strategyOf s) (tok := tokenOf s) (keep := fun _ => False) hq hw ht).2
   simp only [IdleCDOEpochVariant.startEpoch] at h
   peel u1 s1 h1
   obtain ⟨⟨e1w, e1t⟩, -⟩ := Hoare.apply' checkOnlyOwnerOrManager_eq trivial h1
@@ -43,15 +47,15 @@ theorem startEpoch_nonzero_endDate {s t : ContractState} {ctx : Contracts.Execut
     intro he
     simp only [he,beq_self_eq_true,Bool.or_true] at hna
     cases hna
+  repeat peelu
   peel u3 s9 h9
   obtain ⟨⟨e9w, e9t⟩, -⟩ := Hoare.apply' checkProgrammableBorrowerMode_eq trivial h9
-  have ea : ∀ n, s9.readAddrSlot n = s.readAddrSlot n := fun n => by
-    show wordToAddress _ = wordToAddress _; rw [e9w, e1w]
-  have et9 : s9.thisAddress = s.thisAddress := e9t.trans e1t
+  have hi9 : CdoInv (strategyOf s) (tokenOf s) s9 := sameInv (deployment_cdoFrm hi stopAccountingKeep)
+    (e9w.trans e1w) (e9t.trans e1t)
   peel u4 s10 h10
-  have hsk := skim_rel ctx (by rw [ea, et9]; exact hne_t) (by rw [ea, ea]; exact hts)
-    (by rw [ea, et9]; exact hne_s) h10
-  rw [ea] at hsk
+  have hi10 := (_skimDonatedAssets_frame _ _ stopAccountingKeep ctx _ _ _ hi9 h10).2
+  peel accountingOk checkpoint hacc
+  have hiAcc := (stopEpoch_updateAccounting_frame ctx _ _ _ _ _ hi10 hacc).2
   peel openingFees so0 ho0
   obtain ⟨hopening, ho0state⟩ := getStorage_inv ho0
   subst so0
@@ -69,40 +73,17 @@ theorem startEpoch_nonzero_endDate {s t : ContractState} {ctx : Contracts.Execut
   peel st s15 h15
   obtain ⟨rfl, e⟩ := getStorageAddr_inv h15; subst s15
   peel cv s16 h16
-  have h16' := h16
   obtain ⟨⟨e16w, e16t⟩, -⟩ := Hoare.apply' (getContractValue_eq ctx) trivial h16
-  have w16 : ∀ k, k ≠ .slot IdleCDOEpochVariant.isEpochRunning.slot → k ≠ .slot IdleCDOEpochVariant._paused.slot → k ≠ .slot IdleCDOEpochVariant.allowAAWithdrawRequest.slot → k ≠ .slot IdleCDOEpochVariant.allowBBWithdrawRequest.slot → k ≠ .slot IdleCDOEpochVariant.openingUnclaimedFees.slot →
-      Plain k ∨ (∃ n, k = .contractSlot (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat n) ∨
-        (∃ k', k = .scoped (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat k') →
-      s16.storageWords k = s.storageWords k := by
-    intro k k1 k2 k3 k4 k5 hk
-    rw [e16w]
-    simp only [ContractState.writeSlot]
-    rw [if_neg (by simpa using k4), if_neg (by simpa using k3), e12w]
-    simp only [ContractState.writeSlot]
-    rw [if_neg (by simpa using k2), if_neg (by simpa using k1), if_neg (by simpa using k5)]
-    rcases hk with hk | ⟨n, rfl⟩ | ⟨k', rfl⟩
-    · rw [hsk.1 k hk, e9w, e1w]
-    · rw [hsk.2.2 _ (by simp [Fixed]), e9w, e1w]
-    · rw [hsk.2.2 _ (by simp [Fixed]), e9w, e1w]
-  have a16 : ∀ n, s16.readAddrSlot n = s.readAddrSlot n := fun n => by
-    show wordToAddress _ = wordToAddress _
-    rw [w16 (.addr n) (by simp) (by simp) (by simp) (by simp) (by simp) (Or.inl rfl)]
-  have t16 : s16.thisAddress = s.thisAddress := by
-    rw [e16t]; show s12.thisAddress = _; rw [e12t]; exact hsk.2.1.trans et9
-  clear h2 h3 h4 h5 h6 h7 h8 h9 h11 h12 h13 h14 h15
+  have hi12 : CdoInv (strategyOf s) (tokenOf s) s12 := sameInv
+    (writeInv IdleCDOEpochVariant._paused.slot _ (by decide)
+      (writeInv IdleCDOEpochVariant.isEpochRunning.slot _ (by decide)
+        (writeInv IdleCDOEpochVariant.openingUnclaimedFees.slot _ (by decide) hiAcc))) e12w e12t
+  have hi16 : CdoInv (strategyOf s) (tokenOf s) s16 := sameInv
+    (writeInv IdleCDOEpochVariant.allowBBWithdrawRequest.slot _ (by decide)
+      (writeInv IdleCDOEpochVariant.allowAAWithdrawRequest.slot _ (by decide) hi12)) e16w e16t
   peel ai s17 h17
-  obtain ⟨e17, hai, hbound⟩ := calcInterest_inv (by rw [a16, t16]; exact hne_s) h17
+  have e17 := (calcInterest_inv (fun e => hi16.this_ne_strat (e.trans hi16.strat_eq)) h17).1
   subst s17
-  have apr16 : Interest1.strategyApr s16 = Interest1.strategyApr s := by
-    unfold Interest1.strategyApr Interest1.strategySlot
-    rw [a16, w16 _ (by simp) (by simp) (by simp) (by simp) (by simp) (Or.inr (Or.inl ⟨_, rfl⟩))]
-  have r16 : ∀ n, n ≠ IdleCDOEpochVariant.isEpochRunning.slot → n ≠ IdleCDOEpochVariant._paused.slot →
-      n ≠ IdleCDOEpochVariant.allowAAWithdrawRequest.slot → n ≠ IdleCDOEpochVariant.allowBBWithdrawRequest.slot →
-      n ≠ IdleCDOEpochVariant.openingUnclaimedFees.slot →
-      s16.readSlot n = s.readSlot n := fun n n1 n2 n3 n4 n5 =>
-    w16 (.slot n) (by simpa using n1) (by simpa using n2) (by simpa using n3) (by simpa using n4) (by simpa using n5) (Or.inl trivial)
-  rw [apr16, r16 _ (by decide) (by decide) (by decide) (by decide) (by decide)] at hai hbound
   peel adjw s18 h18
   obtain ⟨rfl, e⟩ := getStorage_inv h18; subst s18
   peel adj s18b h18b
@@ -121,8 +102,8 @@ theorem startEpoch_nonzero_endDate {s t : ContractState} {ctx : Contracts.Execut
     have e22 := setStorage_inv h22; subst s22
     peel u10 s23 h23
     have e23 := setStorage_inv h23; subst s23
-    have a12 : ∀ n, s12.readAddrSlot n = s.readAddrSlot n := fun n => by
-      have := a16 n; rw [readAddrSlot_of_words e16w] at this; simpa [readAddrSlot_writeSlot] using this
+    have a12 : s12.readAddrSlot IdleCDOEpochVariant.strategy.slot =
+        s.readAddrSlot IdleCDOEpochVariant.strategy.slot := hi12.strat_eq
     simp only [readAddrSlot_writeSlot, a12] at h
     peel now2 s24 h24
     obtain ⟨rfl,rfl⟩ := blockTimestamp_inv h24
@@ -142,26 +123,10 @@ theorem startEpoch_nonzero_endDate {s t : ContractState} {ctx : Contracts.Execut
     refine (fun hA => ?_) (Hoare.apply' (F := cdoFrm (s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
       (s.readAddrSlot IdleCDOEpochVariant.token.slot) (fun n => n = 290)) ?_ ?_ h)
     on_goal 3 =>
-      show CdoInv _ _ _
-      have ws : ∀ k', s16.storageWords (.scoped (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat k') =
-          s.storageWords (.scoped (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat k') := fun k' =>
-        w16 _ (by simp) (by simp) (by simp) (by simp) (by simp) (Or.inr (Or.inr ⟨_, rfl⟩))
-      exact {
-        strat_eq := by simp only [readAddrSlot_writeSlot]; exact a16 _
-        tok_eq := by simp only [readAddrSlot_writeSlot]; exact a16 _
-        this_ne_strat := by show s16.thisAddress ≠ _; rw [t16]; exact hne_s
-        this_ne_tok := by show s16.thisAddress ≠ _; rw [t16]; exact hne_t
-        tok_ne_strat := hts
-        wired := by
-          unfold StratWired
-          simp only [ContractState.writeSlot, StorageKey.scoped_ne_slot, beq_iff_eq, if_false]
-          show (wordToAddress (s16.storageWords _)).toNat ≠ s16.thisAddress.toNat ∧
-            (wordToAddress (s16.storageWords _)).toNat ≠ s16.thisAddress.toNat
-          rw [ws, ws, t16]; exact hw
-        pb0 := by
-          rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_other _ (by decide)]
-          show s16.readSlot _ = 0
-          rw [r16 _ (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hpb }
+      exact writeInv IdleCDOEpochVariant.epochEndDate.slot _ (by decide)
+        (writeInv IdleCDOEpochVariant.interestForOverUnderPerformance.slot _ (by decide)
+          (writeInv IdleCDOEpochVariant.expectedEpochInterest.slot _ (by decide)
+            (sameInv (r := { s16 with returndata := [] }) hi16 rfl rfl)))
     on_goal 2 =>
       simp only [IdleCDOEpochVariant._strategyTotEpochDeposits, IdleCDOEpochVariant._strategySendInterestAndDeposits,
         IdleCDOEpochVariant._pendingInstant, IdleCDOEpochVariant._strategyPendingInstantWithdraws,

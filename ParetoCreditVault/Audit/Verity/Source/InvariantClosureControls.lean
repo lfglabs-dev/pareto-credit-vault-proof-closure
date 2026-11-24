@@ -39,7 +39,7 @@ theorem closureInvD_pause_write {s : ContractState} (hi : ClosureInvD s) :
 
 theorem epoch_ownerGuardian_check_state {s t : ContractState} {v : Unit}
     (h : IdleCDOEpochVariant._checkOnlyOwnerOrGuardian s = .success v t) : t = s := by
-  simp only [IdleCDOEpochVariant._checkOnlyOwnerOrGuardian,IdleCDOEpochVariant.owner,
+  simp only [IdleCDOEpochVariant._checkOnlyOwnerOrGuardian,IdleCDOEpochVariant._checkOnlyOwner,IdleCDOEpochVariant.owner,
     IdleCDOEpochVariant._checkNotAuthorized] at h
   vrun
   all_goals simp_all
