@@ -1558,13 +1558,6 @@ theorem price1_virtualPriceAux_AA_ge_saved_when_bb_absorbs
         simp only [hdz, Bool.false_and]
       rw [if_neg (by simpa using hz2)] at h
       peelu
-      have hpos : ¬ (d > Verity.toInt256 0) := by
-        simp only [Verity.Core.Int256.lt_def, gt_iff_lt, not_lt]
-        rw [toInt_toInt256_of_lt 0 (by decide)]
-        simp
-        omega
-      rw [if_neg hpos] at h
-      peelu
       peel wm swm hwm
       rw [addI_success] at hwm
       obtain ⟨hwm1, rfl⟩ := hwm

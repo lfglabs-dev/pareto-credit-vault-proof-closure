@@ -90,10 +90,10 @@ theorem ddTail_expectedInterest_mono {ctx : Contracts.ExecutableCallContext}
     peelu
   all_goals
     peel ef s5 hef
-    obtain ⟨_, c5, r5, rfl⟩ := projectedTrancheNAV_value hef
+    obtain ⟨c5, r5, rfl⟩ := (projectedTrancheNAV_value hef).2
     astepK tei htei
     peel pp s6 hpp
-    obtain ⟨_, c6, r6, rfl⟩ := projectedTrancheNAV_value hpp
+    obtain ⟨c6, r6, rfl⟩ := (projectedTrancheNAV_value hpp).2
     astepK dp hdp
     astepK nu hnu
     astepK mi hmi
@@ -399,8 +399,10 @@ theorem ddState_allowBB_zero {strat tok aa bb : Address} {s : ContractState}
       rw [ContractState.storageWords_writeSlot, if_neg (by simp; decide),
         ContractState.storageWords_writeSlot, if_neg (by simp; decide),
         ContractState.storageWords_writeSlot, if_neg (by simp; decide),
-        ← readSlot_eq_sw,
-        uaFeeState_readSlot _ _ _ _ (by decide) (by decide) (by decide)]
+         ← readSlot_eq_sw]
+      first
+      | rw [managementAccruedState_readSlot _ _ _ (by decide) (by decide) (by decide)]
+      | rw [uaFeeState_readSlot _ _ _ _ (by decide) (by decide) (by decide)]
       unfold skimState
       rw [readSlot_eq_sw,
         underlyingsTo_frame s _ _ _ (by simp [OwnAlias]) (by simp [WfKey]) (by simp),

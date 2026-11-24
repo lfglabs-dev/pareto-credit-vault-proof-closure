@@ -1,3 +1,4 @@
+import ParetoCreditVault.Audit.Verity.Source.BackingDefs
 import ParetoCreditVault.Audit.Verity.Source.Steps.EpochRequest
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopEntry
 import ParetoCreditVault.Audit.Verity.Source.Interest1Start
@@ -189,5 +190,67 @@ def FeeFloorDefault : Prop :=
   ∀ {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {s t : ContractState},
     IdleCDOEpochVariant._handleBorrowerDefault ctx amount s = .success () t →
     FeeFloorInv t
+
+def BackingAccounting : Prop :=
+  ∀ {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address} {s t : ContractState},
+    RefinesPareto ctx s.thisAddress strat tok → CdoWired strat tok aa bb s →
+    BackingDefs.BackingInv s →
+    IdleCDOEpochVariant.updateAccounting ctx s = .success () t → BackingDefs.BackingInv t
+
+theorem skim_cash_word {s : ContractState} {strat tok aa bb : Address}
+    (hw : CdoWired strat tok aa bb s) (hb : BackingDefs.BackingInv s) :
+    (skimState s tok).storageWords (.scoped tok.toNat (.map 0 s.thisAddress)) = 0 := by
+  let k := StorageKey.scoped tok.toNat (.map 0 s.thisAddress)
+  have hdst : s.thisAddress ≠ s.readAddrSlot feeReceiverSlot := hb.feeReceiver_ne.symm
+  have htok : s.readAddrSlot tokenAddrSlot = tok := hw.tok_eq
+  have he : (s.enterHop s.thisAddress tok).readMap 0 s.thisAddress = s.storageWords k := by
+    simpa only [k, toInner, if_pos rfl] using
+      (enter_sw s s.thisAddress tok k (natne hw.ne_tok.symm) (by intro _; rfl))
+  unfold skimState underlyingsToState
+  split
+  · rename_i hz
+    exact beq_iff_eq.mp hz
+  · rw [htok]
+    unfold hopEffect
+    rw [withJ_storageWords, exit_sw _ _ _ _ _ (by intro _; rfl)]
+    simp only [toInner, if_pos rfl]
+    change (erc20Move (s.enterHop s.thisAddress tok) s.thisAddress
+      (s.readAddrSlot feeReceiverSlot) (s.storageWords k)).readMap 0 s.thisAddress = 0
+    simp [erc20Move, request_map_readMap, hdst, he, Core.Uint256.sub_self]
+
+theorem skim_cash_of_success {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}
+    {s t : ContractState} (href : RefinesPareto ctx s.thisAddress strat tok)
+    (hw : CdoWired strat tok aa bb s) (hb : BackingDefs.BackingInv s)
+    (h : IdleCDOEpochVariant._skimDonatedAssets ctx s = .success () t) :
+    t.storageWords (.scoped tok.toNat (.map 0 s.thisAddress)) = 0 := by
+  obtain ⟨_, _, _, rfl⟩ := (skim_success href hw h).exists'
+  exact skim_cash_word hw hb
+
+theorem public_accounting_entry_cash {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa bb : Address} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hw : CdoWired strat tok aa bb s)
+    (hb : BackingDefs.BackingInv s) (h : IdleCDOEpochVariant.updateAccounting ctx s = .success () t) :
+    ∃ entry out flag, IdleCDOEpochVariant._updateAccounting ctx entry = .success flag out ∧
+      entry.storageWords (.scoped tok.toNat (.map 0 s.thisAddress)) = 0 := by
+  unfold IdleCDOEpochVariant.updateAccounting at h
+  peel g sg hg
+  have hsg := Price1Proof.epoch_checkOnlyOwnerOrGuardian_inv hg
+  subst sg
+  peel fr sfr hfr
+  peel tk stk htk
+  peel bal sbal hbal
+  peel tr str htr
+  have hs : IdleCDOEpochVariant._skimDonatedAssets ctx s = .success tr str := by
+    unfold IdleCDOEpochVariant._skimDonatedAssets
+    exact bindM_success.mpr ⟨_, _, hfr, bindM_success.mpr ⟨_, _, htk,
+      bindM_success.mpr ⟨_, _, hbal, htr⟩⟩⟩
+  have hz := skim_cash_of_success href hw hb hs
+  unfold IdleCDOEpochVariant._forceUpdateAccounting at h
+  peel was swas hwas
+  peel un sun hun
+  peel flag out hinner
+  refine ⟨sun, out, flag, hinner, ?_⟩
+  rw [setStorage_inv hun, (getStorage_inv hwas).2]
+  simpa [ContractState.writeSlot] using hz
 
 end ParetoCreditVault.Audit.Verity.Source.Pending

@@ -296,6 +296,12 @@ theorem stopS6_stopped {strat tok aa : Address}
     | apply_assumption
     | hoare_step)
 
+private theorem stop_performance_charge_frame {strat tok aa : Address} (interest management : Uint256) :
+    Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._performanceFee interest management) := by
+  apply stop_of_cdo
+  simp -zeta only [IdleCDOEpochVariant._performanceFee]
+  repeat' (first | hoare_jp | hoare_step)
+
 theorem stopS5_stopped {strat tok aa : Address}
     (x : Contracts.ExecutableCallContext)
     (_newApr : Verity.Uint256)
@@ -320,6 +326,7 @@ theorem stopS5_stopped {strat tok aa : Address}
     | stop_guarded_jp
     | stop_structural
     | (apply stopS6_stopped; exact ha)
+    | exact stop_performance_charge_frame _ _
     | exact stop_collect_frame _ _ _ ha
     | exact stop_transferFeeUnderlyings_frame _ _
     | exact stop_transferUnderlyings_frame _ _ _
@@ -711,9 +718,20 @@ theorem feeFloorStart_proved : Pending.FeeFloorStart := by
     show wordToAddress _ = wordToAddress _; rw [e9w, e1w]
   have et9 : s9.thisAddress = s.thisAddress := e9t.trans e1t
   peel u4 s10 h10
-  have hsk := skim_rel ctx (by rw [ea, et9]; exact hne_t) (by rw [ea, ea]; exact hts)
-    (by rw [ea, et9]; exact hne_s) h10
-  rw [ea] at hsk
+  let strat := s.readAddrSlot IdleCDOEpochVariant.strategy.slot
+  let tok := s.readAddrSlot IdleCDOEpochVariant.token.slot
+  have hi9 : CdoInv strat tok s9 := {
+    strat_eq := ea _
+    tok_eq := ea _
+    this_ne_strat := by rw [et9]; exact hne_s
+    this_ne_tok := by rw [et9]; exact hne_t
+    tok_ne_strat := hts
+    wired := by unfold StratWired; rw [e9w, e1w, et9]; exact hw
+    pb0 := by change s9.storageWords _ = 0; rw [e9w, e1w]; exact hpb }
+  have ⟨_, hi10⟩ := _skimDonatedAssets_frame strat tok stopAccountingKeep ctx _ _ _ hi9 h10
+  peel accounting sa ha
+  have hIa : CdoInv strat tok sa :=
+    (stopEpoch_updateAccounting_frame ctx strat tok _ _ _ hi10 ha).2
   peel openingFees so0 ho0
   obtain ⟨hopening, ho0state⟩ := getStorage_inv ho0
   subst so0
@@ -733,24 +751,18 @@ theorem feeFloorStart_proved : Pending.FeeFloorStart := by
   peel cv s16 h16
   obtain ⟨⟨e16w, e16t⟩, -⟩ := Hoare.apply' (getContractValue_eq ctx) trivial h16
   have w16 : ∀ k, k ≠ .slot IdleCDOEpochVariant.isEpochRunning.slot → k ≠ .slot IdleCDOEpochVariant._paused.slot → k ≠ .slot IdleCDOEpochVariant.allowAAWithdrawRequest.slot → k ≠ .slot IdleCDOEpochVariant.allowBBWithdrawRequest.slot → k ≠ .slot IdleCDOEpochVariant.openingUnclaimedFees.slot →
-      Plain k ∨ (∃ n, k = .contractSlot (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat n) ∨
-        (∃ k', k = .scoped (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat k') →
-      s16.storageWords k = s.storageWords k := by
-    intro k k1 k2 k3 k4 k5 hk
+      s16.storageWords k = sa.storageWords k := by
+    intro k k1 k2 k3 k4 k5
     rw [e16w]
     simp only [ContractState.writeSlot]
     rw [if_neg (by simpa using k4), if_neg (by simpa using k3), e12w]
     simp only [ContractState.writeSlot]
     rw [if_neg (by simpa using k2), if_neg (by simpa using k1), if_neg (by simpa using k5)]
-    rcases hk with hk | ⟨n, rfl⟩ | ⟨k', rfl⟩
-    · rw [hsk.1 k hk, e9w, e1w]
-    · rw [hsk.2.2 _ (by simp [Fixed]), e9w, e1w]
-    · rw [hsk.2.2 _ (by simp [Fixed]), e9w, e1w]
-  have a16 : ∀ n, s16.readAddrSlot n = s.readAddrSlot n := fun n => by
+  have a16 : ∀ n, s16.readAddrSlot n = sa.readAddrSlot n := fun n => by
     show wordToAddress _ = wordToAddress _
-    rw [w16 (.addr n) (by simp) (by simp) (by simp) (by simp) (by simp) (Or.inl rfl)]
-  have t16 : s16.thisAddress = s.thisAddress := by
-    rw [e16t]; show s12.thisAddress = _; rw [e12t]; exact hsk.2.1.trans et9
+    rw [w16 (.addr n) (by simp) (by simp) (by simp) (by simp) (by simp)]
+  have t16 : s16.thisAddress = sa.thisAddress := by
+    rw [e16t]; exact e12t
   have haa16 : s16.readSlot IdleCDOEpochVariant.allowAAWithdrawRequest.slot = 0 := by
     unfold ContractState.readSlot ContractState.storage
     rw [e16w]
@@ -763,13 +775,13 @@ theorem feeFloorStart_proved : Pending.FeeFloorStart := by
       IdleCDOEpochVariant.allowBBWithdrawRequest]
   clear h2 h3 h4 h5 h6 h7 h8 h9 h11 h12 h13 h14 h15
   peel ai s17 h17
-  obtain ⟨e17, -, -⟩ := calcInterest_inv (by rw [a16, t16]; exact hne_s) h17
+  obtain ⟨e17, -, -⟩ := calcInterest_inv (by rw [a16, t16, hIa.strat_eq]; exact hIa.this_ne_strat) h17
   subst s17
   have r16 : ∀ n, n ≠ IdleCDOEpochVariant.isEpochRunning.slot → n ≠ IdleCDOEpochVariant._paused.slot →
       n ≠ IdleCDOEpochVariant.allowAAWithdrawRequest.slot → n ≠ IdleCDOEpochVariant.allowBBWithdrawRequest.slot →
       n ≠ IdleCDOEpochVariant.openingUnclaimedFees.slot →
-      s16.readSlot n = s.readSlot n := fun n n1 n2 n3 n4 n5 =>
-    w16 (.slot n) (by simpa using n1) (by simpa using n2) (by simpa using n3) (by simpa using n4) (by simpa using n5) (Or.inl trivial)
+      s16.readSlot n = sa.readSlot n := fun n n1 n2 n3 n4 n5 =>
+    w16 (.slot n) (by simpa using n1) (by simpa using n2) (by simpa using n3) (by simpa using n4) (by simpa using n5)
   peel adjw s18 h18
   obtain ⟨rfl, e⟩ := getStorage_inv h18; subst s18
   peel adj s18b h18b
@@ -788,34 +800,33 @@ theorem feeFloorStart_proved : Pending.FeeFloorStart := by
     have e22 := setStorage_inv h22; subst s22
     peel u10 s23 h23
     have e23 := setStorage_inv h23; subst s23
-    have a12 : ∀ n, s12.readAddrSlot n = s.readAddrSlot n := fun n => by
+    have a12 : ∀ n, s12.readAddrSlot n = sa.readAddrSlot n := fun n => by
       have := a16 n; rw [readAddrSlot_of_words e16w] at this; simpa [readAddrSlot_writeSlot] using this
-    simp only [readAddrSlot_writeSlot, a12] at h
+    simp only [readAddrSlot_writeSlot, a12, hIa.strat_eq] at h
     have hpost := StartPost.apply'
-      (strat := s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
-      (tok := s.readAddrSlot IdleCDOEpochVariant.token.slot)
+      (strat := strat) (tok := tok)
       ?hc ?hI h
     case hI =>
       show CdoInv _ _ _
-      have ws : ∀ k', s16.storageWords (.scoped (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat k') =
-          s.storageWords (.scoped (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat k') := fun k' =>
-        w16 _ (by simp) (by simp) (by simp) (by simp) (by simp) (Or.inr (Or.inr ⟨_, rfl⟩))
+      have ws : ∀ k', s16.storageWords (.scoped strat.toNat k') =
+          sa.storageWords (.scoped strat.toNat k') := fun k' =>
+        w16 _ (by simp) (by simp) (by simp) (by simp) (by simp)
       exact {
-        strat_eq := by simp only [readAddrSlot_writeSlot]; exact a16 _
-        tok_eq := by simp only [readAddrSlot_writeSlot]; exact a16 _
-        this_ne_strat := by show s16.thisAddress ≠ _; rw [t16]; exact hne_s
-        this_ne_tok := by show s16.thisAddress ≠ _; rw [t16]; exact hne_t
+        strat_eq := by simp only [readAddrSlot_writeSlot]; exact (a16 _).trans hIa.strat_eq
+        tok_eq := by simp only [readAddrSlot_writeSlot]; exact (a16 _).trans hIa.tok_eq
+        this_ne_strat := by show s16.thisAddress ≠ _; rw [t16]; exact hIa.this_ne_strat
+        this_ne_tok := by show s16.thisAddress ≠ _; rw [t16]; exact hIa.this_ne_tok
         tok_ne_strat := hts
         wired := by
           unfold StratWired
           simp only [ContractState.writeSlot, StorageKey.scoped_ne_slot, beq_iff_eq, if_false]
           show (wordToAddress (s16.storageWords _)).toNat ≠ s16.thisAddress.toNat ∧
             (wordToAddress (s16.storageWords _)).toNat ≠ s16.thisAddress.toNat
-          rw [ws, ws, t16]; exact hw
+          rw [ws, ws, t16]; exact hIa.wired
         pb0 := by
           rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_other _ (by decide)]
           show s16.readSlot _ = 0
-          rw [r16 _ (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hpb }
+          rw [r16 _ (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hIa.pb0 }
     case hc =>
       repeat' (first
         | exact StartPost.handleBorrowerDefault _ _

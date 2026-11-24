@@ -207,6 +207,61 @@ structure StartNavState (s u : ContractState) : Prop where
     u.readSlot n = s.readSlot n
   strategy_world : KeyAgree (fun c => c ≠ (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat) s u
 
+theorem startEpoch_accounted_snapshot {ctx : Contracts.ExecutableCallContext} {s t : ContractState}
+    (h : IdleCDOEpochVariant.startEpoch ctx s = .success () t) :
+    ∃ pre skimmed accounted ok u nav u',
+      IdleCDOEpochVariant._skimDonatedAssets ctx pre = .success () skimmed ∧
+      IdleCDOEpochVariant._updateAccounting ctx skimmed = .success ok accounted ∧
+      IdleCDOEpochVariant.getContractValue ctx u = .success nav u' ∧
+      u.readSlot IdleCDOEpochVariant.openingUnclaimedFees.slot =
+        accounted.readSlot IdleCDOEpochVariant.unclaimedFees.slot := by
+  unfold IdleCDOEpochVariant.startEpoch at h
+  peel owner s1 howner
+  peel duration s2 hduration
+  peel defaulted s3 hdefaulted
+  split at h
+  · peel a s4 ha
+    exact absurd ha revertCustomError_not_success
+  peel now s4 hnow
+  peel endDate s5 hend
+  peel buffer s6 hbuffer
+  peel bufferEnd s7 hsum
+  peel allowed s8 hallowed
+  repeat peelu
+  peel mode pre hmode
+  peel skim skimmed hskim
+  cases skim
+  peel ok accounted hacc
+  peel fees a hfees
+  obtain ⟨rfl, rfl⟩ := getStorage_inv hfees
+  peel snapshot b hsnap
+  obtain rfl := setStorage_inv hsnap
+  peel running c hrun
+  obtain rfl := setStorage_inv hrun
+  peel paused d hpause
+  obtain ⟨hw, -⟩ := pause_inv hpause
+  peel aa e haa
+  obtain rfl := setStorage_inv haa
+  peel bb f hbb
+  obtain rfl := setStorage_inv hbb
+  peel strat u hstrat
+  obtain ⟨-, rfl⟩ := getStorageAddr_inv hstrat
+  peel nav u' hnav
+  refine ⟨_, _, _, _, _, _, _, hskim, hacc, hnav, ?_⟩
+  rw [ContractState.readSlot_writeSlot_other _ (by decide),
+    ContractState.readSlot_writeSlot_other _ (by decide)]
+  change d.storageWords (.slot _) = _
+  rw [hw]
+  change (((accounted.writeSlot _ _).writeSlot _ _).writeSlot _ _).readSlot
+    IdleCDOEpochVariant.openingUnclaimedFees.slot = _
+  rw [ContractState.readSlot_writeSlot_other _ (by decide),
+    ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_same]
+
+theorem startNavState_latestHarvestBlock {s u : ContractState} (hu : StartNavState s u) :
+    u.readSlot IdleCDOEpochVariant.latestHarvestBlock.slot =
+      s.readSlot IdleCDOEpochVariant.latestHarvestBlock.slot :=
+  hu.slot_eq _ (by decide) (by decide) (by decide) (by decide) (by decide)
+
 set_option maxHeartbeats 8000000 in
 /-- INTEREST-1 (start): on every successful run of the generated `startEpoch`
 (any call context, any pre-state with the deployment wiring below and

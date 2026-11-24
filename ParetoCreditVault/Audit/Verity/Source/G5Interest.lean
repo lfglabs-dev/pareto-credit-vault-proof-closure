@@ -219,10 +219,11 @@ theorem interest1_joint_witness : ∃ (s started : ContractState),
         (Spec.startEpochExpectedInterest (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val
           nav.val (Interest1.strategyApr s).val (s.readSlot Steps.epochDurationSlot).val (Interest1.adjustmentOf s) : Int) + 0 ∧
       Interest1.adjustmentOf started = 0 := by
-  have hp := startPremises_of_facts InvFactsDeploy.Witness.after_InvFacts
-  obtain ⟨u, nav, u', hu, hv, hs, hadj⟩ := Interest1Start.startEpoch_expectedEpochInterest
-    _ _ Steps.Witness.ctx hp.ne_s hp.ne_t hp.ts hp.pb hp.wired EpochFreshRunningWitness.start_success
+  obtain ⟨u, nav, u', hu, hv, hs, hadj, _⟩ := interest1_episode_commitment
+    InvFactsDeploy.Witness.after_InvFacts EpochFreshRunningWitness.start_success
+    (InterestTrace.nil (strat := strategyOf Deployment.Witness.after) (tok := tokenOf Deployment.Witness.after)
+      (aa := aaOf Deployment.Witness.after) (bb := Deployment.Witness.after.readAddrSlot IdleCDOEpochVariant.BBTranche.slot) _)
   exact ⟨_, _, InvFactsDeploy.Witness.after_InvFacts, EpochFreshRunningWitness.start_success,
-    u, nav, u', hu, hv, by simp [hs, Steps.epochDurationSlot], hadj⟩
+    u, nav, u', hu, hv, hs, hadj⟩
 
 end ParetoCreditVault.Audit.Verity.Source.G5Interest
