@@ -82,11 +82,10 @@ theorem cdoDeployFrm_epoch_withdrawRequestManagementFeeDuration (tok strat : Add
 
 theorem cdoDeployFrm_epoch_totalWithdrawFees (tok strat : Address) (principal interest : Uint256) :
     Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._totalWithdrawFees principal interest) := by
-  simp -zeta only [IdleCDOEpochVariant._totalWithdrawFees]
+  simp -zeta only [IdleCDOEpochVariant._totalWithdrawFees, IdleCDOEpochVariant._performanceFee]
   repeat' (first
     | (deploy_call IdleCDOEpochVariant._withdrawRequestManagementFeeDuration => exact cdoDeployFrm_epoch_withdrawRequestManagementFeeDuration _ _)
     | (deploy_call IdleCDOEpochVariant._calculateManagementFee => exact cdoDeployFrm_epoch_calculateManagementFee _ _ _ _)
-    | (deploy_call IdleCDOEpochVariant._performanceFee => exact cdoDeployFrm_epoch_performanceFee _ _ _)
     | deploy_assumption | deploy_join | with_reducible hoare_step)
 
 theorem cdoDeployFrm_epoch_calcInterestWithdrawRequest (tok strat tr : Address)
@@ -558,7 +557,7 @@ elab "deploy_pb" : tactic => do
 theorem cdoFixedDeployFrm_stopEpoch_internal (cdo tok strat : Address)
     (ctx : Contracts.ExecutableCallContext) (apr interest loss : Uint256) :
     Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._stopEpoch ctx apr interest loss) := by
-  simp -zeta -zetaHave only [IdleCDOEpochVariant._stopEpoch]
+  simp -zeta -zetaHave only [IdleCDOEpochVariant._stopEpoch, IdleCDOEpochVariant._performanceFee]
   repeat' (first
     | (deploy_stop_call IdleCDOEpochVariant._pendingInstant => exact cdoFixedDeployFrm_stop_pendingInstant _ _ _ )
     | (deploy_stop_call IdleCDOEpochVariant._pendingWithdrawals => exact cdoFixedDeployFrm_stop_pendingWithdrawals _ _ _ )

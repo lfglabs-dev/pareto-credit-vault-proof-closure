@@ -50,7 +50,7 @@ theorem cdoDeployFrm_epoch_lastSavedNAV (tok strat : Address) (tr : Address) :
 
 theorem cdoDeployFrm_epoch_projectedTrancheNAV (tok strat : Address) (interest : Uint256) (tr : Address) (amount : Uint256) :
     Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._projectedTrancheNAV interest tr amount) := by
-  simp -zeta only [IdleCDOEpochVariant._projectedTrancheNAV]
+  simp -zeta only [IdleCDOEpochVariant._projectedTrancheNAV, IdleCDOEpochVariant._performanceFee]
   repeat' (first
     | (deploy_call IdleCDOEpochVariant._lastSavedNAV => exact cdoDeployFrm_epoch_lastSavedNAV _ _ _)
     | (deploy_call IdleCDOEpochVariant._calculateManagementFee => exact cdoDeployFrm_epoch_calculateManagementFee _ _ _ _)

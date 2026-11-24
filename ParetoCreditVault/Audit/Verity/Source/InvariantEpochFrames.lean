@@ -31,14 +31,14 @@ theorem cdoDeployFrm_epoch_virtualPriceAux (tok strat tr : Address)
     (nav lastNav lastTrancheNav split : Uint256) :
     Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._virtualPriceAux tr nav lastNav lastTrancheNav split) := by
   simp -zeta only [IdleCDOEpochVariant._virtualPriceAux, IdleCDOEpochVariant._trancheSupply,
-    IdleCDOEpochVariant._tranchePrice, IdleCDOEpochVariant._performanceFee]
+    IdleCDOEpochVariant._tranchePrice]
   repeat' (first | exact cdoDeployFrm_mulI _ _ _ _ | exact cdoDeployFrm_divI _ _ _ _ | apply_assumption | hoare_jp | hoare_step)
   all_goals first | exact cdoDeployFrm_withCallsRd _ _ | exact cdoDeployFrm_viewRet _ _
 
 theorem cdoDeployFrm_epoch_updateAccounting (tok strat : Address) (ctx : Contracts.ExecutableCallContext) :
     Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._updateAccounting ctx) := by
   simp -zeta only [IdleCDOEpochVariant._updateAccounting, IdleCDOEpochVariant._emergencyShutdown,
-    IdleCDOEpochVariant.paused, IdleCDOEpochVariant._pause, IdleCDOEpochVariant._performanceFee]
+    IdleCDOEpochVariant.paused, IdleCDOEpochVariant._pause]
   repeat' (first
     | exact cdoDeployFrm_epoch_accrueManagementFee _ _ _
     | exact cdoDeployFrm_epoch_getContractValue _ _ _
