@@ -8,18 +8,9 @@ open _root_.Verity
 open ParetoCreditVault.Audit.Common.Exec
 open ParetoCreditVault.Audit.Verity.Source.Cdo
 
-/-- Gain after the performance fee and management-fee add-back, retaining the generated signed arithmetic. -/
+/-- Signed change in NAV (already net of performance fees), plus the management-fee add-back. -/
 def accountingNetGain (s : ContractState) (nav lastNAV mgmtFees : Uint256) : Int256 :=
-  let gain := Core.Int256.sub (toInt256 nav) (toInt256 lastNAV)
-  let afterPerf :=
-    if gain > toInt256 0 then
-      Core.Int256.ofUint256
-        (EVM.Uint256.sub (Core.Int256.toUint256 gain)
-          (Core.Int256.toUint256 (toInt256 (EVM.Uint256.div
-            (EVM.Uint256.mul (toUint256 gain) (s.readSlot IdleCDOCreditVault.fee.slot))
-            IdleCDOCreditVault.FULL_ALLOC))))
-    else gain
-  Core.Int256.add afterPerf (toInt256 mgmtFees)
+  Core.Int256.add (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV)) (toInt256 mgmtFees)
 
 /-- Pro-rata management fee share attributed to BB inside `_virtualPriceAux`. -/
 def bbFeeOf (s : ContractState) (tranche : Address) (lastNAV lastTrancheNAV mgmtFees : Uint256) : Uint256 :=
@@ -103,25 +94,12 @@ theorem vp_tail (ltn sup : Uint256) (X : Int256) {s t : ContractState} {v : Uint
 theorem netGain_pos {s : ContractState} {nav lastNAV mgmtFees : Uint256}
     (h : Core.Int256.sub (toInt256 nav) (toInt256 lastNAV) > toInt256 0) :
     accountingNetGain s nav lastNAV mgmtFees =
-      Core.Int256.add
-        (Core.Int256.ofUint256
-          (EVM.Uint256.sub (Core.Int256.toUint256 (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV)))
-            (Core.Int256.toUint256 (toInt256 (EVM.Uint256.div
-              (EVM.Uint256.mul (toUint256 (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV)))
-                (s.readSlot IdleCDOCreditVault.fee.slot))
-              IdleCDOCreditVault.FULL_ALLOC)))))
-        (toInt256 mgmtFees) := by
-  unfold accountingNetGain
-  dsimp only
-  rw [if_pos h]
+      Core.Int256.add (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV)) (toInt256 mgmtFees) := rfl
 
 theorem netGain_nonpos {s : ContractState} {nav lastNAV mgmtFees : Uint256}
     (h : ¬ Core.Int256.sub (toInt256 nav) (toInt256 lastNAV) > toInt256 0) :
     accountingNetGain s nav lastNAV mgmtFees =
-      Core.Int256.add (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV)) (toInt256 mgmtFees) := by
-  unfold accountingNetGain
-  dsimp only
-  rw [if_neg h]
+      Core.Int256.add (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV)) (toInt256 mgmtFees) := rfl
 
 theorem vpv_zeroSupply {s : ContractState} {tr : Address} {nav lastNAV ltn mf : Uint256}
     (hN : (supplyAt s tr == 0) = true) :
@@ -290,38 +268,7 @@ theorem virtualPrice_value {tranche : Address} {nav lastNAV lastTrancheNAV mgmtF
         exact ⟨by rw [vpv_saved hN hz hz2, hv]; rfl, _, _, rfl⟩
       · rw [if_neg hz2] at h
         peelu
-        by_cases hpos : Core.Int256.sub (toInt256 nav) (toInt256 lastNAV) > toInt256 0
-        · rw [if_pos hpos] at h
-          rw [bindM_success] at h
-          obtain ⟨pf, spf, hpf, h⟩ := h
-          unfold IdleCDOCreditVault._performanceFee at hpf
-          rw [bindM_success] at hpf
-          obtain ⟨f, _, hf0, hpf⟩ := hpf
-          obtain ⟨hf, rfl⟩ := getStorage_inv hf0
-          rw [withCallsRd_readSlot] at hf
-          subst hf
-          clear hf0
-          rw [bindM_success] at hpf
-          obtain ⟨fp, _, hfp, hpf⟩ := hpf
-          obtain ⟨ha1, rfl⟩ := mulU_success.mp hfp
-          obtain rfl := request_mul_value ha1
-          rw [bindM_success] at hpf
-          obtain ⟨fc, _, hfc, hpf⟩ := hpf
-          obtain ⟨ha2, rfl⟩ := divU_success.mp hfc
-          obtain rfl := request_div_value ha2
-          obtain ⟨rfl, rfl⟩ := pure_success.mp hpf
-          clear hpf ha1 ha2
-          peelu
-          rw [vpv_main hN hz hz2, netGain_pos hpos]
-          vp_tree (Core.Int256.ofUint256
-            (EVM.Uint256.sub (Core.Int256.toUint256 (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV)))
-              (Core.Int256.toUint256 (toInt256 (EVM.Uint256.div
-                (EVM.Uint256.mul (toUint256 (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV)))
-                  (s.readSlot IdleCDOCreditVault.fee.slot))
-                IdleCDOCreditVault.FULL_ALLOC)))))
-        · rw [if_neg hpos] at h
-          peelu
-          rw [vpv_main hN hz hz2, netGain_nonpos hpos]
-          vp_tree (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV))
+        rw [vpv_main hN hz hz2, accountingNetGain]
+        vp_tree (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV))
 
 end ParetoCreditVault.Audit.Verity.Source.Steps
