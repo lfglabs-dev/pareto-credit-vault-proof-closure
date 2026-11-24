@@ -27,6 +27,27 @@ open ParetoCreditVault.Audit.Verity.Source.Strategy
 open ParetoCreditVault.Audit.Verity.Source.Steps
 open ParetoCreditVault.Audit.Verity.Source.StepsCdo
 
+theorem performanceFee_success {s t : ContractState} {interest management paid : Uint256}
+    (h : IdleCDOEpochVariant._performanceFee interest management s = .success paid t) :
+    t = s ∧ paid.val = (interest.val - management.val) *
+      (s.readSlot IdleCDOEpochVariant.fee.slot).val / IdleCDOEpochVariant.FULL_ALLOC.val := by
+  unfold IdleCDOEpochVariant._performanceFee at h
+  split at h
+  · peel diff s1 hd
+    obtain ⟨qd, rfl⟩ := subU_success.mp hd
+    peel rate s2 hr
+    obtain ⟨rfl, rfl⟩ := getStorage_inv hr
+    peel prod s3 hp
+    obtain ⟨qp, rfl⟩ := mulU_success.mp hp
+    peel value s4 hv
+    obtain ⟨qv, rfl⟩ := divU_success.mp hv
+    obtain ⟨rfl, rfl⟩ := pure_success.mp h
+    exact ⟨rfl, by rw [(safeDivU_some qv).2, (safeMulU_some qp).1, (safeSubU_some qd).2]⟩
+  · rename_i hn
+    obtain ⟨rfl, rfl⟩ := pure_success.mp h
+    have hle : interest.val ≤ management.val := by simpa [Core.Uint256.lt_def] using hn
+    simp [Nat.sub_eq_zero_of_le hle]
+
 @[simp] theorem underlyingTo_this (s : ContractState) (dst : Address) (amount : Uint256) :
     (underlyingsToState s dst amount).thisAddress = s.thisAddress := by
   unfold underlyingsToState
