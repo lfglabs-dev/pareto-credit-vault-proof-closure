@@ -127,7 +127,7 @@ macro "controlFrame_side" : tactic => `(tactic|
 
 theorem epoch_unpause_controlFrame : Hoare controlFrm IdleCDOEpochVariant.unpause := by
   simp only [IdleCDOEpochVariant.unpause,IdleCDOEpochVariant._checkOnlyOwnerOrGuardian,
-    IdleCDOEpochVariant.owner,IdleCDOEpochVariant._checkNotAuthorized,
+    IdleCDOEpochVariant._checkOnlyOwner,IdleCDOEpochVariant.owner,IdleCDOEpochVariant._checkNotAuthorized,
     IdleCDOEpochVariant._beforeUnpause,IdleCDOEpochVariant._unpause,
     IdleCDOEpochVariant._msgSender,if_true]
   repeat' hoare_step
@@ -140,14 +140,14 @@ theorem epoch_unpause_preserves_ClosureInvD {s t : ContractState} {v : Unit}
 
 theorem epoch_pause_controlFrame : Hoare controlFrm IdleCDOEpochVariant.pause := by
   simp only [IdleCDOEpochVariant.pause,IdleCDOEpochVariant._checkOnlyOwnerOrGuardian,
-    IdleCDOEpochVariant.owner,IdleCDOEpochVariant._checkNotAuthorized,
+    IdleCDOEpochVariant._checkOnlyOwner,IdleCDOEpochVariant.owner,IdleCDOEpochVariant._checkNotAuthorized,
     IdleCDOEpochVariant._pause,IdleCDOEpochVariant._msgSender,if_true]
   repeat' hoare_step
   controlFrame_side
 
 theorem epoch_emergencyShutdown_controlFrame : Hoare controlFrm IdleCDOEpochVariant.emergencyShutdown := by
   simp only [IdleCDOEpochVariant.emergencyShutdown,IdleCDOEpochVariant._checkOnlyOwnerOrGuardian,
-    IdleCDOEpochVariant.owner,IdleCDOEpochVariant._checkNotAuthorized,
+    IdleCDOEpochVariant._checkOnlyOwner,IdleCDOEpochVariant.owner,IdleCDOEpochVariant._checkNotAuthorized,
     IdleCDOEpochVariant._emergencyShutdown,IdleCDOEpochVariant.paused,
     IdleCDOEpochVariant._pause,IdleCDOEpochVariant._msgSender,if_true]
   repeat' hoare_step
