@@ -117,14 +117,19 @@ def ddExpectedInt (X : ContractState) : Uint256 :=
     EVM.Uint256.sub (X.readSlot expectedEpochInterestSlot) (X.readSlot pendingWithdrawFeesSlot)
   else 0
 
-/-- `_projectedTrancheNAV(interest, tranche, amount)`. -/
+/-- `_projectedTrancheNAV(interest, tranche, amount)`: the interest enters the projected NAV net of
+the performance fee, charged on the interest in excess of the epoch's management fees (the projected
+fee plus `unclaimedFees` accrued since `openingUnclaimedFees`). -/
 def projectedTrancheNAVValue (X : ContractState) (interest : Uint256) (tr : Address) (amount : Uint256) : Uint256 :=
   let savedSum := EVM.Uint256.add (X.readSlot lastNAVAASlot) (X.readSlot lastNAVBBSlot)
   let nav := EVM.Uint256.add savedSum amount
   let trancheNAV := EVM.Uint256.add (lastSavedNAVValue X tr) amount
   let rem := ddRemaining X X.blockTimestamp
   let managementFees := managementFeeValue X nav rem
-  let netNav := EVM.Uint256.sub (EVM.Uint256.add nav interest) managementFees
+  let epochMgmtFees := EVM.Uint256.sub (EVM.Uint256.add managementFees (X.readSlot unclaimedFeesSlot))
+    (X.readSlot IdleCDOEpochVariant.openingUnclaimedFees.slot)
+  let netInterest := EVM.Uint256.sub interest (performanceFeeValue X interest epochMgmtFees)
+  let netNav := EVM.Uint256.sub (EVM.Uint256.add nav netInterest) managementFees
   let gain := (virtualPriceValue X tr netNav nav trancheNAV managementFees).2
   Core.Int256.toUint256 (Core.Int256.add (toInt256 trancheNAV) gain)
 
@@ -148,6 +153,16 @@ theorem projectedTrancheNAV_value {interest : Uint256} {tr : Address} {amount : 
   astepK rm hrm
   peel mf s3 hmf
   obtain ⟨hmfv, c0, r0, rfl⟩ := calculateManagementFee_value _ _ hmf
+  ggetK uf huf
+  ggetK ouf houf
+  astepK mpu hmpu
+  astepK emf hemf
+  have huf' : uf = s.readSlot unclaimedFeesSlot := huf
+  have houf' : ouf = s.readSlot IdleCDOEpochVariant.openingUnclaimedFees.slot := houf
+  peel pf s5 hpf
+  obtain ⟨hpfv, rfl⟩ := performanceFee_value hpf
+  have hpfv' : pf = performanceFeeValue s interest emf := hpfv
+  astepK ni hni
   astepK nwi hnwi
   astepK nn hnn
   peel vpg s4 hvpg
@@ -158,7 +173,8 @@ theorem projectedTrancheNAV_value {interest : Uint256} {tr : Address} {amount : 
   subst hv
   simp only [virtualPriceValue_withCallsRd] at hvpgv
   have hgain : vpg.2 = (virtualPriceValue s tr nn nv tn mf).2 := congrArg Prod.snd hvpgv
-  rw [hpr, hgain, hnn, hnwi, hmfv, hrm, heed, hnowv, htn, hltv, hnv, hss, hla, hlb]
+  rw [hpr, hgain, hnn, hnwi, hni, hpfv', hemf, hmpu, huf', houf', hmfv, hrm, heed, hnowv, htn, hltv, hnv, hss,
+    hla, hlb]
   rfl
 
 /-- Shares minted by a mid-epoch deposit (`depositDuringEpoch`). -/
