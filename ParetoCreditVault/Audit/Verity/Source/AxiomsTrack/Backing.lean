@@ -7,6 +7,13 @@ import ParetoCreditVault.Audit.Verity.Source.BackingAccountingArithmetic
 /-!
 Axiom audit, track `Backing` (CDO backing invariant `BackingInv` and the A-P2
 bridge). Every entry must list only `propext`, `Classical.choice` and `Quot.sound`.
+
+One entry per non-private theorem of the five imported modules. The two private
+theorems (`BackingDeploy.initialize_owner_field`,
+`BackingFinalize.nav_with_zero_gain`) cannot be named from this file; their
+axioms are included in the entries of the theorems that use them
+(`BackingDeploy.run_owner_field`, `BackingFinalize.accounting_empty_AA`,
+`BackingFinalize.accounting_empty_BB`).
 -/
 
 namespace ParetoCreditVault.Audit.Verity.Source
@@ -21,6 +28,31 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms BackingRead.accrue_read_sum_of_wiring
 #print axioms BackingRead.lifecycle_accrue_read_sum
 
+#print axioms BackingDeploy.scalar_writeSlot
+#print axioms BackingDeploy.scalar_writeAddr
+#print axioms BackingDeploy.scalar_writeMap2
+#print axioms BackingDeploy.scalar_context
+#print axioms BackingDeploy.scalar_addr
+#print axioms BackingDeploy.scalar_approve
+#print axioms BackingDeploy.scalar_strategy_approve
+#print axioms BackingDeploy.scalar_constructor
+#print axioms BackingDeploy.scalar_switch
+#print axioms BackingDeploy.scalar_enter
+#print axioms BackingDeploy.scalar_hop
+#print axioms BackingDeploy.scalar_viewWord
+#print axioms BackingDeploy.scalar_adapter
+#print axioms BackingDeploy.scalar_deploy
+#print axioms BackingDeploy.scalar_twoAddrAdapter
+#print axioms BackingDeploy.scalar_allowance
+#print axioms BackingDeploy.scalar_strategy_allowance
+#print axioms BackingDeploy.scalar_wordField
+#print axioms BackingDeploy.scalar_links
+#print axioms BackingDeploy.scalar_transition
+#print axioms BackingDeploy.scalar_external
+#print axioms BackingDeploy.scalar_initializeStrategy
+#print axioms BackingDeploy.scalar_whitelist
+#print axioms BackingDeploy.scalar_setAprs
+#print axioms BackingDeploy.scalar_initializeCdo
 #print axioms BackingDeploy.run_scalars
 #print axioms BackingDeploy.run_scalar_zeros
 #print axioms BackingDeploy.run_feeReceiver_zero
