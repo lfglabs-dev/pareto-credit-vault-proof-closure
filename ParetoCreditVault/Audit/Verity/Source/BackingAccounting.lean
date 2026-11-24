@@ -1,4 +1,4 @@
-import ParetoCreditVault.Audit.Verity.Source.BackingDefs
+import ParetoCreditVault.Audit.Verity.Source.BackingRead
 import ParetoCreditVault.Audit.Verity.Source.BackingAccountingArithmetic
 import ParetoCreditVault.Audit.Common.Exec
 
@@ -82,5 +82,131 @@ theorem accounting_not_preserving : ∀ f ∈ ([0, 1] : List Uint256),
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl <;> constructor
   all_goals first | (constructor <;> try unfold SupplyZeroImpliesNavZero <;> decide) | exact ofViolation (by decide)
+
+open Steps Invariant
+
+theorem accepted_zero_supply_delta {s t : ContractState} {tr : Address}
+    {nav last own fees p : Uint256} {g : Int256}
+    (hz : Price1Proof.supplyOf s tr = 0)
+    (h : IdleCDOCreditVault._virtualPriceAux tr nav last own fees s = .success (p,g) t) :
+    g = toInt256 0 := by
+  unfold IdleCDOCreditVault._virtualPriceAux at h
+  rw [bindM_success] at h
+  obtain ⟨sup, v, hs, h⟩ := h
+  obtain ⟨w, hw, _⟩ := Price1Proof.trancheSupply_eq tr s
+  rw [hw] at hs
+  cases hs
+  simp only [hz, beq_self_eq_true, if_true] at h
+  rw [bindM_success] at h
+  obtain ⟨_, _, _, h⟩ := h
+  obtain ⟨hp, _⟩ := pure_success.mp h
+  cases hp
+  rfl
+
+private theorem skim_sender_zero (s : ContractState) (hw : DeploymentWiring s)
+    (hb : BackingInv s) :
+    (skimState s (tokenOf s)).storageWords (.scoped (tokenOf s).toNat (.map 0 s.thisAddress)) = 0 := by
+  let tok := tokenOf s
+  let bal := s.storageWords (.scoped tok.toNat (.map 0 s.thisAddress))
+  let dst := s.readAddrSlot feeReceiverSlot
+  change (underlyingsToState s dst bal).storageWords (.scoped tok.toNat (.map 0 s.thisAddress)) = 0
+  unfold underlyingsToState
+  split
+  · rename_i hz
+    exact beq_iff_eq.mp hz
+  · let w := s.enterHop s.thisAddress tok
+    change (s.exitHop (erc20TransferState w dst bal) s.thisAddress tok).storageWords _ = 0
+    rw [ClaimCore.exitHop_scoped_callee s _ _ tok (natne hw.cdo.ne_tok) _ rfl]
+    have henter : w.readMap 0 s.thisAddress = bal :=
+      ClaimCore.enterHop_plainNonSlot s s.thisAddress tok (.map 0 s.thisAddress) rfl
+    have hn : s.thisAddress ≠ dst := hb.feeReceiver_ne.symm
+    have hsender : w.sender = s.thisAddress := rfl
+    simp [erc20TransferState, erc20Move, hsender, mapState, ContractState.writeMap,
+      hn, Ne.symm hn, henter, Core.Uint256.sub_self, EVM.Uint256.sub]
+
+theorem lifecycleEntry_zero_underlying {s u : ContractState} (hw : DeploymentWiring s)
+    (hb : BackingInv s) (hu : G5Price.lifecycleAccountingEntry s u) : tokenBalOf u = 0 := by
+  obtain ⟨e,c,r,rfl⟩ := hu
+  let a := skimState s (tokenOf s)
+  have hk : AddrKeep s a := keep_underlyingsTo s _ _ (natne hw.cdo.ne_tok)
+  have ht : a.readAddrSlot IdleCDOCreditVault.token.slot = tokenOf s :=
+    congrArg wordToAddress (hk.keys (.addr _) trivial)
+  change (a.storageWords (.scoped (a.readAddrSlot IdleCDOCreditVault.token.slot).toNat
+    (.map 0 a.thisAddress))).val = 0
+  rw [ht, hk.this_eq, skim_sender_zero s hw hb] <;> rfl
+
+private theorem lifecycleEntry_strategy_frame {s u : ContractState} (hw : DeploymentWiring s)
+    (hu : G5Price.lifecycleAccountingEntry s u) : stratBalOf u = stratBalOf s := by
+  obtain ⟨e,c,r,rfl⟩ := hu
+  let a := skimState s (tokenOf s)
+  have hk : AddrKeep s a := keep_underlyingsTo s _ _ (natne hw.cdo.ne_tok)
+  have ht : a.readAddrSlot IdleCDOCreditVault.strategyToken.slot = strategyOf s :=
+    (hw.cdo.of_keep hk).stratTok_eq
+  change (a.storageWords (.scoped (a.readAddrSlot IdleCDOCreditVault.strategyToken.slot).toNat
+    (.map 101 a.thisAddress))).val = _
+  rw [ht, hk.this_eq]
+  unfold stratBalOf
+  rw [hw.cdo.stratTok_eq]
+  apply congrArg Core.Uint256.val
+  exact underlyingsTo_frame s _ _ _ (by simp [OwnAlias, natne hw.cdo.ne_strat.symm])
+    (by simp [WfKey, StorageKey.isPlainNonSlot]) (by simp)
+
+theorem lifecycleEntry_backing {s u : ContractState} (hi : InvFacts s) (hb : BackingInv s)
+    (hu : G5Price.lifecycleAccountingEntry s u) : BackingInv u := by
+  obtain ⟨hthis, hslot, haddr, hsupply⟩ := G5Price.lifecycleAccountingEntry_priceView hi hu
+  have hbal := lifecycleEntry_strategy_frame hi.deployment hu
+  constructor
+  · simpa only [pendingMgmtFeesOf, unclaimedFeesOf, Price1.pendingManagementFeesOf,
+      Price1.unclaimedFeesOf, hslot] using hb.fees_le
+  · simpa only [navAAOf, navBBOf, pendingMgmtFeesOf, unclaimedFeesOf, Price1.pendingManagementFeesOf,
+      Price1.unclaimedFeesOf, hslot, hbal] using hb.backing
+  · simpa only [SupplyZeroImpliesNavZero, navAAOf, navBBOf, hslot, haddr, hsupply] using hb.supplyZero
+  · rw [haddr, hthis]; exact hb.feeReceiver_ne
+  · rw [haddr, hthis]; exact hb.owner_ne
+
+theorem lifecycle_read_backed {s u s1 s2 : ContractState} {nav : Uint256}
+    {ctx : Contracts.ExecutableCallContext} (hw : DeploymentWiring s) (hb : BackingInv s)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hu : G5Price.lifecycleAccountingEntry s u)
+    (ha : IdleCDOCreditVault._accrueManagementFee ctx u = .success () s1)
+    (hn : IdleCDOCreditVault.getContractValue ctx s1 = .success nav s2) :
+    nav.val + unclaimedFeesOf s1 = stratBalOf s := by
+  simpa only [lifecycleEntry_zero_underlying hw hb hu, Nat.add_zero,
+    lifecycleEntry_strategy_frame hw hu] using BackingRead.lifecycle_accrue_read_sum hw href hu ha hn
+
+theorem lifecycle_split_backed {s u s1 s2 : ContractState} {nav : Uint256}
+    {ctx : Contracts.ExecutableCallContext} (hi : InvFacts s) (hb : BackingInv s)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hu : G5Price.lifecycleAccountingEntry s u)
+    (ha : IdleCDOCreditVault._accrueManagementFee ctx u = .success () s1)
+    (hn : IdleCDOCreditVault.getContractValue ctx s1 = .success nav s2) :
+    let aa := navAAOf u
+    let bb := navBBOf u
+    let sa := (Price1Proof.supplyOf u (u.readAddrSlot IdleCDOCreditVault.AATranche.slot)).val
+    let sb := (Price1Proof.supplyOf u (u.readAddrSlot IdleCDOCreditVault.BBTranche.slot)).val
+    let fees := pendingMgmtFeesOf s1
+    let ratio := (u.readSlot IdleCDOCreditVault.trancheAPRSplitRatio.slot).val
+    let skip := u.readSlot IdleCDOCreditVault.skipDefaultCheck.slot != 0
+    (aa : Int) + savedDelta sa aa bb true skip nav.val fees ratio +
+      (bb + savedDelta sb bb aa false skip nav.val fees ratio) + unclaimedFeesOf s1 ≤ stratBalOf s := by
+  dsimp only
+  have he := lifecycleEntry_backing hi hb hu
+  have hr := lifecycle_read_backed hi.deployment hb href hu ha hn
+  by_cases h : 0 < navAAOf u + navBBOf u
+  · rw [recombine _ _ _ _ he.navAA_zero he.navBB_zero h]
+    omega
+  · have za : navAAOf u = 0 := by omega
+    have zb : navBBOf u = 0 := by omega
+    simp only [za, zb, zero_saved]
+    omega
+
+theorem lifecycle_read_signed {s u s1 s2 : ContractState} {nav : Uint256}
+    {ctx : Contracts.ExecutableCallContext} (hw : DeploymentWiring s) (hb : BackingInv s)
+    (cap : stratBalOf s < 2^255) (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hu : G5Price.lifecycleAccountingEntry s u)
+    (ha : IdleCDOCreditVault._accrueManagementFee ctx u = .success () s1)
+    (hn : IdleCDOCreditVault.getContractValue ctx s1 = .success nav s2) : nav.val < 2^255 := by
+  have h := lifecycle_read_backed hw hb href hu ha hn
+  omega
 
 end ParetoCreditVault.Audit.Verity.Source.BackingAccounting
