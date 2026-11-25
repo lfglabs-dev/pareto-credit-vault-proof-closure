@@ -324,6 +324,8 @@ theorem run_feeReceiver_zero (cdo strategy token aa bb owner manager borrower fu
   obtain ⟨last, hwhite, rfl⟩ := (hopCall_success (show
     (s.exitHop first s.thisAddress strategy).thisAddress ≠ strategy from hd)).mp hw
   obtain ⟨_, _, _, _, _, _, _, _, _, hpark, _⟩ := Initialization.strategy_initialize_observations hinit
+  have hx : (s.exitHop first s.thisAddress strategy).thisAddress = s.thisAddress := rfl
+  rw [hx] at hwhite ⊢
   have hwpark := (Initialization.strategy_whitelist_observations hwhite).2.2.2
   rw [Invariant.exitHop_scoped_other_word _ _ _ _ _ _ hn hs, hwpark _ (by simp),
     Invariant.enterHop_scoped_other _ _ _ _ _ hn hs,
