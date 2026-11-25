@@ -89,9 +89,18 @@ theorem backingRequest_keyring_self_false : ∃ s t v,
   exact ⟨selfBefore, t, v, selfBefore_wiring, selfBefore_refines, selfBefore_premise,
     selfBefore_backing, h, hn⟩
 
-theorem backingRequest_false : ¬ Pending.BackingRequest := by
+/-- Local copy of the base request conjunct as stated before `CdoDoesNotRequestItself`
+was added (integ2 06edfa4e). -/
+def BackingRequestBaseNoSelf : Prop :=
+  ∀ {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {tr : Address}
+    {s t : ContractState} {v : Uint256},
+    DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) →
+    s.readAddrSlot keyringSlot = zeroAddress → Pending.RecoveryOpenOrInstant s → BackingInv s →
+    IdleCDOEpochVariant.requestWithdraw ctx amount tr s = .success v t → BackingInv t
+
+theorem backingRequest_false : ¬ BackingRequestBaseNoSelf := by
   intro h
   obtain ⟨s, t, v, hD, hr, hk, hp, hb, hs, hn⟩ := backingRequest_base_self_false
-  exact hn (h.1 hD hr hk hp hb hs)
+  exact hn (h hD hr hk hp hb hs)
 
 end ParetoCreditVault.Audit.Verity.Source.BackingRequestSelfCE
