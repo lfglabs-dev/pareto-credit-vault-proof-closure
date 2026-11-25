@@ -118,8 +118,11 @@ def Entry.before (e : Entry) : ContractState := Keyring.Witness.withKeyring <|
   | .request => CdoRequestNonvacuity.before
 
 theorem entry_wiring (e : Entry) : DeploymentWiring e.before := by
-  cases e <;> refine ⟨?_,?_,?_,?_,?_,?_⟩
-  all_goals first | (constructor <;> decide +kernel) | decide +kernel
+  cases e
+  · exact KeyringBridge.config_deployment DepositNonvacuity.before_InvD.1.deployment
+  · exact KeyringBridge.config_deployment DepositNonvacuity.before_InvD.1.deployment
+  · exact KeyringBridge.config_deployment EpochFinancialWitness.during_before_wiring
+  · exact KeyringBridge.config_deployment CdoRequestNonvacuity.before_deployState.deployment
 
 theorem entry_refines (e : Entry) :
     RefinesPareto Steps.Witness.ctx e.before.thisAddress (strategyOf e.before) (tokenOf e.before) := by
