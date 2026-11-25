@@ -204,8 +204,9 @@ theorem skim_cash_word {s : ContractState} {strat tok aa bb : Address}
   have hdst : s.thisAddress ≠ s.readAddrSlot feeReceiverSlot := hb.feeReceiver_ne.symm
   have htok : s.readAddrSlot tokenAddrSlot = tok := hw.tok_eq
   have he : (s.enterHop s.thisAddress tok).readMap 0 s.thisAddress = s.storageWords k := by
-    simpa only [k, toInner, if_pos rfl] using
-      (enter_sw s s.thisAddress tok k (natne hw.ne_tok.symm) (by intro _; rfl))
+    have h0 := enter_sw s s.thisAddress tok k (natne hw.ne_tok.symm) (by intro _; rfl)
+    simp only [k, toInner, if_true, ite_true] at h0
+    exact h0
   unfold skimState underlyingsToState
   split
   · rename_i hz
@@ -216,7 +217,9 @@ theorem skim_cash_word {s : ContractState} {strat tok aa bb : Address}
     simp only [toInner, if_pos rfl]
     change (erc20Move (s.enterHop s.thisAddress tok) s.thisAddress
       (s.readAddrSlot feeReceiverSlot) (s.storageWords k)).readMap 0 s.thisAddress = 0
-    simp [erc20Move, request_map_readMap, hdst, he, Core.Uint256.sub_self]
+    simp only [erc20Move, request_map_readMap, hdst, he]
+    simp
+    exact Core.Uint256.sub_self _
 
 theorem skim_cash_of_success {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}
     {s t : ContractState} (href : RefinesPareto ctx s.thisAddress strat tok)
