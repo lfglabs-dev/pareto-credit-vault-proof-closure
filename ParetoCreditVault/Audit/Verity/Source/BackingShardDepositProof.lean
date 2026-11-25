@@ -1,6 +1,7 @@
 import ParetoCreditVault.Audit.Verity.Source.BackingPending
 import ParetoCreditVault.Audit.Verity.Source.BackingShardAccounting
 import ParetoCreditVault.Audit.Verity.Source.FeeFloorShardDeposit
+import ParetoCreditVault.Audit.Verity.Source.BackingShardWriteOff
 
 /-!
 A-P2 backing, shard B2 (`depositAA` / `depositBB` / `depositDuringEpoch`, base and
@@ -26,7 +27,7 @@ open _root_.Verity
 open ParetoCreditVault.Audit.Common.Exec
 open ParetoCreditVault.Audit.Verity.Source
 open ParetoCreditVault.Audit.Verity.Source.Cdo
-open BackingDefs
+open BackingDefs BackingShardAccounting BackingShardWriteOff
 
 /-- Arithmetic core: the deposit effect on the `BackingInv` observations. -/
 theorem backingInv_of_effect {u t : ContractState} (hb : BackingInv u) (amt : Nat)
