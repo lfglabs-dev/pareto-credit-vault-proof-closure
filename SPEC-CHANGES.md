@@ -759,10 +759,17 @@ The formula statement (`CorrectEpochInterest`) is unchanged: pending fees, durat
 APR and adjustment are outside `AccW`, so they are still read from `s` (proved via
 `prelude_slot`).
 
-### 8.1 `Interest1Start.startPrelude` (new), `Interest1Start.prelude_slot` (new)
+### 8.1 `Interest1Start.startPrelude` (new), `Interest1Start.startPrelude_eq` (new), `Interest1Start.prelude_slot` (new)
+`startPrelude s` is the approved reference state `epochPrelude s strat tok`; it is only a
+name that reads `strat`/`tok` from the pre-state's own wiring slots (212/207), so that
+`StartNavState s u` keeps its two-argument signature. `startPrelude_eq` proves the
+identification: under `CdoWired strat tok aa bb s`, `startPrelude s = epochPrelude s strat tok`.
 ```lean
 def startPrelude (s : ContractState) : ContractState :=
   epochPrelude s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot) (s.readAddrSlot IdleCDOEpochVariant.token.slot)
+
+theorem startPrelude_eq {strat tok aa bb : Address} {s : ContractState}
+    (hw : CdoWired strat tok aa bb s) : startPrelude s = epochPrelude s strat tok
 
 theorem prelude_slot {strat tok aa bb : Address} {s : ContractState}
     (hw : CdoWired strat tok aa bb s) (n : Nat) (hn : ¬ AccW (.slot n)) :

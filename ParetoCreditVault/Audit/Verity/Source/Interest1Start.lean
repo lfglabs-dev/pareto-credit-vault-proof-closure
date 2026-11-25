@@ -217,6 +217,13 @@ structure StartNavState (s u : ContractState) : Prop where
     u.readSlot n = (startPrelude s).readSlot n
   strategy_world : KeyAgree (fun c => c ≠ (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat) (startPrelude s) u
 
+/-- `startPrelude s` is exactly the approved reference state `epochPrelude s strat tok`
+at the CDO's wiring. -/
+theorem startPrelude_eq {strat tok aa bb : Address} {s : ContractState}
+    (hw : CdoWired strat tok aa bb s) : startPrelude s = epochPrelude s strat tok := by
+  show epochPrelude s (s.readAddrSlot 212) (s.readAddrSlot 207) = _
+  rw [hw.strat_eq, hw.tok_eq]
+
 theorem prelude_slot {strat tok aa bb : Address} {s : ContractState}
     (hw : CdoWired strat tok aa bb s) (n : Nat) (hn : ¬ AccW (.slot n)) :
     (epochPrelude s strat tok).readSlot n = s.readSlot n :=

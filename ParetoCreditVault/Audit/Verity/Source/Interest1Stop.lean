@@ -1665,7 +1665,7 @@ theorem cash_composition :
     (startCtx := Witness.ctx) (stopCtx := Witness.ctx) (aa := Witness.aa) (bb := Witness.bb)
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
     (by constructor <;> decide +kernel)
-    (aa₀ := Witness.aa) (bb₀ := Witness.bb)
+    (strat₀ := Witness.strat) (tok₀ := Witness.tok) (aa₀ := Witness.aa) (bb₀ := Witness.bb)
     (by rw [initial_this]; exact pareto_refines Witness.cdo Witness.strat Witness.tok)
     (by constructor <;> decide +kernel) start_success trace
     (by rw [stopping_this]; exact pareto_refines Witness.cdo Witness.strat Witness.tok) stop_inv
