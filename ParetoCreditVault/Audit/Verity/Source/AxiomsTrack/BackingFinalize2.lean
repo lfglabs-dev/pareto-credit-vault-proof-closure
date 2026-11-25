@@ -1,5 +1,6 @@
 import ParetoCreditVault.Audit.Verity.Source.BackingShardFinalize
 import ParetoCreditVault.Audit.Verity.Source.BackingFinalizePremised
+import ParetoCreditVault.Audit.Verity.Source.BackingFinalizeProved
 
 /-!
 Axiom audit, B7 (`Pending.BackingFinalize`). Every entry must list only
@@ -19,5 +20,9 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms BackingFinalizePremised.trancheGainOf_zero
 #print axioms BackingFinalizePremised.seedQ_gain_zero
 #print axioms BackingFinalizePremised.backingFinalize_prePremised
+#print axioms BackingFinalizeProved.finalActiveNAV_lt
+#print axioms BackingFinalizeProved.finalizeDefault_recovery_bound
+#print axioms BackingFinalizeProved.preAccounting_of
+#print axioms BackingFinalizeProved.backingFinalize_proved
 
 end ParetoCreditVault.Audit.Verity.Source
