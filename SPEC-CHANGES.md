@@ -817,7 +817,7 @@ theorem prelude_slot {strat tok aa bb : Address} {s : ContractState}
   `G5Interest.after_refines`).
 - `FeeFloorShardA.feeFloorStart_proved`: unchanged (it already stepped through the skim and accounting).
 
-## 9. A-P2 CDO token backing — per-entry-point obligations (operator decision (a))
+## 9. A-P2 CDO token backing — per-entry-point obligations (operator decisions (a) and Gen-2 premises)
 
 New file `Pending`-namespace obligations in `BackingPending.lean`, on the `FeeFloor*` pattern
 (one `Prop` per public entry point; each is discharged by a `*_proved` theorem in a
@@ -827,12 +827,12 @@ New file `Pending`-namespace obligations in `BackingPending.lean`, on the `FeeFl
 |---|---|---|
 | `BackingAccounting` (B0, existing) | `updateAccounting` | `RefinesPareto`, `CdoWired` |
 | `BackingDeploy` (B1) | `Deployment.run` | `Fresh`, address distinctness |
-| `BackingDeposit` (B2) | `depositAA`, `depositBB`, `depositDuringEpoch` (base, keyring = 0) and the three keyring-plane variants | `DeploymentWiring`, `RefinesPareto` |
-| `BackingRequest` (B3) | `requestWithdraw` (both planes), `claimWithdrawRequest`, `claimInstantWithdrawRequest` | same |
+| `BackingDeposit` (B2) | `depositAA`, `depositBB`, `depositDuringEpoch` (base, keyring = 0) and the three keyring-plane variants | `DeploymentWiring`, `RefinesPareto`, **plus** `StratBalLeSupply` |
+| `BackingRequest` (B3) | `requestWithdraw` (both planes), `claimWithdrawRequest`, `claimInstantWithdrawRequest` | same, **plus** `RecoveryOpenOrInstant` (requests) / `CdoDoesNotRequestItself` (claims) |
 | `BackingWriteOff` (B4) | `writeOffDeposit` | same |
 | `BackingStart` (B5) | `startEpoch` | same |
 | `BackingStop` (B6) | `stopEpoch`, `stopEpochWithDuration` (with the `_stopEpoch` performance-fee charge) | same |
-| `BackingFinalize` (B7) | `finalizeDefault` | same, **plus** `0 < supplyAA ∨ 0 < supplyBB` |
+| `BackingFinalize` (B7) | `finalizeDefault` | same, **plus** `0 < supplyAA` |
 | `BackingPreserve` (B8) | any entry with `Hoare backingFrame` | — |
 
 `BackingAll` is their conjunction.
@@ -845,3 +845,28 @@ hence `BackingInv`) fails. `BackingFinalize` therefore assumes the nonempty-tran
 `G5Price.APNonempty` (a conjunct of `G5PriceDomain`), see
 `Pending.backingFinalize_premise_of_apNonempty`; no theorem consuming `G5PriceDomain` gains a
 hypothesis. The counterexample is kept as the evidence that the premise is necessary.
+
+### 9.1 Gen-2 operator-approved premises (commit `20f325cc`)
+
+Each premise is exactly the hypothesis violated by a kernel-checked counterexample to the
+unpremised statement. The unpremised statements are kept in `BackingPending.lean` as
+`BackingDepositUnpremised`, `BackingRequestUnpremised` and `BackingFinalizeUnpremised`. The
+refutations `backingDeposit_false`, `backingRequest*_false` and `backingFinalize_false` now target
+those, so the necessity evidence stays checked.
+
+| Premise | Where | Refuting witness without it | Discharge in practice |
+|---|---|---|---|
+| `aa ≠ bb` | new field `Steps.CdoWired.aa_ne_bb` (hence `DeploymentWiring.cdo`) | aliased-tranche states in `DepositAliasCE`, `BackingShardAccounting.alias_*`, `BackingShardStart.aliasStart_*`, `BackingShardStop.aliasRunning_*` (B0/B5/B6) | `Deployment.run_*` take `hab : aa ≠ bb` (callers already supplied `htranches`); witnesses check it by `decide +kernel` |
+| `StratBalLeSupply s` | B2, all six conjuncts | `BackingShardDeposit.baseCE` / `epochCE` (CDO strategy balance `2^256 − 10`, supply `0`: the 1:1 mint wraps) | ERC-20 conservation of the strategy token |
+| `RecoveryOpenOrInstant s` (strategy slot 225 low byte `= 0` ∨ `epochDuration = 0`) | B3 `requestWithdraw`, both planes | `BackingShardRequest.request_base_false` / `request_keyring_false` | default recovery not finalized, or instant epochs |
+| `Invariant.CdoDoesNotRequestItself s` (`sender ≠ thisAddress`) | B3 `claimWithdrawRequest`, `claimInstantWithdrawRequest` | `BackingShardRequest.claim_false` / `claimInstant_false` | `InvFacts.cdo_no_receipts` |
+| `0 < supplyAA` (option (b)) | B7 `finalizeDefault` (replaces `supplyAA ∨ supplyBB`) | `BackingShardFinalize.backingFinalize_false` (AA empty, BB saved NAV 0) | `G5Price.APNonempty` in `G5PriceDomain`; `Pending.backingFinalize_premise_of_apNonempty` shows it strengthens the old premise |
+
+Consequential restatements (no new hypotheses): `DepositAliasCE.wired`/`deployed` →
+`not_wired`/`excluded_DeployState`, `depositAA_breaks_RunningInvD` →
+`depositAA_alias_breaks_checkpoint`; `BackingShardAccounting.alias_wired` → `alias_not_wired`
+with bridges `updateAccountingBacking_of_ne`, `backingAccounting_of_ne`;
+`backingStart_of_ne`, `backingStop_of_ne` (Ne-form → `Pending` form).
+`InvariantEpochKeyring.entry_wiring` now derives `DeploymentWiring` via
+`KeyringBridge.config_deployment` (commit `9078af0d`; it replaces a `decide +kernel` that ran out
+of memory).
