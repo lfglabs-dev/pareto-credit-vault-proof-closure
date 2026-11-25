@@ -1,5 +1,6 @@
 import ParetoCreditVault.Audit.Verity.Source.BackingPending
 import ParetoCreditVault.Audit.Verity.Source.BackingShardAccounting
+import ParetoCreditVault.Audit.Verity.Source.FeeFloorShardDeposit
 
 /-!
 A-P2 backing, shard B2 (`depositAA` / `depositBB` / `depositDuringEpoch`, base and
@@ -52,5 +53,43 @@ theorem stratBal_add_noWrap {bal sup amount : Uint256} (hle : bal.val ≤ sup.va
     (hm : sup.val + amount.val < Core.Uint256.modulus) :
     (EVM.Uint256.add bal amount).val = bal.val + amount.val :=
   Core.Uint256.addNoWrap (by omega)
+
+open ParetoCreditVault.Audit.Verity.Source.Strategy in
+open ParetoCreditVault.Audit.Verity.Source.Steps in
+open ParetoCreditVault.Audit.Verity.Source.Invariant in
+/-- The strategy `deposit` checks the strategy-token supply add (slot 103). -/
+theorem strategy_deposit_mint_checked {ctx : Contracts.ExecutableCallContext}
+    {amount : Uint256} {u t : ContractState} {v : Uint256}
+    (hUT : u.thisAddress ≠ u.readAddrSlot 204) (hpos : amount > 0)
+    (h : IdleCreditVault.deposit ctx amount u = .success v t) :
+    ((hopEffect u (u.readAddrSlot 204) (fun w =>
+      erc20TransferFromState w u.sender u.thisAddress amount)).readSlot 103).val + amount.val
+      < Core.Uint256.modulus := by
+  unfold IdleCreditVault.deposit at h
+  peel _x s1 hown
+  obtain ⟨hs1, hsend⟩ := request_onlyCDO_state hown
+  obtain rfl := hs1.symm
+  peel snd s2 hsender
+  obtain ⟨rfl, hs2⟩ := msgSender_inv hsender
+  obtain rfl := hs2.symm
+  clear hown hsender
+  dsimp only at h
+  rw [if_pos hpos] at h
+  peel ut s3 hut
+  obtain ⟨hut', hs3⟩ := getStorageAddr_inv hut
+  obtain rfl := hs3.symm
+  subst hut'
+  peel self s4 hself
+  obtain ⟨rfl, hs4⟩ := contractAddress_inv hself
+  obtain rfl := hs4.symm
+  peel _y s5 hstf
+  unfold IdleCreditVault._safeTransferFrom at hstf
+  rw [bindM_success] at hstf
+  obtain ⟨ok, s6, hhop, hreq⟩ := hstf
+  obtain ⟨-, rfl⟩ := require_inv hreq
+  have hJ := hopCall_effect hUT (fun u t w hb => (erc20_transferFrom_success hb).2) hhop
+  obtain ⟨e1, c1, r1, rfl⟩ := hJ.exists'
+  peel _z s7 hmint
+  simpa using strategy_mint_checked hmint
 
 end ParetoCreditVault.Audit.Verity.Source.BackingShardDepositProof
