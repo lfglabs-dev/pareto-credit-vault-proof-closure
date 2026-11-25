@@ -2,10 +2,9 @@ import ParetoCreditVault.Audit.Verity.Source.BackingShardStop
 import ParetoCreditVault.Audit.Verity.Source.BackingShardAccounting
 
 /-!
-Gen-2 Backing, start/stop proofs (B5/B6) conditional on the accounting shard
-`UpdateAccountingBackingNe` (`hacc`). The statements of the two walks are
-`StartFromAcc` / `StopFromAcc`; the `_proved_of` bridges compose them with
-`backingStart_of_ne` / `backingStop_of_ne`.
+Gen-2 Backing, start proof (B5) conditional on the accounting shard
+`UpdateAccountingBackingNe` (`hacc`). The walk's statement is `StartFromAcc`;
+`backingStart_proved_of'` composes it with `backingStart_of_ne`.
 -/
 
 namespace ParetoCreditVault.Audit.Verity.Source.BackingShardStopProof
@@ -32,16 +31,8 @@ theorem backingInv_of_frame {s t : ContractState} (hR : Pending.backingFrame.R s
 def StartFromAcc : Prop :=
   BackingShardAccounting.UpdateAccountingBackingNe → BackingShardStart.BackingStartNe
 
-/-- Target of `backingStop_ne_of`. -/
-def StopFromAcc : Prop :=
-  BackingShardAccounting.UpdateAccountingBackingNe → BackingShardStop.BackingStopNe
-
 theorem backingStart_proved_of' (H : StartFromAcc)
     (hacc : BackingShardAccounting.UpdateAccountingBackingNe) : Pending.BackingStart :=
   BackingShardStart.backingStart_of_ne (H hacc)
-
-theorem backingStop_proved_of' (H : StopFromAcc)
-    (hacc : BackingShardAccounting.UpdateAccountingBackingNe) : Pending.BackingStop :=
-  BackingShardStop.backingStop_of_ne (H hacc)
 
 end ParetoCreditVault.Audit.Verity.Source.BackingShardStopProof
