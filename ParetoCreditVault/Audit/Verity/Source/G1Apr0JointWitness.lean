@@ -22,7 +22,8 @@ def funded := (Links.writeKey
   (.scoped 4 (.map2 1 borrower G1Apr0Nonvacuity.requested.thisAddress)) 2000000).writeContractSlot 4 2 102000000
 
 def beforeStop : ContractState :=
-  let q := (funded.writeSlot IdleCDOEpochVariant.isEpochRunning.slot 1).writeSlot IdleCDOEpochVariant._paused.slot 1
+  let q := ((funded.writeSlot IdleCDOEpochVariant.isEpochRunning.slot 1).writeSlot IdleCDOEpochVariant._paused.slot 1).writeSlot
+    IdleCDOEpochVariant.fee.slot 0
   { q with blockTimestamp := 100, sender := (match IdleCDOEpochVariant.owner funded with | .success a _ => a | .revert _ _ => 0) }
 abbrev ctx := G1Apr0Nonvacuity.ctx
 def finished := runStagePost (IdleCDOEpochVariant.stopEpoch ctx 0 100) beforeStop
