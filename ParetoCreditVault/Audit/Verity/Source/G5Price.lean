@@ -198,7 +198,10 @@ inductive FullLifecyclePriceStep : ContractState → ContractState → Prop wher
       (keyring : s.readAddrSlot Steps.keyringSlot = zeroAddress)
       (ap2 : lifecycleNoUnregisteredNavDrop ctx s)
       (call : IdleCDOEpochVariant.depositBB ctx amount s = .success v t) : FullLifecyclePriceStep s t
-  | startEpoch {s t} {ctx : Contracts.ExecutableCallContext} (call : IdleCDOEpochVariant.startEpoch ctx s = .success () t) : FullLifecyclePriceStep s t
+  | startEpoch {s t} {ctx : Contracts.ExecutableCallContext}
+      (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+      (ap2 : lifecycleNoUnregisteredNavDrop ctx s)
+      (call : IdleCDOEpochVariant.startEpoch ctx s = .success () t) : FullLifecyclePriceStep s t
   | requestWithdraw {s t} {ctx : Contracts.ExecutableCallContext} {amount v} {tr : Address}
       (href : Steps.RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
       (keyring : s.readAddrSlot Steps.keyringSlot = zeroAddress)
@@ -341,11 +344,9 @@ theorem price1_full_lifecycle_step {s t : ContractState} (dom : G5PriceDomain s)
     · exact Or.inl hl
     · exact Or.inr (Or.inl hd)
     · exact Or.inr (Or.inr (Or.inl hf))
-  | startEpoch h =>
-    have hp := (Steps.startEpoch_priceAA_frame (strategyOf s) (tokenOf s) _
-      s () t (Invariant.deployment_cdoFrm dom.1.deployment (fun n => n = Steps.priceAASlot)) h).1.keep_eq _ (Or.inl rfl)
-    have he : priceAAOf t = priceAAOf s := congrArg Core.Uint256.val hp
-    omega
+  | startEpoch href ap2 h =>
+    obtain ⟨e,c,r,b,u,ha,hp⟩ := Steps.startEpoch_price_factors href dom.1.deployment h
+    exact Or.inr (Or.inr (Or.inr (lifecycle_accounting_drop dom ⟨e,c,r,rfl⟩ ap2 ha hp drop)))
   | depositAA href hk ap2 h =>
     unfold IdleCDOEpochVariant.depositAA at h
     obtain ⟨tr,q,htr,h⟩ := ParetoCreditVault.Audit.Common.Exec.bindM_success.mp h
@@ -587,7 +588,15 @@ theorem startEpoch_nonvacuous : ∃ t,
   obtain ⟨v,t,h⟩ := ok_of_okB hok
   cases v
   have call := run_success_iff.mp h
-  have st : FullLifecyclePriceStep startBefore t := .startEpoch call
+  have hrefS : RefinesPareto ctx startBefore.thisAddress (strategyOf startBefore) (tokenOf startBefore) := by
+    have hc : startBefore.thisAddress = cdo := by decide +kernel
+    have hs : strategyOf startBefore = strat := by decide +kernel
+    have ht : tokenOf startBefore = tok := by decide +kernel
+    rw [hc,hs,ht]; exact pareto_refines _ _ _
+  have hnav : lifecycleNoUnregisteredNavDrop ctx startBefore := by
+    apply lifecycle_nav_bound_of_formula startBefore_domain.1.deployment hrefS
+    decide +kernel
+  have st : FullLifecyclePriceStep startBefore t := .startEpoch hrefS hnav call
   exact ⟨t,startBefore_domain,call,st,.cons startBefore_domain st (.nil t)⟩
 
 /-- A positive AA withdrawal request exercises the accounting and burn tail. -/

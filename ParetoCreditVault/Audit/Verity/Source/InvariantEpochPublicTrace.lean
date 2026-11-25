@@ -227,8 +227,8 @@ theorem EpochTraceInv.callState {s : ContractState} (hi : EpochTraceInv s)
   by
     have hw : DeploymentWiring (epochCallState s caller time block) := by
       rcases hi.wiring with ⟨hc,hst,haa,hbb,hpb,hfresh⟩
-      rcases hc with ⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11,h12⟩
-      exact ⟨⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11,h12⟩,hst,haa,hbb,hpb,hfresh⟩
+      rcases hc with ⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11,h12,h13⟩
+      exact ⟨⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11,h12,h13⟩,hst,haa,hbb,hpb,hfresh⟩
     exact ⟨hw,hi.running,hi.auxiliary⟩
 
 /-- Root after actual successful fresh generated deployment. This starts a

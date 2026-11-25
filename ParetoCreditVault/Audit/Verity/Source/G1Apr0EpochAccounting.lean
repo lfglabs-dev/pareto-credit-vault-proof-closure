@@ -104,11 +104,14 @@ theorem collectHop_readSlot_frame (s : ContractState) (strat : Address) (n : Nat
 
 /-- Actual collection and fee funding preserve all CDO scalar words. -/
 theorem cashFunding_readSlot_frame {s : ContractState} {strat tok aa : Address}
-    (pendingFees : Uint256) (hI : StopInv strat tok aa s)
-    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot) (n : Nat) :
+    (pendingFees gross : Uint256) (hI : StopInv strat tok aa s)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot) (n : Nat)
+    (hn : n ≠ IdleCDOEpochVariant.unclaimedFees.slot) :
     (stopCashFundingState s strat pendingFees gross).readSlot n = s.readSlot n := by
   have hk := keep_stopCollectFullHop hI hUT
   unfold stopCashFundingState
+  rw [stopPerfChargeState_readSlot _ _ _ _ hn]
+  unfold stopCashPayState
   rw [stopTransferFeeState_readSlot]
   · exact collectHop_readSlot_frame s strat n hI.base.this_ne_strat
   · rw [hk.this_eq]
@@ -137,11 +140,11 @@ theorem generated_running_cash_funding_tail_epoch_nat
   cases ignored
   have hj := stopCashFunding_success hI hUT hfund
   have hf := stopCashFunding_frame ctx strat
-    (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)) pendingFees
+    (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)) pendingFees gross
     ⟨s, hI, hI.base.strat_eq.symm⟩ s () w hI hfund
   have hk := (keep_stopCashFunding pendingFees gross hI hUT).of_jrnl hj
   have hwr : w.readSlot IdleCDOEpochVariant.isEpochRunning.slot ≠ 0 := by
-    rw [stopJrnl_readSlot hj,cashFunding_readSlot_frame pendingFees hI hUT]
+    rw [stopJrnl_readSlot hj,cashFunding_readSlot_frame pendingFees gross hI hUT _ (by decide)]
     exact hrunning
   have hwc : stratTok w strat IdleCreditVault.idleCDO.slot = w.thisAddress := by
     unfold stratTok
@@ -160,7 +163,9 @@ theorem generated_running_cash_funding_tail_epoch_nat
     rw [hj]
     change strategySlot (stopCashFundingState s strat pendingFees gross) strat 216 = _
     have hc := keep_stopCollectFullHop hI hUT
-    unfold stopCashFundingState
+    unfold stopCashFundingState stopPerfChargeState
+    rw [writeSlot_strategySlot]
+    unfold stopCashPayState
     rw [transferFee_strategySlot _ strat _ (by rw [hc.this_eq]; exact hI.base.this_ne_strat)]
     exact collectHop_other s strat hUT 216 (by decide)
   simpa only [hwe] using he

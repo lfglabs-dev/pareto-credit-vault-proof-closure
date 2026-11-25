@@ -112,8 +112,8 @@ theorem baseCE_keyring : baseCE.readAddrSlot keyringSlot = zeroAddress := by dec
 theorem epochCE_keyring : epochCE.readAddrSlot keyringSlot = zeroAddress := by decide +kernel
 
 /-- The counterexamples violate exactly the missing premise. -/
-theorem baseCE_not_premise : ¬ StratBalLeSupply baseCE := by unfold StratBalLeSupply; decide +kernel
-theorem epochCE_not_premise : ¬ StratBalLeSupply epochCE := by unfold StratBalLeSupply; decide +kernel
+theorem baseCE_not_premise : ¬ StratBalLeSupply baseCE := by unfold StratBalLeSupply Pending.StratBalLeSupply; decide +kernel
+theorem epochCE_not_premise : ¬ StratBalLeSupply epochCE := by unfold StratBalLeSupply Pending.StratBalLeSupply; decide +kernel
 
 /-- Each of the six B2 conjuncts fails on a kernel-checked wired, backed pre-state. -/
 theorem backingDeposit_conjuncts_false :
