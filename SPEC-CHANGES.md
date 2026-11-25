@@ -870,3 +870,22 @@ with bridges `updateAccountingBacking_of_ne`, `backingAccounting_of_ne`;
 `InvariantEpochKeyring.entry_wiring` now derives `DeploymentWiring` via
 `KeyringBridge.config_deployment` (commit `9078af0d`; it replaces a `decide +kernel` that ran out
 of memory).
+
+### 9.2 PRICE-1 `startEpoch` step (commit `7ce50f46`)
+
+Gen-2 `startEpoch` now runs `_skimDonatedAssets` and then `_updateAccounting`
+(`IdleCDOEpochVariant` L737–739), so it writes `priceAA`. The former frame lemma
+`Steps.startEpoch_priceAA_frame` ("startEpoch leaves `priceAA` unchanged") is false under the new
+source and has been **deleted**.
+
+| Item | Before | After |
+|---|---|---|
+| `G5Price.FullLifecyclePriceStep.startEpoch` | `(call)` only | `(href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s)) (ap2 : lifecycleNoUnregisteredNavDrop ctx s) (call)`: the same two premises every other accounting entry point (`depositAA/BB`, `requestWithdraw`, …) already carries |
+| `Steps.startEpoch_price_factors` | frame to the checkpoint | factors `t.priceAA = u.priceAA`, where `u` is the post-`_updateAccounting` state of the skimmed prestate |
+| `price1_full_lifecycle_step`, case `startEpoch` | frame (price unchanged) | `startEpoch_price_factors` + `lifecycle_accounting_drop`; it yields the `lifecycleManagementFeeAccrual` disjunct, like the other accounting entries |
+| `G5Price.startEpoch_nonvacuous` | `.startEpoch call` | `.startEpoch hrefS hnav call` (`hnav` via `lifecycle_nav_bound_of_formula`, kernel-checked) |
+
+The PRICE-1 conclusion is unchanged. The added premises are the standard A-P1 refinement (`href`) and
+A-P2 (`ap2`); `Guarantees.lean` uses `G5Price` only through `G5PriceDomain` (L182) and the
+`sourcePriceStep` A-P2 consumer, so no guarantee statement changes (checked by integ-full6).
+
