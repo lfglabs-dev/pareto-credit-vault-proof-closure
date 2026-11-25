@@ -816,3 +816,32 @@ theorem prelude_slot {strat tok aa bb : Address} {s : ContractState}
 - Witnesses are discharged with `pareto_refines` (new `Interest1Stop.Episode.initial_this`,
   `G5Interest.after_refines`).
 - `FeeFloorShardA.feeFloorStart_proved`: unchanged (it already stepped through the skim and accounting).
+
+## 9. A-P2 CDO token backing — per-entry-point obligations (operator decision (a))
+
+New file `Pending`-namespace obligations in `BackingPending.lean`, on the `FeeFloor*` pattern
+(one `Prop` per public entry point; each is discharged by a `*_proved` theorem in a
+`BackingShard*` file, and `PENDING.md` counts the undischarged ones):
+
+| Obligation | Entry points | Domain |
+|---|---|---|
+| `BackingAccounting` (B0, existing) | `updateAccounting` | `RefinesPareto`, `CdoWired` |
+| `BackingDeploy` (B1) | `Deployment.run` | `Fresh`, address distinctness |
+| `BackingDeposit` (B2) | `depositAA`, `depositBB`, `depositDuringEpoch` (base, keyring = 0) and the three keyring-plane variants | `DeploymentWiring`, `RefinesPareto` |
+| `BackingRequest` (B3) | `requestWithdraw` (both planes), `claimWithdrawRequest`, `claimInstantWithdrawRequest` | same |
+| `BackingWriteOff` (B4) | `writeOffDeposit` | same |
+| `BackingStart` (B5) | `startEpoch` | same |
+| `BackingStop` (B6) | `stopEpoch`, `stopEpochWithDuration` (with the `_stopEpoch` performance-fee charge) | same |
+| `BackingFinalize` (B7) | `finalizeDefault` | same, **plus** `0 < supplyAA ∨ 0 < supplyBB` |
+| `BackingPreserve` (B8) | any entry with `Hoare backingFrame` | — |
+
+`BackingAll` is their conjunction.
+
+**Finalize premise.** `BackingFinalize.GuardWitness.guarded_step_not_inductive` exhibits a
+`DeploymentWiring`/`BackingInv`/`RefinesPareto` pre-state with both tranche supplies zero where
+`finalizeDefault` succeeds into `navAA = 1`, `supplyAA = 0`, so `SupplyZeroImpliesNavZero` (and
+hence `BackingInv`) fails. `BackingFinalize` therefore assumes the nonempty-tranche premise
+`0 < (supplyOf s (aaOf s)).val ∨ 0 < (supplyOf s (bbOf s)).val` on the pre-state. It is implied by
+`G5Price.APNonempty` (a conjunct of `G5PriceDomain`), see
+`Pending.backingFinalize_premise_of_apNonempty`; no theorem consuming `G5PriceDomain` gains a
+hypothesis. The counterexample is kept as the evidence that the premise is necessary.
