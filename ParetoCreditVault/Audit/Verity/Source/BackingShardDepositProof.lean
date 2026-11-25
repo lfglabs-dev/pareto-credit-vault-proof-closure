@@ -93,4 +93,51 @@ theorem strategy_deposit_mint_checked {ctx : Contracts.ExecutableCallContext}
   peel _z s7 hmint
   simpa using strategy_mint_checked hmint
 
+open ParetoCreditVault.Audit.Verity.Source.Steps in
+theorem jrnl_symm {X t : ContractState} (h : Jrnl X t) : Jrnl t X := by
+  obtain ⟨e, c, r, rfl⟩ := h.exists'
+  rfl
+
+open ParetoCreditVault.Audit.Verity.Source.Steps in
+/-- The epoch accounting step after the skim (and any journal-only guard): with `hacc`, the
+epoch prelude keeps `BackingInv` and `StratBalLeSupply`. -/
+theorem prelude_step (hacc : UpdateAccountingBackingNe) {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa bb : Address} {s out : ContractState} {e : List Event} {c : List ExternalCall}
+    {r : List Nat} {flag : Bool}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hw : CdoWired strat tok aa bb s)
+    (hb : BackingInv s) (hsl : Pending.StratBalLeSupply s)
+    (h : IdleCDOEpochVariant._updateAccounting ctx (withJ (skimState s tok) e c r) = .success flag out) :
+    Jrnl (epochPrelude s strat tok) out ∧ BackingInv (epochPrelude s strat tok) ∧
+      Pending.StratBalLeSupply (epochPrelude s strat tok) := by
+  have hAB : s.thisAddress.toNat ≠ (s.readAddrSlot tokenAddrSlot).toNat := fun e =>
+    hw.ne_tok (Verity.Core.Address.toNat_injective _ _ (e.trans (congrArg Verity.Core.Address.toNat hw.tok_eq)))
+  have hkS : AddrKeep s (withJ (skimState s tok) e c r) :=
+    (keep_underlyingsTo s _ _ hAB).trans (keep_withJ _ e c r)
+  have hwS := hw.of_keep hkS
+  have hrefS := href_of_keep href hkS
+  have hBS : BackingInv (withJ (skimState s tok) e c r) :=
+    backingInv_withJ e c r (backingInv_skimState hw hb)
+  have hcash : (withJ (skimState s tok) e c r).storageWords
+      (.scoped tok.toNat (.map 0 (withJ (skimState s tok) e c r).thisAddress)) = 0 := by
+    rw [hkS.this_eq]; exact Pending.skim_cash_word hw hb
+  obtain ⟨hBU, -, -, -⟩ := hacc hrefS hwS hwS.aa_ne_bb hBS hcash h
+  obtain ⟨-, -, hJu⟩ := epochUpdateAccounting_success hrefS hwS.ne_strat hwS.ne_tok
+    hwS.strat_ne_tok hwS.stratTok_eq hwS.tok_eq h
+  rw [updateAccountingState_withJ sdEpoch sdEpoch_withJ] at hJu
+  have hJ : Jrnl (epochPrelude s strat tok) out := hJu.of_withJ
+  refine ⟨hJ, backingInv_of_jrnl hBU (jrnl_symm hJ), ?_⟩
+  have hkU := epochPrelude_keep hw
+  have hadr (n : Nat) : (epochPrelude s strat tok).readAddrSlot n = s.readAddrSlot n :=
+    congrArg wordToAddress (hkU.keys (.addr n) trivial)
+  have h213 : s.readAddrSlot IdleCDOCreditVault.strategyToken.slot = strat := hw.stratTok_eq
+  have hs := hsl
+  unfold Pending.StratBalLeSupply stratBalOf at hs ⊢
+  rw [hadr, hkU.this_eq, h213]
+  rw [h213] at hs
+  rw [prelude_frame hw _ (by simp only [OwnAlias]; exact natne hw.ne_strat.symm)
+      (by simp [WfKey, StorageKey.isPlainNonSlot]) (by simp [AccW]) (by simp [SkimW]),
+    prelude_frame hw (.contractSlot strat.toNat 103) (by simp only [OwnAlias]; exact natne hw.ne_strat.symm)
+      trivial (by simp [AccW]) (by simp [SkimW])]
+  exact hs
+
 end ParetoCreditVault.Audit.Verity.Source.BackingShardDepositProof
