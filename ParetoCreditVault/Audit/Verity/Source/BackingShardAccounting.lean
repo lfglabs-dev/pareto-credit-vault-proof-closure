@@ -41,6 +41,28 @@ def UpdateAccountingBacking : Prop :=
 
 set_option maxRecDepth 16384
 
+/-- `UpdateAccountingBacking` with the tranche-distinctness premise `aa ≠ bb`
+that the aliased-tranche witness below shows to be necessary. -/
+def UpdateAccountingBackingNe : Prop :=
+  ∀ {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}
+    {entry out : ContractState} {flag : Bool},
+    RefinesPareto ctx entry.thisAddress strat tok → CdoWired strat tok aa bb entry → aa ≠ bb →
+    BackingDefs.BackingInv entry →
+    entry.storageWords (.scoped tok.toNat (.map 0 entry.thisAddress)) = 0 →
+    IdleCDOEpochVariant._updateAccounting ctx entry = .success flag out →
+    BackingDefs.BackingInv out ∧ out.thisAddress = entry.thisAddress ∧
+      out.readAddrSlot IdleCDOEpochVariant.feeReceiver.slot =
+        entry.readAddrSlot IdleCDOEpochVariant.feeReceiver.slot ∧
+      out.readAddrSlot IdleCDOEpochVariant._owner.slot =
+        entry.readAddrSlot IdleCDOEpochVariant._owner.slot
+
+/-- `Pending.BackingAccounting` with the tranche-distinctness premise `aa ≠ bb`. -/
+def BackingAccountingNe : Prop :=
+  ∀ {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address} {s t : ContractState},
+    RefinesPareto ctx s.thisAddress strat tok → CdoWired strat tok aa bb s → aa ≠ bb →
+    BackingDefs.BackingInv s →
+    IdleCDOEpochVariant.updateAccounting ctx s = .success () t → BackingDefs.BackingInv t
+
 /-- Wired CDO world whose AA and BB tranche slots name the same token (5). -/
 def aliasState : ContractState :=
   { storageArray := fun _ => []
