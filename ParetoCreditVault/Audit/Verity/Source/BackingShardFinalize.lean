@@ -1,11 +1,11 @@
-import ParetoCreditVault.Audit.Verity.Source.BackingFinalize
 import ParetoCreditVault.Audit.Verity.Source.BackingPending
+import ParetoCreditVault.Audit.Verity.Source.Steps.Claims
 
 /-!
 B7 `Pending.BackingFinalize` is false as stated: the nonempty-tranche premise
 `0 < supplyAA ∨ 0 < supplyBB` does not exclude an empty AA tranche next to a
 nonempty BB tranche whose saved NAV is zero. The strategy's final BB NAV is then
-zero (`bbNAV_of_savedBB_zero`), so the forced-accounting seed books the whole
+zero (`BackingFinalize.bbNAV_of_savedBB_zero`), so the forced-accounting seed books the whole
 strategy balance on the empty AA tranche and `SupplyZeroImpliesNavZero` fails.
 -/
 
@@ -19,8 +19,8 @@ open BackingDefs Cdo Invariant Steps
 namespace Witness
 
 def before : ContractState :=
-  Links.writeKey (Links.writeKey (Links.writeKey publicWitnessState (.scoped 5 (.addr 5)) 4)
-    (.scoped 6 (.addr 5)) 4) (.contractSlot 6 2) 1
+  Links.writeKey (Links.writeKey (Links.writeKey (Links.writeKey publicWitnessState
+    (.scoped 2 (.addr 201)) 3) (.scoped 5 (.addr 5)) 4) (.scoped 6 (.addr 5)) 4) (.contractSlot 6 2) 1
 
 abbrev run := IdleCDOEpochVariant.finalizeDefault publicWitnessCtx 1 (Core.Address.ofNat 1) before
 
