@@ -12,10 +12,22 @@ Domain of every obligation: `DeploymentWiring s` (generated CDO/strategy/token
 wiring) and `RefinesPareto ctx` (the pinned link environment). Base-plane
 entry points carry `keyring = 0`; the keyring-gated plane is a second conjunct.
 
-`BackingFinalize` carries the nonempty-tranche premise
-`0 < supplyAA ∨ 0 < supplyBB` on the pre-state. Without it the statement is
-false: `BackingFinalize.GuardWitness.guarded_step_not_inductive`. The premise is
-implied by `G5Price.APNonempty` (part of `G5PriceDomain`). See SPEC-CHANGES §9.
+Operator-approved premises (SPEC-CHANGES §9). Each is exactly the hypothesis
+violated by a kernel-checked counterexample to the unpremised statement, which
+is kept below as `*Unpremised` and refuted in its `BackingShard*` file.
+
+* `aa ≠ bb`: a field of `Steps.CdoWired` (`aa_ne_bb`), hence of
+  `DeploymentWiring`. It excludes the aliased-tranche witnesses of B0/B5/B6.
+* B2 deposit: `StratBalLeSupply s`, the CDO strategy-token balance is at most
+  the strategy-token supply (`BackingShardDeposit.baseCE_not_premise`).
+* B3 `requestWithdraw`: `RecoveryOpenOrInstant s`, default recovery not
+  finalized (strategy slot 225 low byte zero) or `epochDuration = 0`.
+* B3 claims: `Invariant.CdoDoesNotRequestItself s` (`sender ≠ thisAddress`),
+  implied by `InvFacts.cdo_no_receipts`.
+* B7 `finalizeDefault`: `0 < supplyAA` (option (b)), implied by
+  `G5Price.APNonempty` in `G5PriceDomain`. The former premise
+  `0 < supplyAA ∨ 0 < supplyBB` is refuted by
+  `BackingShardFinalize.backingFinalize_false`.
 -/
 
 namespace ParetoCreditVault.Audit.Verity.Source.Pending
@@ -37,8 +49,18 @@ def BackingDeploy : Prop :=
       cdo strategy token owner manager borrower fund name apr limit split s = .success v t →
     BackingInv (t.enterHop owner cdo)
 
-/-- B2 (`depositAA` / `depositBB` / `depositDuringEpoch`, base and keyring planes). -/
-def BackingDeposit : Prop :=
+/-- B2 premise: the CDO strategy-token balance is at most the strategy-token supply. -/
+def StratBalLeSupply (s : ContractState) : Prop :=
+  stratBalOf s ≤ (s.storageWords (.contractSlot
+    (s.readAddrSlot IdleCDOCreditVault.strategyToken.slot).toNat 103)).val
+
+/-- B3 `requestWithdraw` premise: default recovery not finalized, or a zero-duration epoch. -/
+def RecoveryOpenOrInstant (s : ContractState) : Prop :=
+  (s.storageWords (.contractSlot (strategyOf s).toNat 225)).val % 256 = 0 ∨
+    s.readSlot IdleCDOEpochVariant.epochDuration.slot = 0
+
+/-- B2 as first stated, without `StratBalLeSupply` (refuted). -/
+def BackingDepositUnpremised : Prop :=
   (∀ {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {s t : ContractState} {v : Uint256},
     DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) →
     s.readAddrSlot keyringSlot = zeroAddress → BackingInv s →
@@ -69,9 +91,44 @@ def BackingDeposit : Prop :=
       .success v t →
     BackingInv t)
 
-/-- B3 (`requestWithdraw` base and keyring planes, `claimWithdrawRequest`,
-`claimInstantWithdrawRequest`). -/
-def BackingRequest : Prop :=
+/-- B2 (`depositAA` / `depositBB` / `depositDuringEpoch`, base and keyring planes),
+under `StratBalLeSupply`. -/
+def BackingDeposit : Prop :=
+  (∀ {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {s t : ContractState} {v : Uint256},
+    DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) →
+    s.readAddrSlot keyringSlot = zeroAddress → StratBalLeSupply s → BackingInv s →
+    IdleCDOEpochVariant.depositAA ctx amount s = .success v t → BackingInv t) ∧
+  (∀ {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {s t : ContractState} {v : Uint256},
+    DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) →
+    s.readAddrSlot keyringSlot = zeroAddress → StratBalLeSupply s → BackingInv s →
+    IdleCDOEpochVariant.depositBB ctx amount s = .success v t → BackingInv t) ∧
+  (∀ {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {tr : Address}
+    {s t : ContractState} {v : Uint256},
+    DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) →
+    s.readAddrSlot keyringSlot = zeroAddress → StratBalLeSupply s → BackingInv s →
+    IdleCDOEpochVariant.depositDuringEpoch ctx amount tr s = .success v t → BackingInv t) ∧
+  (∀ {ctx : Contracts.ExecutableCallContext} {allowed : Keyring.Allowed} {fails : Keyring.Reverts}
+    {amount : Uint256} {s t : ContractState} {v : Uint256},
+    DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) →
+    StratBalLeSupply s → BackingInv s →
+    IdleCDOEpochVariantKeyring.depositAA (Keyring.context ctx allowed fails) amount s = .success v t →
+    BackingInv t) ∧
+  (∀ {ctx : Contracts.ExecutableCallContext} {allowed : Keyring.Allowed} {fails : Keyring.Reverts}
+    {amount : Uint256} {s t : ContractState} {v : Uint256},
+    DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) →
+    StratBalLeSupply s → BackingInv s →
+    IdleCDOEpochVariantKeyring.depositBB (Keyring.context ctx allowed fails) amount s = .success v t →
+    BackingInv t) ∧
+  (∀ {ctx : Contracts.ExecutableCallContext} {allowed : Keyring.Allowed} {fails : Keyring.Reverts}
+    {amount : Uint256} {tr : Address} {s t : ContractState} {v : Uint256},
+    DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) →
+    StratBalLeSupply s → BackingInv s →
+    IdleCDOEpochVariantKeyring.depositDuringEpoch (Keyring.context ctx allowed fails) amount tr s =
+      .success v t →
+    BackingInv t)
+
+/-- B3 as first stated, without premises (refuted). -/
+def BackingRequestUnpremised : Prop :=
   (∀ {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {tr : Address}
     {s t : ContractState} {v : Uint256},
     DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) →
@@ -88,6 +145,31 @@ def BackingRequest : Prop :=
     IdleCDOEpochVariant.claimWithdrawRequest ctx s = .success () t → BackingInv t) ∧
   (∀ {ctx : Contracts.ExecutableCallContext} {s t : ContractState},
     DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) → BackingInv s →
+    IdleCDOEpochVariant.claimInstantWithdrawRequest ctx s = .success () t → BackingInv t)
+
+/-- B3 (`requestWithdraw` base and keyring planes, `claimWithdrawRequest`,
+`claimInstantWithdrawRequest`), under `RecoveryOpenOrInstant` (requests) and
+`CdoDoesNotRequestItself` (claims). -/
+def BackingRequest : Prop :=
+  (∀ {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {tr : Address}
+    {s t : ContractState} {v : Uint256},
+    DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) →
+    s.readAddrSlot keyringSlot = zeroAddress → RecoveryOpenOrInstant s → BackingInv s →
+    IdleCDOEpochVariant.requestWithdraw ctx amount tr s = .success v t → BackingInv t) ∧
+  (∀ {ctx : Contracts.ExecutableCallContext} {allowed : Keyring.Allowed} {fails : Keyring.Reverts}
+    {amount : Uint256} {tr : Address} {s t : ContractState} {v : Uint256},
+    DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) → RecoveryOpenOrInstant s →
+    BackingInv s →
+    IdleCDOEpochVariantKeyring.requestWithdraw (Keyring.context ctx allowed fails) amount tr s =
+      .success v t →
+    BackingInv t) ∧
+  (∀ {ctx : Contracts.ExecutableCallContext} {s t : ContractState},
+    DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) →
+    CdoDoesNotRequestItself s → BackingInv s →
+    IdleCDOEpochVariant.claimWithdrawRequest ctx s = .success () t → BackingInv t) ∧
+  (∀ {ctx : Contracts.ExecutableCallContext} {s t : ContractState},
+    DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) →
+    CdoDoesNotRequestItself s → BackingInv s →
     IdleCDOEpochVariant.claimInstantWithdrawRequest ctx s = .success () t → BackingInv t)
 
 /-- B4 (`writeOffDeposit`). -/
@@ -114,11 +196,19 @@ def BackingStop : Prop :=
     IdleCDOEpochVariant.stopEpochWithDuration ctx apr interest duration loss s = .success () t →
     BackingInv t)
 
-/-- B7 (`finalizeDefault`) under the nonempty-tranche premise (SPEC-CHANGES §9). -/
-def BackingFinalize : Prop :=
+/-- B7 as first stated, with the weaker nonempty-tranche premise (refuted). -/
+def BackingFinalizeUnpremised : Prop :=
   ∀ {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {source : Address} {s t : ContractState},
     DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) → BackingInv s →
     (0 < (Price1Proof.supplyOf s (aaOf s)).val ∨ 0 < (Price1Proof.supplyOf s (bbOf s)).val) →
+    IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t → BackingInv t
+
+/-- B7 (`finalizeDefault`) under the live-AA premise `0 < supplyAA`, option (b)
+of SPEC-CHANGES §9 (implied by `G5Price.APNonempty`). -/
+def BackingFinalize : Prop :=
+  ∀ {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {source : Address} {s t : ContractState},
+    DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) → BackingInv s →
+    0 < (Price1Proof.supplyOf s (aaOf s)).val →
     IdleCDOEpochVariant.finalizeDefault ctx amount source s = .success () t → BackingInv t
 
 /-- Every observation read by `BackingInv`. -/
@@ -153,7 +243,7 @@ def BackingAll : Prop :=
   BackingAccounting ∧ BackingDeploy ∧ BackingDeposit ∧ BackingRequest ∧ BackingWriteOff ∧
     BackingStart ∧ BackingStop ∧ BackingFinalize ∧ BackingPreserve
 
-/-- Sanity: the finalize premise is exactly what the counterexample violates. -/
+/-- The approved B7 premise strengthens the unpremised one. -/
 theorem backingFinalize_premise_of_apNonempty {s : ContractState}
     (h : 0 < (Price1Proof.supplyOf s (aaOf s)).val) :
     0 < (Price1Proof.supplyOf s (aaOf s)).val ∨ 0 < (Price1Proof.supplyOf s (bbOf s)).val :=

@@ -96,7 +96,7 @@ def cdoBase : ContractState :=
 
 theorem cdoBase_wired : CdoWired strat tok aa bb cdoBase :=
   ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
-    by decide +kernel, by decide +kernel, by decide +kernel⟩
+    by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 def depAACheck : Bool := okB ((IdleCDOCreditVault.depositAA ctx 1000000).run cdoBase)
 theorem depAACheck_true : depAACheck = true := by decide +kernel
@@ -136,7 +136,7 @@ def epochBase : ContractState :=
 
 theorem epochBase_wired : CdoWired strat tok aa bb epochBase :=
   ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
-    by decide +kernel, by decide +kernel, by decide +kernel⟩
+    by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 theorem epochBase_keyring : epochBase.readAddrSlot keyringSlot = zeroAddress := by decide +kernel
 
@@ -159,7 +159,7 @@ def epochInstant : ContractState :=
 
 theorem epochInstant_wired : CdoWired strat tok aa bb epochInstant :=
   ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
-    by decide +kernel, by decide +kernel, by decide +kernel⟩
+    by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 def reqInstantCheck : Bool := okB ((IdleCDOEpochVariant.requestWithdraw ctx 500000000 aa).run epochInstant)
 theorem reqInstantCheck_true : reqInstantCheck = true := by decide +kernel
@@ -178,7 +178,7 @@ def epochDD : ContractState :=
 
 theorem epochDD_wired : CdoWired strat tok aa bb epochDD :=
   ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
-    by decide +kernel, by decide +kernel, by decide +kernel⟩
+    by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 def ddCheck : Bool := okB ((IdleCDOEpochVariant.depositDuringEpoch ctx 1000000 aa).run epochDD)
 theorem ddCheck_true : ddCheck = true := by decide +kernel

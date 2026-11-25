@@ -182,7 +182,7 @@ theorem strategy_exit_preserves_deployment {α : Type} {body : Contract α}
     refine ⟨(ha _).trans hw.cdo.strat_eq,(ha _).trans hw.cdo.stratTok_eq,
       (ha _).trans hw.cdo.tok_eq,(ha _).trans hw.cdo.aa_eq,(ha _).trans hw.cdo.bb_eq,
       hw.cdo.ne_strat,hw.cdo.ne_tok,hw.cdo.ne_aa,hw.cdo.ne_bb,hw.cdo.strat_ne_tok,
-      h205.trans hw.cdo.strat_cdo,h204.trans hw.cdo.strat_tok⟩
+      h205.trans hw.cdo.strat_cdo,h204.trans hw.cdo.strat_tok,hw.cdo.aa_ne_bb⟩
   change DeploymentWiring t
   have hstrategy : strategyOf t = strategyOf s := ha _
   have htoken : tokenOf t = tokenOf s := ha _

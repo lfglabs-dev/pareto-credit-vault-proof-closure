@@ -4556,6 +4556,7 @@ theorem publicWitness_cdoWired : CdoWired (Core.Address.ofNat 2) (Core.Address.o
   · decide
   · rfl
   · rfl
+  · decide
 
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 4000000 in

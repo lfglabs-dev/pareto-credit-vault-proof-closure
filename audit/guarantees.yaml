@@ -1633,6 +1633,7 @@
         "ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.excluded_InvD",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.excluded_InvD",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.excluded_InvD",
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.excluded_DeployState",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.excluded_EpochClosureInvD",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.not_after_start",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE.excluded_EpochEpisode"
@@ -1642,7 +1643,7 @@
         "ParetoCreditVault.Audit.Verity.Source.Invariant.CreditDepositRunningCE.credit_depositBB_breaks_Phase4InvD",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.epoch_depositAA_breaks_Phase4InvD",
         "ParetoCreditVault.Audit.Verity.Source.Invariant.EpochDepositRunningCE.epoch_depositBB_breaks_Phase4InvD",
-        "ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.depositAA_breaks_RunningInvD"
+        "ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.depositAA_alias_breaks_checkpoint"
       ],
       "counterexamples": [
         "ParetoCreditVault.Audit.Verity.Source.Invariant.CurrentLossClaimCE.cdo_claimWithdrawRequest_breaks_Phase4InvD",

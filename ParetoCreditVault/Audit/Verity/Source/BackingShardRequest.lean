@@ -2,7 +2,7 @@ import ParetoCreditVault.Audit.Verity.Source.BackingPending
 import ParetoCreditVault.Audit.Verity.Source.InvariantPreLoss
 
 /-!
-B3 (`Pending.BackingRequest`) is false as stated. Each conjunct has a kernel-checked
+B3 as first stated (`Pending.BackingRequestUnpremised`) is false. Each conjunct has a kernel-checked
 counterexample on a deployment-wired state satisfying `BackingInv` under the pinned
 `Links.paretoCtx` responder.
 
@@ -208,27 +208,27 @@ theorem claimInstant_false : ∃ s t,
 
 /-! ### B3 refuted, conjunct by conjunct -/
 
-theorem backingRequest_false : ¬ Pending.BackingRequest := by
+theorem backingRequest_false : ¬ Pending.BackingRequestUnpremised := by
   intro h
-  unfold Pending.BackingRequest at h
+  unfold Pending.BackingRequestUnpremised at h
   obtain ⟨s, t, v, hw, hr, hk, hb, hs, hn⟩ := request_base_false
   exact hn (h.1 hw hr hk hb hs)
 
-theorem backingRequest_keyring_false : ¬ Pending.BackingRequest := by
+theorem backingRequest_keyring_false : ¬ Pending.BackingRequestUnpremised := by
   intro h
-  unfold Pending.BackingRequest at h
+  unfold Pending.BackingRequestUnpremised at h
   obtain ⟨s, t, v, hw, hr, hb, hs, hn⟩ := request_keyring_false
   exact hn (h.2.1 hw hr hb hs)
 
-theorem backingRequest_claim_false : ¬ Pending.BackingRequest := by
+theorem backingRequest_claim_false : ¬ Pending.BackingRequestUnpremised := by
   intro h
-  unfold Pending.BackingRequest at h
+  unfold Pending.BackingRequestUnpremised at h
   obtain ⟨s, t, hw, hr, hb, -, hs, hn⟩ := claim_false
   exact hn (h.2.2.1 hw hr hb hs)
 
-theorem backingRequest_claimInstant_false : ¬ Pending.BackingRequest := by
+theorem backingRequest_claimInstant_false : ¬ Pending.BackingRequestUnpremised := by
   intro h
-  unfold Pending.BackingRequest at h
+  unfold Pending.BackingRequestUnpremised at h
   obtain ⟨s, t, hw, hr, hb, -, hs, hn⟩ := claimInstant_false
   exact hn (h.2.2.2 hw hr hb hs)
 

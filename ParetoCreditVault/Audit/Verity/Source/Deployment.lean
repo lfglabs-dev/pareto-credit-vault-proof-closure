@@ -575,7 +575,7 @@ theorem run_cdoWired
     {s t : ContractState} {v : Unit}
     (howner : owner ≠ strategy) (hocdo : owner ≠ cdo)
     (hcstr : cdo ≠ strategy) (hctok : cdo ≠ token)
-    (hcaa : cdo ≠ aa) (hcbb : cdo ≠ bb) (hstok : strategy ≠ token)
+    (hcaa : cdo ≠ aa) (hcbb : cdo ≠ bb) (hstok : strategy ≠ token) (hab : aa ≠ bb)
     (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
       cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
     let after := t.enterHop owner cdo
@@ -593,7 +593,7 @@ theorem run_cdoWired
     decimals apr limit split name howner hocdo h
   have hconfig := run_strategy_config cdo strategy token aa bb owner manager borrower fund
     decimals apr limit split name howner h
-  refine ⟨rfl, ?_, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨rfl, ?_, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hs]; exact hshare
   · change cdo ≠ Invariant.strategyOf (t.enterHop owner cdo)
     rw [hs]; exact hcstr
@@ -610,6 +610,8 @@ theorem run_cdoWired
   · change Invariant.parkedAddr (t.enterHop owner cdo)
       (Invariant.strategyOf (t.enterHop owner cdo)) 204 = Invariant.tokenOf (t.enterHop owner cdo)
     rw [hs, ht]; exact hconfig.2.1
+  · change Invariant.aaOf (t.enterHop owner cdo) ≠ Invariant.bbOf (t.enterHop owner cdo)
+    rw [ha, hb]; exact hab
 /-- Every fresh successful generated deployment establishes the complete
 reviewed initial Phase4Inv' predicate on the CDO world. All hypotheses are fresh
 storage or distinct deployment addresses; owner/driver wiring is derived. -/
@@ -678,6 +680,7 @@ theorem run_deploymentWiring
     (hcstr : cdo ≠ strategy) (hctok : cdo ≠ token)
     (hcaa : cdo ≠ aa) (hcbb : cdo ≠ bb) (hstok : strategy ≠ token)
     (haaowner : aa ≠ owner) (hbbowner : bb ≠ owner)
+    (hab : aa ≠ bb)
     (hfaddr : aa ≠ token ∧ aa ≠ strategy ∧ bb ≠ token ∧ bb ≠ strategy)
     (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
       cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
@@ -691,7 +694,7 @@ theorem run_deploymentWiring
   have hb := run_bb_field cdo strategy token aa bb owner manager borrower fund
     decimals apr limit split name howner hocdo h
   refine ⟨run_cdoWired cdo strategy token aa bb owner manager borrower fund
-    decimals apr limit split name howner hocdo hcstr hctok hcaa hcbb hstok h, ?_, ?_, ?_,
+    decimals apr limit split name howner hocdo hcstr hctok hcaa hcbb hstok hab h, ?_, ?_, ?_,
     run_programmable_zero cdo strategy token aa bb owner manager borrower fund
       decimals apr limit split name hfresh h, ?_⟩
   · rw [hs, ht]
@@ -714,13 +717,14 @@ theorem run_initialInv
     (hcstr : cdo ≠ strategy) (hctok : cdo ≠ token)
     (hcaa : cdo ≠ aa) (hcbb : cdo ≠ bb) (hstok : strategy ≠ token)
     (haaowner : aa ≠ owner) (hbbowner : bb ≠ owner)
+    (hab : aa ≠ bb)
     (hfaddr : aa ≠ token ∧ aa ≠ strategy ∧ bb ≠ token ∧ bb ≠ strategy)
     (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
       cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
     Invariant.Inv (t.enterHop owner cdo) := by
   have hw := run_deploymentWiring cdo strategy token aa bb owner manager borrower fund
     decimals apr limit split name hfresh howner hocdo hcstr hctok hcaa hcbb hstok
-    haaowner hbbowner hfaddr h
+    haaowner hbbowner hab hfaddr h
   have hi := run_initialPhase4Inv' cdo strategy token aa bb owner manager borrower fund
     decimals apr limit split name hfresh howner hocdo hcstr.symm h
   have hr := run_receiptAccounting cdo strategy token aa bb owner manager borrower fund
@@ -848,12 +852,13 @@ theorem run_DeployState
     (hcaa : cdo ≠ aa) (hcbb : cdo ≠ bb) (hstok : strategy ≠ token)
     (haaowner : aa ≠ owner) (hbbowner : bb ≠ owner)
     (hc0 : cdo ≠ zeroAddress) (hs0 : strategy ≠ zeroAddress) (hto : token ≠ owner)
+    (hab : aa ≠ bb)
     (hfaddr : aa ≠ token ∧ aa ≠ strategy ∧ bb ≠ token ∧ bb ≠ strategy)
     (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
       cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
     Invariant.DeployState (t.enterHop owner cdo) := by
   have hw := run_deploymentWiring cdo strategy token aa bb owner manager borrower fund
-    decimals apr limit split name hfresh howner hocdo hcstr hctok hcaa hcbb hstok haaowner hbbowner hfaddr h
+    decimals apr limit split name hfresh howner hocdo hcstr hctok hcaa hcbb hstok haaowner hbbowner hab hfaddr h
   have ht := run_tokenConsistency cdo strategy token aa bb owner manager borrower fund
     decimals apr limit split name hfresh h
   exact ⟨hw, ht.1, ht.2,
@@ -872,13 +877,14 @@ theorem run_initialPhase4InvD
     (hcaa : cdo ≠ aa) (hcbb : cdo ≠ bb) (hstok : strategy ≠ token)
     (haaowner : aa ≠ owner) (hbbowner : bb ≠ owner)
     (hc0 : cdo ≠ zeroAddress) (hs0 : strategy ≠ zeroAddress) (hto : token ≠ owner)
+    (hab : aa ≠ bb)
     (hfaddr : aa ≠ token ∧ aa ≠ strategy ∧ bb ≠ token ∧ bb ≠ strategy)
     (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
       cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
     Invariant.Phase4InvD (t.enterHop owner cdo) := by
   exact ⟨run_DeployState cdo strategy token aa bb owner manager borrower fund
     decimals apr limit split name hfresh howner hocdo hcstr hctok hcaa hcbb hstok haaowner hbbowner
-    hc0 hs0 hto hfaddr h,
+    hc0 hs0 hto hab hfaddr h,
     run_initialPhase4Inv' cdo strategy token aa bb owner manager borrower fund
       decimals apr limit split name hfresh howner hocdo hcstr.symm h⟩
 
@@ -932,7 +938,7 @@ theorem after_wiring_from_run : Invariant.DeploymentWiring after := by
       6 0 0 100000 "Borrower" (fun _ => rfl)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
       (by decide +kernel) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel) h) hs
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) h) hs
 
 /-- The full universal initial Inv theorem applies to the same generated run. -/
 theorem after_inv_from_run : Invariant.Inv after := by
@@ -943,7 +949,7 @@ theorem after_inv_from_run : Invariant.Inv after := by
       6 0 0 100000 "Borrower" (fun _ => rfl)
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
       (by decide +kernel) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel) h) hs
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) h) hs
 
 /-- The universal full deployment theorem applies to the concrete generated success. -/
 theorem after_deployState_from_run : Invariant.DeployState after := by
@@ -955,7 +961,7 @@ theorem after_deployState_from_run : Invariant.DeployState after := by
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
       (by decide +kernel) (by decide +kernel) (by decide +kernel)
       (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) h) hs
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) h) hs
 
 /-- The full initial Phase4InvD theorem applies to the same kernel-checked deployment. -/
 theorem after_phase4InvD_from_run : Invariant.Phase4InvD after := by
@@ -967,7 +973,7 @@ theorem after_phase4InvD_from_run : Invariant.Phase4InvD after := by
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
       (by decide +kernel) (by decide +kernel) (by decide +kernel)
       (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) h) hs
+      (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) h) hs
 
 /-- Concrete addresses produced by the generated initializer. -/
 theorem after_addresses : Invariant.tokenOf after = underlying ∧
@@ -1150,14 +1156,14 @@ theorem run_initialInvD
     (hcaa : cdo ≠ aa) (hcbb : cdo ≠ bb) (hstok : strategy ≠ token)
     (haaowner : aa ≠ owner) (hbbowner : bb ≠ owner)
     (hc0 : cdo ≠ zeroAddress) (hs0 : strategy ≠ zeroAddress) (hto : token ≠ owner)
-    (htranches : aa ≠ bb)
+    (hab : aa ≠ bb)
     (hfaddr : aa ≠ token ∧ aa ≠ strategy ∧ bb ≠ token ∧ bb ≠ strategy)
     (h : run (Links.initializationCtx cdo strategy token aa bb decimals)
       cdo strategy token owner manager borrower fund name apr limit split s = .success v t) :
     Invariant.InvD (t.enterHop owner cdo) := by
   have hi := run_initialPhase4InvD cdo strategy token aa bb owner manager borrower fund
     decimals apr limit split name hfresh howner hocdo hcstr hctok hcaa hcbb hstok haaowner hbbowner
-    hc0 hs0 hto hfaddr h
+    hc0 hs0 hto hab hfaddr h
   have hr := run_runningPaused cdo strategy token aa bb owner manager borrower fund
     decimals apr limit split name hfresh h
   have haa := run_aa_field cdo strategy token aa bb owner manager borrower fund
@@ -1165,7 +1171,7 @@ theorem run_initialInvD
   have hbb := run_bb_field cdo strategy token aa bb owner manager borrower fund
     decimals apr limit split name howner hocdo h
   have ht : Invariant.aaOf (t.enterHop owner cdo) ≠ Invariant.bbOf (t.enterHop owner cdo) := by
-    rw [haa,hbb]; exact htranches
+    rw [haa,hbb]; exact hab
   exact ⟨hi.1, { toPhase4Inv' := hi.2, running_paused := hr, tranches_distinct := ht }⟩
 
 /-- Public fresh-deployment theorem: pairwise-distinct nonzero deployment
@@ -1192,9 +1198,9 @@ theorem run_fresh_distinct
     simp only [List.pairwise_cons, List.mem_cons, forall_eq_or_imp] at hd
     aesop
   exact ⟨run_DeployState cdo strategy token aa bb owner manager borrower fund
-    decimals apr limit split name hfresh hos hoc hcs hct hca hcb hst hao hbo hc0 hs0 hto hfaddr h,
+    decimals apr limit split name hfresh hos hoc hcs hct hca hcb hst hao hbo hc0 hs0 hto hab hfaddr h,
     run_initialInv cdo strategy token aa bb owner manager borrower fund
-      decimals apr limit split name hfresh hos hoc hcs hct hca hcb hst hao hbo hfaddr h,
+      decimals apr limit split name hfresh hos hoc hcs hct hca hcb hst hao hbo hab hfaddr h,
     run_initialInvD cdo strategy token aa bb owner manager borrower fund
       decimals apr limit split name hfresh hos hoc hcs hct hca hcb hst hao hbo hc0 hs0 hto hab hfaddr h⟩
 

@@ -149,7 +149,7 @@ theorem cdoScalarWiring_deployment {s t : ContractState} (hr : cdoScalarWiringFr
   have hw' : CdoWired (strategyOf s) (tokenOf s) (aaOf s) (bbOf s) t := by
     refine ⟨hs.trans hw.cdo.strat_eq,hst.trans hw.cdo.stratTok_eq,
       ht.trans hw.cdo.tok_eq,haa.trans hw.cdo.aa_eq,hbb.trans hw.cdo.bb_eq,?_,?_,?_,?_,
-      hw.cdo.strat_ne_tok,?_,(hm _ _).trans hw.cdo.strat_tok⟩
+      hw.cdo.strat_ne_tok,?_,(hm _ _).trans hw.cdo.strat_tok,hw.cdo.aa_ne_bb⟩
     · simpa only [hthis] using hw.cdo.ne_strat
     · simpa only [hthis] using hw.cdo.ne_tok
     · simpa only [hthis] using hw.cdo.ne_aa

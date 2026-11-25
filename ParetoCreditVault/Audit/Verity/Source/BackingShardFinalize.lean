@@ -2,7 +2,7 @@ import ParetoCreditVault.Audit.Verity.Source.BackingPending
 import ParetoCreditVault.Audit.Verity.Source.Steps.Claims
 
 /-!
-B7 `Pending.BackingFinalize` is false as stated: the nonempty-tranche premise
+B7 as first stated (`Pending.BackingFinalizeUnpremised`) is false: the nonempty-tranche premise
 `0 < supplyAA ∨ 0 < supplyBB` does not exclude an empty AA tranche next to a
 nonempty BB tranche whose saved NAV is zero. The strategy's final BB NAV is then
 zero (`BackingFinalize.bbNAV_of_savedBB_zero`), so the forced-accounting seed books the whole
@@ -62,7 +62,7 @@ theorem before_navBB_zero : navBBOf before = 0 := by decide
 
 end Witness
 
-/-- Kernel-checked counterexample: every hypothesis of `Pending.BackingFinalize`
+/-- Kernel-checked counterexample: every hypothesis of `Pending.BackingFinalizeUnpremised`
 holds on `Witness.before` (AA empty, BB supply 1 with saved NAV 0), the generated
 `finalizeDefault` succeeds, and the post-state books NAV 1 on the empty AA tranche. -/
 theorem backingFinalize_counterexample : ∃ s t : ContractState,
@@ -86,8 +86,8 @@ theorem backingFinalize_counterexample : ∃ s t : ContractState,
     have hn := hi.navAA_zero hz
     omega
 
-/-- B7 as stated in `BackingPending.lean` is false. -/
-theorem backingFinalize_false : ¬ Pending.BackingFinalize := by
+/-- B7 with the weaker `supplyAA ∨ supplyBB` premise is false. -/
+theorem backingFinalize_false : ¬ Pending.BackingFinalizeUnpremised := by
   intro hP
   obtain ⟨s,t,hw,href,hb,hne,he,hn⟩ := backingFinalize_counterexample
   exact hn (hP hw href hb hne he)

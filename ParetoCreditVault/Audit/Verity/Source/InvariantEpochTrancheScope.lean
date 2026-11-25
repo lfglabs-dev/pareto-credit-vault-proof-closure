@@ -79,7 +79,7 @@ theorem tranche_exit_preserves_deployment (e : TrancheEpochEntry) (caller tr : A
       (ha _).trans hw.cdo.tok_eq,(ha _).trans hw.cdo.aa_eq,(ha _).trans hw.cdo.bb_eq,
       hw.cdo.ne_strat,hw.cdo.ne_tok,hw.cdo.ne_aa,hw.cdo.ne_bb,hw.cdo.strat_ne_tok,
       (hm _ hw.cdo.ne_strat _).trans hw.cdo.strat_cdo,
-      (hm _ hw.cdo.ne_strat _).trans hw.cdo.strat_tok⟩
+      (hm _ hw.cdo.ne_strat _).trans hw.cdo.strat_tok,hw.cdo.aa_ne_bb⟩
   change DeploymentWiring t
   have hs : strategyOf t = strategyOf s := ha _
   have ht : tokenOf t = tokenOf s := ha _

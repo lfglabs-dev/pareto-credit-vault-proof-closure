@@ -4,7 +4,7 @@ import ParetoCreditVault.Audit.Verity.Source.Steps.Claims
 /-!
 # B7 (`finalizeDefault` preserves `BackingInv`), premised variant (b)
 
-`Pending.BackingFinalize` is false as stated (see `BackingShardFinalize.backingFinalize_false`).
+`Pending.BackingFinalizeUnpremised` is false (see `BackingShardFinalize.backingFinalize_false`).
 `backingFinalize_prePremised` proves it under `PreAccountingPremise`, whose premises
 are stated on the CDO world `m` just before forced accounting (after the skim, the
 recovery hop and its exit):

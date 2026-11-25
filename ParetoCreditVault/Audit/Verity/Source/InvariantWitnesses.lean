@@ -528,7 +528,7 @@ def before : ContractState :=
 theorem before_wired : CdoWired strat tok aa bb before :=
   ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
    by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
-   by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+   by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 theorem before_deployment : DeploymentWiring before :=
   ⟨before_wired, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
@@ -599,7 +599,7 @@ def before : ContractState :=
 theorem before_wired : CdoWired strat tok aa bb before :=
   ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
    by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
-   by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+   by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 theorem before_checkpoint : Checkpoint before aa priceAASlot lastNAVAASlot := by
   unfold Checkpoint
@@ -942,7 +942,7 @@ def before : ContractState :=
 theorem before_wired : CdoWired strat tok aa bb before :=
   ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
    by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
-   by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+   by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 theorem before_deployment : DeploymentWiring before :=
   ⟨before_wired, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
@@ -1092,7 +1092,7 @@ def before : ContractState :=
 theorem before_wired : CdoWired strat tok aa bb before :=
   ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
    by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
-   by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+   by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 theorem before_receipts_zero : ReceiptWordsZero before := by
   have hstrategy : strategyOf before = strat := before_wired.strat_eq
@@ -1294,7 +1294,7 @@ theorem before_receipts : ReceiptAccounting before := by
 theorem before_wired : CdoWired strat tok aa bb before :=
   ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
    by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
-   by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+   by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 theorem before_inv : Inv before := by
   constructor
@@ -1648,7 +1648,7 @@ theorem strategy_consistent :
 theorem before_wired : CdoWired strat tok aa bb before :=
   ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
    by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
-   by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+   by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 theorem before_deployment : DeploymentWiring before :=
   ⟨before_wired, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩

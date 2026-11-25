@@ -2,13 +2,15 @@ import ParetoCreditVault.Audit.Verity.Source.BackingPending
 import ParetoCreditVault.Audit.Verity.Source.BackingAccountingArithmetic
 
 /-!
-Gen-2 Backing, start shard (B5). `Pending.BackingStart` is FALSE as stated
-(kernel-checked below). `DeploymentWiring` does not force `aaOf ≠ bbOf`; with
+Gen-2 Backing, start shard (B5). With the original `CdoWired`,
+`Pending.BackingStart` was FALSE; with
 aliased tranches the opening `_updateAccounting` of `startEpoch` credits the
 full gain to both saved NAVs (navAA = navBB = 1, stratBal = 12 becomes
 navAA = navBB = 11 > 12, and the rest of `startEpoch` succeeds). This is the
-same gap as the accounting shard. The minimal missing premise is
-`aaOf s ≠ bbOf s` (`BackingStartNe`).
+same gap as the accounting shard. The minimal missing premise
+`aaOf s ≠ bbOf s` is now the operator-approved field `CdoWired.aa_ne_bb`
+(SPEC-CHANGES §9): the witness is excluded (`aliasStart_not_wiring`) and
+`BackingStartNe` discharges `Pending.BackingStart` (`backingStart_of_ne`).
 -/
 
 namespace ParetoCreditVault.Audit.Verity.Source.BackingShardStart
@@ -57,22 +59,8 @@ def overBacked {α : Type} : ContractResult α → Bool
   | .success _ t => decide (BackingDefs.stratBalOf t < BackingDefs.navAAOf t + BackingDefs.navBBOf t)
   | .revert _ _ => false
 
-theorem aliasStart_wiring : Invariant.DeploymentWiring aliasStart := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · constructor
-    · rfl
-    · rfl
-    · rfl
-    · rfl
-    · rfl
-    · decide
-    · decide
-    · decide
-    · decide
-    · decide
-    · rfl
-    · rfl
-  all_goals decide +kernel
+theorem aliasStart_not_wiring : ¬ Invariant.DeploymentWiring aliasStart :=
+  fun hw => hw.cdo.aa_ne_bb (by decide +kernel)
 
 theorem aliasStart_refines : RefinesPareto aliasCtx aliasStart.thisAddress
     (Invariant.strategyOf aliasStart) (Invariant.tokenOf aliasStart) :=
@@ -103,14 +91,6 @@ theorem not_backing_of_overBacked {α : Type} {r : ContractResult α}
     omega
   | «revert» m t => simp [overBacked] at h
 
-/-- B5 is false as stated: aliased tranches (`aaOf = bbOf`) let the opening
-`_updateAccounting` credit the whole gain to both saved NAVs. -/
-theorem backingStart_false : ¬ Pending.BackingStart := by
-  intro H
-  obtain ⟨u, t, hr, hn⟩ := not_backing_of_overBacked aliasStart_overBacked
-  cases u
-  exact hn (H aliasStart_wiring aliasStart_refines aliasStart_backing hr)
-
 /-- The only gap used: the witness's tranche slots coincide. -/
 theorem aliasStart_tranches_eq : Invariant.aaOf aliasStart = Invariant.bbOf aliasStart := by
   decide +kernel
@@ -122,5 +102,8 @@ def BackingStartNe : Prop :=
     RefinesPareto ctx s.thisAddress (Invariant.strategyOf s) (Invariant.tokenOf s) →
     BackingDefs.BackingInv s →
     IdleCDOEpochVariant.startEpoch ctx s = .success () t → BackingDefs.BackingInv t
+
+theorem backingStart_of_ne (H : BackingStartNe) : Pending.BackingStart :=
+  fun hw href hb hr => H hw hw.cdo.aa_ne_bb href hb hr
 
 end ParetoCreditVault.Audit.Verity.Source.BackingShardStart

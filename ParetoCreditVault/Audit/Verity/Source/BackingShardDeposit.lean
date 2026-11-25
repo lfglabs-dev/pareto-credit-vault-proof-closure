@@ -2,7 +2,7 @@ import ParetoCreditVault.Audit.Verity.Source.BackingPending
 import ParetoCreditVault.Audit.Verity.Source.Steps.Witnesses
 
 /-!
-B2 (`Pending.BackingDeposit`) is false as stated, on all six conjuncts.
+B2 as first stated (`Pending.BackingDepositUnpremised`) is false, on all six conjuncts.
 
 The strategy's ERC-20 `_mint` (`Strategy/ERC20Upgradeable.lean` L80-89) checks the
 `_totalSupply` addition but writes `_balances[account]` with unchecked `add`. Neither
@@ -23,10 +23,8 @@ open ParetoCreditVault.Audit.Common.Exec
 open ParetoCreditVault.Audit.Verity.Source
 open Cdo Strategy Steps Steps.Witness BackingDefs Invariant
 
-/-- Minimal premise the B2 statements lack: strategy-token conservation for the CDO. -/
-def StratBalLeSupply (s : ContractState) : Prop :=
-  stratBalOf s ≤ (s.storageWords (.contractSlot
-    (s.readAddrSlot IdleCDOCreditVault.strategyToken.slot).toNat 103)).val
+/-- The approved B2 premise (`Pending.StratBalLeSupply`, SPEC-CHANGES §9). -/
+abbrev StratBalLeSupply := Pending.StratBalLeSupply
 
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
@@ -149,8 +147,8 @@ theorem backingDeposit_conjuncts_false :
     ⟨_, t5, v5, baseCE_wiring, baseCE_refines, baseCE_inv, e5, n5⟩,
     ⟨_, t6, v6, epochCE_wiring, epochCE_refines, epochCE_inv, e6, n6⟩⟩
 
-/-- B2 as stated in `BackingPending` is refuted. -/
-theorem backingDeposit_false : ¬ Pending.BackingDeposit := by
+/-- B2 without `StratBalLeSupply` is refuted. -/
+theorem backingDeposit_false : ¬ Pending.BackingDepositUnpremised := by
   intro h
   obtain ⟨⟨s, t, v, hw, hr, hk, hb, he, hn⟩, -⟩ := backingDeposit_conjuncts_false
   exact hn (h.1 hw hr hk hb he)

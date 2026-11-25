@@ -23,6 +23,8 @@ structure CdoWired (strat tok aa bb : Address) (s : ContractState) : Prop where
   strat_ne_tok : strat ≠ tok
   strat_cdo : wordToAddress (s.storageWords (.scoped strat.toNat (.addr 205))) = s.thisAddress
   strat_tok : wordToAddress (s.storageWords (.scoped strat.toNat (.addr 204))) = tok
+  /-- Operator-approved deployment premise (SPEC-CHANGES §9): the two tranche tokens are distinct. -/
+  aa_ne_bb : aa ≠ bb
 
 theorem CdoWired.of_keep {strat tok aa bb : Address} {s u : ContractState}
     (hw : CdoWired strat tok aa bb s) (hk : AddrKeep s u) : CdoWired strat tok aa bb u where
@@ -44,6 +46,7 @@ theorem CdoWired.of_keep {strat tok aa bb : Address} {s u : ContractState}
     rw [← hw.strat_tok]
     exact congrArg wordToAddress (hk.keys (.scoped strat.toNat (.addr 204))
       (fun e => hw.ne_strat (Verity.Core.Address.toNat_injective _ _ e.symm)))
+  aa_ne_bb := hw.aa_ne_bb
 
 theorem strategyDeposit_success {ctx : Contracts.ExecutableCallContext}
     {strat tok aa bb : Address} {s t : ContractState} {v amount : Uint256}

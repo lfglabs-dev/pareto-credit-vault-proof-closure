@@ -1572,18 +1572,17 @@ end ParetoCreditVault.Audit.Verity.Source
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Deployment.Witness.after_InvD
 
--- M4-7: aliased tranches defeat full ordinary-deposit closure even with clause (v).
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.wired
+-- M4-7: aliased tranches (now excluded by CdoWired.aa_ne_bb) break the BB checkpoint.
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.not_wired
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.underlying_consistent
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.strategy_consistent
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.deployed
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.excluded_DeployState
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.receipts_zero
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.stamp_zero
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.before_RunningInvD
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.succeeds
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.actual_success
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.after_not_checkpoint
-#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.depositAA_breaks_RunningInvD
+#print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.depositAA_alias_breaks_checkpoint
 
 #print axioms ParetoCreditVault.Audit.Verity.Source.Invariant.DepositAliasCE.excluded_InvD
 

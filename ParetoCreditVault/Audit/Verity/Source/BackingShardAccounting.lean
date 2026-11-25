@@ -8,13 +8,16 @@ post-skim entry (own cash word zero) plus a successful inner
 `_updateAccounting` gives `BackingInv` on the result, with the executing
 address, `feeReceiver` and `_owner` kept.
 
-Result: both `UpdateAccountingBacking` and `Pending.BackingAccounting` are
-FALSE as stated (kernel-checked below). `CdoWired` does not force
-`aa ≠ bb`. When the AA and BB tranche slots alias one token, both
+History: with the original `CdoWired` both statements were FALSE. When the
+AA and BB tranche slots alias one token, both
 `_virtualPriceAux` calls take the AA branch, so the full gain is credited to
 both saved NAVs. Witness: navAA = navBB = 1 and stratBal = 12 (BackingInv
 holds, cash word 0) become navAA = navBB = 11 > 12/2. The missing premise is
-tranche distinctness, `aa ≠ bb`.
+tranche distinctness, `aa ≠ bb`. The operator approved it as a deployment
+premise (SPEC-CHANGES §9): `CdoWired` now carries `aa_ne_bb`, so the aliased
+world below is excluded (`alias_not_wired`) and the `Ne` forms are
+equivalent to the original ones (`updateAccountingBacking_of_ne`,
+`backingAccounting_of_ne`).
 -/
 
 namespace ParetoCreditVault.Audit.Verity.Source.BackingShardAccounting
@@ -100,21 +103,9 @@ theorem alias_refines : RefinesPareto aliasCtx aliasState.thisAddress
     (Core.Address.ofNat 2) (Core.Address.ofNat 3) :=
   pareto_refines _ _ _
 
-theorem alias_wired : CdoWired (Core.Address.ofNat 2) (Core.Address.ofNat 3)
-    (Core.Address.ofNat 5) (Core.Address.ofNat 5) aliasState := by
-  constructor
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · decide
-  · decide
-  · decide
-  · decide
-  · decide
-  · rfl
-  · rfl
+/-- The aliased world is excluded by `CdoWired.aa_ne_bb`. -/
+theorem alias_not_wired : ¬ CdoWired (Core.Address.ofNat 2) (Core.Address.ofNat 3)
+    (Core.Address.ofNat 5) (Core.Address.ofNat 5) aliasState := fun hw => hw.aa_ne_bb rfl
 
 theorem alias_backing : BackingDefs.BackingInv aliasState := by
   constructor
@@ -150,18 +141,12 @@ theorem not_backing_of_overBacked {α : Type} {r : ContractResult α}
     omega
   | «revert» m t => simp [overBacked] at h
 
-/-- `UpdateAccountingBacking` is refuted by the aliased-tranche world. -/
-theorem updateAccountingBacking_false : ¬ UpdateAccountingBacking := by
-  intro H
-  obtain ⟨flag, out, hr, hn⟩ := not_backing_of_overBacked alias_overBacked
-  exact hn (H alias_refines alias_wired alias_backing alias_cash hr).1
+/-- With `aa_ne_bb` in `CdoWired`, the `Ne` form discharges the frozen interface. -/
+theorem updateAccountingBacking_of_ne (H : UpdateAccountingBackingNe) : UpdateAccountingBacking :=
+  fun href hw hb hc hr => H href hw hw.aa_ne_bb hb hc hr
 
-/-- `Pending.BackingAccounting` is refuted by the same world, via the public entry. -/
-theorem backingAccounting_false : ¬ Pending.BackingAccounting := by
-  intro H
-  obtain ⟨u, out, hr, hn⟩ := not_backing_of_overBacked alias_public_overBacked
-  cases u
-  exact hn (H alias_refines alias_wired alias_backing hr)
+theorem backingAccounting_of_ne (H : BackingAccountingNe) : Pending.BackingAccounting :=
+  fun href hw hb hr => H href hw hw.aa_ne_bb hb hr
 
 /-- The aliasing is the only gap the witness uses: its tranche slots coincide. -/
 theorem alias_tranches_eq :

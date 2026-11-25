@@ -7,20 +7,18 @@ must list only `propext`, `Classical.choice` and `Quot.sound`.
 
 namespace ParetoCreditVault.Audit.Verity.Source
 
-#print axioms BackingShardStart.aliasStart_wiring
+#print axioms BackingShardStart.aliasStart_not_wiring
 #print axioms BackingShardStart.aliasStart_refines
 #print axioms BackingShardStart.aliasStart_backing
 #print axioms BackingShardStart.aliasStart_overBacked
 #print axioms BackingShardStart.aliasStart_tranches_eq
-#print axioms BackingShardStart.backingStart_false
-#print axioms BackingShardStop.aliasRunning_wiring
+#print axioms BackingShardStart.backingStart_of_ne
+#print axioms BackingShardStop.aliasRunning_not_wiring
 #print axioms BackingShardStop.aliasRunning_refines
 #print axioms BackingShardStop.aliasRunning_backing
 #print axioms BackingShardStop.aliasRunning_tranches_eq
 #print axioms BackingShardStop.stop_overBacked
 #print axioms BackingShardStop.stopWithDuration_overBacked
-#print axioms BackingShardStop.backingStop_stopEpoch_false
-#print axioms BackingShardStop.backingStop_withDuration_false
-#print axioms BackingShardStop.backingStop_false
+#print axioms BackingShardStop.backingStop_of_ne
 
 end ParetoCreditVault.Audit.Verity.Source

@@ -15,8 +15,9 @@ def before : ContractState :=
   let s := Links.writeKey s (.scoped strat.toNat (.map 101 cdo)) 2000000000
   s.writeContractSlot strat.toNat 103 2000000000
 
-theorem wired : CdoWired strat tok aa aa before := by
-  constructor <;> decide +kernel
+/-- Aliased tranches are outside the reviewed scope: `CdoWired` carries the
+operator-approved deployment premise `aa ≠ bb` (SPEC-CHANGES §9). -/
+theorem not_wired : ¬ CdoWired strat tok aa aa before := fun hw => hw.aa_ne_bb rfl
 
 theorem underlying_consistent : TokenConsistency before tok 0 2 := by
   apply tokenConsistency_of_single_balance RequestResetCE.requester 100000000
@@ -55,15 +56,10 @@ theorem strategy_consistent : TokenConsistency before strat 101 103 := by
     all_goals split_ifs <;> simp_all
   · decide +kernel
 
-theorem deployed : DeployState before := by
-  refine ⟨?_,?_,?_,?_,?_⟩
-  · exact ⟨wired,by decide +kernel,by decide +kernel,by decide +kernel,by decide +kernel,by decide +kernel⟩
-  · change TokenConsistency before tok 0 2
-    exact underlying_consistent
-  · change TokenConsistency before strat 101 103
-    exact strategy_consistent
-  · unfold RecoveryInitialized; decide +kernel
-  · constructor <;> decide +kernel
+theorem excluded_DeployState : ¬ DeployState before := by
+  intro hd
+  have hab : aaOf before = bbOf before := by decide +kernel
+  exact hd.deployment.cdo.aa_ne_bb hab
 
 theorem receipts_zero : ReceiptWordsZero before := by
   have hs : strat.toNat = 3 := by decide +kernel
@@ -91,23 +87,6 @@ theorem stamp_zero (u : Address) :
     ContractState.writeSlot, ContractState.writeAddrSlot, ContractState.withStorageWords,
     Verity.defaultState, hs, ht, hc, ha, hbb]
 
-theorem before_RunningInvD : RunningInvD before := by
-  constructor
-  · refine ⟨deployed,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
-    · right; unfold Checkpoint; decide +kernel
-    · right; unfold Checkpoint; decide +kernel
-    · unfold FeeBound; decide +kernel
-    · apply phaseAPR0Accounting_of_identity
-      exact openAPR0Accounting_of_zero receipts_zero (by decide +kernel)
-    · exact noOrphanReceipts_of_zero receipts_zero
-    · exact (receiptAccounting_of_zero receipts_zero (by decide +kernel)).instant
-    · unfold ReserveBound; decide +kernel
-    · exact cdoNoReceipts_of_zero receipts_zero
-    · exact apr0StampRange_of_zero_stamps stamp_zero
-    · exact closedPoolAPR0_of_zero receipts_zero (by decide +kernel)
-  · apply RunningPaused.of_not_running
-    decide +kernel
-
 def result := (IdleCDOEpochVariant.depositAA ctx 1000000).run before
 def after := match result with | .success _ t => t | .revert _ t => t
 attribute [local irreducible] after
@@ -124,16 +103,16 @@ theorem after_not_checkpoint : ¬ EmptyOrCheckpoint after (bbOf after)
   unfold EmptyOrCheckpoint Checkpoint
   decide +kernel
 
-theorem depositAA_breaks_RunningInvD : ∃ s t v, RunningInvD s ∧
-    RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
-    s.readAddrSlot keyringSlot = 0 ∧
-    IdleCDOEpochVariant.depositAA ctx 1000000 s = .success v t ∧ ¬ RunningInvD t := by
+/-- Historical M4-7 counterexample, restated on the excluded aliased world:
+a successful `depositAA` with `aa = bb` breaks the BB checkpoint. -/
+theorem depositAA_alias_breaks_checkpoint : ∃ v,
+    aaOf before = bbOf before ∧ ¬ DeployState before ∧
+    IdleCDOEpochVariant.depositAA ctx 1000000 before = .success v after ∧
+    ¬ EmptyOrCheckpoint after (bbOf after)
+      IdleCDOEpochVariant.priceBB.slot IdleCDOEpochVariant.lastNAVBB.slot := by
   obtain ⟨v,h⟩ := actual_success
-  have href : RefinesPareto ctx before.thisAddress (strategyOf before) (tokenOf before) := by
-    change RefinesPareto ctx cdo strat tok
-    exact pareto_refines cdo strat tok
-  exact ⟨before,after,v,before_RunningInvD,href,by decide +kernel,h,
-    fun hi => after_not_checkpoint hi.1.2.bb⟩
+  exact ⟨v,by decide +kernel,excluded_DeployState,h,after_not_checkpoint⟩
+
 theorem excluded_InvD : ¬ InvD before := by
   intro hi
   have hab : aaOf before = bbOf before := by decide +kernel
