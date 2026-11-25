@@ -1515,11 +1515,14 @@ theorem pulled (s : ContractState) (strat : Address) (v : Uint256)
   refine ⟨?_, h.own, ?_⟩
   · exact ⟨rfl, rfl, h.addresses.keys⟩
   · exact h.parked
+theorem perfCharged (s : ContractState) (g f : Uint256) : ChainFrame s (stopPerfChargeState s g f) :=
+  ChainFrame.writeSlot _ _ _
 theorem cashFunded (s : ContractState) (strat : Address) (p f : Uint256)
     (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot)
-    (hu : strat ≠ StepsCdo.stratTok s strat 204) : ChainFrame s (stopLossCashFundingState s strat p f) := by
+    (hu : strat ≠ StepsCdo.stratTok s strat 204) (g : Uint256) :
+    ChainFrame s (stopLossCashFundingState s strat p f g) := by
   have h := ChainFrame.hop (f := fun u => lossCollectState u p) hn (collected (s.enterHop s.thisAddress strat) p hu)
-  exact h.trans (transferredFees _ f (h.ne_readAddr _ ht))
+  exact (h.trans (transferredFees _ f (h.ne_readAddr _ ht))).trans (perfCharged _ g f)
 theorem cashAccounted (s : ContractState) (strat tok : Address) (g f : Uint256)
     (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot) : ChainFrame s (stopCashAccountingState s strat tok g f) := by
   have h := accounted s strat tok
@@ -1602,15 +1605,16 @@ theorem interestMinted (s : ContractState) (strat : Address) (v : Uint256)
   · exact ChainFrame.refl _
 theorem mintFunded (s : ContractState) (strat : Address) (p f g : Uint256)
     (hn : s.thisAddress ≠ strat) (hu : strat ≠ StepsCdo.stratTok s strat 204) : ChainFrame s (stopLossMintFundingState s strat p f g) := by
-  have h := ChainFrame.hop (f := fun u => lossCollectState u p) hn (collected (s.enterHop s.thisAddress strat) p hu)
+  have h := (ChainFrame.hop (f := fun u => lossCollectState u p) hn
+    (collected (s.enterHop s.thisAddress strat) p hu)).trans (perfCharged _ g f)
   exact (h.trans (interestMinted _ strat g (h.ne_addr _ hn))).trans (ChainFrame.writeSlot _ _ _)
 theorem cashTail (s : ContractState) (strat tok : Address) (apr p f g loss : Uint256)
     (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot)
     (hu : strat ≠ StepsCdo.stratTok s strat 204) : ChainFrame s (stopLossCashTailState s strat tok apr p f g loss) := by
-  let funded := stopLossCashFundingState s strat p f
+  let funded := stopLossCashFundingState s strat p f g
   let acc := stopCashAccountingState funded strat tok g f
   let net := stopCashNetValue g f (stopCashFees funded strat tok g f)
-  have hfund := cashFunded s strat p f hn ht hu
+  have hfund := cashFunded s strat p f hn ht hu g
   have hacc := cashAccounted funded strat tok g f (hfund.ne_readAddr _ ht)
   have h := hfund.trans hacc
   have hfinish := finished acc strat apr net net (h.ne_addr _ hn) (h.underlying _ hn hu)
