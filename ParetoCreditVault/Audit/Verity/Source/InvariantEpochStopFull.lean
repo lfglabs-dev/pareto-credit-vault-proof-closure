@@ -264,6 +264,7 @@ theorem stopS6_stopped {strat tok aa : Address}
     | exact stop_getAARatio_frame _ _
     | exact stop_updateSplitRatio_frame _
     | exact stop_transferFeeUnderlyings_frame _ _
+    | exact stop_performanceFee_frame _ _
     | stop_slot
     | apply_assumption
     | hoare_step)
@@ -294,6 +295,7 @@ theorem stopS5_stopped {strat tok aa : Address}
     | (apply stopS6_stopped; exact ha)
     | exact stop_collect_frame _ _ _ ha
     | exact stop_transferFeeUnderlyings_frame _ _
+    | exact stop_performanceFee_frame _ _
     | exact stop_transferUnderlyings_frame _ _ _
     | exact stop_mintStrategy_frame _ _ _ ha
     | stop_slot
