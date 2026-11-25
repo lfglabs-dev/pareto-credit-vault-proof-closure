@@ -42,6 +42,7 @@ theorem config_deployment {s : ContractState} (h : DeploymentWiring s) : Deploym
     · simpa [IdleCDOEpochVariantKeyring.keyring] using h.cdo.strat_ne_tok
     · simpa [IdleCDOEpochVariantKeyring.keyring] using h.cdo.strat_cdo
     · simpa [IdleCDOEpochVariantKeyring.keyring] using h.cdo.strat_tok
+    · simpa [IdleCDOEpochVariantKeyring.keyring] using h.cdo.aa_ne_bb
   · simpa [parkedAddr] using h.strategy_token
   · simpa [parkedAddr] using h.aa_minter
   · simpa [parkedAddr] using h.bb_minter

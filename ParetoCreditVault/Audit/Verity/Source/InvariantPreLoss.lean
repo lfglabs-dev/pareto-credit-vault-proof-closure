@@ -180,6 +180,7 @@ theorem deployState_of_sameWords {s t : ContractState} (hi : DeployState s)
       · exact hi.deployment.cdo.strat_ne_tok
       · rw [hw, ht]; exact hi.deployment.cdo.strat_cdo
       · rw [hw]; exact hi.deployment.cdo.strat_tok
+      · exact hi.deployment.cdo.aa_ne_bb
     · unfold parkedAddr; rw [hw, hst, htok]; exact hi.deployment.strategy_token
     · unfold parkedAddr; rw [hw, haa, ht]; exact hi.deployment.aa_minter
     · unfold parkedAddr; rw [hw, hbb, ht]; exact hi.deployment.bb_minter
