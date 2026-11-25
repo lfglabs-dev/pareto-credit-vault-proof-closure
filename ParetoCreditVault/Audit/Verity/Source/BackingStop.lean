@@ -25,17 +25,24 @@ theorem accrueManagementFee_backing {ctx : Contracts.ExecutableCallContext} {s t
   have hgap : unclaimedFeesOf t - pendingMgmtFeesOf t = unclaimedFeesOf s - pendingMgmtFeesOf s := by
     omega
   obtain ⟨f, p, x, y, hf, rfl, _, _⟩ := Price1Proof.accrue_shape ctx s t h
-  obtain ⟨c, r, rfl⟩ := hf
+  have hfr := Price1Proof.frame_readSlot hf
+  have hfa := Price1Proof.frame_readAddrSlot hf
+  have hfs := Price1Proof.supplyOf_frame hf
+  have hfw : f.storageWords = s.storageWords := by obtain ⟨c, r, rfl⟩ := hf; rfl
+  have hft : f.thisAddress = s.thisAddress := by obtain ⟨c, r, rfl⟩ := hf; rfl
   refine ⟨hle, ?_, ?_, ?_, ?_⟩
   · rw [hgap]
     simpa (disch := decide) only [navAAOf, navBBOf, ContractState.readSlot_writeSlot_other,
       stratBalOf, Price1Proof.readAddrSlot_writeSlot', ContractState.storageWords_writeSlot,
+      ContractState.thisAddress_writeSlot, hfr, hfa, hfw, hft,
       beq_iff_eq, reduceCtorEq, if_false] using hb.backing
   · simpa (disch := decide) only [SupplyZeroImpliesNavZero, Price1Proof.readAddrSlot_writeSlot',
-      Price1Proof.supplyOf_writeSlot, navAAOf, navBBOf, ContractState.readSlot_writeSlot_other]
-      using hb.supplyZero
-  · simpa only [Price1Proof.readAddrSlot_writeSlot'] using hb.feeReceiver_ne
-  · simpa only [Price1Proof.readAddrSlot_writeSlot'] using hb.owner_ne
+      Price1Proof.supplyOf_writeSlot, navAAOf, navBBOf, ContractState.readSlot_writeSlot_other,
+      hfr, hfa, hfs] using hb.supplyZero
+  · simpa only [Price1Proof.readAddrSlot_writeSlot', ContractState.thisAddress_writeSlot, hfa, hft]
+      using hb.feeReceiver_ne
+  · simpa only [Price1Proof.readAddrSlot_writeSlot', ContractState.thisAddress_writeSlot, hfa, hft]
+      using hb.owner_ne
 
 section
 open Steps StepsCdo Invariant
@@ -118,9 +125,12 @@ theorem reverted_pull_backing {ctx : Contracts.ExecutableCallContext}
   rcases tryWith_success.mp h with ⟨_, _, hok, _⟩ | ⟨_, _, _, hc⟩
   · rw [hr] at hok
     cases hok
-  · obtain ⟨requested, q, hadd, hc⟩ := bindM_success.mp hc
+  · have hc' : (Verity.Stdlib.Math.AddPanic.addPanic amountToPullFromBorrower pendingWithdraws >>=
+        fun requested => IdleCDOEpochVariant._handleBorrowerDefault ctx requested) s =
+        .success () t := hc
+    obtain ⟨requested, q, hadd, hc2⟩ := bindM_success.mp hc'
     obtain ⟨_, rfl⟩ := addU_success.mp hadd
-    exact handleBorrowerDefault_backing hpb hb hc
+    exact handleBorrowerDefault_backing hpb hb hc2
 
 end
 
@@ -132,19 +142,19 @@ theorem performanceFee_success {interest management paid : Uint256} {s t : Contr
     paid.val = performanceFee interest.val management.val
       (s.readSlot IdleCDOEpochVariant.fee.slot).val ∧ t = s := by
   unfold IdleCDOEpochVariant._performanceFee at h
-  dsimp only at h
+  try dsimp only at h
   split at h
-  · obtain ⟨diff, s₁, hd, h⟩ := bindM_success.mp h
-    obtain ⟨hd, rfl⟩ := subU_success.mp hd
-    obtain ⟨rate, s₂, hr, h⟩ := bindM_success.mp h
+  · obtain ⟨diff, s₁, hd, h1⟩ := bindM_success.mp h
+    obtain ⟨hd', rfl⟩ := subU_success.mp hd
+    obtain ⟨rate, s₂, hr, h2⟩ := bindM_success.mp h1
     obtain ⟨rfl, rfl⟩ := getStorage_inv hr
-    obtain ⟨prod, s₃, hp, h⟩ := bindM_success.mp h
-    obtain ⟨hp, rfl⟩ := mulU_success.mp hp
-    obtain ⟨q, s₄, hq, h⟩ := bindM_success.mp h
-    obtain ⟨hq, rfl⟩ := divU_success.mp hq
-    obtain ⟨rfl, rfl⟩ := pure_success.mp h
+    obtain ⟨prod, s₃, hp, h3⟩ := bindM_success.mp h2
+    obtain ⟨hp', rfl⟩ := mulU_success.mp hp
+    obtain ⟨q, s₄, hq, h4⟩ := bindM_success.mp h3
+    obtain ⟨hq', rfl⟩ := divU_success.mp hq
+    obtain ⟨rfl, rfl⟩ := pure_success.mp h4
     refine ⟨?_, rfl⟩
-    rw [(safeDivU_some hq).2, (safeMulU_some hp).1, (safeSubU_some hd).2] <;> rfl
+    rw [(safeDivU_some hq').2, (safeMulU_some hp').1, (safeSubU_some hd').2] <;> rfl
   · rename_i hn
     obtain ⟨e, et⟩ := pure_success.mp h
     have hle : interest.val ≤ management.val := by
