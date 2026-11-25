@@ -21,7 +21,8 @@ is kept below as `*Unpremised` and refuted in its `BackingShard*` file.
 * B2 deposit: `StratBalLeSupply s`, the CDO strategy-token balance is at most
   the strategy-token supply (`BackingShardDeposit.baseCE_not_premise`).
 * B3 `requestWithdraw`: `RecoveryOpenOrInstant s`, default recovery not
-  finalized (strategy slot 225 low byte zero) or `epochDuration = 0`.
+  finalized (strategy slot 225 word zero, as the model's `getStorage
+  defaultRecoveryFinalized` reads it) or `epochDuration = 0`.
 * B3 claims: `Invariant.CdoDoesNotRequestItself s` (`sender ≠ thisAddress`),
   implied by `InvFacts.cdo_no_receipts`.
 * B7 `finalizeDefault`: `0 < supplyAA` (option (b)), implied by
@@ -56,7 +57,7 @@ def StratBalLeSupply (s : ContractState) : Prop :=
 
 /-- B3 `requestWithdraw` premise: default recovery not finalized, or a zero-duration epoch. -/
 def RecoveryOpenOrInstant (s : ContractState) : Prop :=
-  (s.storageWords (.contractSlot (strategyOf s).toNat 225)).val % 256 = 0 ∨
+  s.storageWords (.contractSlot (strategyOf s).toNat 225) = 0 ∨
     s.readSlot IdleCDOEpochVariant.epochDuration.slot = 0
 
 /-- B2 as first stated, without `StratBalLeSupply` (refuted). -/
