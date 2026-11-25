@@ -65,7 +65,7 @@ theorem performanceFee_success {s t : ContractState} {interest management paid :
   rw [transferFee_this,
     (keep_updateAccounting sdEpoch keep_sdEpoch _ strat tok).this_eq]
   unfold stopCashFundingState
-  rw [transferFee_this]
+  rw [stopPerfChargeState_thisAddress, stopCashPayState, transferFee_this]
   rfl
 
 /-- Gross is the committed interest channel; pending withdrawal principal is absent
@@ -555,8 +555,8 @@ theorem closeTail_lastInterest (s : ContractState) (strat tok : Address)
   unfold stopCloseSettlementState stopCashAccountingState
   dsimp only [ContractState.writeSlot]
   rw [transferFee_this, (keep_updateAccounting sdEpoch keep_sdEpoch _ strat tok).this_eq]
-  unfold stopCloseFundingState stopCashFundingState
-  rw [underlyingTo_this, transferFee_this]
+  unfold stopCloseFundingState
+  rw [stopPerfChargeState_thisAddress, underlyingTo_this, stopCashPayState, transferFee_this]
   exact hne
 
 /-- The close-pool sentinel recalls principal but credits only committed
@@ -624,7 +624,7 @@ theorem cashAccounting_this (s : ContractState) (strat tok : Address) (gross pen
 theorem lossCashFunding_this (s : ContractState) (strat : Address) (pending pendingFees : Uint256) :
     (stopLossCashFundingState s strat pending pendingFees gross).thisAddress = s.thisAddress := by
   unfold stopLossCashFundingState
-  rw [transferFee_this]
+  rw [stopPerfChargeState_thisAddress, stopLossCashPayState, transferFee_this]
   rfl
 
 theorem lossMintFunding_this (s : ContractState) (strat : Address) (pending pendingFees gross : Uint256) :
@@ -1331,11 +1331,11 @@ theorem start_trace_correctEpochInterest
 
 /-- Charged cash fees: pending fees plus the capped accounting fee. -/
 def cashChargedFees (s : ContractState) (strat tok : Address) (gross pending : Uint256) : Nat :=
-  (stopCashFees (stopCashFundingState s strat pending) strat tok gross pending).val + pending.val
+  (stopCashFees (stopCashFundingState s strat pending gross) strat tok gross pending).val + pending.val
 
 theorem cashNet_spec (s : ContractState) (strat tok : Address) (gross pending : Uint256) :
     (cashNet s strat tok gross pending).val = gross.val - cashChargedFees s strat tok gross pending := by
-  let fees := stopCashFees (stopCashFundingState s strat pending) strat tok gross pending
+  let fees := stopCashFees (stopCashFundingState s strat pending gross) strat tok gross pending
   have hf : fees.val ≤ (stopCashAvailable gross pending).val := by
     unfold fees stopCashFees
     dsimp only
@@ -1600,6 +1600,8 @@ theorem middle_wired : CdoWired Witness.strat Witness.tok Witness.aa Witness.bb 
 
 theorem stopping_this : stopping.thisAddress = Witness.cdo := by decide +kernel
 
+theorem middle_this : middle.thisAddress = Witness.cdo := by decide +kernel
+
 theorem initial_this : initial.thisAddress = Witness.cdo := by decide +kernel
 
 theorem stop_inv : StopInv Witness.strat Witness.tok Witness.aa stopping := by
@@ -1632,8 +1634,9 @@ theorem deposit_math : DepositMath middle Witness.strat Witness.tok 1000000 := b
 
 theorem trace : InterestTrace Witness.strat Witness.tok Witness.aa Witness.bb started stopping 500000 := by
   obtain ⟨v, hv⟩ := deposit_success
-  have hd := InterestStep.deposit (ctx := Witness.ctx)
-    (by exact pareto_refines Witness.cdo Witness.strat Witness.tok) middle_wired
+  have hrm : RefinesPareto Witness.ctx middle.thisAddress Witness.strat Witness.tok := by
+    rw [middle_this]; exact pareto_refines Witness.cdo Witness.strat Witness.tok
+  have hd := InterestStep.deposit (ctx := Witness.ctx) hrm middle_wired
     (by decide +kernel) deposit_math hv
   have he : depositSpec middle Witness.strat Witness.tok 1000000 = 500000 := by decide +kernel
   rw [he] at hd
