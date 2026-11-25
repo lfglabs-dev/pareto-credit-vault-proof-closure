@@ -707,7 +707,7 @@ theorem uaAA_empty_price {s : ContractState} {strat tok : Address}
   have hf : (supplyAt (uaFeeState s strat tok) (s.readAddrSlot aaTrancheSlot) == 0) = true := by
     rw [fee_state_supply,hz]; decide +kernel
   rw [vpv_zeroSupply hf]
-  exact fee_state_frame _ _ _ _ (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  exact fee_state_frame s strat tok (.slot IdleCDOCreditVault.oneToken.slot) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 theorem uaBB_empty_price {s : ContractState} {strat tok : Address}
     (hz : supplyAt s (s.readAddrSlot bbTrancheSlot) = 0) :
@@ -716,7 +716,7 @@ theorem uaBB_empty_price {s : ContractState} {strat tok : Address}
   have hf : (supplyAt (uaFeeState s strat tok) (s.readAddrSlot bbTrancheSlot) == 0) = true := by
     rw [fee_state_supply,hz]; decide +kernel
   rw [vpv_zeroSupply hf]
-  exact fee_state_frame _ _ _ _ (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  exact fee_state_frame s strat tok (.slot IdleCDOCreditVault.oneToken.slot) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 theorem credit_accounting_empty_mint_prices {s t : ContractState}
     {ctx : Contracts.ExecutableCallContext} {v : Bool}
