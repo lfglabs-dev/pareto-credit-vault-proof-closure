@@ -1,11 +1,11 @@
 import ParetoCreditVault.Audit.Verity.Source.BackingShardRequest
 
 /-!
-The approved B3 request premise `Pending.RecoveryOpenOrInstant` reads only the low byte
-of strategy slot 225, while the model's strategy `requestWithdraw` branches on the whole
-word (`readSlot 225 != 0`). With slot 225 = 256 (low byte zero) and `epochDuration ≠ 0`
-the premise holds, the finalized-recovery branch is still taken, and `BackingInv` breaks
-on both request planes. Hence the first two conjuncts of `Pending.BackingRequest` are false.
+The first form of the B3 request premise (`RecoveryOpenOrInstantLowByte`) read only the
+low byte of strategy slot 225, while the model's strategy `requestWithdraw` branches on the
+whole word (`readSlot 225 != 0`). With slot 225 = 256 (low byte zero) and `epochDuration ≠ 0`
+that premise holds, the finalized-recovery branch is still taken, and `BackingInv` breaks on
+both request planes. `Pending.RecoveryOpenOrInstant` therefore tests the whole word.
 -/
 
 namespace ParetoCreditVault.Audit.Verity.Source.BackingRequestPremiseCE
@@ -17,6 +17,26 @@ open Cdo Strategy Steps Steps.Witness BackingDefs BackingShardRequest
 
 set_option maxRecDepth 20000
 set_option maxHeartbeats 8000000
+
+/-- The refuted low-byte form of `Pending.RecoveryOpenOrInstant`. -/
+def RecoveryOpenOrInstantLowByte (s : ContractState) : Prop :=
+  (s.storageWords (.contractSlot (strategyOf s).toNat 225)).val % 256 = 0 ∨
+    s.readSlot IdleCDOEpochVariant.epochDuration.slot = 0
+
+/-- `Pending.BackingRequest` request conjuncts with the low-byte premise. -/
+def BackingRequestLowByte : Prop :=
+  (∀ {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {tr : Address}
+    {s t : ContractState} {v : Uint256},
+    DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) →
+    s.readAddrSlot keyringSlot = zeroAddress → RecoveryOpenOrInstantLowByte s → BackingInv s →
+    IdleCDOEpochVariant.requestWithdraw ctx amount tr s = .success v t → BackingInv t) ∧
+  (∀ {ctx : Contracts.ExecutableCallContext} {allowed : Keyring.Allowed} {fails : Keyring.Reverts}
+    {amount : Uint256} {tr : Address} {s t : ContractState} {v : Uint256},
+    DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) →
+    RecoveryOpenOrInstantLowByte s → BackingInv s →
+    IdleCDOEpochVariantKeyring.requestWithdraw (Keyring.context ctx allowed fails) amount tr s =
+      .success v t →
+    BackingInv t)
 
 def wordBefore : ContractState :=
   CdoRequestNonvacuity.before.writeContractSlot strat.toNat 225 256
@@ -43,9 +63,17 @@ theorem wordBefore_refines :
 
 theorem wordBefore_keyring : wordBefore.readAddrSlot keyringSlot = zeroAddress := by decide +kernel
 
-theorem wordBefore_premise : Pending.RecoveryOpenOrInstant wordBefore := by
-  unfold Pending.RecoveryOpenOrInstant
+theorem wordBefore_premise : RecoveryOpenOrInstantLowByte wordBefore := by
+  unfold RecoveryOpenOrInstantLowByte
   exact Or.inl (by decide +kernel)
+
+theorem wordBefore_not_premise : ¬ Pending.RecoveryOpenOrInstant wordBefore := by
+  unfold Pending.RecoveryOpenOrInstant
+  rintro (h | h)
+  · have : wordBefore.storageWords (.contractSlot (strategyOf wordBefore).toNat 225) ≠ 0 := by
+      decide +kernel
+    exact this h
+  · exact (show wordBefore.readSlot IdleCDOEpochVariant.epochDuration.slot ≠ 0 by decide +kernel) h
 
 theorem wordBefore_epochDuration : wordBefore.readSlot IdleCDOEpochVariant.epochDuration.slot ≠ 0 := by
   decide +kernel
@@ -75,15 +103,15 @@ theorem word_key_obs :
       true := by
   decide +kernel
 
-theorem backingRequest_base_false : ¬ Pending.BackingRequest := by
+theorem backingRequest_base_false : ¬ BackingRequestLowByte := by
   intro h
   obtain ⟨v, t, hs, hn⟩ := not_backing_of_wordObs word_base_obs
   exact hn (h.1 wordBefore_wiring wordBefore_refines wordBefore_keyring wordBefore_premise
     wordBefore_backing hs)
 
-theorem backingRequest_keyring_false : ¬ Pending.BackingRequest := by
+theorem backingRequest_keyring_false : ¬ BackingRequestLowByte := by
   intro h
   obtain ⟨v, t, hs, hn⟩ := not_backing_of_wordObs word_key_obs
-  exact hn (h.2.1 wordBefore_wiring wordBefore_refines wordBefore_premise wordBefore_backing hs)
+  exact hn (h.2 wordBefore_wiring wordBefore_refines wordBefore_premise wordBefore_backing hs)
 
 end ParetoCreditVault.Audit.Verity.Source.BackingRequestPremiseCE
