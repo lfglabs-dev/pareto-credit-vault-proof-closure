@@ -536,7 +536,8 @@ theorem startBefore_domain : G5PriceDomain startBefore := by
       cdo := ⟨hi.deployment.cdo.1, hi.deployment.cdo.2, hi.deployment.cdo.3,
         hi.deployment.cdo.4, hi.deployment.cdo.5, hi.deployment.cdo.6,
         hi.deployment.cdo.7, hi.deployment.cdo.8, hi.deployment.cdo.9,
-        hi.deployment.cdo.10, hi.deployment.cdo.11, hi.deployment.cdo.12⟩
+        hi.deployment.cdo.10, hi.deployment.cdo.11, hi.deployment.cdo.12,
+        hi.deployment.cdo.13⟩
       strategy_token := hi.deployment.2
       aa_minter := hi.deployment.3
       bb_minter := hi.deployment.4
