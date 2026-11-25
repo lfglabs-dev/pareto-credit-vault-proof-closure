@@ -374,6 +374,8 @@ theorem startEpoch_price_factors {ctx : Contracts.ExecutableCallContext} {s t : 
         (fun n => n = priceAASlot)) tail) : t.readSlot priceAASlot = u.readSlot priceAASlot :=
     (Hoare.apply' hf hIu ht).1.keep_eq _ (Or.inl rfl)
   refine finish h ?_
+  clear finish h hacc he hs hIu hI10 hsk hI1 hw href
+  clear * -
   simp only [IdleCDOEpochVariant._strategyTotEpochDeposits,
     IdleCDOEpochVariant._strategySendInterestAndDeposits, IdleCDOEpochVariant._pendingInstant,
     IdleCDOEpochVariant._strategyPendingInstantWithdraws,IdleCDOEpochVariant._contractTokenBalance,

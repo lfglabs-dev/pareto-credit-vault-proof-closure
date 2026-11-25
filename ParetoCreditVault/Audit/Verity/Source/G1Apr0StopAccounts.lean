@@ -114,7 +114,9 @@ theorem cashTail_account_frame {strat tok aa : Address} {s : ContractState}
   unfold stopCashSettlementState
   rw [cashAccounting_strategyAccountWord _ _ _ _ _ user offset
     (by rw [hf.this_eq]; exact hI.base.this_ne_strat)]
-  unfold stopCashFundingState
+  unfold stopCashFundingState stopPerfChargeState
+  rw [writeSlot_strategyAccountWord]
+  unfold stopCashPayState
   rw [transferFee_strategyAccountWord _ strat _ user offset
     (by rw [hc.this_eq]; exact hI.base.this_ne_strat)]
   exact collectHop_account s strat user offset

@@ -23,20 +23,24 @@ theorem bbNAV_of_savedAA_zero {i : ContractState} {c : Address} (amount : Uint25
         Core.Uint256.zero_mul, Core.Uint256.zero_div]
 
 private theorem nav_with_zero_gain (n : Uint256) :
-    toUint256 (Core.Int256.add (toInt256 n) (toInt256 0)) = n :=
+    ((Core.Int256.ofUint256 n).add (Core.Int256.ofUint256 0)).toUint256 = n :=
   Core.Uint256.add_zero _
 
 theorem accounting_empty_AA (q : ContractState) (strat tok : Address)
     (hz : supplyAt q (q.readAddrSlot aaTrancheSlot) = 0) :
     uaNewNavAA q strat tok = q.readSlot lastNAVAASlot := by
   have he := fee_state_supply q strat tok (q.readAddrSlot aaTrancheSlot)
-  simp [uaNewNavAA, uaAA, virtualPriceValue, he, hz, nav_with_zero_gain]
+  simp only [uaNewNavAA, uaAA, virtualPriceValue, he, hz]
+  simp
+  exact nav_with_zero_gain _
 
 theorem accounting_empty_BB (q : ContractState) (strat tok : Address)
     (hz : supplyAt q (q.readAddrSlot bbTrancheSlot) = 0) :
     uaNewNavBB q strat tok = q.readSlot lastNAVBBSlot := by
   have he := fee_state_supply q strat tok (q.readAddrSlot bbTrancheSlot)
-  simp [uaNewNavBB, uaBB, virtualPriceValue, he, hz, nav_with_zero_gain]
+  simp only [uaNewNavBB, uaBB, virtualPriceValue, he, hz]
+  simp
+  exact nav_with_zero_gain _
 
 theorem finalize_seed_backing {ctx : Contracts.ExecutableCallContext}
     {s t : ContractState} {amount : Uint256} {source : Address}
@@ -110,7 +114,8 @@ theorem finalize_seed_recombined {ctx : Contracts.ExecutableCallContext}
 namespace GuardWitness
 
 private def before : ContractState :=
-  Links.writeKey (Links.writeKey publicWitnessState (.scoped 5 (.addr 5)) 4) (.scoped 6 (.addr 5)) 4
+  Links.writeKey (Links.writeKey (Links.writeKey publicWitnessState
+    (.scoped 2 (.addr 201)) 3) (.scoped 5 (.addr 5)) 4) (.scoped 6 (.addr 5)) 4
 
 private abbrev run := IdleCDOEpochVariant.finalizeDefault publicWitnessCtx 1 (Core.Address.ofNat 1) before
 
