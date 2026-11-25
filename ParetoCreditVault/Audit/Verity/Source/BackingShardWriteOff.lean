@@ -3,7 +3,7 @@ import ParetoCreditVault.Audit.Verity.Source.BackingShardRequest
 import ParetoCreditVault.Audit.Verity.Source.Interest1Stop
 
 /-!
-Gen-2 Backing, B4 (`Pending.BackingWriteOff`). WIP.
+Gen-2 Backing, B4 (`Pending.BackingWriteOff`): `backingWriteOff_proved_of`, conditional on `UpdateAccountingBackingNe`.
 
 On base 20f325cc `CdoWired` carries `aa_ne_bb`, so `Pending.BackingWriteOff` needs no
 separate tranche-distinctness premise. The accounting step is still an open interface
@@ -437,5 +437,134 @@ theorem backingInv_writeOffCore {u : ContractState} {strat tok aa bb tr : Addres
   · show (stopLossBurnState (withdrawOpsState u tr amount und) strat und).readAddrSlot 101 ≠
       (stopLossBurnState (withdrawOpsState u tr amount und) strat und).thisAddress
     rw [hadr, hZthis]; exact hb.owner_ne
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 8000000 in
+/-- B4, conditional on the accounting interface `UpdateAccountingBackingNe`. -/
+theorem backingWriteOff_proved_of (hacc : UpdateAccountingBackingNe) : Pending.BackingWriteOff := by
+  intro ctx amount tr s t hD href hb h
+  have hw := hD.cdo
+  have haS : aaOf s ≠ strategyOf s := hD.tranche_fresh.2.1
+  have hbS : bbOf s ≠ strategyOf s := hD.tranche_fresh.2.2.2
+  generalize strategyOf s = strat at hw href haS hbS
+  generalize tokenOf s = tok at hw href
+  generalize aaOf s = aa at hw haS
+  generalize bbOf s = bb at hw hbS
+  unfold IdleCDOEpochVariant.writeOffDeposit at h
+  peel b s1 hb1
+  have hj1 := (borrower_value hw.ne_strat hw.strat_eq hb1).2
+  have hk1 := (AddrKeep.refl s).of_jrnl hj1
+  have hw1 := hw.of_keep hk1
+  have hB1 := backingInv_of_jrnl hb hj1
+  peel snd s2 hsnd
+  obtain ⟨rfl, es⟩ := msgSender_inv hsnd; subst s2
+  peel running s3 hr
+  obtain ⟨rfl, er⟩ := getStorage_inv hr; subst s3
+  peel a s4 ha
+  obtain ⟨-, ea⟩ := checkNotAllowed_success ha; subst s4
+  peel a s5 htrCall
+  obtain ⟨htrAllowed, etr⟩ := checkTranche_success htrCall; subst s5
+  have htr : tr = aa ∨ tr = bb := by
+    rcases htrAllowed with e | e
+    · exact .inl (e.trans hw1.aa_eq)
+    · exact .inr (e.trans hw1.bb_eq)
+  have hneTr1 : s1.thisAddress ≠ tr := by
+    rcases htr with rfl | rfl
+    · exact hw1.ne_aa
+    · exact hw1.ne_bb
+  peel a S hskim
+  have hjS := skim_success (href_of_keep href hk1) hw1 hskim
+  have hkS : AddrKeep s1 S := (keep_underlyingsTo s1 _ _ (by
+    change s1.thisAddress.toNat ≠ (s1.readAddrSlot 207).toNat
+    rw [hw1.tok_eq]; exact natne hw1.ne_tok)).of_jrnl hjS
+  have hwS := hw1.of_keep hkS
+  have hBS := backingInv_of_jrnl (backingInv_skimState hw1 hB1) hjS
+  have hcash : S.storageWords (.scoped tok.toNat (.map 0 S.thisAddress)) = 0 := by
+    rw [hjS.sw, hkS.this_eq]
+    exact Pending.skim_cash_word hw1 hB1
+  peel acc U haccStep
+  have hrefS := href_of_keep href (hk1.trans hkS)
+  obtain ⟨hBU, -, -, -⟩ := hacc hrefS hwS hwS.aa_ne_bb hBS hcash haccStep
+  obtain ⟨-, -, hjU⟩ := epochUpdateAccounting_success hrefS hwS.ne_strat hwS.ne_tok
+    hwS.strat_ne_tok hwS.stratTok_eq hwS.tok_eq haccStep
+  have hkU : AddrKeep S U := (keep_updateAccounting sdEpoch keep_sdEpoch S strat tok).of_jrnl hjU
+  have hwU := hwS.of_keep hkU
+  peel und u hconv
+  have hfloor := writeOff_conv_floor hconv
+  have hjconv := frame_jrnl (trancheToUnderlyings_value hconv).2
+  have hku := (AddrKeep.refl U).of_jrnl hjconv
+  have hwu := hwU.of_keep hku
+  have hBu := backingInv_of_jrnl hBU hjconv
+  obtain ⟨hl, hsa⟩ := jrnl_lastSaved_supplyAt hjconv tr
+  rw [← hl, ← hsa] at hfloor
+  have hneTru : u.thisAddress ≠ tr := by
+    rw [hku.this_eq, hkU.this_eq, hkS.this_eq]; exact hneTr1
+  peel expected s6 hexpected
+  obtain ⟨ee, es6⟩ := getStorage_inv hexpected
+  subst s6; subst expected
+  peel floor s7 hfloorRd
+  obtain ⟨ef, es7⟩ := getStorage_inv hfloorRd
+  subst s7; subst floor
+  dsimp only at h
+  split at h
+  on_goal 1 =>
+    peelu
+  on_goal 2 =>
+    peel active z1 hactive
+    obtain ⟨-, ez1⟩ := subU_success.mp hactive; subst z1
+    peel prod z2 hprod
+    obtain ⟨-, ez2⟩ := mulU_success.mp hprod; subst z2
+    peel navA z3 hnavA
+    obtain ⟨-, ez3⟩ := getStorage_inv hnavA; subst z3
+    peel navB z4 hnavB
+    obtain ⟨-, ez4⟩ := getStorage_inv hnavB; subst z4
+    peel sum z5 hsum
+    obtain ⟨-, ez5⟩ := addU_success.mp hsum; subst z5
+    peel fees z6 hfees
+    obtain ⟨-, ez6⟩ := getStorage_inv hfees; subst z6
+    peel total z7 htotal
+    obtain ⟨-, ez7⟩ := addU_success.mp htotal; subst z7
+    peel opening z8 hopening
+    obtain ⟨-, ez8⟩ := getStorage_inv hopening; subst z8
+    peel base z9 hbase
+    obtain ⟨-, ez9⟩ := subU_success.mp hbase; subst z9
+    peel off z10 hi
+    obtain ⟨-, ez10⟩ := divU_success.mp hi; subst z10
+    peelu
+  all_goals
+    peel a w hops
+    have hjw := withdrawOps_success hneTru hops
+    have hle := withdrawOps_und_le hneTru hops
+    have hwnestrat : w.thisAddress ≠ strat := by
+      rw [((AddrKeep.refl (withdrawOpsState u tr amount und)).of_jrnl hjw).this_eq, withdrawOps_this]
+      exact hwu.ne_strat
+    peel st w1 hst
+    obtain ⟨est, ew1⟩ := getStorageAddr_inv hst; subst w1
+    have hstval : st = strat := by
+      rw [est]
+      change wordToAddress _ = strat
+      rw [((AddrKeep.refl (withdrawOpsState u tr amount und)).of_jrnl hjw).keys (.addr _) trivial]
+      exact (withdrawOps_addr u tr amount und _).trans hwu.strat_eq
+    rw [hstval] at h
+    peel a z hburn
+    cases a
+    have hjz := stopLossBurn_success hwnestrat hburn
+    have hBz : BackingInv z := by
+      obtain ⟨e, c, r, he⟩ := hjw.exists'
+      rw [he, stopLossBurnState_withJ] at hjz
+      exact backingInv_of_jrnl
+        (backingInv_withJ e c r (backingInv_writeOffCore hBu hwu haS hbS htr hle hfloor)) hjz
+    split at h
+    · obtain rfl := setStorage_inv h
+      exact backingInv_writeSlot_289 _ hBz
+    · peel rem z1 hrem
+      obtain ⟨-, ez1⟩ := subU_success.mp hrem; subst z1
+      split at h
+      · obtain rfl := setStorage_inv h
+        exact backingInv_writeSlot_289 _ hBz
+      · peel next z2 hnext
+        obtain ⟨-, ez2⟩ := subU_success.mp hnext; subst z2
+        obtain rfl := setStorage_inv h
+        exact backingInv_writeSlot_289 _ hBz
 
 end ParetoCreditVault.Audit.Verity.Source.BackingShardWriteOff
