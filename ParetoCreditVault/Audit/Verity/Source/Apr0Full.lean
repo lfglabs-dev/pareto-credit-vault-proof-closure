@@ -12,6 +12,12 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 set_option autoImplicit false
 
+/-- Close `a = b` with `Eq.refl a`, leaving the definitional check to the kernel. -/
+elab "kernel_rfl" : tactic => do
+  let g ← Lean.Elab.Tactic.getMainGoal
+  let some (_, lhs, _) := (← g.getType).eq? | throwError "kernel_rfl: goal is not an equality"
+  g.assign (← Lean.Meta.mkEqRefl lhs)
+
 /-!
 M8: APR0 accounting on the merged generated-step summaries.
 All account reads use the mapChain channel, never a hashed-slot surrogate.
@@ -763,9 +769,41 @@ theorem cash_stopInv : StopInv stratAddr tokAddr aaAddr beforeStop where
 
 /-- The borrower pull is genuinely successful for every journal in the
 summary premise; the responder runs the generated ERC20 transferFrom. -/
+theorem pull_withJ (s : ContractState) (amount : Uint256) e c r :
+    runStageCheck (Contract.selfCall (IdleCDOEpochVariant.getFundsFromBorrower ctx amount)) () (withJ s e c r) =
+    runStageCheck (Contract.selfCall (IdleCDOEpochVariant.getFundsFromBorrower ctx amount)) () s := by
+  simp (maxSteps := 1000000) [runStageCheck, Contract.selfCall, IdleCDOEpochVariant.getFundsFromBorrower,
+    IdleCDOEpochVariant._checkNotAllowed, IdleCDOEpochVariant._borrower,
+    IdleCDOEpochVariant._strategyBorrower, IdleCDOEpochVariant._transferUnderlyingsFrom,
+    IdleCDOEpochVariant._safeTransferFrom, withJ, Verity.bind, Verity.pure,
+    Verity.msgSender, Verity.contractAddress,
+    getStorageAddr, Contract.hopCallView,
+    Tokens.ERC20.transferFrom, Tokens.ERC20._spendAllowance,
+    Tokens.ERC20._approve, Tokens.ERC20._transfer,
+    Tokens.ERC20._beforeTokenTransfer, Tokens.ERC20._afterTokenTransfer,
+    Contracts.emit,
+    Bind.bind, Pure.pure, Contracts.EventArg.toWord, List.mapM, List.mapM.loop,
+    ContractState.readAddrSlot, ContractState.storageAddr,
+    ContractState.enterHop, ContractState.switchSlotWorld,
+    ContractState.withStorageWords]
+  all_goals split_ifs <;> simp_all [Contract.selfCall, Verity.bind, Verity.pure, Verity.msgSender,
+    getStorageAddr, Contract.hopCall, getMapping2, getMapping, setMapping, require,
+    emitEvent, ContractState.readAddrSlot, ContractState.storageAddr,
+    ContractState.enterHop, ContractState.exitHop, ContractState.switchSlotWorld,
+    ContractState.withStorageWords, ContractState.storageMap, ContractState.storageMap2,
+    ContractState.readMap, ContractState.writeMap, ContractState.readMap2]
+  all_goals split_ifs <;> simp_all [Verity.bind, Verity.pure, setMapping2, require, emitEvent, ContractState.writeMap2]
+  all_goals split_ifs <;> simp_all
+  all_goals split_ifs <;> simp_all
+
 theorem cash_pullReady : StopApr0CashPullReady ctx beforeStop stratAddr tokAddr := by
   intro e c r
-  exact ⟨_, rfl⟩
+  exact ⟨_, runStage_success (by rw [pull_withJ]; decide +kernel)⟩
+
+theorem beforeStop_this : beforeStop.thisAddress = cdoAddr := by decide +kernel
+
+theorem cash_refines : RefinesPareto ctx beforeStop.thisAddress stratAddr tokAddr := by
+  rw [beforeStop_this]; exact pareto_refines cdoAddr stratAddr tokAddr
 
 /-- Every premise of the final cash-stop theorem is met by the timed episode. -/
 theorem cash_final_witness :
@@ -778,7 +816,7 @@ theorem cash_final_witness :
     beforeStop.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0 ∧
     StopApr0CashPullReady ctx beforeStop stratAddr tokAddr ∧
     IdleCDOEpochVariant._stopEpoch ctx 0 0 0 beforeStop = .success () finished :=
-  ⟨pareto_refines cdoAddr stratAddr tokAddr, cash_stopInv, by decide +kernel,
+  ⟨cash_refines, cash_stopInv, by decide +kernel,
     by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
     cash_pullReady, stop_run⟩
 
@@ -880,7 +918,12 @@ theorem stopInv : StopInv stratAddr tokAddr aaAddr beforeStop where
 
 theorem pullReady : StopApr0MintPullReady ctx beforeStop stratAddr tokAddr := by
   intro e c r
-  exact ⟨_, rfl⟩
+  exact ⟨_, runStage_success (by rw [Episode.pull_withJ]; decide +kernel)⟩
+
+theorem beforeStop_this : beforeStop.thisAddress = cdoAddr := by decide +kernel
+
+theorem refines : RefinesPareto ctx beforeStop.thisAddress stratAddr tokAddr := by
+  rw [beforeStop_this]; exact pareto_refines cdoAddr stratAddr tokAddr
 
 theorem final_witness :
     RefinesPareto ctx beforeStop.thisAddress stratAddr tokAddr ∧
@@ -892,7 +935,7 @@ theorem final_witness :
     beforeStop.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0 ∧
     StopApr0MintPullReady ctx beforeStop stratAddr tokAddr ∧
     IdleCDOEpochVariant._stopEpoch ctx 0 0 0 beforeStop = .success () finished :=
-  ⟨pareto_refines cdoAddr stratAddr tokAddr, stopInv, by decide +kernel,
+  ⟨refines, stopInv, by decide +kernel,
     by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
     pullReady, stop_run⟩
 
@@ -1005,9 +1048,9 @@ set_option Elab.async false
 
 /-- Every address has empty open APR0 principal at the generated started
 state, not merely a chosen participant list. -/
-theorem helperInput_empty (u : Address) : principal helperInput u = 0 := by rfl
+theorem helperInput_empty (u : Address) : principal helperInput u = 0 := by kernel_rfl
 
-theorem helperInput_stamp (u : Address) : requestEpoch helperInput u = 0 := by rfl
+theorem helperInput_stamp (u : Address) : requestEpoch helperInput u = 0 := by kernel_rfl
 
 /-- Base case of current-epoch accounting: a first request after the actual
 start, for any address and any Uint256 amount, has exactly one mapChain entry. -/
@@ -1016,8 +1059,8 @@ theorem first_helper_summary (amount : Uint256) (u : Address) :
       ((helperInput.writeMapChain 219 [u.toNat] 1 1).writeMapChain 219 [u.toNat] 0 amount).writeSlot 218 amount := by
   have hz (a : Uint256) : EVM.Uint256.add 0 a = a := Core.Uint256.zero_add a
   have hp : helperInput.readMapChain 219 [u.toNat] 0 = 0 := helperInput_empty u
-  have he : helperInput.readSlot 216 = 1 := by rfl
-  have ht : helperInput.readSlot 218 = 0 := by rfl
+  have he : helperInput.readSlot 216 = 1 := by decide +kernel
+  have ht : helperInput.readSlot 218 = 0 := by decide +kernel
   simp [apr0RequestState, settlement_empty helperInput u (helperInput_empty u), hp, he, ht, hz]
 
 /-- Full-domain ghost accounting after that first request. Finset.univ ranges
@@ -1057,7 +1100,10 @@ theorem generated_first_request_bucket {amount : Uint256} {u : Address} {t : Con
   have hs := first_helper_summary amount u
   have he : epoch (apr0RequestState helperInput amount u) = 1 := by
     rw [hs]
-    exact rfl
+    change ContractState.readSlot _ 216 = 1
+    rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeMapChain,
+      ContractState.readSlot_writeMapChain]
+    decide +kernel
   have hb : (apr0RequestState helperInput amount u).readSlot 218 = amount := by
     rw [hs]
     exact ContractState.readSlot_writeSlot_same _ _ _
@@ -1160,7 +1206,7 @@ theorem effect_does_not_preserve_nat_accounting :
   exact Nat.ne_of_lt (lt_of_lt_of_le hm hsingle)
 
 theorem first_generated_success :
-    IdleCreditVault._requestWithdrawApr0 maximum (9 : Address) Episode.helperInput = .success () saturated := by rfl
+    IdleCreditVault._requestWithdrawApr0 maximum (9 : Address) Episode.helperInput = .success () saturated := by kernel_rfl
 
 def rejectedCheck : Bool :=
   match IdleCreditVault._requestWithdrawApr0 1 (10 : Address) saturated with
