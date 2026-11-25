@@ -1,4 +1,4 @@
-import ParetoCreditVault.Audit.Verity.Source.BackingShardStop
+import ParetoCreditVault.Audit.Verity.Source.BackingShardStopProof
 
 /-!
 Axiom audit, track `BackingStop` (Gen-2 start/stop shards). Every entry
@@ -20,5 +20,8 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms BackingShardStop.stop_overBacked
 #print axioms BackingShardStop.stopWithDuration_overBacked
 #print axioms BackingShardStop.backingStop_of_ne
+#print axioms BackingShardStopProof.backingInv_of_frame
+#print axioms BackingShardStopProof.backingStart_proved_of'
+#print axioms BackingShardStopProof.backingStop_proved_of'
 
 end ParetoCreditVault.Audit.Verity.Source
