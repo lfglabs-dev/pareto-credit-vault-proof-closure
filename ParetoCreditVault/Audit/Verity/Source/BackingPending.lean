@@ -23,7 +23,7 @@ is kept below as `*Unpremised` and refuted in its `BackingShard*` file.
 * B3 `requestWithdraw`: `RecoveryOpenOrInstant s`, default recovery not
   finalized (strategy slot 225 word zero, as the model's `getStorage
   defaultRecoveryFinalized` reads it) or `epochDuration = 0`.
-* B3 claims: `Invariant.CdoDoesNotRequestItself s` (`sender ≠ thisAddress`),
+* B3 requests and claims: `Invariant.CdoDoesNotRequestItself s` (`sender ≠ thisAddress`),
   implied by `InvFacts.cdo_no_receipts`.
 * B7 `finalizeDefault`: `0 < supplyAA` (option (b)), implied by
   `G5Price.APNonempty` in `G5PriceDomain`. The former premise
@@ -149,18 +149,19 @@ def BackingRequestUnpremised : Prop :=
     IdleCDOEpochVariant.claimInstantWithdrawRequest ctx s = .success () t → BackingInv t)
 
 /-- B3 (`requestWithdraw` base and keyring planes, `claimWithdrawRequest`,
-`claimInstantWithdrawRequest`), under `RecoveryOpenOrInstant` (requests) and
-`CdoDoesNotRequestItself` (claims). -/
+`claimInstantWithdrawRequest`), under `RecoveryOpenOrInstant` ∧ `CdoDoesNotRequestItself`
+(requests) and `CdoDoesNotRequestItself` (claims). -/
 def BackingRequest : Prop :=
   (∀ {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {tr : Address}
     {s t : ContractState} {v : Uint256},
     DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) →
-    s.readAddrSlot keyringSlot = zeroAddress → RecoveryOpenOrInstant s → BackingInv s →
+    s.readAddrSlot keyringSlot = zeroAddress → RecoveryOpenOrInstant s → CdoDoesNotRequestItself s →
+    BackingInv s →
     IdleCDOEpochVariant.requestWithdraw ctx amount tr s = .success v t → BackingInv t) ∧
   (∀ {ctx : Contracts.ExecutableCallContext} {allowed : Keyring.Allowed} {fails : Keyring.Reverts}
     {amount : Uint256} {tr : Address} {s t : ContractState} {v : Uint256},
     DeploymentWiring s → RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s) → RecoveryOpenOrInstant s →
-    BackingInv s →
+    CdoDoesNotRequestItself s → BackingInv s →
     IdleCDOEpochVariantKeyring.requestWithdraw (Keyring.context ctx allowed fails) amount tr s =
       .success v t →
     BackingInv t) ∧
