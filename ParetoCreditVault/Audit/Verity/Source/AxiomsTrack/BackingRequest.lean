@@ -1,6 +1,10 @@
 import ParetoCreditVault.Audit.Verity.Source.BackingShardRequest
+import ParetoCreditVault.Audit.Verity.Source.BackingRequestPremiseCE
+import ParetoCreditVault.Audit.Verity.Source.BackingRequestSelfCE
+import ParetoCreditVault.Audit.Verity.Source.BackingRequestProof
 
 open ParetoCreditVault.Audit.Verity.Source.BackingShardRequest
+open ParetoCreditVault.Audit.Verity.Source.BackingRequestProof
 
 #print axioms request_base_false
 #print axioms request_keyring_false
@@ -10,3 +14,14 @@ open ParetoCreditVault.Audit.Verity.Source.BackingShardRequest
 #print axioms backingRequest_keyring_false
 #print axioms backingRequest_claim_false
 #print axioms backingRequest_claimInstant_false
+
+#print axioms ParetoCreditVault.Audit.Verity.Source.BackingRequestPremiseCE.backingRequest_base_false
+#print axioms ParetoCreditVault.Audit.Verity.Source.BackingRequestPremiseCE.backingRequest_keyring_false
+#print axioms ParetoCreditVault.Audit.Verity.Source.BackingRequestSelfCE.backingRequest_false
+
+#print axioms backingInv_claimWithdraw
+#print axioms backingInv_claimInstant
+#print axioms backingInv_requestWithdraw
+#print axioms backingInv_requestWithdraw_keyring
+#print axioms backingRequest_proved_of
+#print axioms backingRequest_proved
