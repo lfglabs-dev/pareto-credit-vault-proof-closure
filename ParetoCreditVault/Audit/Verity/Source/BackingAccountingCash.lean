@@ -58,12 +58,13 @@ theorem updateAccounting_cash_core {ctx : Contracts.ExecutableCallContext} {stra
       pendingMgmtFeesOf out = 0 ∧
       tokenBalOf out = tokenBalOf entry ∧
       stratBalOf out = stratBalOf entry ∧
+      stratBalOf out + tokenBalOf out ≤ _root_.Verity.Core.MAX_UINT256 ∧
       AddrKeep entry out := by
   have hF := uaBody_facts href hw.ne_strat hw.ne_tok hw.strat_ne_tok hw.stratTok_eq hw.tok_eq h
   obtain ⟨-, -, hj⟩ := epochUpdateAccounting_success href hw.ne_strat hw.ne_tok hw.strat_ne_tok
     hw.stratTok_eq hw.tok_eq h
   obtain ⟨e, c, r, rfl⟩ := hj.exists'
-  obtain ⟨hF2, -, -, hF1, hfA, hfB⟩ := hF
+  obtain ⟨hF2, hF1Max, -, hF1, hfA, hfB⟩ := hF
   have hk : AddrKeep entry (updateAccountingState sdEpoch entry strat tok) :=
     keep_updateAccounting sdEpoch keep_sdEpoch entry strat tok
   have hkJ : AddrKeep entry (withJ (updateAccountingState sdEpoch entry strat tok) e c r) :=
@@ -86,7 +87,7 @@ theorem updateAccounting_cash_core {ctx : Contracts.ExecutableCallContext} {stra
   have htokK : (managementAccruedState entry strat).storageWords (.scoped tok.toNat (.map 0 entry.thisAddress)) =
       entry.storageWords (.scoped tok.toNat (.map 0 entry.thisAddress)) :=
     accrued_sw _ _ _ (fun n => by simp)
-  rw [hstratK, htokK] at hF1
+  rw [hstratK, htokK] at hF1 hF1Max
   have haa : entry.readAddrSlot 214 = aa := hw.aa_eq
   have hbb : entry.readAddrSlot 215 = bb := hw.bb_eq
   have hsupAt (x : Address) (hx : entry.thisAddress ≠ x) :
@@ -164,7 +165,13 @@ theorem updateAccounting_cash_core {ctx : Contracts.ExecutableCallContext} {stra
   have hpmf0 : pendingMgmtFeesOf U = 0 := by
     show (U.readSlot 243).val = 0
     rw [h243]; rfl
-  refine ⟨cashInv_withJ e c r ?_, hpmf0, htokEq, hstratEq, hkJ⟩
+  have hmax : stratBalOf U + tokenBalOf U ≤ _root_.Verity.Core.MAX_UINT256 := by
+    rw [hstratEq, htokEq]
+    show (entry.storageWords (.scoped (entry.readAddrSlot 213).toNat (.map 101 entry.thisAddress))).val +
+      (entry.storageWords (.scoped (entry.readAddrSlot 207).toNat (.map 0 entry.thisAddress))).val ≤ _
+    rw [hw.stratTok_eq, hw.tok_eq]
+    exact hF1Max
+  refine ⟨cashInv_withJ e c r ?_, hpmf0, htokEq, hstratEq, hmax, hkJ⟩
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · show (U.readSlot 243).val ≤ (U.readSlot 225).val
     rw [h243]; exact Nat.zero_le _
@@ -200,7 +207,7 @@ theorem updateAccounting_cash {ctx : Contracts.ExecutableCallContext} {strat tok
         entry.readAddrSlot IdleCDOEpochVariant.feeReceiver.slot ∧
       out.readAddrSlot IdleCDOEpochVariant._owner.slot =
         entry.readAddrSlot IdleCDOEpochVariant._owner.slot := by
-  obtain ⟨hc, -, -, -, hk⟩ := updateAccounting_cash_core href hw hab hb.supplyZero
+  obtain ⟨hc, -, -, -, -, hk⟩ := updateAccounting_cash_core href hw hab hb.supplyZero
     hb.feeReceiver_ne hb.owner_ne h
   exact ⟨hc, hk.this_eq,
     congrArg wordToAddress (hk.keys (.addr _) trivial),
