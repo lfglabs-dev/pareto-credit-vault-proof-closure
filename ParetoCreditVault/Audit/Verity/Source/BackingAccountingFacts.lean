@@ -194,4 +194,48 @@ theorem vp_facts {tranche : Address} {nav lastNAV lastTrancheNAV mgmtFees : Uint
   peelu
   vf_tree (Core.Int256.sub (toInt256 nav) (toInt256 lastNAV))
 
+/-- F1: a successful `getContractValue` neither wraps the gross balance sum nor
+underflows on the unclaimed-fee subtraction. -/
+theorem contractValue_noWrap {ctx : Contracts.ExecutableCallContext}
+    {cdo strat tok : Address} (href : RefinesPareto ctx cdo strat tok)
+    {s t : ContractState} {v : Uint256}
+    (hne : s.thisAddress ≠ strat) (hnt : s.thisAddress ≠ tok) (hst : strat ≠ tok)
+    (hs : s.readAddrSlot IdleCDOCreditVault.strategyToken.slot = strat)
+    (ht : s.readAddrSlot IdleCDOCreditVault.token.slot = tok)
+    (h : IdleCDOCreditVault.getContractValue ctx s = .success v t) :
+    (s.storageWords (.scoped strat.toNat (.map 101 s.thisAddress))).val +
+        (s.storageWords (.scoped tok.toNat (.map 0 s.thisAddress))).val ≤ _root_.Verity.Core.MAX_UINT256 ∧
+    (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val ≤
+      (s.storageWords (.scoped strat.toNat (.map 101 s.thisAddress))).val +
+        (s.storageWords (.scoped tok.toNat (.map 0 s.thisAddress))).val ∧
+    v.val + (s.readSlot IdleCDOCreditVault.unclaimedFees.slot).val =
+      (s.storageWords (.scoped strat.toNat (.map 101 s.thisAddress))).val +
+        (s.storageWords (.scoped tok.toNat (.map 0 s.thisAddress))).val := by
+  unfold IdleCDOCreditVault.getContractValue at h
+  peel self s1 hself
+  obtain ⟨rfl, rfl⟩ := contractAddress_inv hself
+  peel st s2 hst'
+  obtain ⟨hst'', rfl⟩ := getStorageAddr_inv hst'
+  rw [hs] at hst''
+  subst hst''
+  peel sb s3 hsb
+  obtain ⟨hsb1, c1, r1, rfl⟩ := erc20Balance_strategy_value href hne hst hsb
+  peel tk s4 htk
+  obtain ⟨htk', rfl⟩ := getStorageAddr_inv htk
+  rw [withCallsRd_readAddrSlot, ht] at htk'
+  subst htk'
+  peel tb s5 htb
+  obtain ⟨htb1, c2, r2, rfl⟩ := erc20Balance_token_value href (by simpa using hnt) htb
+  gget uf huf
+  rw [bindM_success] at h; obtain ⟨gr, _, hs1, h⟩ := h
+  obtain ⟨ha, rfl⟩ := addU_success.mp hs1
+  rw [bindM_success] at h; obtain ⟨val, _, hs2, h⟩ := h
+  obtain ⟨hb, rfl⟩ := subU_success.mp hs2
+  obtain ⟨rfl, rfl⟩ := pure_success.mp h
+  obtain ⟨hgv, hgm⟩ := safeAddU_some ha
+  obtain ⟨hle, hvv⟩ := safeSubU_some hb
+  subst hsb1 htb1 huf
+  simp only [withCallsRd_readSlot, withCallsRd_storageWords] at hle hvv hgv hgm ⊢
+  refine ⟨hgm, by omega, by omega⟩
+
 end ParetoCreditVault.Audit.Verity.Source.BackingAccountingFacts
