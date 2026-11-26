@@ -1,19 +1,16 @@
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopFundedWitness
 import ParetoCreditVault.Audit.Verity.Source.BackingShardStop
+import ParetoCreditVault.Audit.Verity.Source.BackingStopWalk
 
 /-!
-Gen-2 Backing, stop shard (B6): obstruction to deriving `BackingStopNe` from
-`UpdateAccountingBackingNe`.
-
-On the cash channel of `_stopEpoch`, the `_updateAccounting` inside
-`stopCashAccounting` runs after `stopCashFunding` has collected the pending
-withdrawals into the CDO (underlying cash `≠ 0`) and booked the
-performance/withdraw fees (`unclaimedFees` up, strategy balance unchanged).
-Both premises of `UpdateAccountingBackingNe` (`BackingInv entry` and zero CDO
-cash) then fail, although the full `stopEpoch` succeeds and re-establishes
-`BackingInv` after the final strategy deposit. `wstate` below is a
-`BackingInv` world (nonempty AA tranche) for which all of this is
-kernel-checked.
+Gen-2 Backing, stop shard (B6):
+1. Concrete witness (`wstate`) showing why `BackingStopNe` cannot be derived from
+   `UpdateAccountingBackingNe` (at the `_updateAccounting` call of `stopCashAccounting`,
+   CDO cash is nonzero and `BackingInv` does not yet hold, yet the full `stopEpoch`
+   re-establishes `BackingInv` after the final strategy deposit).
+2. Complete proof of `BackingShardStop.BackingStopNe` and `Pending.BackingStop`
+   (`stopEpoch` and `stopEpochWithDuration`) via `BackingAccountingCash`,
+   `BackingStopSteps`, and `BackingStopWalk`.
 -/
 
 namespace ParetoCreditVault.Audit.Verity.Source.BackingShardStopEpochProof
@@ -170,5 +167,25 @@ theorem backingInv_of_frame {s t : ContractState} (hR : Pending.backingFrame.R s
   · rw [hfr, hthis]; exact hb.feeReceiver_ne
   · rw [how, hthis]; exact hb.owner_ne
 
+
+/-! ### Gen-2 Backing B6 obligations (`stopEpoch` and `stopEpochWithDuration`) -/
+
+theorem stopEpoch_internal_backing {ctx : Contracts.ExecutableCallContext}
+    {apr interest loss : Uint256} {s t : ContractState}
+    (hD : Invariant.DeploymentWiring s)
+    (href : RefinesPareto ctx s.thisAddress (Invariant.strategyOf s) (Invariant.tokenOf s))
+    (hb : BackingDefs.BackingInv s)
+    (h : IdleCDOEpochVariant._stopEpoch ctx apr interest loss s = .success () t) :
+    BackingDefs.BackingInv t ∧
+      (t.readSlot IdleCDOEpochVariant.defaulted.slot = 0 →
+        BackingStopSteps.StopW (Invariant.strategyOf s) (Invariant.tokenOf s)
+          (Invariant.aaOf s) (Invariant.bbOf s) t) :=
+  BackingStopWalk.stopEpoch_internal_backing hD href hb h
+
+theorem backingStop_ne : BackingShardStop.BackingStopNe :=
+  BackingStopWalk.backingStop_ne
+
+theorem backingStop_proved : Pending.BackingStop :=
+  BackingShardStop.backingStop_of_ne backingStop_ne
 
 end ParetoCreditVault.Audit.Verity.Source.BackingShardStopEpochProof
