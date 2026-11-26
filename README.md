@@ -1,6 +1,6 @@
 # Pareto Credit Vault Formal Verification (`pareto-credit-vault-proof-closure`)
 
-Source-mapped formal verification and Foundry differential test suite for the **Pareto Credit Vault** smart contracts ([`Idle-Labs/idle-tranches @ 2ac4eab34d`](https://github.com/Idle-Labs/idle-tranches/tree/2ac4eab34d72478a3914ead646e1834976f37427), PR [#112](https://github.com/Idle-Labs/idle-tranches/pull/112), updated from `440fe500bf` and `54502d1`), developed by [LFG Labs](https://lfglabs.dev) using Lean 4 (`v4.31.0`) and the [Verity](https://github.com/lfglabs-dev/verity) formal verification framework as part of the Pareto Credit Vault security audit.
+Source-mapped formal verification and Foundry differential test suite for the **Pareto Credit Vault** smart contracts ([`Idle-Labs/idle-tranches @ 508955c350`](https://github.com/Idle-Labs/idle-tranches/tree/508955c350a2094c6f9a83617b57e96bb5d305ba), PR [#112](https://github.com/Idle-Labs/idle-tranches/pull/112), updated from `2ac4eab34d`, `440fe500bf`, and `54502d1`), developed by [LFG Labs](https://lfglabs.dev) using Lean 4 (`v4.31.0`) and the [Verity](https://github.com/lfglabs-dev/verity) formal verification framework as part of the Pareto Credit Vault security audit.
 
 ---
 
@@ -13,7 +13,7 @@ This repository contains the 1-to-1 generated Verity contract model, machine-che
 - `IdleCreditVault` (`ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean`)
 - `IdleCDOTranche` (`ParetoCreditVault/Audit/Verity/Source/Tokens/IdleCDOTranche.lean`)
 
-All **470 Lean modules** compile with zero `sorry`, `admit`, custom `axiom`, or `native_decide` declarations, relying solely on Lean's three standard foundational axioms (`propext`, `Classical.choice`, and `Quot.sound`).
+All **536 Lean modules** compile with zero `sorry`, `admit`, custom `axiom`, or `native_decide` declarations, relying solely on Lean's three standard foundational axioms (`propext`, `Classical.choice`, and `Quot.sound`).
 
 ---
 
@@ -23,7 +23,7 @@ Top-level theorem aliases for all 7 formal guarantees and the 23-clause cross-co
 
 | Guarantee | Description | Top-Level Theorems (`Guarantees.lean`) |
 | :--- | :--- | :--- |
-| **`PRICE-1`** | Tranche price preservation across deposits, withdrawal requests, accounting updates, and epoch stops (except on borrower loss, default, or management fee accrual; pro-rata `AA`/`BB` management fee split verified). | `price1_no_fee_exceptions_episode`, `price1_full_lifecycle_episode`, `price1_managementFee_pro_rata_split_witness`, `price1_managementFee_tiny_BB_survives_witness` |
+| **`PRICE-1`** | Tranche price preservation across deposits, withdrawal requests, accounting updates, and epoch stops (except on borrower loss, default, or management fee accrual; pro-rata `AA`/`BB` management fee split verified; all 9 A-P2 CDO token backing obligations B0–B8 proved and wired into backed `PRICE-1`). | `price1_no_fee_exceptions_episode`, `price1_full_lifecycle_episode`, `price1_backed_lifecycle_episode`, `price1_backed_lifecycle_witness`, `backing_all_obligations`, `price1_managementFee_pro_rata_split_witness`, `price1_managementFee_tiny_BB_survives_witness` |
 | **`APR-1`** | Current-epoch APR stability while an epoch is running (manager `!isEpochRunning` guard enforced on wired CDOs; public 1-arg `setApr` removed in favor of internal `_setApr` at `2ac4eab34d`). | `apr1_stable_under_A7`, `apr1_manager_setApr_reverts_while_running`, `apr1_internal_setApr_buffer_witness` |
 | **`INTEREST-1`** | Epoch expected interest commitment at `startEpoch`, pro-rata mid-epoch signed adjustments, and one-time settlement at `stopEpoch` (cash and minted modes). | `interest1_episode_cash_settlement`, `interest1_episode_minted_settlement` |
 | **`APR0-1`** | Zero-APR withdrawal request principal retention and pro-rata realized interest share without double-crediting. | `apr0_settlement_once_with_realized_share`, `apr0_public_stop_to_settlement` |
@@ -44,7 +44,7 @@ Top-level theorem aliases for all 7 formal guarantees and the 23-clause cross-co
   - [`audit/FINDINGS.md`](audit/FINDINGS.md) — Detailed counterexample witnesses and optional hardening diffs.
   - [`audit/PROPERTIES.md`](audit/PROPERTIES.md) — Formal property definitions.
   - [`audit/guarantees.yaml`](audit/guarantees.yaml) & [`audit/assumptions.yaml`](audit/assumptions.yaml) — Machine-readable guarantee and assumption registries.
-  - [`audit/source-map.yaml`](audit/source-map.yaml) — Function-by-function mapping between pinned Solidity (`2ac4eab34d`) and the Verity Lean model.
+  - [`audit/source-map.yaml`](audit/source-map.yaml) — Function-by-function mapping between pinned Solidity (`508955c350`) and the Verity Lean model.
 - [`tests/solidity/`](tests/solidity/) — Foundry differential replay and fuzz tests against the pinned Solidity contracts in [`reference/solidity/`](reference/solidity/).
 
 ---

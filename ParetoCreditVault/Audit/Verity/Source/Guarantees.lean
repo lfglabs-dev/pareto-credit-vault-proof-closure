@@ -26,6 +26,7 @@ import ParetoCreditVault.Audit.Verity.Source.InvFactsDeploy
 import ParetoCreditVault.Audit.Verity.Source.InvFinalizeCheckpoint
 import ParetoCreditVault.Audit.Verity.Source.InvClaimsStampClosure
 import ParetoCreditVault.Audit.Verity.Source.InvLedgerStep
+import ParetoCreditVault.Audit.Verity.Source.BackingAll
 
 /-!
 # Pareto Credit Vault: formal guarantees (top-level specification)
@@ -379,6 +380,36 @@ theorem price1_no_fee_exceptions_witness :
       G5Price.G5PriceDomain s ∧ Price1Proof.sourcePriceStep s u ∧ G5Price.PriceEpisode s u ∧
       Price1Proof.NoUnregisteredNavDrop s ∧ 0 < Price1.priceAAOf s :=
   G5Price.Witness.price1_fees_joint_witness
+
+/-- A-P2 CDO token backing closure: all nine per-entry-point backing obligations
+(`Pending.BackingAll`: `updateAccounting`, `Deployment.run`, `depositAA`/`depositBB`/
+`depositDuringEpoch` on both planes, `requestWithdraw` on both planes + claims,
+`writeOffDeposit`, `startEpoch`, `stopEpoch`/`stopEpochWithDuration`, `finalizeDefault`,
+and framed entry points) are proved with zero pending hypotheses. -/
+theorem backing_all_obligations : Pending.BackingAll :=
+  BackingAll.backingAll_proved
+
+/-- `PRICE-1-BACKED-LIFECYCLE`: full public lifecycle episode theorem with **no** A-P2
+`NoUnregisteredNavDrop` / `lifecycleNoUnregisteredNavDrop` premise on any step.
+Pre-states carry `BackedPriceDomain` (`InvFacts`, initialized positive AA price,
+nonempty AA tranche, `BackingInv`, and `stratBalOf < 2 ^ 255`); any strict AA price
+reduction is explained by a registered loss, default finalization, or positive
+management-fee accrual. -/
+theorem price1_backed_lifecycle_episode {s t : ContractState}
+    (hEpisode : BackingAll.BackedPriceEpisode s t)
+    (hDrop : Price1.priceAAOf t < Price1.priceAAOf s) :
+    BackingAll.BackedLifecycleExceptionInEpisode s t :=
+  BackingAll.price1_backed_lifecycle_episode hEpisode hDrop
+
+/-- `PRICE-1-BACKED-LIFECYCLE` joint non-vacuity witness: a concrete state satisfies
+`BackedPriceDomain` (including `BackingInv` and `stratBalOf < 2 ^ 255`) and takes a
+real generated `depositAA` step forming a one-step `BackedPriceEpisode`. -/
+theorem price1_backed_lifecycle_witness :
+    ∃ s t v,
+      BackingAll.BackedPriceDomain s ∧
+      IdleCDOEpochVariant.depositAA G5Price.LifecycleWitness.ctx 1000000 s = .success v t ∧
+      BackingAll.BackedLifecyclePriceStep s t ∧ BackingAll.BackedPriceEpisode s t :=
+  BackingAll.price1_backed_lifecycle_witness
 
 /-! ## 2. `APR-1`: current-epoch APR stability
 

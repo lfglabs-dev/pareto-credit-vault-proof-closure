@@ -1,7 +1,7 @@
 {
   "schema_version": 0,
-  "status": "CLOSED on all 7 formal guarantees (Guarantees.lean), updated 1-to-1 to Idle-Labs/idle-tranches PR #112 (2ac4eab34d); verity_contract source translation under ParetoCreditVault/Audit/Verity/Source/ (TRANSLATED_UNPROVED = translated one-to-one, no property closed); independent predicates remain declared/unproved; Gate-1 hand-written slice deleted, its 16 lemmas re-proved on the generated model (audit/briefs/closure-gate1-parity.md); 2026-09-29 (Verity pin 6171e73a, PR #2458/#2459): tranche calls `IdleCDOTranche(_tranche).mint/burn/totalSupply` and `_userTrancheBal` execute the generated tranche / ERC-20 bodies at the runtime target (bindings `AATranche`/`BBTranche : IdleCDOTranche`, `token : IERC20Detailed` moved to IdleCDOCreditVault, the contract whose source makes those calls); hashed nested/struct mappings (`withdrawsRequestsByEpoch`, `instantWithdrawsRequestsByEpoch`, `apr0Users`) live on the symbolic mapChain channel; the deferred IERC20Upgradeable/IIdleCDOEpochVariant sites are answered by Source/Links.lean via withLinks (mutable transfer rows added); witnesses Source/Fidelity.lean",
-  "source_commit": "2ac4eab34d72478a3914ead646e1834976f37427",
+  "status": "CLOSED on all 7 formal guarantees (Guarantees.lean), updated 1-to-1 to Idle-Labs/idle-tranches PR #112 (508955c350, plus A-P2 CDO token backing B0-B8 closure & backed PRICE-1); verity_contract source translation under ParetoCreditVault/Audit/Verity/Source/ (TRANSLATED_UNPROVED = translated one-to-one, no property closed); independent predicates remain declared/unproved; Gate-1 hand-written slice deleted, its 16 lemmas re-proved on the generated model (audit/briefs/closure-gate1-parity.md); 2026-09-29 (Verity pin 6171e73a, PR #2458/#2459): tranche calls `IdleCDOTranche(_tranche).mint/burn/totalSupply` and `_userTrancheBal` execute the generated tranche / ERC-20 bodies at the runtime target (bindings `AATranche`/`BBTranche : IdleCDOTranche`, `token : IERC20Detailed` moved to IdleCDOCreditVault, the contract whose source makes those calls); hashed nested/struct mappings (`withdrawsRequestsByEpoch`, `instantWithdrawsRequestsByEpoch`, `apr0Users`) live on the symbolic mapChain channel; the deferred IERC20Upgradeable/IIdleCDOEpochVariant sites are answered by Source/Links.lean via withLinks (mutable transfer rows added); witnesses Source/Fidelity.lean",
+  "source_commit": "508955c350a2094c6f9a83617b57e96bb5d305ba",
   "functions": [
     {
       "source": "contracts/IdleCDOCreditVault.sol",
@@ -30,7 +30,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault.depositAA",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 704,
+      "lean_line": 694,
       "source_lines": [
         99,
         101
@@ -43,7 +43,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault.depositBB",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 710,
+      "lean_line": 700,
       "source_lines": [
         107,
         110
@@ -56,7 +56,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault.tranchePrice",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 297,
+      "lean_line": 296,
       "source_lines": [
         119,
         121
@@ -69,7 +69,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault.getContractValue",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 304,
+      "lean_line": 303,
       "source_lines": [
         125,
         128
@@ -82,7 +82,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._managedContractValue",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 316,
+      "lean_line": 315,
       "source_lines": [
         133,
         137
@@ -95,7 +95,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault.getApr",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 498,
+      "lean_line": 495,
       "source_lines": [
         141,
         157
@@ -108,7 +108,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault.getCurrentAARatio",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 532,
+      "lean_line": 529,
       "source_lines": [
         164,
         166
@@ -121,7 +121,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault.virtualPrice",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 452,
+      "lean_line": 449,
       "source_lines": [
         174,
         184
@@ -134,7 +134,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._deposit",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 682,
+      "lean_line": 672,
       "source_lines": [
         191,
         212
@@ -147,10 +147,10 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._updateAccounting",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 614,
+      "lean_line": 611,
       "source_lines": [
-        226,
-        258
+        227,
+        255
       ]
     },
     {
@@ -160,7 +160,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._virtualBalance",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 469,
+      "lean_line": 466,
       "source_lines": [
         264,
         266
@@ -186,7 +186,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._trancheSupply",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 266,
+      "lean_line": 265,
       "source_lines": [
         268,
         270
@@ -199,7 +199,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._lastSavedNAV",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 271,
+      "lean_line": 270,
       "source_lines": [
         274,
         276
@@ -212,10 +212,10 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._virtualPriceAux",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 364,
+      "lean_line": 368,
       "source_lines": [
         289,
-        345
+        337
       ]
     },
     {
@@ -225,7 +225,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._mintSharesAtCurrPrice",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 577,
+      "lean_line": 574,
       "source_lines": [
         352,
         357
@@ -238,7 +238,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._mintShares",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 564,
+      "lean_line": 561,
       "source_lines": [
         355,
         363
@@ -251,7 +251,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._withdrawOps",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 594,
+      "lean_line": 591,
       "source_lines": [
         369,
         382
@@ -264,7 +264,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._updateSplitRatio",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 537,
+      "lean_line": 534,
       "source_lines": [
         386,
         401
@@ -277,7 +277,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._getAARatio",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 483,
+      "lean_line": 480,
       "source_lines": [
         417,
         425
@@ -290,7 +290,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._tranchePrice",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 281,
+      "lean_line": 280,
       "source_lines": [
         422,
         427
@@ -313,7 +313,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault.setBBDepositEnabled",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 722,
+      "lean_line": 712,
       "source_lines": [
         444,
         447
@@ -326,7 +326,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault.setIsAYSActive",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 730,
+      "lean_line": 720,
       "source_lines": [
         450,
         453
@@ -339,7 +339,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault.setFeeParams",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 738,
+      "lean_line": 728,
       "source_lines": [
         461,
         470
@@ -352,7 +352,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault.setGuardian",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 750,
+      "lean_line": 740,
       "source_lines": [
         473,
         476
@@ -365,7 +365,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault.setMinAprSplitAYS",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 756,
+      "lean_line": 746,
       "source_lines": [
         479,
         482
@@ -378,7 +378,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault.updateAccounting",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 762,
+      "lean_line": 752,
       "source_lines": [
         488,
         491
@@ -391,7 +391,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._forceUpdateAccounting",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 668,
+      "lean_line": 658,
       "source_lines": [
         494,
         501
@@ -404,7 +404,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault.emergencyShutdown",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 767,
+      "lean_line": 757,
       "source_lines": [
         505,
         508
@@ -417,7 +417,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._emergencyShutdown",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 610,
+      "lean_line": 607,
       "source_lines": [
         510,
         510
@@ -430,7 +430,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault.restoreOperations",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 772,
+      "lean_line": 762,
       "source_lines": [
         514,
         514
@@ -443,7 +443,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault.pause",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 780,
+      "lean_line": 770,
       "source_lines": [
         518,
         521
@@ -456,7 +456,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault.unpause",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 785,
+      "lean_line": 775,
       "source_lines": [
         525,
         529
@@ -469,7 +469,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._beforeUnpause",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 776,
+      "lean_line": 766,
       "source_lines": [
         532,
         532
@@ -484,8 +484,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
       "lean_line": 255,
       "source_lines": [
-        539,
-        541
+        537,
+        539
       ]
     },
     {
@@ -508,7 +508,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._accrueManagementFee",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 349,
+      "lean_line": 352,
       "source_lines": [
         559,
         564
@@ -521,7 +521,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOCreditVault._calculateManagementFee",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOCreditVault.lean",
-      "lean_line": 334,
+      "lean_line": 337,
       "source_lines": [
         575,
         579
@@ -644,7 +644,7 @@
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant._additionalInit",
       "translation": "Initialization field writes and checked timestamp subtraction; scaled-APR helper inlined for G6 parent override ordering",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 446,
+      "lean_line": 447,
       "source_lines": [
         67,
         90
@@ -696,7 +696,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.setEpochParams",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 631,
+      "lean_line": 632,
       "source_lines": [
         117,
         125
@@ -709,7 +709,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.setInstantWithdrawParams",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 641,
+      "lean_line": 642,
       "source_lines": [
         131,
         137
@@ -722,7 +722,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.setKeyringParams",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 653,
+      "lean_line": 654,
       "source_lines": [
         142,
         146
@@ -735,7 +735,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.setIsDepositDuringEpochDisabled",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 659,
+      "lean_line": 660,
       "source_lines": [
         150,
         153
@@ -748,7 +748,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.updateAccounting",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 556,
+      "lean_line": 557,
       "source_lines": [
         157,
         161
@@ -761,7 +761,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.setIsInterestMinted",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 667,
+      "lean_line": 668,
       "source_lines": [
         166,
         170
@@ -774,7 +774,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.setIsProgrammableBorrower",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 677,
+      "lean_line": 678,
       "source_lines": [
         176,
         180
@@ -787,7 +787,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.finalizeDefault",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 687,
+      "lean_line": 688,
       "source_lines": [
         194,
         226
@@ -800,7 +800,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.startEpoch",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 719,
+      "lean_line": 720,
       "source_lines": [
         234,
         306
@@ -813,7 +813,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.sendFundsToBorrower",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 535,
+      "lean_line": 536,
       "source_lines": [
         308,
         311
@@ -826,7 +826,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.stopEpoch",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 1057,
+      "lean_line": 1067,
       "source_lines": [
         322,
         324
@@ -839,7 +839,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant._stopEpoch",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 813,
+      "lean_line": 815,
       "source_lines": [
         332,
         512
@@ -852,7 +852,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.stopEpochWithDuration",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 1061,
+      "lean_line": 1071,
       "source_lines": [
         520,
         530
@@ -865,7 +865,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant._beforeStopEpoch",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 805,
+      "lean_line": 807,
       "source_lines": [
         537,
         537
@@ -878,7 +878,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant._afterStopEpochWithDuration",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 809,
+      "lean_line": 811,
       "source_lines": [
         540,
         540
@@ -891,7 +891,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant._setScaledApr",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 439,
+      "lean_line": 440,
       "source_lines": [
         544,
         546
@@ -904,7 +904,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.getFundsFromBorrower",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 543,
+      "lean_line": 544,
       "source_lines": [
         550,
         553
@@ -917,7 +917,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.getInstantWithdrawFunds",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 1073,
+      "lean_line": 1083,
       "source_lines": [
         558,
         574
@@ -930,7 +930,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant._handleBorrowerDefault",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 468,
+      "lean_line": 469,
       "source_lines": [
         577,
         599
@@ -943,7 +943,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant._emergencyShutdown",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 510,
+      "lean_line": 511,
       "source_lines": [
         602,
         615
@@ -956,7 +956,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.restoreOperations",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 604,
+      "lean_line": 605,
       "source_lines": [
         619,
         632
@@ -969,7 +969,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant._beforeUnpause",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 524,
+      "lean_line": 525,
       "source_lines": [
         635,
         637
@@ -982,7 +982,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant._deposit",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 566,
+      "lean_line": 567,
       "source_lines": [
         644,
         650
@@ -995,7 +995,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.depositDuringEpoch",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 1097,
+      "lean_line": 1107,
       "source_lines": [
         664,
         727
@@ -1008,7 +1008,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.requestWithdraw",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 1169,
+      "lean_line": 1179,
       "source_lines": [
         739,
         791
@@ -1125,7 +1125,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant._calcInterestWithdrawRequest",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 406,
+      "lean_line": 407,
       "source_lines": [
         856,
         878
@@ -1166,8 +1166,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
       "lean_line": 375,
       "source_lines": [
-        918,
-        922
+        926,
+        930
       ]
     },
     {
@@ -1177,7 +1177,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.maxWithdrawable",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 1235,
+      "lean_line": 1245,
       "source_lines": [
         911,
         918
@@ -1203,7 +1203,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.writeOffDeposit",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 1250,
+      "lean_line": 1260,
       "source_lines": [
         955,
         984
@@ -1216,7 +1216,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.claimWithdrawRequest",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 1293,
+      "lean_line": 1303,
       "source_lines": [
         967,
         971
@@ -1229,7 +1229,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant.claimInstantWithdrawRequest",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 1299,
+      "lean_line": 1309,
       "source_lines": [
         975,
         979
@@ -1255,7 +1255,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant._startEpochProgrammableBorrower",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 487,
+      "lean_line": 488,
       "source_lines": [
         991,
         995
@@ -1268,7 +1268,7 @@
       "disposition": "TRANSLATED_UNPROVED",
       "model": "ParetoCreditVault.Audit.Verity.Source.Cdo.IdleCDOEpochVariant._resolveStopEpochInterest",
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Cdo/IdleCDOEpochVariant.lean",
-      "lean_line": 496,
+      "lean_line": 497,
       "source_lines": [
         1022,
         1030
@@ -1506,8 +1506,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 704,
       "source_lines": [
-        242,
-        294
+        243,
+        295
       ]
     },
     {
@@ -1519,8 +1519,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 765,
       "source_lines": [
-        300,
-        313
+        301,
+        314
       ]
     },
     {
@@ -1532,8 +1532,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 540,
       "source_lines": [
-        318,
-        349
+        319,
+        350
       ]
     },
     {
@@ -1545,8 +1545,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 788,
       "source_lines": [
-        355,
-        374
+        356,
+        375
       ]
     },
     {
@@ -1558,8 +1558,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 809,
       "source_lines": [
-        379,
-        392
+        380,
+        393
       ]
     },
     {
@@ -1571,8 +1571,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 823,
       "source_lines": [
-        397,
-        402
+        398,
+        403
       ]
     },
     {
@@ -1584,8 +1584,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 837,
       "source_lines": [
-        410,
-        429
+        411,
+        430
       ]
     },
     {
@@ -1597,8 +1597,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 867,
       "source_lines": [
-        439,
-        459
+        440,
+        460
       ]
     },
     {
@@ -1610,8 +1610,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 665,
       "source_lines": [
-        467,
-        483
+        468,
+        484
       ]
     },
     {
@@ -1623,8 +1623,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 963,
       "source_lines": [
-        491,
-        493
+        492,
+        494
       ]
     },
     {
@@ -1636,8 +1636,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 355,
       "source_lines": [
-        544,
-        564
+        545,
+        565
       ]
     },
     {
@@ -1649,8 +1649,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 381,
       "source_lines": [
-        566,
-        576
+        567,
+        577
       ]
     },
     {
@@ -1662,8 +1662,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 968,
       "source_lines": [
-        580,
-        584
+        581,
+        585
       ]
     },
     {
@@ -1675,8 +1675,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 978,
       "source_lines": [
-        588,
-        591
+        589,
+        592
       ]
     },
     {
@@ -1688,8 +1688,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 984,
       "source_lines": [
-        595,
-        616
+        596,
+        617
       ]
     },
     {
@@ -1701,8 +1701,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 1008,
       "source_lines": [
-        620,
-        623
+        621,
+        624
       ]
     },
     {
@@ -1714,8 +1714,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 1014,
       "source_lines": [
-        628,
-        632
+        629,
+        633
       ]
     },
     {
@@ -1727,8 +1727,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 653,
       "source_lines": [
-        643,
-        648
+        644,
+        649
       ]
     },
     {
@@ -1740,8 +1740,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 1026,
       "source_lines": [
-        660,
-        709
+        661,
+        710
       ]
     },
     {
@@ -1753,8 +1753,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 600,
       "source_lines": [
-        715,
-        722
+        716,
+        723
       ]
     },
     {
@@ -1766,8 +1766,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 615,
       "source_lines": [
-        727,
-        735
+        728,
+        736
       ]
     },
     {
@@ -1779,8 +1779,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 630,
       "source_lines": [
-        743,
-        754
+        744,
+        755
       ]
     },
     {
@@ -1792,8 +1792,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 491,
       "source_lines": [
-        759,
-        766
+        760,
+        767
       ]
     },
     {
@@ -1805,8 +1805,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 503,
       "source_lines": [
-        771,
-        783
+        772,
+        784
       ]
     },
     {
@@ -1818,8 +1818,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 521,
       "source_lines": [
-        788,
-        800
+        789,
+        801
       ]
     },
     {
@@ -1831,8 +1831,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 453,
       "source_lines": [
-        810,
-        836
+        811,
+        837
       ]
     },
     {
@@ -1844,8 +1844,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 572,
       "source_lines": [
-        841,
-        855
+        842,
+        856
       ]
     },
     {
@@ -1857,8 +1857,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 429,
       "source_lines": [
-        861,
-        880
+        862,
+        881
       ]
     },
     {
@@ -1870,8 +1870,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 313,
       "source_lines": [
-        885,
-        891
+        886,
+        892
       ]
     },
     {
@@ -1883,8 +1883,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 396,
       "source_lines": [
-        896,
-        906
+        897,
+        907
       ]
     },
     {
@@ -1896,8 +1896,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 418,
       "source_lines": [
-        911,
-        916
+        912,
+        917
       ]
     },
     {
@@ -1909,8 +1909,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 323,
       "source_lines": [
-        923,
-        934
+        924,
+        935
       ]
     },
     {
@@ -1922,8 +1922,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 223,
       "source_lines": [
-        938,
-        941
+        939,
+        942
       ]
     },
     {
@@ -1935,8 +1935,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 1098,
       "source_lines": [
-        947,
-        950
+        948,
+        951
       ]
     },
     {
@@ -1948,8 +1948,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 1149,
       "source_lines": [
-        953,
-        956
+        954,
+        957
       ]
     },
     {
@@ -1961,8 +1961,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 1154,
       "source_lines": [
-        962,
-        964
+        963,
+        965
       ]
     },
     {
@@ -1974,8 +1974,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 213,
       "source_lines": [
-        967,
-        971
+        968,
+        972
       ]
     },
     {
@@ -1995,8 +1995,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 1158,
       "source_lines": [
-        982,
-        985
+        983,
+        986
       ]
     },
     {
@@ -2008,8 +2008,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 1162,
       "source_lines": [
-        988,
-        990
+        989,
+        991
       ]
     },
     {
@@ -2021,8 +2021,8 @@
       "lean_file": "ParetoCreditVault/Audit/Verity/Source/Strategy/IdleCreditVault.lean",
       "lean_line": 1166,
       "source_lines": [
-        993,
-        997
+        994,
+        998
       ]
     },
     {
@@ -2333,7 +2333,7 @@
           "slot": 211,
           "offset": 0,
           "label": "uniswapRouterV2",
-          "type": "t_contract(IUniswapV2Router02)10739",
+          "type": "t_contract(IUniswapV2Router02)10734",
           "declared_in": "reference/solidity/contracts/IdleCDOEpochVariant.sol",
           "lean_logical_slot": 211
         },
@@ -2959,7 +2959,7 @@
           "slot": 204,
           "offset": 0,
           "label": "underlyingToken",
-          "type": "t_contract(IERC20Detailed)4638",
+          "type": "t_contract(IERC20Detailed)4633",
           "declared_in": "reference/solidity/contracts/strategies/idle/IdleCreditVault.sol",
           "lean_logical_slot": 204
         },
@@ -3079,7 +3079,7 @@
           "slot": 219,
           "offset": 0,
           "label": "apr0Users",
-          "type": "t_mapping(t_address,t_struct(Apr0UserData)4919_storage)",
+          "type": "t_mapping(t_address,t_struct(Apr0UserData)4914_storage)",
           "declared_in": "reference/solidity/contracts/strategies/idle/IdleCreditVault.sol",
           "lean_logical_slot": 219
         },

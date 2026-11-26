@@ -889,3 +889,22 @@ The PRICE-1 conclusion is unchanged. The added premises are the standard A-P1 re
 A-P2 (`ap2`); `Guarantees.lean` uses `G5Price` only through `G5PriceDomain` (L182) and the
 `sourcePriceStep` A-P2 consumer, so no guarantee statement changes (checked by integ-full6).
 
+### 9.3 A-P2 Backing closure (`BackingAll.lean`), backed `PRICE-1` in `Guarantees.lean`, and Gen-2 fixture note
+
+- **Complete A-P2 closure (`0 pending`):** All nine backing obligations B0–B8 are discharged and composed into `BackingAll.backingAll_proved : Pending.BackingAll` and exported as `Guarantees.backing_all_obligations`:
+  - B0 (`BackingShardAccountingProof.backingAccounting_proved`, `updateAccounting_backing_ne`),
+  - B1 (`BackingShardDeploy.backingDeploy_proved`),
+  - B2 (`BackingShardDepositProof.backingDeposit_proved`),
+  - B3 (`BackingRequestProof.backingRequest_proved`),
+  - B4 (`BackingAll.backingWriteOff_proved`),
+  - B5 (`BackingAll.backingStart_proved`),
+  - B6 (`BackingShardStopEpochProof.backingStop_proved` via `BackingAccountingCash.updateAccounting_cash`, `BackingStopSteps`, `BackingStopWalk`),
+  - B7 (`BackingFinalizeProved.backingFinalize_proved`),
+  - B8 (`BackingShardDeploy.backingPreserve_proved`).
+- **Backed `PRICE-1` (`Guarantees.price1_backed_lifecycle_episode` & `Guarantees.price1_backed_lifecycle_witness`):**
+  - `BackingAll.lifecycle_noUnregisteredNavDropAt_of_backing` and `BackingAll.forced_noUnregisteredNavDropAt_of_backing` discharge `G5Price.NoUnregisteredNavDropAt` directly from `BackingDefs.BackingInv s` and `BackingDefs.stratBalOf s < 2 ^ 255` (which also implies `AP3NavBB s`).
+  - `BackingAll.BackedLifecyclePriceStep` covers `depositAA`, `depositBB`, `startEpoch`, `requestWithdraw`, `updateAccounting`, `stopEpochWithDuration` (`loss ≠ 0`), and `finalizeDefault` with **no** per-step A-P2 `NoUnregisteredNavDrop` / `lifecycleNoUnregisteredNavDrop` hypothesis on any arm.
+  - `Guarantees.price1_backed_lifecycle_witness` jointly discharges `BackedPriceDomain` and a real generated `depositAA` step forming a `BackedPriceEpisode`.
+- **Gen-2 witness fixture adjustment (`06edfa4e`, `G1Apr0JointWitness.lean`):**
+  - The support fixture in `G1Apr0JointWitness.lean` sets `fee := 0` (no theorem statement changed), because Gen-2 `_stopEpoch` transfers performance fees to `feeReceiver`, which is unset in that witness fixture and would otherwise revert.
+

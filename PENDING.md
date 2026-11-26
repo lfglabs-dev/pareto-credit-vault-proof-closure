@@ -187,3 +187,22 @@ def FeeFloorDefault : Prop :=
 ## Listed resource-limit deviations (unchanged from `383281cc`)
 - `DepositClosure.cashFixedFrm_epoch_mintSharesAtCurrPrice` (`InvariantDepositCash.lean`): `maxHeartbeats 9600000`.
 - `Steps.finalizeDefault_fees` and `Steps.finalizeDefault_unclaimedFees`: `maxHeartbeats 4000000`.
+
+---
+
+## A-P2 CDO Token Backing (`Pending.BackingAll`, `N = 0` pending obligations)
+
+All 9 A-P2 backing obligations (`Pending.BackingAccounting`, `BackingDeploy`, `BackingDeposit`, `BackingRequest`, `BackingWriteOff`, `BackingStart`, `BackingStop`, `BackingFinalize`, `BackingPreserve`) defined in `ParetoCreditVault/Audit/Verity/Source/BackingPending.lean` and `Pending.lean` are proved with zero `sorry`, zero custom axioms, and zero `native_decide`, composed into `BackingAll.backingAll_proved` (`Guarantees.backing_all_obligations`), and wired into `Guarantees.price1_backed_lifecycle_episode` (eliminating the per-step A-P2 `NoUnregisteredNavDrop` / `lifecycleNoUnregisteredNavDrop` assumption in favor of `BackingDefs.BackingInv` and `stratBalOf s < 2 ^ 255`):
+
+| ID | Obligation | Status | Proof Module & Theorem | Axiom Audit |
+|---|---|---|---|---|
+| **B0** | `Pending.BackingAccounting` (`updateAccounting`) | **PROVED** | `BackingShardAccountingProof.backingAccounting_proved` (+ `updateAccounting_backing_ne`) | `AxiomsTrack/BackingAccounting.lean` |
+| **B1** | `Pending.BackingDeploy` (`Deployment.run`) | **PROVED** | `BackingShardDeploy.backingDeploy_proved` | `AxiomsTrack/BackingDeploy.lean` |
+| **B2** | `Pending.BackingDeposit` (`depositAA`/`BB`/`DuringEpoch`, base + keyring, under `StratBalLeSupply`) | **PROVED** | `BackingShardDepositProof.backingDeposit_proved` | `AxiomsTrack/BackingDeposit.lean` |
+| **B3** | `Pending.BackingRequest` (`requestWithdraw` base + keyring under `RecoveryOpenOrInstant` ∧ `CdoDoesNotRequestItself`; claims under `CdoDoesNotRequestItself`) | **PROVED** | `BackingRequestProof.backingRequest_proved` | `AxiomsTrack/BackingRequest.lean` |
+| **B4** | `Pending.BackingWriteOff` (`writeOffDeposit`) | **PROVED** | `BackingAll.backingWriteOff_proved` (via `BackingShardWriteOff.backingWriteOff_proved_of` + B0) | `AxiomsTrack/BackingAll.lean` |
+| **B5** | `Pending.BackingStart` (`startEpoch`) | **PROVED** | `BackingAll.backingStart_proved` (via `BackingShardStopProof.backingStart_proved_of` + B0) | `AxiomsTrack/BackingAll.lean` |
+| **B6** | `Pending.BackingStop` (`stopEpoch`, `stopEpochWithDuration`) | **PROVED** | `BackingShardStopEpochProof.backingStop_proved` (via `BackingAccountingCash`, `BackingStopSteps`, `BackingStopWalk`) | `AxiomsTrack/BackingStopEpoch.lean` |
+| **B7** | `Pending.BackingFinalize` (`finalizeDefault`, under `0 < supplyAA`) | **PROVED** | `BackingFinalizeProved.backingFinalize_proved` | `AxiomsTrack/BackingFinalize2.lean` |
+| **B8** | `Pending.BackingPreserve` (framed entries via `Hoare backingFrame`) | **PROVED** | `BackingShardDeploy.backingPreserve_proved` | `AxiomsTrack/BackingDeploy.lean` |
+| **All** | `Pending.BackingAll` + backed `PRICE-1` | **PROVED** | `Guarantees.backing_all_obligations`, `Guarantees.price1_backed_lifecycle_episode`, `Guarantees.price1_backed_lifecycle_witness` | `AxiomsTrack/BackingAll.lean`, `AxiomsTrack/Guarantees.lean` |

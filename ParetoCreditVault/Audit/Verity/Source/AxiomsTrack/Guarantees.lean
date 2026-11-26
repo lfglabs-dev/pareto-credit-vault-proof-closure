@@ -1,8 +1,8 @@
 import ParetoCreditVault.Audit.Verity.Source.Guarantees
 
 /-!
-Top-level axiom audit across all 7 final guarantees and `INV-1` in `Guarantees.lean`.
-Each of the 42 entries is a `theorem` declared in `Guarantees.lean`: one entry
+Top-level axiom audit across all 7 final guarantees, A-P2 backing closure, and `INV-1` in `Guarantees.lean`.
+Each of the 45 entries is a `theorem` declared in `Guarantees.lean`: one entry
 per theorem of that file, including the two `decide` checks used by the
 management-fee witnesses.
 Every entry must depend only on `propext`, `Classical.choice`, and `Quot.sound`.
@@ -16,6 +16,9 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Guarantees.price1_no_fee_exceptions_episode
 #print axioms Guarantees.price1_full_lifecycle_episode
 #print axioms Guarantees.price1_no_fee_exceptions_witness
+#print axioms Guarantees.backing_all_obligations
+#print axioms Guarantees.price1_backed_lifecycle_episode
+#print axioms Guarantees.price1_backed_lifecycle_witness
 
 -- 2. APR-1
 #print axioms Guarantees.apr1_manager_setApr_reverts_while_running
