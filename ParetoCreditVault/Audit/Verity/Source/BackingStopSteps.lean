@@ -610,9 +610,10 @@ theorem getFundsFromBorrower_effect {ctx : Contracts.ExecutableCallContext}
       rw [hin]
       have h0 : s.storageWords (.scoped tok.toNat (.map 0 s.thisAddress)) = 0 := Core.Uint256.ext hc
       rw [h0, uint256_add_val_of_le (by
-        have hlt := amount.isLt
-        have hm : Core.MAX_UINT256 + 1 = Core.Uint256.modulus := by decide
+        have hlt : amount.val < 2 ^ 256 := amount.isLt
+        have hm : Core.MAX_UINT256 = 2 ^ 256 - 1 := by decide
         have hz0 : (0 : Uint256).val = 0 := rfl
+        rw [hz0, hm]
         omega)]
       simp only [Core.Uint256.val_zero, Nat.zero_add]
   refine ⟨hw.of_keep hk (hslot _), rfl, hadr,
