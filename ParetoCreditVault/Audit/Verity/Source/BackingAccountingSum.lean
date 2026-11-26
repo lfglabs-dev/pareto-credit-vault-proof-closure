@@ -1,5 +1,5 @@
 import ParetoCreditVault.Audit.Verity.Source.BackingAccountingFacts
-import ParetoCreditVault.Audit.Verity.Source.BackingShardAccountingProof
+import ParetoCreditVault.Audit.Verity.Source.BackingAccountingWords
 
 /-!
 Gen-2 Backing, accounting shard: the saved-NAV sum after `_updateAccounting` is at
@@ -14,7 +14,7 @@ open ParetoCreditVault.Audit.Verity.Source
 open ParetoCreditVault.Audit.Verity.Source.Cdo
 open ParetoCreditVault.Audit.Verity.Source.Steps
 open ParetoCreditVault.Audit.Verity.Source.BackingAccountingFacts
-open ParetoCreditVault.Audit.Verity.Source.BackingShardAccountingProof
+open ParetoCreditVault.Audit.Verity.Source.BackingAccountingWords
 
 set_option maxRecDepth 8192
 

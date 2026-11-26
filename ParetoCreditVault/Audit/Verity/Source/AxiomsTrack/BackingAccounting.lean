@@ -1,4 +1,5 @@
 import ParetoCreditVault.Audit.Verity.Source.BackingShardAccounting
+import ParetoCreditVault.Audit.Verity.Source.BackingShardAccountingProof
 
 /-!
 Axiom audit, track `BackingAccounting` (Gen-2 accounting shard). Every entry
@@ -17,5 +18,10 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms BackingShardAccounting.updateAccountingBacking_of_ne
 #print axioms BackingShardAccounting.backingAccounting_of_ne
 #print axioms BackingShardAccounting.alias_tranches_eq
+#print axioms BackingShardAccountingProof.updateAccounting_backing_ne
+#print axioms BackingShardAccountingProof.backingAccounting_ne
+#print axioms BackingShardAccountingProof.backingAccounting_proved
+#print axioms BackingAccountingSum.sum_le
+#print axioms BackingAccountingFacts.uaBody_facts
 
 end ParetoCreditVault.Audit.Verity.Source
