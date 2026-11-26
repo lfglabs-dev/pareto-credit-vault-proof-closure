@@ -350,4 +350,214 @@ theorem mintSharesAtCurrPrice_pos (ctx : Contracts.ExecutableCallContext)
     dsimp only at h
     exact finish m s1 hs1.1 hs1.2 h
 
+/-! ### Base `depositCore` tail -/
+
+open ParetoCreditVault.Audit.Verity.Source.Steps in
+theorem sds_bal (E : ContractState) (amount : Uint256)
+    (hAB : E.thisAddress.toNat ≠ (E.readAddrSlot 204).toNat) (a : Address) (ha : a = E.sender) :
+    (strategyDepositState E amount).storageWords (.map 101 a) =
+      if amount > 0 then EVM.Uint256.add (E.storageWords (.map 101 a)) amount
+      else E.storageWords (.map 101 a) := by
+  subst ha
+  have hhop : (hopEffect E (E.readAddrSlot 204) (fun w =>
+      erc20TransferFromState w E.sender E.thisAddress amount)).storageWords (.map 101 E.sender) =
+      E.storageWords (.map 101 E.sender) := by
+    unfold hopEffect
+    simp only [withJ_storageWords]
+    exact ClaimCore.exitHop_plainNonSlot E _ _ _ hAB (erc20TransferFromState_ownWorld _ _ _ _) _ rfl
+  unfold strategyDepositState
+  dsimp only
+  by_cases hp : amount > 0
+  · simp only [if_pos hp]
+    split <;>
+    · simp only [ContractState.storageWords_writeSlot, strategyMint, mapState,
+        ContractState.storageWords_writeMap, ContractState.readMap, ContractState.storageMap]
+      simp [hhop]
+  · simp only [if_neg hp]
+    split <;> simp [ContractState.storageWords_writeSlot]
+
+open ParetoCreditVault.Audit.Verity.Source.Steps in
+theorem hop_stratBal (W : ContractState) (strat tok : Address) (amount : Uint256)
+    (htokW : wordToAddress (W.storageWords (.scoped strat.toNat (.addr 204))) = tok)
+    (hst : strat ≠ tok) :
+    (hopEffect W strat (fun w => strategyDepositState w amount)).storageWords
+        (.scoped strat.toNat (.map 101 W.thisAddress)) =
+      if amount > 0 then
+        EVM.Uint256.add (W.storageWords (.scoped strat.toNat (.map 101 W.thisAddress))) amount
+      else W.storageWords (.scoped strat.toNat (.map 101 W.thisAddress)) := by
+  rw [hopEffect_sw_val _ _ _ _ (by intro _; rfl)]
+  simp only [toInner, if_pos rfl, if_true]
+  have hE : (W.enterHop W.thisAddress strat).storageWords (.map 101 W.thisAddress) =
+      W.storageWords (.scoped strat.toNat (.map 101 W.thisAddress)) :=
+    ClaimCore.enterHop_plainNonSlot _ _ _ _ rfl
+  have hA : (W.enterHop W.thisAddress strat).readAddrSlot 204 = tok := by
+    unfold ContractState.readAddrSlot ContractState.storageAddr
+    rw [ClaimCore.enterHop_plainNonSlot _ _ _ _ rfl]
+    exact htokW
+  have hAB : (W.enterHop W.thisAddress strat).thisAddress.toNat ≠
+      ((W.enterHop W.thisAddress strat).readAddrSlot 204).toNat := by
+    rw [hA]; exact natne hst
+  rw [sds_bal _ _ hAB W.thisAddress rfl, hE]
+
+theorem add_val_le (a b : Uint256) : (EVM.Uint256.add a b).val ≤ a.val + b.val := by
+  change (Core.Uint256.ofNat (a.val + b.val)).val ≤ _
+  rw [Core.Uint256.val_ofNat]
+  exact Nat.mod_le _ _
+
+open ParetoCreditVault.Audit.Verity.Source.Steps in
+/-- `depositCore` up to (not including) the strategy hop. -/
+theorem depositCore_pre_keep {strat tok aa bb tr : Address} {u : ContractState} (amount : Uint256)
+    (hwu : CdoWired strat tok aa bb u) (htr : u.thisAddress ≠ tr) :
+    AddrKeep u (updateSplitState (depMinted u strat tok tr amount)
+      (aaRatioInstant (depMinted u strat tok tr amount))) := by
+  have htk : u.readAddrSlot tokenAddrSlot = tok := hwu.tok_eq
+  have hAB : u.thisAddress.toNat ≠ (u.readAddrSlot tokenAddrSlot).toNat := by
+    rw [htk]; exact natne hwu.ne_tok
+  have hku1 := keep_underlyingsFrom u u.sender u.thisAddress amount hAB
+  have htrn : (underlyingsFromState u u.sender u.thisAddress amount).thisAddress.toNat ≠ tr.toNat := by
+    rw [hku1.this_eq]; exact natne htr
+  have hku2 := keep_mintAtPrice (underlyingsFromState u u.sender u.thisAddress amount)
+    (depositReceived u tok u.sender amount) u.sender tr htrn
+  exact (hku1.trans hku2).trans (keep_updateSplit (depMinted u strat tok tr amount)
+    (aaRatioInstant (depMinted u strat tok tr amount)))
+
+open ParetoCreditVault.Audit.Verity.Source.Steps in
+/-- Strategy-world keys of the strategy contract survive the pre-hop part of `depositCore`. -/
+theorem depositCore_pre_strat {strat tok aa bb tr : Address} {u : ContractState} (amount : Uint256)
+    (hwu : CdoWired strat tok aa bb u) (htr : u.thisAddress ≠ tr) (htrS : tr ≠ strat)
+    (k : StorageKey) (hk : k = .contractSlot strat.toNat 103 ∨ k = .scoped strat.toNat (.map 101 u.thisAddress)) :
+    (updateSplitState (depMinted u strat tok tr amount)
+      (aaRatioInstant (depMinted u strat tok tr amount))).storageWords k = u.storageWords k := by
+  have htk : u.readAddrSlot tokenAddrSlot = tok := hwu.tok_eq
+  have hAB : u.thisAddress.toNat ≠ (u.readAddrSlot tokenAddrSlot).toNat := by
+    rw [htk]; exact natne hwu.ne_tok
+  have hku1 := keep_underlyingsFrom u u.sender u.thisAddress amount hAB
+  have hnS : strat.toNat ≠ u.thisAddress.toNat := natne hwu.ne_strat.symm
+  have hnT : strat.toNat ≠ tok.toNat := natne hwu.strat_ne_tok
+  have hnR : strat.toNat ≠ tr.toNat := natne htrS.symm
+  have hko : ¬ OwnAlias u.thisAddress.toNat k := by
+    rcases hk with rfl | rfl <;> simp only [OwnAlias] <;> exact hnS
+  have hwf : WfKey k := by
+    rcases hk with rfl | rfl <;> simp [WfKey, StorageKey.isPlainNonSlot]
+  rw [updateSplit_frame _ _ k (by rcases hk with rfl | rfl <;> simp)]
+  unfold depMinted mintAtPriceState
+  rw [mintShares_frame _ _ _ _ _ k (by rw [hku1.this_eq]; exact hko) hwf (by
+    rcases hk with rfl | rfl <;> simp [hnR, lastNAVAASlot, lastNAVBBSlot])]
+  refine underlyingsFrom_frame u _ _ _ k hko hwf ?_
+  rw [htk]
+  rcases hk with rfl | rfl <;> simp [hnT]
+
+open ParetoCreditVault.Audit.Verity.Source.Steps in
+theorem depositCore_stratBal {strat tok aa bb tr : Address} {u : ContractState} (amount : Uint256)
+    (hwu : CdoWired strat tok aa bb u) (htr : u.thisAddress ≠ tr) (htrS : tr ≠ strat) :
+    (depositCore u strat tok tr u.sender amount).storageWords (.scoped strat.toNat (.map 101 u.thisAddress)) =
+      if amount > 0 then
+        EVM.Uint256.add (u.storageWords (.scoped strat.toNat (.map 101 u.thisAddress))) amount
+      else u.storageWords (.scoped strat.toNat (.map 101 u.thisAddress)) := by
+  have hk3 := depositCore_pre_keep amount hwu htr
+  have hw3 := hwu.of_keep hk3
+  have h := hop_stratBal (updateSplitState (depMinted u strat tok tr amount)
+      (aaRatioInstant (depMinted u strat tok tr amount))) strat tok amount hw3.strat_tok hwu.strat_ne_tok
+  rw [hk3.this_eq, depositCore_pre_strat amount hwu htr htrS _ (.inr rfl)] at h
+  rw [depositCore_eq_tail, h]
+
+set_option maxHeartbeats 4000000 in
+open ParetoCreditVault.Audit.Verity.Source.Steps in
+/-- `BackingInv` through the base deposit tail, given the two execution facts: the checked
+strategy supply add and the positive post-mint tranche supply. -/
+theorem backingInv_depositCore {strat tok aa bb tr : Address} {u : ContractState} {amount : Uint256}
+    (hb : BackingInv u) (hsl : Pending.StratBalLeSupply u) (hwu : CdoWired strat tok aa bb u)
+    (htr : tr = aa ∨ tr = bb) (htrS : tr ≠ strat)
+    (hbound : amount > 0 → (u.storageWords (.contractSlot strat.toNat 103)).val + amount.val <
+      Core.Uint256.modulus)
+    (hpos : 0 < ((depositCore u strat tok tr u.sender amount).storageWords
+      (.contractSlot tr.toNat 2)).val) :
+    BackingInv (depositCore u strat tok tr u.sender amount) := by
+  have hne : u.thisAddress ≠ tr := by
+    rcases htr with rfl | rfl
+    · exact hwu.ne_aa
+    · exact hwu.ne_bb
+  have hk := Invariant.depositCore_keep amount hwu hne
+  have hadr (n : Nat) : (depositCore u strat tok tr u.sender amount).readAddrSlot n = u.readAddrSlot n :=
+    congrArg wordToAddress (hk.keys (.addr n) trivial)
+  have hslot (n : Nat) (hn : ¬ DepositCoreW u strat tok tr (.slot n)) :
+      (depositCore u strat tok tr u.sender amount).readSlot n = u.readSlot n :=
+    depositCore_relU amount hwu hne (.slot n) (by simp [OwnAlias]) (by simp [WfKey]) hn
+  have h213 : u.readAddrSlot 213 = strat := hwu.stratTok_eq
+  have h214 : u.readAddrSlot 214 = aa := hwu.aa_eq
+  have h215 : u.readAddrSlot 215 = bb := hwu.bb_eq
+  have hrec := depositReceived_le hwu u.sender amount
+  refine backingInv_of_effect hb amount.val hk.this_eq ?_ ?_ ?_ ?_ ?_ (hadr _) (hadr _)
+  · show ((depositCore u strat tok tr u.sender amount).readSlot 225).val = (u.readSlot 225).val
+    rw [hslot 225 (by simp [DepositCoreW]; decide)]
+  · show ((depositCore u strat tok tr u.sender amount).readSlot 243).val = (u.readSlot 243).val
+    rw [hslot 243 (by simp [DepositCoreW]; decide)]
+  · show ((depositCore u strat tok tr u.sender amount).readSlot lastNAVAASlot).val +
+        ((depositCore u strat tok tr u.sender amount).readSlot lastNAVBBSlot).val ≤
+      (u.readSlot lastNAVAASlot).val + (u.readSlot lastNAVBBSlot).val + amount.val
+    rw [depositCore_lastNAVAA amount hwu hne, depositCore_lastNAVBB amount hwu hne]
+    split
+    · have := add_val_le (u.readSlot lastNAVAASlot) (depositReceived u tok u.sender amount)
+      omega
+    · have := add_val_le (u.readSlot lastNAVBBSlot) (depositReceived u tok u.sender amount)
+      omega
+  · show ((depositCore u strat tok tr u.sender amount).storageWords
+        (.scoped ((depositCore u strat tok tr u.sender amount).readAddrSlot 213).toNat
+          (.map 101 (depositCore u strat tok tr u.sender amount).thisAddress))).val =
+      (u.storageWords (.scoped (u.readAddrSlot 213).toNat (.map 101 u.thisAddress))).val + amount.val
+    rw [hadr, hk.this_eq, h213, depositCore_stratBal amount hwu hne htrS]
+    split
+    · rename_i hp
+      have hs := hsl
+      unfold Pending.StratBalLeSupply stratBalOf at hs
+      change (u.storageWords (.scoped (u.readAddrSlot 213).toNat (.map 101 u.thisAddress))).val ≤
+        (u.storageWords (.contractSlot (u.readAddrSlot 213).toNat 103)).val at hs
+      rw [h213] at hs
+      exact stratBal_add_noWrap hs (hbound hp)
+    · rename_i hp
+      have : amount.val = 0 := by
+        simp only [gt_iff_lt, Core.Uint256.lt_def] at hp
+        exact Nat.eq_zero_of_not_pos (by simpa using hp)
+      omega
+  · have h0 := hb.supplyZero
+    unfold SupplyZeroImpliesNavZero at h0 ⊢
+    have hsup (X : Address) (hX : u.thisAddress ≠ X) (hXt : X ≠ tr) :
+        Price1Proof.supplyOf (depositCore u strat tok tr u.sender amount) X = Price1Proof.supplyOf u X := by
+      unfold Price1Proof.supplyOf
+      rw [hk.this_eq, if_neg hX, if_neg hX]
+      refine depositCore_relU amount hwu hne _ (by simp only [OwnAlias]; exact natne hX.symm)
+        (by simp [WfKey]) ?_
+      have h2 : Tokens.IdleCDOTranche._totalSupply.slot = 2 := rfl
+      simp [DepositCoreW, natne hXt, h2]
+    have hsupT : Price1Proof.supplyOf (depositCore u strat tok tr u.sender amount) tr =
+        (depositCore u strat tok tr u.sender amount).storageWords (.contractSlot tr.toNat 2) := by
+      unfold Price1Proof.supplyOf
+      rw [hk.this_eq, if_neg hne]
+      rfl
+    show ((Price1Proof.supplyOf (depositCore u strat tok tr u.sender amount)
+        ((depositCore u strat tok tr u.sender amount).readAddrSlot 214)).val = 0 →
+        ((depositCore u strat tok tr u.sender amount).readSlot lastNAVAASlot).val = 0) ∧
+      ((Price1Proof.supplyOf (depositCore u strat tok tr u.sender amount)
+        ((depositCore u strat tok tr u.sender amount).readAddrSlot 215)).val = 0 →
+        ((depositCore u strat tok tr u.sender amount).readSlot lastNAVBBSlot).val = 0)
+    change ((Price1Proof.supplyOf u (u.readAddrSlot 214)).val = 0 → (u.readSlot lastNAVAASlot).val = 0) ∧
+      ((Price1Proof.supplyOf u (u.readAddrSlot 215)).val = 0 → (u.readSlot lastNAVBBSlot).val = 0) at h0
+    rw [hadr, hadr, h214, h215, depositCore_lastNAVAA amount hwu hne, depositCore_lastNAVBB amount hwu hne]
+    rw [h214, h215] at h0
+    have haT : aaTrancheSlot = 214 := rfl
+    rw [haT, h214]
+    rcases htr with rfl | rfl
+    · have hab : tr ≠ bb := hwu.aa_ne_bb
+      refine ⟨fun hz => ?_, fun hz => ?_⟩
+      · rw [hsupT] at hz; omega
+      · rw [if_pos (beq_self_eq_true _)]
+        rw [hsup bb hwu.ne_bb hab.symm] at hz
+        exact h0.2 hz
+    · have hab : aa ≠ tr := hwu.aa_ne_bb
+      refine ⟨fun hz => ?_, fun hz => ?_⟩
+      · rw [if_neg (by simpa using hab.symm)]
+        rw [hsup aa hwu.ne_aa hab] at hz
+        exact h0.1 hz
+      · rw [hsupT] at hz; omega
+
 end ParetoCreditVault.Audit.Verity.Source.BackingShardDepositProof
