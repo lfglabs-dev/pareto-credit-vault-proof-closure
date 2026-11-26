@@ -22,5 +22,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms BackingShardStop.backingStop_of_ne
 #print axioms BackingShardStopProof.backingInv_of_frame
 #print axioms BackingShardStopProof.backingStart_proved_of'
+#print axioms BackingShardStopProof.backingStart_ne_of
+#print axioms BackingShardStopProof.backingStart_proved_of
 
 end ParetoCreditVault.Audit.Verity.Source
