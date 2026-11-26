@@ -762,4 +762,53 @@ theorem backingInv_epochDeposit (hacc : UpdateAccountingBackingNe)
     have hwP : CdoWired strat tok aa bb (epochPrelude s strat tok) := hw.of_keep hkU
     exact backingInv_of_jrnl (backingInv_depositCore hBP hslP hwP htr htrS hbound' hpos') hJc'
 
+open ParetoCreditVault.Audit.Verity.Source.Steps ParetoCreditVault.Audit.Verity.Source.Invariant in
+theorem backingInv_depositAA (hacc : UpdateAccountingBackingNe)
+    {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {s t : ContractState} {v : Uint256}
+    (hD : DeploymentWiring s) (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hkey : s.readAddrSlot keyringSlot = zeroAddress) (hsl : Pending.StratBalLeSupply s)
+    (hb : BackingInv s) (h : IdleCDOEpochVariant.depositAA ctx amount s = .success v t) :
+    BackingInv t := by
+  have hw := hD.cdo
+  have haS := hD.tranche_fresh.2.1
+  unfold IdleCDOEpochVariant.depositAA at h
+  peel a s1 ha
+  obtain ⟨ha', hs1⟩ := getStorageAddr_inv ha
+  obtain rfl := hs1.symm
+  peel m sm hm
+  obtain ⟨rfl, rfl⟩ := pure_success.mp h
+  have e : a = aaOf s := ha'.trans hw.aa_eq
+  subst e
+  exact backingInv_epochDeposit hacc href hw (.inl rfl) haS hkey hsl hb hm
+
+open ParetoCreditVault.Audit.Verity.Source.Steps ParetoCreditVault.Audit.Verity.Source.Invariant in
+theorem backingInv_depositBB (hacc : UpdateAccountingBackingNe)
+    {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {s t : ContractState} {v : Uint256}
+    (hD : DeploymentWiring s) (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hkey : s.readAddrSlot keyringSlot = zeroAddress) (hsl : Pending.StratBalLeSupply s)
+    (hb : BackingInv s) (h : IdleCDOEpochVariant.depositBB ctx amount s = .success v t) :
+    BackingInv t := by
+  have hw := hD.cdo
+  have hbS := hD.tranche_fresh.2.2.2
+  unfold IdleCDOEpochVariant.depositBB at h
+  peel en s1 hen
+  obtain ⟨hen', hs1⟩ := getStorage_inv hen
+  obtain rfl := hs1.symm
+  peel _c s2 hc
+  unfold IdleCDOEpochVariant._checkNotAuthorized at hc
+  have hne : ¬ (en == 0) = true := by
+    intro hz
+    rw [if_pos hz] at hc
+    exact revertCustomError_not_success hc
+  rw [if_neg hne] at hc
+  obtain ⟨-, rfl⟩ := pure_success.mp hc
+  peel b s3 hb'
+  obtain ⟨hb'', hs3⟩ := getStorageAddr_inv hb'
+  obtain rfl := hs3.symm
+  peel m sm hm
+  obtain ⟨rfl, rfl⟩ := pure_success.mp h
+  have e : b = bbOf s := hb''.trans hw.bb_eq
+  subst e
+  exact backingInv_epochDeposit hacc href hw (.inr rfl) hbS hkey hsl hb hm
+
 end ParetoCreditVault.Audit.Verity.Source.BackingShardDepositProof
