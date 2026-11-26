@@ -1,5 +1,6 @@
 import ParetoCreditVault.Audit.Verity.Source.BackingPending
 import ParetoCreditVault.Audit.Verity.Source.BackingShardAccounting
+import ParetoCreditVault.Audit.Verity.Source.BackingShardAccountingProof
 import ParetoCreditVault.Audit.Verity.Source.FeeFloorShardDeposit
 import ParetoCreditVault.Audit.Verity.Source.KeyringDeposit
 import ParetoCreditVault.Audit.Verity.Source.BackingShardWriteOff
@@ -8,8 +9,9 @@ import ParetoCreditVault.Audit.Verity.Source.ClaimCore
 
 /-!
 A-P2 backing, shard B2 (`depositAA` / `depositBB` / `depositDuringEpoch`, base and
-keyring planes): `Pending.BackingDeposit` from the accounting-step statement
-`BackingShardAccounting.UpdateAccountingBackingNe` (taken as a hypothesis until it lands).
+keyring planes): `Pending.BackingDeposit` (`backingDeposit_proved_of` conditional on
+`BackingShardAccounting.UpdateAccountingBackingNe`, and unconditional
+`backingDeposit_proved` via `BackingShardAccountingProof.updateAccounting_backing_ne`).
 
 Proof shape. After the skim and the accounting step (`hacc`), the deposit tail
 raises the selected tranche's saved NAV by the received underlying (checked add,
@@ -1583,5 +1585,9 @@ theorem backingDeposit_proved_of (hacc : UpdateAccountingBackingNe) : Pending.Ba
    fun hD href hsl hb h => backingInv_depositAA_keyring hacc hD href hsl hb h,
    fun hD href hsl hb h => backingInv_depositBB_keyring hacc hD href hsl hb h,
    fun hD href hsl hb h => backingInv_depositDuringEpoch_keyring hacc hD href hsl hb h⟩
+
+/-- B2 (`Pending.BackingDeposit`), discharged via B0 (`updateAccounting_backing_ne`). -/
+theorem backingDeposit_proved : Pending.BackingDeposit :=
+  backingDeposit_proved_of BackingShardAccountingProof.updateAccounting_backing_ne
 
 end ParetoCreditVault.Audit.Verity.Source.BackingShardDepositProof
