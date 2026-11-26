@@ -1,4 +1,5 @@
 import ParetoCreditVault.Audit.Verity.Source.BackingShardWriteOff
+import ParetoCreditVault.Audit.Verity.Source.BackingShardAccountingProof
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0Claims
 import ParetoCreditVault.Audit.Verity.Source.KeyringRequest
 
@@ -994,5 +995,9 @@ theorem backingRequest_proved_of (hacc : UpdateAccountingBackingNe) : Pending.Ba
       backingInv_requestWithdraw_keyring hacc hD href hrec hself hb h,
    fun hD _ hself hb h => backingInv_claimWithdraw hD hself hb h,
    fun hD _ hself hb h => backingInv_claimInstant hD hself hb h⟩
+
+/-- B3 (`Pending.BackingRequest`), discharged via B0 (`updateAccounting_backing_ne`). -/
+theorem backingRequest_proved : Pending.BackingRequest :=
+  backingRequest_proved_of BackingShardAccountingProof.updateAccounting_backing_ne
 
 end ParetoCreditVault.Audit.Verity.Source.BackingRequestProof
