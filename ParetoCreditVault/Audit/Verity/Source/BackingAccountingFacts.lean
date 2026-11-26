@@ -238,4 +238,88 @@ theorem contractValue_noWrap {ctx : Contracts.ExecutableCallContext}
   simp only [withCallsRd_readSlot, withCallsRd_storageWords] at hle hvv hgv hgm ⊢
   refine ⟨hgm, by omega, by omega⟩
 
+/-- The side conditions of a successful epoch `_updateAccounting` that the closed form
+`epochUpdateAccounting_success` drops: (F2) no wrap in the saved-NAV sum, (F1) no
+wrap in `getContractValue` on the accrued state, and the main-branch no-overflow
+facts of both `_virtualPriceAux` calls. -/
+theorem uaBody_facts {ctx : Contracts.ExecutableCallContext}
+    {cdo strat tok : Address} (href : RefinesPareto ctx cdo strat tok)
+    {s t : ContractState} {b : Bool}
+    (hne : s.thisAddress ≠ strat) (hnt : s.thisAddress ≠ tok) (hst : strat ≠ tok)
+    (hs : s.readAddrSlot IdleCDOCreditVault.strategyToken.slot = strat)
+    (ht : s.readAddrSlot IdleCDOCreditVault.token.slot = tok)
+    (h : IdleCDOEpochVariant._updateAccounting ctx s = .success b t) :
+    (s.readSlot lastNAVAASlot).val + (s.readSlot lastNAVBBSlot).val ≤ _root_.Verity.Core.MAX_UINT256 ∧
+    ((managementAccruedState s strat).storageWords (.scoped strat.toNat (.map 101 s.thisAddress))).val +
+        ((managementAccruedState s strat).storageWords (.scoped tok.toNat (.map 0 s.thisAddress))).val ≤
+        _root_.Verity.Core.MAX_UINT256 ∧
+    (accruedManagementFees s strat).val ≤
+      ((managementAccruedState s strat).storageWords (.scoped strat.toNat (.map 101 s.thisAddress))).val +
+        ((managementAccruedState s strat).storageWords (.scoped tok.toNat (.map 0 s.thisAddress))).val ∧
+    (uaNav s strat tok).val + (accruedManagementFees s strat).val =
+      ((managementAccruedState s strat).storageWords (.scoped strat.toNat (.map 101 s.thisAddress))).val +
+        ((managementAccruedState s strat).storageWords (.scoped tok.toNat (.map 0 s.thisAddress))).val ∧
+    VPMainFacts (uaFeeState s strat tok) (s.readAddrSlot aaTrancheSlot) (uaNav s strat tok)
+      (uaLastNAV s) (s.readSlot lastNAVAASlot) (accruedPendingManagementFees s strat) (uaAA s strat tok).2 ∧
+    VPMainFacts (uaFeeState s strat tok) (s.readAddrSlot bbTrancheSlot) (uaNav s strat tok)
+      (uaLastNAV s) (s.readSlot lastNAVBBSlot) (accruedPendingManagementFees s strat) (uaBB s strat tok).2 := by
+  rw [uaBody_epoch] at h
+  unfold uaBody at h
+  peel u s1 hacc
+  obtain ⟨c0, r0, rfl⟩ := accrueManagementFee_value href hne hst hs hacc
+  clear hacc
+  gget lA hlA
+  gget lB hlB
+  rw [bindM_success] at h; obtain ⟨L, _, hsL, h⟩ := h
+  obtain ⟨haL, rfl⟩ := addU_success.mp hsL
+  have hF2 := (safeAddU_some haL).2
+  have hL := request_add_value haL
+  clear hsL haL
+  peel nav s2 hnav
+  have hF1 := contractValue_noWrap href (by simpa using hne) (by simpa using hnt) hst
+    (by simpa using hs) (by simpa using ht) hnav
+  obtain ⟨hnav1, c1, r1, rfl⟩ := contractValue_value href (by simpa using hne) (by simpa using hnt) hst
+    (by simpa using hs) (by simpa using ht) hnav
+  clear hnav
+  have hlA' : lA = s.readSlot lastNAVAASlot := hlA.trans (managementAccruedState_readSlot s strat lastNAVAASlot (by decide) (by decide) (by decide))
+  have hlB' : lB = s.readSlot lastNAVBBSlot := hlB.trans (managementAccruedState_readSlot s strat lastNAVBBSlot (by decide) (by decide) (by decide))
+  have hL' : L = uaLastNAV s := by rw [hL, hlA', hlB']; rfl
+  have hnav' : nav = uaNav s strat tok := hnav1
+  clear hlA hlB hL hnav1
+  subst hlA' hlB' hL' hnav'
+  have huf : (withCallsRd (managementAccruedState s strat) c0 r0).readSlot
+      IdleCDOCreditVault.unclaimedFees.slot = accruedManagementFees s strat := by
+    rw [withCallsRd_readSlot]; exact managementAccrued_unclaimedFees s strat
+  rw [huf] at hF1
+  simp only [withCallsRd_storageWords, withCallsRd_thisAddress,
+    managementAccruedState_thisAddress] at hF1
+  obtain ⟨g1, g2, g3⟩ := hF1
+  refine ⟨hF2, g1, g2, g3, ?_⟩
+  clear g1 g2 g3 hF2
+  have hF : (withCallsRd (withCallsRd (managementAccruedState s strat) c0 r0) c1 r1) =
+      withCallsRd (uaFeeState s strat tok) c1 r1 := rfl
+  rw [hF] at h
+  gget pmf hpmf
+  have hpmf' : pmf = accruedPendingManagementFees s strat :=
+    hpmf.trans (by rw [withCallsRd_readSlot, uaFeeState_pendingManagementFees])
+  clear hpmf
+  subst hpmf'
+  gaddr A hA
+  gaddr B hB
+  have hA' : A = s.readAddrSlot aaTrancheSlot := hA.trans (by simp)
+  have hB' : B = s.readAddrSlot bbTrancheSlot := hB.trans (by simp)
+  clear hA hB
+  subst hA' hB'
+  peel d1 sd1 hd1
+  have f1 := vp_facts hd1
+  obtain ⟨hv1, c2, r2, rfl⟩ := virtualPrice_value hd1
+  peel d2 sd2 hd2
+  have f2 := vp_facts hd2
+  obtain ⟨hv2, c3, r3, rfl⟩ := virtualPrice_value hd2
+  simp only [withCallsRd_withCallsRd, virtualPriceValue_withCallsRd] at hv1 hv2
+  have e1 : d1 = uaAA s strat tok := hv1
+  have e2 : d2 = uaBB s strat tok := hv2
+  subst e1 e2
+  exact ⟨f1, f2⟩
+
 end ParetoCreditVault.Audit.Verity.Source.BackingAccountingFacts
