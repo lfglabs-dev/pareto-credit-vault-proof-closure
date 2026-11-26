@@ -173,4 +173,14 @@ theorem backingInv_claimInstant {ctx : Contracts.ExecutableCallContext} {s t : C
     (hc.keep_eq _ (Or.inl trivial)) (hc.keep_eq _ (Or.inl trivial)) (hc.keep_eq _ (Or.inl trivial))
     hsa hsb hst
 
+/-- B3 base `requestWithdraw` conjunct (WIP stub, t40). -/
+theorem backingInv_requestWithdraw (hacc : UpdateAccountingBackingNe)
+    {ctx : Contracts.ExecutableCallContext} {amount : Uint256} {tr : Address}
+    {s t : ContractState} {v : Uint256}
+    (hD : DeploymentWiring s) (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hkey : s.readAddrSlot keyringSlot = zeroAddress) (hrec : Pending.RecoveryOpenOrInstant s)
+    (hself : CdoDoesNotRequestItself s) (hb : BackingInv s)
+    (h : IdleCDOEpochVariant.requestWithdraw ctx amount tr s = .success v t) : BackingInv t := by
+  sorry
+
 end ParetoCreditVault.Audit.Verity.Source.BackingRequestProof
