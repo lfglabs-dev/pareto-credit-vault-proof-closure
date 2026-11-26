@@ -560,4 +560,206 @@ theorem backingInv_depositCore {strat tok aa bb tr : Address} {u : ContractState
         exact h0.1 hz
       · rw [hsupT] at hz; omega
 
+/-! ### Execution facts of the deposit tail and the base entry points -/
+
+open ParetoCreditVault.Audit.Verity.Source.Steps in
+theorem strategyDeposit_bound {ctx : Contracts.ExecutableCallContext} {strat tok aa bb : Address}
+    {X t : ContractState} {v amount : Uint256} (hw : CdoWired strat tok aa bb X) (hp : amount > 0)
+    (h : IdleCDOCreditVault._strategyDeposit ctx strat amount X = .success v t) :
+    (X.storageWords (.contractSlot strat.toNat 103)).val + amount.val < Core.Uint256.modulus := by
+  unfold IdleCDOCreditVault._strategyDeposit at h
+  rw [bindM_success] at h
+  obtain ⟨m, sm, hm, -⟩ := h
+  obtain ⟨t0, ht0, -⟩ := (hopCall_success hw.ne_strat).mp hm
+  have hUT : (X.enterHop X.thisAddress strat).thisAddress ≠
+      (X.enterHop X.thisAddress strat).readAddrSlot 204 := by
+    show strat ≠ wordToAddress (X.storageWords (.scoped strat.toNat (.addr 204)))
+    rw [hw.strat_tok]; exact hw.strat_ne_tok
+  have hc := strategy_deposit_mint_checked hUT hp ht0
+  rw [hopEffect_readSlot (natne hUT) (erc20TransferFromState_ownWorld _ _ _ _), readSlot_eq_sw,
+    ClaimCore.enterHop_slot] at hc
+  exact hc
+
+set_option maxHeartbeats 4000000 in
+open ParetoCreditVault.Audit.Verity.Source.Steps in
+/-- The two execution facts of the epoch deposit tail consumed by `backingInv_depositCore`. -/
+theorem epochDepositTail_facts {ctx : Contracts.ExecutableCallContext} {strat tok aa bb tr : Address}
+    {amount : Uint256} {u t : ContractState} {v : Uint256} {tk snd : Address}
+    (href : RefinesPareto ctx u.thisAddress strat tok) (hw : CdoWired strat tok aa bb u)
+    (htr : u.thisAddress ≠ tr) (htrS : tr ≠ strat) (hsnd : snd = u.sender)
+    (htk : tk = u.readAddrSlot IdleCDOEpochVariant.token.slot)
+    (h : (do
+      let _preBal ← IdleCDOEpochVariant._contractTokenBalance ctx tk
+      let self ← contractAddress
+      IdleCDOEpochVariant._transferUnderlyingsFrom ctx snd self amount
+      let _postBal ← IdleCDOEpochVariant._contractTokenBalance ctx tk
+      let received ← Stdlib.Math.subPanic _postBal _preBal
+      let _minted ← IdleCDOEpochVariant._mintSharesAtCurrPrice ctx received snd tr
+      let ratio ← IdleCDOEpochVariant._getAARatio ctx true
+      IdleCDOEpochVariant._updateSplitRatio ratio
+      let _strategy ← getStorageAddr IdleCDOEpochVariant.strategy
+      let _ ← IdleCDOEpochVariant._strategyDeposit ctx _strategy amount
+      Pure.pure _minted : Contract Uint256) u = .success v t) :
+    (amount > 0 → (u.storageWords (.contractSlot strat.toNat 103)).val + amount.val <
+      Core.Uint256.modulus) ∧
+    0 < ((depositCore u strat tok tr u.sender amount).storageWords (.contractSlot tr.toNat 2)).val := by
+  have e1 : tk = tok := htk.trans hw.tok_eq
+  obtain rfl := e1.symm
+  subst hsnd
+  peel pre s2 hpre
+  obtain ⟨hprev, c1, r1, rfl⟩ := accounting_tokenBalance_value href hw.ne_tok hpre
+  peel slf s4 hslf
+  obtain ⟨rfl, hs4⟩ := contractAddress_inv hslf
+  obtain rfl := hs4.symm
+  peel _t s5 htf
+  have hJ1 := transferUnderlyingsFrom_success (ctx := ctx) (s := withCallsRd u c1 r1) (fun e => hw.ne_tok (e.trans hw.tok_eq)) htf
+  have hAB : u.thisAddress.toNat ≠ (u.readAddrSlot tokenAddrSlot).toNat := fun e =>
+    hw.ne_tok (Verity.Core.Address.toNat_injective _ _ (e.trans (congrArg Verity.Core.Address.toNat hw.tok_eq)))
+  have hJ1' : Jrnl (underlyingsFromState u u.sender u.thisAddress amount) s5 := by
+    have e : withCallsRd u c1 r1 = withJ u u.events c1 r1 := rfl
+    rw [e, underlyingsFromState_withJ] at hJ1
+    exact hJ1.of_withJ
+  obtain ⟨e2, c2, r2, rfl⟩ := hJ1'.exists'
+  have hk1 := keep_underlyingsFrom u u.sender u.thisAddress amount hAB
+  have hw1 := (hw.of_keep hk1)
+  peel post s6 hpost
+  obtain ⟨hpostv, c3, r3, rfl⟩ := accounting_tokenBalance_value (s := withJ (underlyingsFromState u u.sender u.thisAddress amount) e2 c2 r2)
+    (href_of_keep href hk1) hw1.ne_tok hpost
+  astepE rc hrc
+  peel mint s7 hmint
+  have hk1' : AddrKeep u (withJ (underlyingsFromState u u.sender u.thisAddress amount) e2 c2 r2) := hk1.trans (keep_withJ _ e2 c2 r2)
+  have hthis1 : (withJ (underlyingsFromState u u.sender u.thisAddress amount) e2 c2 r2).thisAddress = u.thisAddress :=
+    hk1'.this_eq
+  have hP := mintSharesAtCurrPrice_pos ctx _ _ _
+    (withCallsRd (withJ (underlyingsFromState u u.sender u.thisAddress amount) e2 c2 r2) c3 r3) _ _
+    (fun e => htr (hthis1.symm.trans e)) hmint
+  obtain ⟨hmv, hJ2⟩ := mintSharesAtCurrPrice_success (ctx := ctx)
+    (s := withCallsRd (withJ (underlyingsFromState u u.sender u.thisAddress amount) e2 c2 r2) c3 r3)
+    (fun e => htr (hthis1.symm.trans e)) hmint
+  simp only [withCallsRd_withJ, mintAtPriceState_withJ] at hJ2
+  rw [hJ2.sw, withJ_storageWords] at hP
+  obtain ⟨e3, c4, r4, rfl⟩ := hJ2.of_withJ.exists'
+  peel ratio s8 hratio
+  obtain ⟨hratv, c5, r5, rfl⟩ := getAARatio_instant_value (ctx := ctx) hratio
+  peel _u s9 hsplit
+  have hJ3 := updateSplitRatio_success hsplit
+  simp only [withCallsRd_withJ, updateSplitState_withJ] at hJ3
+  obtain ⟨e4, c6, r6, rfl⟩ := hJ3.of_withJ.exists'
+  peel stt s10 hstt
+  obtain ⟨hstt', hs10⟩ := getStorageAddr_inv hstt
+  obtain rfl := hs10.symm
+  have htrn : (underlyingsFromState u u.sender u.thisAddress amount).thisAddress.toNat ≠ tr.toNat := fun e =>
+    htr (hk1.this_eq.symm.trans (Verity.Core.Address.toNat_injective _ _ e))
+  have hk2 := hk1.trans (keep_mintAtPrice _ (depositReceived u tok u.sender amount) u.sender tr htrn)
+  have hk3 := hk2.trans (keep_updateSplit _ (aaRatioInstant (mintAtPriceState (underlyingsFromState u u.sender u.thisAddress amount) (depositReceived u tok u.sender amount) u.sender tr)))
+  have hrcv : rc = depositReceived u tok u.sender amount := by
+    rw [hrc, hpostv, hprev]
+    unfold depositReceived
+    simp only [withJ_storageWords, withJ_thisAddress, hk1.this_eq, withCallsRd_storageWords]
+  subst hrcv
+  have hw3 := hw.of_keep hk3
+  subst hratv
+  have hstv : stt = strat := hstt'.trans hw3.strat_eq
+  rw [hstv] at h
+  peel dep s11 hdep
+  simp only [withCallsRd_sender, aaRatioInstant_withJ] at hdep
+  refine ⟨fun hp => ?_, ?_⟩
+  · have hb := strategyDeposit_bound hw3.withJ' hp hdep
+    simp only [withJ_storageWords] at hb
+    have he := depositCore_pre_strat amount hw htr htrS _ (.inl rfl)
+    unfold depMinted at he
+    rw [he] at hb
+    exact hb
+  · have hkk : ¬ OwnAlias u.thisAddress.toNat (.contractSlot tr.toNat 2) := by
+      simp only [OwnAlias]; exact natne htr.symm
+    rw [depositCore_sw_mint amount hw htr _ hkk (by simp [WfKey]) (by simp) (by simp) (by simp) (by simp)
+      (by simp) (by simp) (by simp) (by simp)]
+    exact hP
+
+set_option maxHeartbeats 2000000 in
+open ParetoCreditVault.Audit.Verity.Source.Steps in
+/-- Base plane: the deployed epoch `_deposit` keeps `BackingInv`. -/
+theorem backingInv_epochDeposit (hacc : UpdateAccountingBackingNe)
+    {ctx : Contracts.ExecutableCallContext} {strat tok aa bb tr : Address}
+    {amount : Uint256} {s t : ContractState} {v : Uint256}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hw : CdoWired strat tok aa bb s)
+    (htr : tr = aa ∨ tr = bb) (htrS : tr ≠ strat) (hkey : s.readAddrSlot keyringSlot = zeroAddress)
+    (hsl : Pending.StratBalLeSupply s) (hb : BackingInv s)
+    (h : IdleCDOEpochVariant._deposit ctx amount tr s = .success v t) : BackingInv t := by
+  have htrn : s.thisAddress ≠ tr := by
+    rcases htr with rfl | rfl
+    · exact hw.ne_aa
+    · exact hw.ne_bb
+  unfold IdleCDOEpochVariant._deposit at h
+  rw [if_pos rfl] at h
+  peel p sp hp
+  obtain ⟨hpv, hs⟩ := getStorage_inv hp
+  obtain rfl := hs.symm
+  peel _r sr hr
+  obtain ⟨hreq, hs2⟩ := require_inv hr
+  obtain rfl := hs2.symm
+  clear hr hp
+  dsimp only at h
+  peel snd s2 hsnd
+  obtain ⟨rfl, hs3⟩ := msgSender_inv hsnd
+  obtain rfl := hs3.symm
+  gaddrK kr hkr
+  have hkr' : kr = zeroAddress := hkr.trans hkey
+  subst hkr'
+  rw [if_pos (by simp)] at h
+  peelu
+  gaddrK fr hfr
+  gaddrK tk htk
+  have e : tk = tok := htk.trans hw.tok_eq
+  obtain rfl := e.symm
+  peel donated s3 hdon
+  obtain ⟨hdv, c1, r1, rfl⟩ := accounting_tokenBalance_value href hw.ne_tok hdon
+  peel _t s4 htu
+  have hx := transferUnderlyings_success (ctx := ctx) (s := withCallsRd s c1 r1) (dst := fr) (amount := donated)
+    (fun e => hw.ne_tok (e.trans hw.tok_eq)) htu
+  have e2 : withCallsRd s c1 r1 = withJ s s.events c1 r1 := rfl
+  rw [e2, underlyingsToState_withJ] at hx
+  have hsk : Jrnl (skimState s tok) s4 := by
+    subst hfr hdv
+    exact hx.of_withJ
+  obtain ⟨e0, c0, r0, rfl⟩ := hsk.exists'
+  have hAB : s.thisAddress.toNat ≠ (s.readAddrSlot tokenAddrSlot).toNat := fun e =>
+    hw.ne_tok (Verity.Core.Address.toNat_injective _ _ (e.trans (congrArg Verity.Core.Address.toNat hw.tok_eq)))
+  have hkS : AddrKeep s (skimState s tok) := keep_underlyingsTo s _ _ hAB
+  have hwS := (hw.of_keep hkS).withJ' (e := e0) (c := c0) (r := r0)
+  have hrefS := href_of_keep href (hkS.trans (keep_withJ _ e0 c0 r0))
+  by_cases hz : (amount == 0) = true
+  · rw [if_pos hz] at h
+    obtain ⟨hv, ht⟩ := pure_success.mp h
+    rw [← ht]
+    exact backingInv_withJ _ _ _ (backingInv_skimState hw hb)
+  · rw [if_neg hz] at h
+    peelu
+    peel _gd s9 hgd
+    obtain ⟨e1, c1', r1', rfl⟩ := (frame_jrnl (guarded_frame hrefS hwS hgd)).of_withJ.exists'
+    peel acc s10 haccS
+    obtain ⟨hJu', hBP, hslP⟩ := prelude_step hacc href hw hb hsl haccS
+    obtain ⟨e2', c2, r2, rfl⟩ := hJu'.exists'
+    have hkU : AddrKeep s (epochPrelude s strat tok) := epochPrelude_keep hw
+    have hwU := (hw.of_keep hkU).withJ' (e := e2') (c := c2) (r := r2)
+    have hrefU := href_of_keep href (hkU.trans (keep_withJ _ e2' c2 r2))
+    have hsndU : (withJ (epochPrelude s strat tok) e2' c2 r2).sender = s.sender := hkU.sender_eq
+    have hthisU : (withJ (epochPrelude s strat tok) e2' c2 r2).thisAddress = s.thisAddress := hkU.this_eq
+    have htrU : (withJ (epochPrelude s strat tok) e2' c2 r2).thisAddress ≠ tr :=
+      fun e => htrn (hthisU.symm.trans e)
+    obtain ⟨-, hJc⟩ := epochDepositTail_success (ctx := ctx) (tr := tr) (tk := tok) (snd := s.sender)
+      hrefU hwU htrU hsndU.symm hwU.tok_eq.symm h
+    obtain ⟨hbound, hpos⟩ := epochDepositTail_facts (ctx := ctx) (tr := tr) (tk := tok) (snd := s.sender)
+      hrefU hwU htrU htrS hsndU.symm hwU.tok_eq.symm h
+    clear h
+    rw [depositCore_withJ] at hJc hpos
+    have hJc' : Jrnl (depositCore (epochPrelude s strat tok) strat tok tr
+        (epochPrelude s strat tok).sender amount) t := hJc.of_withJ
+    have hpos' : 0 < ((depositCore (epochPrelude s strat tok) strat tok tr
+        (epochPrelude s strat tok).sender amount).storageWords (.contractSlot tr.toNat 2)).val := hpos
+    have hbound' : amount > 0 → ((epochPrelude s strat tok).storageWords
+        (.contractSlot strat.toNat 103)).val + amount.val < Core.Uint256.modulus := hbound
+    have hwP : CdoWired strat tok aa bb (epochPrelude s strat tok) := hw.of_keep hkU
+    exact backingInv_of_jrnl (backingInv_depositCore hBP hslP hwP htr htrS hbound' hpos') hJc'
+
 end ParetoCreditVault.Audit.Verity.Source.BackingShardDepositProof
