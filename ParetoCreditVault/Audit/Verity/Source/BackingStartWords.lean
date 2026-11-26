@@ -1,4 +1,5 @@
 import ParetoCreditVault.Audit.Verity.Source.G1Apr0StartReceiptFrames
+import ParetoCreditVault.Audit.Verity.Source.Price1Lifecycle
 
 /-!
 Gen-2 Backing B5 helper: a uniform word frame keeping, in every contract world,
@@ -147,5 +148,109 @@ theorem start_strategy_bwords (entry : Apr0StartReceiptEntry) :
     | hoare_step)
 
 #print axioms start_strategy_bwords
+
+/-! ### Combined tail frame: CDO backing slots + `BWords`. -/
+
+def keepB (n : Nat) : Prop := n = 222 ∨ n = 223 ∨ n = 225 ∨ n = 243 ∨ n = 2
+
+def bFrm (strat tok : Address) : Frm where
+  R := fun s t => CdoRel strat keepB s t ∧ BWords s t
+  I := CdoInv strat tok
+  refl := fun s => ⟨(cdoFrm strat tok keepB).refl s, bwordsFrm.refl s⟩
+  trans := fun {a b c} h1 h2 => ⟨(cdoFrm strat tok keepB).trans (a := a) (b := b) (c := c) h1.1 h2.1,
+    bwordsFrm.trans (a := a) (b := b) (c := c) h1.2 h2.2⟩
+
+theorem pairH {strat tok : Address} {α : Type} {c : Contract α}
+    (h1 : Hoare (cdoFrm strat tok keepB) c) (h2 : Hoare bwordsFrm c) : Hoare (bFrm strat tok) c :=
+  fun s v t hi h => ⟨⟨(h1 s v t hi h).1, (h2 s v t trivial h).1⟩, (h1 s v t hi h).2⟩
+
+theorem b_write {strat tok : Address} (n : Nat) (v : Uint256) (hn : ¬ keepB n) (hpb : n ≠ pbSlot) :
+    ∀ s, (bFrm strat tok).I s → (bFrm strat tok).R s (s.writeSlot n v) ∧
+      (bFrm strat tok).I (s.writeSlot n v) := fun s hi =>
+  ⟨⟨(cdo_writeSlot (strat := strat) (tok := tok) (keep := keepB) n v hn hpb s hi).1,
+    (bwords_write n v (fun e => hn (Or.inr (Or.inr (Or.inr (Or.inr e))))) s trivial).1⟩,
+    (cdo_writeSlot (strat := strat) (tok := tok) (keep := keepB) n v hn hpb s hi).2⟩
+
+theorem b_view {strat tok : Address} : ∀ s t, (bFrm strat tok).I s →
+    (bFrm strat tok).R s (viewRet s t) ∧ (bFrm strat tok).I (viewRet s t) := fun s t hi =>
+  ⟨⟨(cdo_viewRet (strat := strat) (tok := tok) (keep := keepB) s t hi).1, (bwords_view s t trivial).1⟩, (cdo_viewRet (strat := strat) (tok := tok) (keep := keepB) s t hi).2⟩
+theorem b_calls {strat tok : Address} : ∀ s c rd, (bFrm strat tok).I s →
+    (bFrm strat tok).R s (withCallsRd s c rd) ∧ (bFrm strat tok).I (withCallsRd s c rd) := fun s c rd hi =>
+  ⟨⟨(cdo_withCallsRd (strat := strat) (tok := tok) (keep := keepB) s c rd hi).1, (bwords_calls s c rd trivial).1⟩,
+    (cdo_withCallsRd (strat := strat) (tok := tok) (keep := keepB) s c rd hi).2⟩
+theorem b_event {strat tok : Address} : ∀ s e, (bFrm strat tok).I s →
+    (bFrm strat tok).R s (withEvent s e) ∧ (bFrm strat tok).I (withEvent s e) := fun s e hi =>
+  ⟨⟨(cdo_withEvent (strat := strat) (tok := tok) (keep := keepB) s e hi).1, (bwords_event s e trivial).1⟩, (cdo_withEvent (strat := strat) (tok := tok) (keep := keepB) s e hi).2⟩
+
+theorem b_selfCall {strat tok : Address} {α : Type} {body : Contract α}
+    (hb : Hoare (bFrm strat tok) body) : Hoare (bFrm strat tok) (Contract.selfCall body) := by
+  refine Hoare.selfCall' hb ?_ ?_
+  · intro s hI
+    have hR : CdoRel strat keepB s { s with sender := s.thisAddress, msgValue := 0, returndata := [] } :=
+      ⟨fun _ _ => rfl, fun _ => rfl, rfl, rfl, rfl⟩
+    exact ⟨inv_of_rel hI hR, hR, ⟨rfl, rfl, fun _ _ => rfl, fun _ => rfl, fun _ _ _ => rfl⟩⟩
+  · intro s t hI hR hIt
+    have hR2 : CdoRel strat keepB t
+        { t with sender := s.sender, thisAddress := s.thisAddress, msgValue := s.msgValue } :=
+      ⟨fun _ _ => rfl, fun _ => rfl, hR.1.this_eq.symm, rfl, rfl⟩
+    exact ⟨⟨(cdoFrm strat tok keepB).trans hR.1 hR2,
+      ⟨rfl, hR.2.ownSupply, hR.2.foreignSupply, hR.2.ownBal, hR.2.foreignBal⟩⟩, inv_of_rel hIt hR2⟩
+
+theorem b_bind_pb0 {strat tok : Address} {β : Type} {k : Uint256 → Contract β}
+    (hk : Hoare (bFrm strat tok) (k 0)) :
+    Hoare (bFrm strat tok) (getStorage IdleCDOEpochVariant.isProgrammableBorrower >>= k) := by
+  intro s v t hI h
+  obtain ⟨a, s1, h1, h2⟩ := bindM_success.mp h
+  obtain ⟨rfl, e⟩ := getStorage_inv h1
+  subst s1
+  have : s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0 := hI.pb0
+  rw [this] at h2
+  exact hk _ _ _ hI h2
+
+theorem b_contractValue {strat tok : Address} (ctx : Contracts.ExecutableCallContext) :
+    Hoare (bFrm strat tok) (IdleCDOEpochVariant.getContractValue ctx) :=
+  pairH (Steps.price_cdo_of_eq (Interest1Start.getContractValue_eq ctx)) (fun s v t _ h =>
+    let hh := (Interest1Start.getContractValue_eq ctx s v t trivial h).1
+    ⟨bwords_of_storage hh.1 hh.2, trivial⟩)
+
+theorem b_calcInterest {strat tok : Address} (amount : Uint256) :
+    Hoare (bFrm strat tok) (IdleCDOEpochVariant._calcInterest amount) := by
+  intro s v t hi h
+  have hh := Interest1Start.calcInterest_inv (by rw [hi.strat_eq]; exact hi.this_ne_strat) h
+  rw [hh.1]
+  have hc := cdo_storage_eq (keep := keepB) (t := { s with returndata := [] }) hi rfl rfl
+  exact ⟨⟨hc.1, bwords_of_storage rfl rfl⟩, hc.2⟩
+
+macro "b_tail_step" : tactic =>
+  `(tactic| first
+    | exact b_contractValue _
+    | exact b_calcInterest _
+    | exact pairH (cdo_hop_strategy (fun x => StepsStrategy.sendInterestAndDeposits_frame x _ _))
+        (bwords_hop _ (start_strategy_bwords (.send _ _)))
+    | exact pairH (cdo_hop_strategy (fun x => StepsStrategy.collectInstantWithdrawFunds_frame x _ _))
+        (bwords_hop _ (start_strategy_bwords (.instant _ _)))
+    | exact pairH (cdo_hop_strategy (fun x => StepsStrategy.reserveDefaultRecovery_frame x _))
+        (bwords_hop _ (start_strategy_bwords (.reserve _)))
+    | exact pairH (Steps.cdo_hop_strategy_slot (fun x => StepsStrategy.sendInterestAndDeposits_frame x _ _) ‹_›)
+        (bwords_hop _ (start_strategy_bwords (.send _ _)))
+    | exact pairH (Steps.cdo_hop_strategy_slot (fun x => StepsStrategy.collectInstantWithdrawFunds_frame x _ _) ‹_›)
+        (bwords_hop _ (start_strategy_bwords (.instant _ _)))
+    | exact pairH (Steps.cdo_hop_strategy_slot (fun x => StepsStrategy.reserveDefaultRecovery_frame x _) ‹_›)
+        (bwords_hop _ (start_strategy_bwords (.reserve _)))
+    | exact pairH (cdo_hop_token (StepsStrategy.erc20_transfer_mapOnly _ _) ‹_›)
+        (bwords_hop _ (token_transfer_bwords _ _))
+    | (refine b_bind_pb0 ?_; simp only [bne_self_eq_false, Bool.false_eq_true, ↓reduceIte])
+    | refine Hoare.tryWith' ?_ (fun _ => ?_) (fun _ => ?_)
+    | refine b_selfCall ?_
+    | exact b_write _ _ (by unfold keepB; decide) (by decide)
+    | exact b_event
+    | exact b_calls
+    | exact b_view
+    | exact Hoare.stateless (fun _ _ _ h => (ParetoCreditVault.Audit.Common.Exec.addI_success.mp h).2)
+    | epoch_zeta_scalar
+    | epoch_guarded_jp
+    | funds_structural
+    | apply_assumption
+    | hoare_step)
 
 end ParetoCreditVault.Audit.Verity.Source.BackingStartWords
