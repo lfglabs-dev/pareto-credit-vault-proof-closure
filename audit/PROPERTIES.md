@@ -7,7 +7,7 @@
 ## 1. Client-Confirmed Domain & Standing Assumptions (`audit/assumptions.yaml`)
 
 Based on client confirmations from William (`@bugduino`, Pareto / Idle Labs) on **17 Sep 2026**, **24 Sep 2026**, and **7 Oct 2026**:
-- **Primary Domain**: AA-only vaults (updated to PR #112 / `2ac4eab34d` from `440fe500bf` and `54502d1`; no live vault currently uses a junior `BB` tranche).
+- **Primary Domain**: AA-only vaults (updated to PR #112 / `508955c350` from `2ac4eab34d`, `440fe500bf`, and `54502d1`; no live vault currently uses a junior `BB` tranche).
 - **Secondary Domain**: Two-tranche (`AA` + `BB`) vaults are modeled 1-to-1 and proved as a secondary result (`loss1_waterfall_and_accounting_conservation`, `Price1Proof.virtualPriceAux_priceBB_ge_saved`, `Guarantees.price1_managementFee_pro_rata_split_witness`, `Guarantees.price1_managementFee_tiny_BB_survives_witness`).
 - **Out of Scope**: Prefunded (`IdleCDOEpochVariantPrefunded`) and programmable-borrower (`isProgrammableBorrower = true`) variants.
 - **Expected Threat-Model & Design Assumptions**:
@@ -27,12 +27,15 @@ Based on client confirmations from William (`@bugduino`, Pareto / Idle Labs) on 
 
 ### 2.1 `PRICE-1`: Tranche Price Preservation and Permitted Reductions
 - **Original Statement**: Tranche prices do not decrease across accounting and epoch transitions except on a registered borrower loss or default finalization.
-- **Outcome**: **Refuted by `CE-1` (management fees) and `CE-4` (`depositDuringEpoch` + forced `updateAccounting`); adapted variant `PRICE-1-NO-FEE-EXCEPTIONS` PROVED (`Guarantees.price1_no_fee_exceptions_episode`).**
+- **Outcome**: **Refuted by `CE-1` (management fees) and `CE-4` (`depositDuringEpoch` + forced `updateAccounting`); adapted variants `PRICE-1-NO-FEE-EXCEPTIONS` (`Guarantees.price1_no_fee_exceptions_episode`), `PRICE-1-FULL-LIFECYCLE` (`Guarantees.price1_full_lifecycle_episode`), and A-P2-discharged `PRICE-1-BACKED-LIFECYCLE` (`Guarantees.price1_backed_lifecycle_episode`) PROVED, together with all 9 A-P2 CDO token backing obligations (`Guarantees.backing_all_obligations` / `Pending.BackingAll`, B0–B8, `0 pending`).**
 - **Counterexamples**:
   - `Price1.price1_exception_restriction_refuted` (`CE-1`): Management-fee accrual in `_updateAccounting` lowers `priceAA` without loss or default *(expected economic behavior)*.
   - `G5Price.depositDuringEpoch_excluded_CE4` (`CE-4`, Foundry PoC `tests/solidity/Price1DepositDuringEpoch.t.sol`): `depositDuringEpoch` prices shares against expected end-of-epoch NAV while crediting only principal to `lastNAVAA/BB`. If followed by a forced mid-epoch `cdo.updateAccounting()`, `priceAA` drops by `<= 1 ppm` in bounded AA-only fuzzing (1-wei rounding) or `> 1 bp` (~6.9 bps in concrete witness) in two-tranche `AA+BB` vaults after a negative junior withdrawal adjustment.
-- **Proven Variant & Theorems (`G5Price.lean`, `Price1Proof.lean`)**:
+- **Proven Variant & A-P2 Backing Theorems (`G5Price.lean`, `Price1Proof.lean`, `BackingAll.lean`)**:
   - `G5Price.price1_fees_episode` (`Guarantees.price1_no_fee_exceptions_episode`)
+  - `G5Price.price1_full_lifecycle_episode` (`Guarantees.price1_full_lifecycle_episode`)
+  - `BackingAll.backingAll_proved` (`Guarantees.backing_all_obligations`)
+  - `BackingAll.price1_backed_lifecycle_episode` (`Guarantees.price1_backed_lifecycle_episode`) & `BackingAll.price1_backed_lifecycle_witness` (`Guarantees.price1_backed_lifecycle_witness`)
   - `Price1Proof.epochUpdateAccounting_priceAA_ge` & `Price1Proof.publicUpdateAccounting_priceAA_ge`
   - `G5Price.Witness.price1_fees_joint_witness` (`Guarantees.price1_no_fee_exceptions_witness`)
 
@@ -48,7 +51,7 @@ Based on client confirmations from William (`@bugduino`, Pareto / Idle Labs) on 
 
 ### 2.3 `INTEREST-1`: Correct Epoch Interest & Settlement
 - **Original Statement**: `startEpoch`, permitted mid-epoch adjustments, and `stopEpoch` faithfully compute and reconcile interest and fees in both cash and minted modes without double attribution or counting recalled principal as interest.
-- **Outcome**: **Override path documented (`CE-INTEREST-2`, confirmed expected by client); adapted variant `INTEREST-1-EPISODE-SETTLEMENT` PROVED (`Guarantees.interest1_episode_cash_settlement`, `Guarantees.interest1_episode_minted_settlement`).**
+- **Outcome**: **Override path documented (`CE-INTEREST-2`, confirmed expected by client); adapted variant `INTEREST-1-EPISODE-SETTLEMENT` PROVED unconditionally (`N = 0` pending `FeeFloor*` obligations; `Guarantees.interest1_episode_cash_settlement`, `Guarantees.interest1_episode_minted_settlement`, `Guarantees.interest1_episode_default_reset`).**
 - **Proven Variant & Theorems (`G5Interest.lean`, `Interest1Stop.lean`)**:
   - `G5Interest.interest1_episode_commitment`
   - `G5Interest.interest1_episode_cash_settlement` (`Guarantees.interest1_episode_cash_settlement`)

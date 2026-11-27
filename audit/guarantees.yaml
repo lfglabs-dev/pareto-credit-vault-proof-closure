@@ -21,7 +21,7 @@
       "id": "PRICE-1",
       "title": "Price preservation and permitted reductions.",
       "original_statement": "For initialized nonempty tranches, included epoch/accounting transitions do not reduce tranche prices except manager-registered loss or hard-default finalization. NAV updates, saved prices and virtual observations follow share/NAV and rounding policy. Distinguish saved/virtual, empty/wiped, ordinary/forced accounting, supply changes. Include relevant fees/deposits/write-offs. Derive coherent checkpoint relationship rather than unjustified exact NAV/price equality. Prove useful non-loss lemmas on independent domain, but if other reductions exist reproduce them and retain primary counterexample; weaker lemmas do not establish original exception restriction.",
-      "status": "CLOSED (Counterexamples CE-1, CE-4 + Proven Variant PRICE-1-NO-FEE-EXCEPTIONS)",
+      "status": "CLOSED (Counterexamples CE-1, CE-4 + A-P2 CDO Token Backing B0-B8 Proved + Backed Variant PRICE-1-BACKED-LIFECYCLE)",
       "predicate": "ParetoCreditVault.Audit.Spec.PricePreservation (declared, unproved)",
       "theorems": [
         "ParetoCreditVault.Audit.Spec.PriceArithmetic.virtualPrice_ge_saved_of_nonneg_gain (independent domain)",
@@ -33,7 +33,12 @@
         "ParetoCreditVault.Audit.Verity.Source.Price1Proof.price1_revised_under_assumptions (revised statement, named assumptions A-P1/A-P2/A-P3)",
         "ParetoCreditVault.Audit.Verity.Source.Price1Proof.epochUpdateAccounting_priceAA_ge (deployed accounting step of IdleCDOEpochVariant, which overrides _emergencyShutdown; updateAccounting_priceAA_ge and price1_revised_under_assumptions are about the parent constant IdleCDOCreditVault._updateAccounting, which is not the program the deployed contract runs)",
         "ParetoCreditVault.Audit.Verity.Source.Price1Proof.publicUpdateAccounting_priceAA_ge (deployed public accounting composite IdleCDOEpochVariant.updateAccounting)",
-        "ParetoCreditVault.Audit.Verity.Source.Price1Proof.price1_source_entrypoints_under_assumptions (internal accounting step, public updateAccounting composite, stopEpochWithDuration with nonzero loss, finalizeDefault; domain carries A-P1/A-P3 only, A-P2 rides on the accounting arms)"
+        "ParetoCreditVault.Audit.Verity.Source.Price1Proof.price1_source_entrypoints_under_assumptions (internal accounting step, public updateAccounting composite, stopEpochWithDuration with nonzero loss, finalizeDefault; domain carries A-P1/A-P3 only, A-P2 rides on the accounting arms)",
+        "ParetoCreditVault.Audit.Verity.Source.BackingAll.backingAll_proved (all 9 A-P2 CDO token backing obligations B0-B8, 0 pending)",
+        "ParetoCreditVault.Audit.Verity.Source.BackingAll.lifecycle_noUnregisteredNavDropAt_of_backing (discharges NoUnregisteredNavDropAt from BackingInv + stratBalOf < 2^255)",
+        "ParetoCreditVault.Audit.Verity.Source.BackingAll.forced_noUnregisteredNavDropAt_of_backing (discharges NoUnregisteredNavDropAt after skipDefaultCheck := 1 in updateAccounting)",
+        "ParetoCreditVault.Audit.Verity.Source.BackingAll.price1_backed_lifecycle_episode (full public lifecycle PRICE-1 with no per-step A-P2 premise)",
+        "ParetoCreditVault.Audit.Verity.Source.BackingAll.price1_backed_lifecycle_witness (joint non-vacuity witness)"
       ],
       "counterexamples": [
         "CE-1: ParetoCreditVault.Audit.Verity.Source.Price1.price1_exception_restriction_refuted (management-fee accrual lowers priceAA in an ordinary _updateAccounting step; witnesses management_fee_reduces_priceAA, ce1_exists_reduction); Spark build 11 job 9ce49f65 at b9344ff, receipt audit/receipts/dgx-source-lib-build-b9344ff.json; brief audit/briefs/guarantee-price-1.md",
@@ -48,7 +53,7 @@
         "source": "client proposal, 2026-09-23",
         "predicate": "ParetoCreditVault.Audit.Spec.PricePreservationWithFees (declared, unproved)",
         "instantiation": "ParetoCreditVault.Audit.Verity.Source.Price1.price1RevisedStatement (generated _updateAccounting step; management-fee exception = positive unclaimedFees increment of the generated _accrueManagementFee on the pre-state; the performance fee is not counted)",
-        "status": "PROVED under named assumptions A-P1, A-P2, A-P3 (AA tranche, accounting step _updateAccounting, every state and every call context); original statement remains REFUTED by CE-1",
+        "status": "PROVED with A-P2 discharged via BackingInv + Pending.BackingAll (B0-B8, 0 pending) in Guarantees.price1_backed_lifecycle_episode (and retained with explicit A-P2 in Guarantees.price1_no_fee_exceptions_episode / price1_full_lifecycle_episode); original unadapted statement remains REFUTED by CE-1 and CE-4",
         "evidence": [
           "ParetoCreditVault.Audit.Verity.Source.Price1Proof.price1_revised_under_assumptions (T1: Spec.PricePreservationWithFees over the generated step for the initialized AA states satisfying PriceAssumptions)",
           "ParetoCreditVault.Audit.Verity.Source.Price1Proof.updateAccounting_priceAA_ge (T1: every state, every ExecutableCallContext; frames of static external calls proved, not assumed)",
@@ -58,7 +63,7 @@
           "ParetoCreditVault.Audit.Verity.Source.Price1Proof.erc20_transfer_nonMap / hopCall_erc20_transfer_slotAgree (T1: the skim is a bound hop into the generated ERC-20, which writes only its _balances mapping channel; the hop parks the caller scalar slots under .contractSlot)",
           "ParetoCreditVault.Audit.Verity.Source.Price1.ce1_is_management_fee_accrual / ce1_within_revised_exceptions / no_management_fee_no_accrual (T3)"
         ],
-        "open": "A-P2 and A-P1 as episode invariants of the generated entry points (multi-step); BB-tranche saved-price step theorem (the per-tranche virtual-price lemma covers BB); a concrete non-vacuity witness for compositeNoUnregisteredNavDrop (A-P2 at the composite entry state, which is assumed; compositeEntry is the literal reachable chain rather than an over-approximating class of states, so the condition is satisfiable, but it is not discharged here); the remaining accounting entry points (_deposit, depositDuringEpoch, requestWithdraw, startEpoch, the _stopEpoch success path), whose prefixes are not yet factored; Invariant establishment and entry/episode closure are tracked in INV-1 (audit/briefs/guarantee-inv.md). PRICE-1/A-P1 are not upgraded.",
+        "open": "A-P2 CDO token backing (B0-B8) and full public lifecycle factoring (depositAA, depositBB, startEpoch, requestWithdraw, updateAccounting, stopEpochWithDuration, finalizeDefault) are CLOSED at 508955c350 (0 pending). depositDuringEpoch remains excluded by CE-4; InvFacts remains a pre-boundary premise (INV-1 step preservation tracked under INV-1).",
         "build": "Spark clean-clone build of 66a829c (PRICE-1 proof commit) at Verity main pin 3e08b8dc (runner pid 2796506, lake pid 2797165, 2026-09-24T19:34:24Z-20:12:02Z, exit 0, 2258 s, 1269 jobs, 17/17 #check_contract, 0 sorry, 0 errors, 72 axiom lines on propext/Quot.sound/Classical.choice only; Price1Proof theorems on propext/Classical.choice/Quot.sound; build.log sha256 f55f65e75a9e0ed8984d11cf09e4b2e5f9f20cc6bdc2844a66d494255634f5eb; receipt audit/receipts/spark-price1-66a829c-build.json). Previous build (statement only, before the proof): decf48a, receipt audit/receipts/spark-main-3e08b8dc-build.json",
         "assumptions": [
           "A-P1",
@@ -66,7 +71,7 @@
           "A-P3"
         ]
       },
-      "final_variant": "PRICE-1-NO-FEE-EXCEPTIONS",
+      "final_variant": "PRICE-1-BACKED-LIFECYCLE (with PRICE-1-NO-FEE-EXCEPTIONS & PRICE-1-FULL-LIFECYCLE retained)",
       "final_theorems": [
         "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_no_fee_exceptions_episode",
         "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_full_lifecycle_episode",
@@ -75,7 +80,10 @@
         "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_depositDuringEpoch_counterexample",
         "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_managementFee_pro_rata_split_witness",
         "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_managementFee_tiny_BB_survives_witness",
-        "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_virtualPriceAux_AA_ge_saved_when_bb_absorbs"
+        "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_virtualPriceAux_AA_ge_saved_when_bb_absorbs",
+        "ParetoCreditVault.Audit.Verity.Source.Guarantees.backing_all_obligations",
+        "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_backed_lifecycle_episode",
+        "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_backed_lifecycle_witness"
       ],
       "client_feedback_2026_10_07": "Client confirmed management-fee price reduction (CE-1) is expected economic behavior (e.g. FalconX). For CE-4 (depositDuringEpoch followed by forced updateAccounting), Foundry PoC is in tests/solidity/Price1DepositDuringEpoch.t.sol (< 1 ppm rounding in AA-only vaults, 1-10 bps with BB negative adjustment)."
     },
@@ -83,7 +91,7 @@
       "id": "APR-1",
       "title": "Current-epoch APR stability.",
       "original_statement": "Once epoch starts, APR inputs USED for calculations stay fixed; next-epoch updates cannot alter running-epoch interest. Include all relevant strategy setters/readers, not only cached expected interest. Prior pin setters lacked running-epoch guard: recheck and replay FIRST. Do not assume managers refrain from permitted calls then claim enforced lock. Any no-in-epoch-update assumption visible, original counterexample retained.",
-      "status": "CLOSED (CE-APR-1 & APR-BUFFER-BYPASS-1 Fixed at 2ac4eab34d on Wired CDOs + Proven Variant APR-1 under A7)",
+      "status": "CLOSED (CE-APR-1 & APR-BUFFER-BYPASS-1 Fixed since 2ac4eab34d, preserved at 508955c350 + Proven Variant APR-1 under A7)",
       "predicate": "ParetoCreditVault.Audit.Spec.CurrentEpochAprStability (declared, unproved)",
       "theorems": [
         "ParetoCreditVault.Audit.Verity.Source.Apr1.apr_used_stable_under_A7 (Spec.CurrentEpochAprStability over the explicit A7Step surface; named-assumption theorem under A7)",
@@ -102,7 +110,7 @@
       "delivery_plan": "Client answer 7 (2026-09-18): counterexample on the pinned source (primary; setters lack a running-epoch guard) plus a theorem under assumption A7 (no strategy APR setter call while an epoch runs). The client intends to add the guard in a future upgrade.",
       "domain": "Primary: AA-only vaults (client answer 3). Secondary: BB path modeled and proved separately. Excluded: prefunded and programmable-borrower variants (client answer 4).",
       "evidence_note": "Machine-checked on Spark: build 14 at 0555927 (job 91f4ab9f, exit 0, clean tree), receipt audit/receipts/dgx-source-lib-build-0555927.json; the Apr1 declarations depend on propext / Quot.sound only (Source/Axioms.lean); builds 12 (b1f469a) and 13 (2de8d5f) failed on binder issues in Apr1.lean and are recorded in the build table of audit/briefs/guarantee-apr-1.md. Solidity differential replay at 6fc5bd2 (forge 1.8.3, solc 0.8.10, london; tests/solidity/, log tests/solidity/forge-test-run.log, receipt audit/receipts/local-forge-replay-6fc5bd2.json, recorded in audit/artifacts.lock.json): 6/6 Apr1Counterexample tests pass, exit 0 - CE-APR-1 reproduced on the pinned Solidity (the manager moves the APR used for calculations while an epoch runs, and setAprs does the same); the replay corroborates the counterexample and discharges no OPEN obligation. 2026-09-23 (client direction: initially prove the APR stays fixed assuming no APR setter is called during a running epoch): A7 theorem extended at Verity pin 3e08b8dc (main merge of PR #2441) (PR #2441 head): setAprsWithBuffer rollback (T1) plus the lastApr writer surface (T4); under A7 the APR used for calculations is fixed for the epoch (T1 on the listed A7Step transitions, T4 structural for the rest of the strategy surface). CE-APR-1 stays primary. Spark full build of lake build ParetoCreditVault at Verity pin 3e08b8dc (main merge of PR #2441) (2026-09-23T20:21Z-20:55Z, exit 0, 2086 s, 1267 jobs, 17/17 #check_contract, 0 sorry, axioms propext/Quot.sound/Classical.choice only; incremental rebuild after adding the HopWitness axiom lines exit 0 in 5 s; receipt audit/receipts/spark-pr2441-b51e5b72-build.json). 2026-09-24: revalidated at the Verity main pin 3e08b8dc: Spark clean-clone build of decf48a at Verity main pin 3e08b8dc (runner pid 2672147, lake pid 2672781, 2026-09-23T23:05:10Z-23:39:58Z, exit 0, 2088 s, 1267 jobs, 17/17 #check_contract, 0 sorry, 0 errors, 67 axiom lines on propext/Quot.sound/Classical.choice only; receipt audit/receipts/spark-main-3e08b8dc-build.json).",
-      "final_variant": "APR-1 (under A7; mid-epoch manager guard & paired buffer updates enforced on wired CDOs at 2ac4eab34d)",
+      "final_variant": "APR-1 (under A7; mid-epoch manager guard & paired buffer updates enforced on wired CDOs since 2ac4eab34d, preserved at 508955c350)",
       "final_theorems": [
         "ParetoCreditVault.Audit.Verity.Source.Guarantees.apr1_stable_under_A7",
         "ParetoCreditVault.Audit.Verity.Source.Guarantees.apr1_stable_under_A7_witness",
@@ -115,7 +123,7 @@
       "id": "INTEREST-1",
       "title": "Correct epoch interest/settlement.",
       "original_statement": "Start, permitted adjustments and stop use specified APR scaling/duration/signed adjustments/rounding. Balances, active NAV, withdrawal liabilities and fees reconcile without double attribution or counting recalled principal as interest. Include expected interest, override, close-pool sentinel, cash-funded/minted-interest modes, relevant mid-epoch deposits/write-offs and nonzero fees. No separate fee-bounds audit. Principal-backed strategy tokens \u2260 current cash. Preserve division order. Prior start pendingFees + max(calcInterest(NAV)+signedAdjustment,0), then clear adjustment: verify current formula AND producers/consumers, not isolated arithmetic.",
-      "status": "CLOSED (Override Path CE-INTEREST-2 Documented + Proven Variant INTEREST-1-EPISODE-SETTLEMENT)",
+      "status": "CLOSED (Override Path CE-INTEREST-2 Documented + Unconditional Proven Variant INTEREST-1-EPISODE-SETTLEMENT, 0 pending FeeFloor*)",
       "predicate": "ParetoCreditVault.Audit.Spec.CorrectEpochInterest (unchanged original start-only predicate); ParetoCreditVault.Audit.Verity.Source.Interest1StopSpec.CorrectEpochSettlement (M5-owned pairing of actual start predicate and actual stop credit formula)",
       "theorems": [
         "ParetoCreditVault.Audit.Verity.Source.Interest1.calcInterestWithApr_faithful (generated _calcInterestWithApr = Spec.Units.calcInterestWithApr for all states; apr/100 truncated first, division last)",
@@ -149,7 +157,8 @@
         "ParetoCreditVault.Audit.Verity.Source.Guarantees.interest1_episode_cash_settlement",
         "ParetoCreditVault.Audit.Verity.Source.Guarantees.interest1_episode_minted_settlement",
         "ParetoCreditVault.Audit.Verity.Source.Guarantees.interest1_episode_witness",
-        "ParetoCreditVault.Audit.Verity.Source.Guarantees.interest1_override_replaces_commitment"
+        "ParetoCreditVault.Audit.Verity.Source.Guarantees.interest1_override_replaces_commitment",
+        "ParetoCreditVault.Audit.Verity.Source.Guarantees.interest1_episode_default_reset"
       ],
       "client_feedback_2026_10_07": "Client confirmed on 2026-10-07 that the _stopEpoch interest override when _newApr == 0 (CE-INTEREST-2) is an intended operational feature used to force a custom interest amount at the end of a fixed-rate epoch (e.g. to compensate lenders when an epoch started late, followed by setAprs)."
     },
@@ -1689,5 +1698,6 @@
       "client_feedback_2026_10_07": "Established at fresh deployment (InvLedger.run_InvFacts_noFuture) and preserved across requestWithdraw, finalizeDefault (with clause 23 guarded by slot 225 = 0 -> CollectedInstantReserveBacking), normal/instant claims (StampCurrent), and pending-withdrawal ledger steps."
     }
   ],
-  "verity_pin_status": "Verity PR #2441 MERGED 2026-09-23T23:01:37Z (squash by Th0rgal) as main commit 3e08b8dc; the merged PR head is 220fefea (tree fa2fefa1, identical to 3e08b8dc), reported CLEAN by the controller's review of that exact head (relayed 2026-09-24). The GitHub OpenCodeReview bot review on 220fefea is scout triage only (no findings; 'not a full review', Lean packet budget exceeded)."
+  "verity_pin_status": "Pinned to lfglabs-dev/verity @ 23a66760c304cd7d814b211a9fd05737914bd787 (Lean v4.31.0); all 536 Lean modules and 31 AxiomsTrack modules build cleanly on 508955c350 (1831 jobs, exit 0, 5,959 #print axioms checks including 45/45 Guarantees.lean entries: propext, Classical.choice, Quot.sound only).",
+  "source_commit": "508955c350a2094c6f9a83617b57e96bb5d305ba"
 }

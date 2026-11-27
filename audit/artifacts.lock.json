@@ -6,9 +6,9 @@
       "repository": "lfglabs-dev/pareto-credit-vault-proof-closure",
       "private": true,
       "default_branch": "main",
-      "commit": "5b5d94ff8ebc904be628e5a999f1b0532079cb0f",
+      "commit": "8e403948303ba653e604859f9a6d5fcf976a3268",
       "tree": "ec3320fabe38544aa1fc1992001301bd67a3a26f",
-      "resolved_at": "2026-09-15T18:38:58.140126+00:00"
+      "resolved_at": "2026-11-26T04:29:00+00:00"
     },
     {
       "repository": "Idle-Labs/idle-tranches",
@@ -72,7 +72,7 @@
   ],
   "lean_toolchain": "leanprover/lean4:v4.31.0",
   "solidity_compiler_required": "0.8.10",
-  "solidity_build_status": "BUILT_LOCALLY (2026-11-12 uncommitted working tree on base HEAD 7c215d9598ed7ba5a289e3e7cd1355621566afd5, pinned Solidity 2ac4eab34d72478a3914ead646e1834976f37427; full unfiltered forge test --root . -vvv: 57 passed, 0 failed, 0 skipped across 15 suites, exit 0; forge 1.9.0, solc 0.8.10, london; current log tests/solidity/forge-test-run.log; not a clean-checkout or Lean-build receipt)",
+  "solidity_build_status": "VERIFIED (2026-11-26 clean checkout on commit 8e403948303ba653e604859f9a6d5fcf976a3268, pinned Solidity 508955c350a2094c6f9a83617b57e96bb5d305ba; full unfiltered forge test --root . -vvv: 74 passed, 0 failed, 0 skipped across 16 suites, exit 0; forge 1.5.0, solc 0.8.10, london; current log tests/solidity/forge-test-run.log)",
   "historical_solidity_build_status": "BUILT_LOCALLY (forge test -vvv replay at head 6fc5bd2: 12/12 passed, 0 failed, exit 0, forge 1.8.3, solc 0.8.10, london; historical log committed at 6fc5bd2, not the current receipt)",
   "engagement_pr111": {
     "head": "69fd37942352b9d5ccd1754e2d2efb63db4c6209",
@@ -108,29 +108,30 @@
   },
   "verity_source_model": {
     "sources": "ParetoCreditVault/Audit/Verity/Source/",
-    "status": "CLOSED; all 470 Lean modules and 21 AxiomsTrack modules build cleanly (exit 0, 0 sorry/admit/axiom/native_decide, only propext, Classical.choice, Quot.sound). All 7 guarantees and INV-1 resolved in Guarantees.lean and audit/FINAL-REPORT.md.",
+    "status": "CLOSED; all 536 Lean modules and 31 AxiomsTrack modules build cleanly at 508955c350 (1831 jobs, exit 0, 0 sorry/admit/axiom/native_decide, 5,959 #print axioms checks including 45/45 in AxiomsTrack/Guarantees.lean: propext, Classical.choice, Quot.sound only). All 7 guarantees, INV-1, and all 9 A-P2 CDO token backing obligations (Pending.BackingAll B0-B8, 0 pending) resolved in Guarantees.lean and audit/FINAL-REPORT.md.",
     "gaps": "audit/VERITY-GAPS.md",
     "verity_pin": "23a66760c304cd7d814b211a9fd05737914bd787",
     "axioms": "propext, Quot.sound, Classical.choice only (verified across ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/*.lean)",
-    "price1": "CLOSED (Guarantees.price1_no_fee_exceptions_episode, Guarantees.price1_full_lifecycle_episode)",
-    "apr1": "CLOSED (Guarantees.apr1_stable_under_A7, Guarantees.apr1_manager_setApr_reverts_while_running; APR-BUFFER-BYPASS-1 fixed at 2ac4eab34d; Guarantees.apr1_internal_setApr_buffer_witness describes the internal helper only)",
+    "price1": "CLOSED (Guarantees.price1_no_fee_exceptions_episode, Guarantees.price1_full_lifecycle_episode, Guarantees.backing_all_obligations, Guarantees.price1_backed_lifecycle_episode, Guarantees.price1_backed_lifecycle_witness)",
+    "apr1": "CLOSED (Guarantees.apr1_stable_under_A7, Guarantees.apr1_manager_setApr_reverts_while_running; APR-BUFFER-BYPASS-1 fixed at 2ac4eab34d and preserved at 508955c350; Guarantees.apr1_internal_setApr_buffer_witness describes the internal helper only)",
     "interest1": "CLOSED (Guarantees.interest1_episode_cash_settlement, Guarantees.interest1_episode_minted_settlement)",
     "apr01": "CLOSED (Guarantees.apr0_settlement_once_with_realized_share, Guarantees.apr0_public_stop_to_settlement)",
     "loss1": "CLOSED (Guarantees.loss1_pending_active_allocation, Guarantees.loss1_bb_first_waterfall_and_conservation)",
     "recovery1": "CLOSED (Guarantees.recovery1_receipts_backed, Guarantees.recovery1_cdo_finalizeDefault_receipts_backed)",
     "claim1": "CLOSED (Guarantees.claim1_normal_single_use_reserve_backed, Guarantees.claim1_instant_single_use_reserve_backed)",
-    "inv1": "CLOSED (Guarantees.inv1_established_at_deployment, Guarantees.inv1_preserved_by_finalizeDefault, Guarantees.inv1_preserved_by_claims, Guarantees.inv1_preserved_by_ledger_step)"
+    "inv1": "CLOSED (Guarantees.inv1_established_at_deployment, Guarantees.inv1_preserved_by_finalizeDefault, Guarantees.inv1_preserved_by_claims, Guarantees.inv1_preserved_by_ledger_step)",
+    "backing_ap2": "CLOSED (Pending.BackingAll B0-B8, 0 pending: Guarantees.backing_all_obligations, BackingAll.lean, AxiomsTrack/Backing*.lean)"
   },
   "solidity_test_replay": {
-    "command": "../tools/foundry/forge test --root . -vvv",
-    "result": "57 passed, 0 failed, 0 skipped across 15 suites; exit code 0",
+    "command": "forge test --root . -vvv",
+    "result": "74 passed, 0 failed, 0 skipped across 16 suites; exit code 0",
     "log": "tests/solidity/forge-test-run.log",
-    "date": "2026-11-12",
-    "base_head": "7c215d9598ed7ba5a289e3e7cd1355621566afd5",
-    "working_tree": "uncommitted changes; not a clean checkout or committed receipt",
-    "source_commit": "2ac4eab34d72478a3914ead646e1834976f37427",
-    "toolchain": "forge 1.9.0 (6056c5845d34205a83cf7108042adb137325c9df), solc 0.8.10, evm london, optimizer runs 1 (foundry.toml)",
-    "scope": "Full unfiltered Foundry suite including original/remediation replays, patched-copy tests, upgrade path, backing overflow and invariant campaigns. Does not establish a Lean proof or deployment identity."
+    "date": "2026-11-26",
+    "base_head": "8e403948303ba653e604859f9a6d5fcf976a3268",
+    "working_tree": "clean checkout (0 .sol/test diffs vs ea03279c)",
+    "source_commit": "508955c350a2094c6f9a83617b57e96bb5d305ba",
+    "toolchain": "forge 1.5.0 (1c57854462289b2e71ee7654cd6666217ed86ffd), solc 0.8.10, evm london, optimizer runs 1 (foundry.toml)",
+    "scope": "Full unfiltered Foundry suite including original/remediation replays, patched-copy tests, upgrade path, backing overflow, write-off interest fuzzing, and Price/Claim invariant campaigns."
   },
   "historical_solidity_test_replay": {
     "command": "forge test --root . --match-path tests/solidity/*.t.sol -vvv",

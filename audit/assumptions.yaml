@@ -1,8 +1,8 @@
 {
   "schema_version": 0,
   "schema_status": "provisional; mirrors audit/briefs/closure-source-model.md (client answers of 2026-09-18)",
-  "source_commit": "2ac4eab34d72478a3914ead646e1834976f37427",
-  "previous_source_commit": "440fe500bf1c0bab0b6c09100a701e849d016c97",
+  "source_commit": "508955c350a2094c6f9a83617b57e96bb5d305ba",
+  "previous_source_commit": "2ac4eab34d72478a3914ead646e1834976f37427",
   "domain": {
     "primary": "AA-only vaults (no live vault has a junior tranche; all live vaults except Bastion are upgraded to the pinned code)",
     "secondary": "BB path modeled faithfully and proved as a secondary result; new vaults may enable BB deposits (PR #111 gotchas)",
@@ -81,11 +81,11 @@
     },
     {
       "id": "A7",
-      "title": "No strategy APR setter call while an epoch runs (enforced for manager on wired CDOs at 2ac4eab34d)",
+      "title": "No strategy APR setter call while an epoch runs (enforced for manager on wired CDOs since 2ac4eab34d, preserved at 508955c350)",
       "statement": "While isEpochRunning is true, no strategy setter mutates lastApr. In PR #112 (commits 6703f28 and 2ac4eab34d), IdleCreditVault._setApr is internal, called only after setAprs / setAprsWithBuffer updates unscaledApr, and enforces if (_cdo != address(0) && msg.sender != _cdo && IIdleCDOEpochVariant(_cdo).isEpochRunning()) revert NotAllowed(), blocking manager mid-epoch calls to setAprs and setAprsWithBuffer on wired deployments (Apr1.ce_manager_setApr_reverts_while_running) and remediating APR-BUFFER-BYPASS-1 by removing the public 1-arg setApr selector (Apr1.internal_setApr_buffer_witness characterizes the isolated internal helper). A7 now covers only owner configuration setters (setMaxApr / setWhitelistedCDO) during a running epoch.",
-      "classification": "operational (owner config setters; manager setter and paired buffer updates enforced on-chain at 2ac4eab34d)",
+      "classification": "operational (owner config setters; manager setter and paired buffer updates enforced on-chain since 2ac4eab34d, preserved at 508955c350)",
       "producer": "client answer 7; remediated in PR #112 (6703f28, 2ac4eab34d)",
-      "client_alignment": "REMEDIATED AT 2ac4eab34d FOR MANAGER SETTERS (CE-APR-1 & APR-BUFFER-BYPASS-1 Fixed)",
+      "client_alignment": "REMEDIATED SINCE 2ac4eab34d (PRESERVED AT 508955c350) FOR MANAGER SETTERS (CE-APR-1 & APR-BUFFER-BYPASS-1 Fixed)",
       "client_note_2026_10_07": "Confirmed by client (2026-09-17 & 2026-10-07) and remediated in PR #112 (6703f28, 2ac4eab34d)."
     },
     {
@@ -109,12 +109,38 @@
     },
     {
       "id": "A-P2",
-      "title": "PRICE-1 no unregistered NAV drop (named assumption of the revised PRICE-1 theorem)",
-      "statement": "The contract value the accounting step observes (getContractValue after _accrueManagementFee), plus the management fee accrued by this step, is at least lastNAVAA + lastNAVBB, and is below 2^255. A registered loss (strategy tokens burned in _stopEpoch) or a default write-down is exactly what violates it. That the pinned source lowers the NAV below the checkpoint only through a registered loss or a default (e.g. every other accounting entry point skims donations first, _skimDonatedAssets at L159/197/242/355/647/679/747/941) is a multi-step obligation NOT proved. Scoping (2026-09-25): A-P2 is a side condition of the accounting arms of Price1Proof.price1_source_entrypoints_under_assumptions, not part of its domain. A-P2 constrains what an accounting step observes at the state it starts from; the loss and default arms are classified by the successful public call itself and never use it, so putting A-P2 in the domain only restricted those arms to pre-states satisfying an assumption their conclusion does not need, and excluded the transitions the exception exists for whenever the write-down is already visible at the entry point's own pre-state. In Lean: PriceBounds = A-P1 and A-P3, NoUnregisteredNavDrop = A-P2, PriceAssumptions = their conjunction. For the public accounting composite IdleCDOEpochVariant.updateAccounting the assumption is imposed on the state its inner accounting step starts from (compositeNoUnregisteredNavDrop over compositeEntry, the literal reachable chain of the prefix), because the inlined donation skim runs first and moves underlying tokens; that side condition is itself assumed, not discharged on a concrete state.",
-      "classification": "named assumption (PRICE-1 revised)",
-      "producer": "closure (Source/Price1Proof.lean, PriceAssumptions)",
-      "client_alignment": "EXPECTED (No Unregistered NAV Drop Outside Loss/Default/Fee)",
-      "client_note_2026_10_07": "Captures that underlying NAV only drops below checkpoint on registered loss or default."
+      "title": "PRICE-1 no unregistered NAV drop \u2014 DISCHARGED via BackingInv & Pending.BackingAll (B0-B8, 0 pending)",
+      "statement": "DISCHARGED in Guarantees.price1_backed_lifecycle_episode (BackingAll.lean) at 508955c350: the former per-step A-P2 assumption (NoUnregisteredNavDrop / lifecycleNoUnregisteredNavDrop) is replaced by the CDO token backing invariant BackingDefs.BackingInv (pendingMgmtFees <= unclaimedFees, navAA + navBB + (unclaimedFees - pendingMgmtFees) <= stratBal, SupplyZeroImpliesNavZero, feeReceiver != this, owner != this) together with stratBalOf s < 2^255 (which also implies AP3NavBB). BackingAll.lifecycle_noUnregisteredNavDropAt_of_backing and forced_noUnregisteredNavDropAt_of_backing derive NoUnregisteredNavDropAt at every post-skim accounting entry via BackingRead.lifecycle_accrue_read_sum. All 9 establishment and preservation obligations Pending.BackingAll (B0-B8: updateAccounting, Deployment.run, depositAA/BB/DuringEpoch on base & keyring planes, requestWithdraw on base & keyring planes + claims, writeOffDeposit, startEpoch, stopEpoch/stopEpochWithDuration, finalizeDefault, and Hoare backingFrame entries) are proved unconditionally in Guarantees.backing_all_obligations (N = 0 pending, 0 sorry, foundational axioms only). Minimal operator-confirmed per-entrypoint premises (SPEC-CHANGES.md \u00a79.1-\u00a79.3), each backed by a kernel-checked counterexample to the unpremised statement: CdoWired.aa_ne_bb (distinct tranches, B0/B5/B6), StratBalLeSupply (B2), whole-word RecoveryOpenOrInstant (slot 225 = 0 or epochDuration = 0, B3 requests), CdoDoesNotRequestItself (B3 requests and claims, implied by InvFacts.cdo_no_receipts), and 0 < supplyAA (B7 finalizeDefault, implied by G5Price.APNonempty). Legacy step theorems Price1Proof.price1_source_entrypoints_under_assumptions, G5Price.price1_fees_episode, and G5Price.price1_full_lifecycle_episode retain A-P2 explicitly for compatibility.",
+      "classification": "discharged by BackingInv + Pending.BackingAll (B0-B8, 0 pending) in price1_backed_lifecycle_episode; legacy named assumption retained in Price1Proof/G5Price",
+      "producer": "closure (Source/BackingAll.lean, Source/BackingDefs.lean, Source/BackingRead.lean, Source/BackingPending.lean, Source/BackingShard*.lean, Source/BackingRequestProof.lean, Source/BackingFinalizeProved.lean)",
+      "client_alignment": "DISCHARGED AT 508955c350 (BackingInv + Pending.BackingAll B0-B8 proved; minimal premises in SPEC-CHANGES.md \u00a79.1)",
+      "client_note_2026_10_07": "Captures that underlying NAV only drops below checkpoint on registered loss or default.",
+      "status": "DISCHARGED (Pending.BackingAll B0-B8 proved, 0 pending; Guarantees.backing_all_obligations & Guarantees.price1_backed_lifecycle_episode)",
+      "backing_obligations_closure": {
+        "theorem": "ParetoCreditVault.Audit.Verity.Source.Guarantees.backing_all_obligations",
+        "backed_price1_theorem": "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_backed_lifecycle_episode",
+        "backed_price1_witness": "ParetoCreditVault.Audit.Verity.Source.Guarantees.price1_backed_lifecycle_witness",
+        "obligations_proved": [
+          "B0 BackingAccounting",
+          "B1 BackingDeploy",
+          "B2 BackingDeposit",
+          "B3 BackingRequest",
+          "B4 BackingWriteOff",
+          "B5 BackingStart",
+          "B6 BackingStop",
+          "B7 BackingFinalize",
+          "B8 BackingPreserve"
+        ],
+        "pending_count": 0,
+        "minimal_premises_spec_changes_s9_1": [
+          "Steps.CdoWired.aa_ne_bb (aa != bb; excludes aliased-tranche CEs in BackingShardAccounting/Start/Stop)",
+          "Pending.StratBalLeSupply (B2 deposits; excludes BackingShardDeposit.baseCE/epochCE)",
+          "Pending.RecoveryOpenOrInstant whole-word (slot 225 = 0 or epochDuration = 0; B3 requests; low-byte form refuted by BackingRequestPremiseCE)",
+          "Invariant.CdoDoesNotRequestItself (B3 requests & claims; excludes BackingShardRequest.claim*_false & BackingRequestSelfCE; implied by InvFacts.cdo_no_receipts)",
+          "0 < supplyAA (B7 finalizeDefault; excludes BackingShardFinalize.backingFinalize_false; implied by G5Price.APNonempty)"
+        ],
+        "residual_range_bound": "BackingDefs.stratBalOf s < 2^255 (int256 NAV range; implies G5Price.AP3NavBB)"
+      }
     },
     {
       "id": "A-P3",

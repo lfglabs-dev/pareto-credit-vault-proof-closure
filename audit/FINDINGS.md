@@ -1,13 +1,13 @@
-# Pareto Credit Vault — findings, PR #112 remediations (`2ac4eab34d`), and residual review
+# Pareto Credit Vault — findings, PR #112 remediations (`508955c350`), and residual review
 
-Updated target source: Idle-Labs/idle-tranches `2ac4eab34d72478a3914ead646e1834976f37427` (PR #112 `fixes-and-updated`, vendored in `reference/solidity/`), remediating the prior `54502d162e58fef706e7c3dfd24e59c442ae5576` and `440fe500bf1c0bab0b6c09100a701e849d016c97` reviews. Primary scope is AA-only vaults; BB is secondary. Prefunded and programmable-borrower vaults are excluded (`isProgrammableBorrower = false`).
+Updated target source: Idle-Labs/idle-tranches `508955c350a2094c6f9a83617b57e96bb5d305ba` (PR #112 `fixes-and-updated`, vendored in `reference/solidity/`), updated from `2ac4eab34d72478a3914ead646e1834976f37427`, `440fe500bf1c0bab0b6c09100a701e849d016c97`, and `54502d162e58fef706e7c3dfd24e59c442ae5576`. Primary scope is AA-only vaults; BB is secondary. Prefunded and programmable-borrower vaults are excluded (`isProgrammableBorrower = false`).
 
-## Remediation & New Findings Summary (`2ac4eab34d`)
+## Remediation & New Findings Summary (`508955c350`)
 
-| ID | Severity | Status at `2ac4eab34d` | Notes / Evidence |
+| ID | Severity | Status at `508955c350` | Notes / Evidence |
 |---|---|---|---|
 | `CE-1` | Informational | **Expected / Waived at Epoch 0** | Confirmed expected by client; `epochNumber() == 0` waives management fees before the first epoch completes |
-| `CE-1b` (`MGMT-BB-1`) | Low | **Fixed** (`2761852`, `45d3c04`) | Pro-rata `AA`/`BB` management-fee split in `_virtualPriceAux` + `pendingManagementFees` (`Guarantees.price1_managementFee_pro_rata_split_witness`, `Price1ManagementFeeBB.t.sol`) |
+| `CE-1b` (`MGMT-BB-1`) | Low | **Fixed** (`2761852`, `45d3c04`, `508955c350`) | Pro-rata `AA`/`BB` management-fee split in `_virtualPriceAux` + `pendingManagementFees` (`Guarantees.price1_managementFee_pro_rata_split_witness`, `Price1ManagementFeeBB.t.sol`); `508955c350` further moves performance-fee booking out of `_updateAccounting`/`_virtualPriceAux` into `_stopEpoch` / `_projectedTrancheNAV` and checkpoints `_updateAccounting()` in `startEpoch` before `public openingUnclaimedFees` |
 | `CE-1c` (`MGMT-BB-2/3`) | Medium | **Fixed** (`2761852`) | Pro-rata `bbFee <= bbNav` prevents fee-only `BB` wipeout and spurious `Default()` revert (`Guarantees.price1_managementFee_tiny_BB_survives_witness`) |
 | `CE-4` | Medium / Low | **Mitigated** (`293bca5`, `6180728`) | Exact `lastNAV * ONE_TRANCHE_TOKEN` in `_mintShares`/`_trancheToUnderlyings`, `_projectedTrancheNAV`, blocked under `isAYSActive == true` (`Price1DepositDuringEpoch.t.sol`) |
 | `CE-APR-1` | Medium | **Fixed** (`6703f28`) | `IdleCreditVault._setApr` reverts `NotAllowed()` when `idleCDO != address(0)` and `isEpochRunning()` (`Guarantees.apr1_manager_setApr_reverts_while_running`) |
@@ -15,10 +15,11 @@ Updated target source: Idle-Labs/idle-tranches `2ac4eab34d72478a3914ead646e18349
 | `LOSS-ORDER-1` | Low / Info | **Fixed** (`120e8da`, `ccdd105`, `e09407e`, `f9443cc`) | `_stopEpoch` with `_lossAmount != 0` skips gross-interest settlement & fee minting; `writeOffDeposit` prorates interest and clamps `expectedEpochInterest` at `feeFloor` |
 | `CE-UPGRADE-1` | Operational | **Resolved Operationally** | Live vault upgrades completed under no-default conditions |
 | **`FEE-OVERDUE-1`** | **Informational** | **By Design (Continuous Fees)** | Once `epochNumber() >= 1`, `_calculateManagementFee` (`IdleCDOCreditVault.sol:575-579`) and `impliedVirtualPrice` (`IdleCreditVaultImpliedPrice.sol:35-39`) accrue management fees continuously over elapsed time, including during buffer periods and past `epochEndDate` if `stopEpoch` is delayed (`Price1FeeAccrual.t.sol`); confirmed expected by client |
-| **`APR-BUFFER-BYPASS-1`** | **Low (New)** | **Fixed** (`2ac4eab34d`) | Commit `2ac4eab34d` removes the public 1-arg `IdleCreditVault.setApr` entrypoint in favor of `internal` `_setApr`, so external buffer updates must use paired `setAprs` or `setAprsWithBuffer` which write `unscaledApr` first (`Guarantees.apr1_internal_setApr_buffer_witness` characterizes the isolated internal helper; `Apr1Counterexample.t.sol`) |
-| **`FACTORY-GOV-1`** | **Low (New)** | **Open at `2ac4eab34d`** | `IdleCreditVaultFactory.sol`: immutable `DEPLOYER` (`L27, 364-371`) cannot be revoked without proxy upgrade; `_checkMinimumFees` (`L333`) uses `&&` so a single zero floor permits `0/0` fee deployments; `DEFAULT_FEE_SPLIT = 0` |
+| **`APR-BUFFER-BYPASS-1`** | **Low (New)** | **Fixed** (`2ac4eab34d`, preserved at `508955c350`) | Commit `2ac4eab34d` removes the public 1-arg `IdleCreditVault.setApr` entrypoint in favor of `internal` `_setApr`, so external buffer updates must use paired `setAprs` or `setAprsWithBuffer` which write `unscaledApr` first (`Guarantees.apr1_internal_setApr_buffer_witness` characterizes the isolated internal helper; `Apr1Counterexample.t.sol`) |
+| **`FACTORY-GOV-1`** | **Low (New)** | **Open at `508955c350`** | `IdleCreditVaultFactory.sol`: immutable `DEPLOYER` (`L27, 364-371`) cannot be revoked without proxy upgrade; `_checkMinimumFees` (`L333`) uses `&&` so a single zero floor permits `0/0` fee deployments; `DEFAULT_FEE_SPLIT = 0` |
 | **`KEYRING-ADMIN-1`** | **Low / Info (New)** | **By Design** | `IdleCreditVaultFactory._finalizeKeyringAdmin` transfers `KeyringIdleWhitelist` admin to vault `manager`, permitting `setWhitelistStatus` KYC overrides |
-| **`WRITE-OFF-AYS-1`** | **Low / Info (New)** | **Open at `2ac4eab34d`** | `writeOffDeposit` -> `_withdrawOps` (`IdleCDOEpochVariant.sol:974`) still updates `trancheAPRSplitRatio` mid-epoch when `isAYSActive == true` |
+| **`WRITE-OFF-AYS-1`** | **Low / Info (New)** | **Open at `508955c350`** | `writeOffDeposit` -> `_withdrawOps` (`IdleCDOEpochVariant.sol:974`) still updates `trancheAPRSplitRatio` mid-epoch when `isAYSActive == true` |
+| **`A-P2` Backing Closure** | **Formal Proof (Closed)** | **Proved at `508955c350` (`0 pending`)** | All 9 `Pending.Backing*` obligations (`B0`–`B8`) proved (`Guarantees.backing_all_obligations`) and wired into `Guarantees.price1_backed_lifecycle_episode` (`BackingAll.lean`). Minimal operator-approved premises (`SPEC-CHANGES.md` §9.1) are each backed by a kernel-checked counterexample to the unpremised statement (`BackingShardAccounting`, `BackingShardStart`, `BackingShardStop`, `BackingShardDeposit`, `BackingShardRequest`, `BackingRequestPremiseCE`, `BackingRequestSelfCE`, `BackingShardFinalize`). |
 
 ---
 
@@ -475,7 +476,7 @@ temporary copy of the vendored file and compare it to the compiled copy
 `forge test --root . -vvv` for original replays, invariant tests and fix
 tests (34 passed, 0 failed across 9 suites at the time the committed log was
 captured; historical output is `tests/solidity/fixes/forge-test-run.log`, unchanged).
-Current local working-tree replay on 2026-11-12, base HEAD `7c215d9598ed7ba5a289e3e7cd1355621566afd5` with uncommitted changes and Solidity pin `2ac4eab34d`: unfiltered `../tools/foundry/forge test --root . -vvv` passed **57 tests across 15 suites, 0 failed, 0 skipped, exit 0**, with forge 1.9.0 / solc 0.8.10 / London / optimizer runs 1. Current stdout/stderr and exit code are in `tests/solidity/forge-test-run.log`; this is not a clean-checkout or Lean-build receipt.
+Current replay on 2026-11-26 at commit `8e403948303ba653e604859f9a6d5fcf976a3268` with Solidity pin `508955c350a2094c6f9a83617b57e96bb5d305ba`: unfiltered `forge test --root . -vvv` passed **74 tests across 16 suites, 0 failed, 0 skipped, exit 0**, with forge 1.5.0 / solc 0.8.10 / London / optimizer runs 1. Current stdout/stderr and exit code are in `tests/solidity/forge-test-run.log`. (Historical 2026-11-12 `2ac4eab34d` replay passed 57/57 across 15 suites.)
 Patches apply from the repository
 root with `git apply`; never apply them to the vendored source for this test run.
 The NAV-only patch is a negative experiment, not a deployable recommendation.
