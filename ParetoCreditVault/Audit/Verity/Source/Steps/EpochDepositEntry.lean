@@ -181,6 +181,7 @@ theorem epochDeposit_success {ctx : Contracts.ExecutableCallContext} {strat tok 
     have hrefU := href_of_keep href (hkU.trans (keep_withJ _ e2' c2 r2))
     have hsndU : (withJ (epochPrelude s strat tok) e2' c2 r2).sender = s.sender := hkU.sender_eq
     have hthisU : (withJ (epochPrelude s strat tok) e2' c2 r2).thisAddress = s.thisAddress := hkU.this_eq
+    simp only [IdleCDOEpochVariant._depositInStrategy, bind_assoc_c, pure_bind_c] at h
     obtain ⟨hmin, hJc⟩ := epochDepositTail_success (ctx := ctx) (tr := tr) (tk := tok) (snd := s.sender)
       hrefU hwU (fun e => htr (hthisU.symm.trans e)) hsndU.symm hwU.tok_eq.symm h
     rw [depositCore_withJ] at hJc
@@ -219,9 +220,8 @@ theorem epochDepositState_frame {strat tok aa bb tr : Address} {s : ContractStat
     rw [depositCore_relU amount hwU (by rw [hthis]; exact htr) k hkU' hwf ?_]
     · exact hpre
     · simp only [DepositCoreW, not_or]
-      have hA' := hA
-      simp only [AccW, not_or] at hA'
-      obtain ⟨-, -, hA3, hA4, -, -, -, -, -, -⟩ := hA'
+      have hA3 : k ≠ .slot lastNAVAASlot := fun he => hA (by simp [AccW, he])
+      have hA4 : k ≠ .slot lastNAVBBSlot := fun he => hA (by simp [AccW, he])
       rw [hsend, hthis]
       exact ⟨hA3, hA4, hSp, hT1, hT2, hT3, hT4, hT5, hR1, hR2, hR3, hS1, hS2, hS3, hS4⟩
 

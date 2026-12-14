@@ -50,6 +50,8 @@ theorem stopS1_apr0_cash_success {ctx : Contracts.ExecutableCallContext}
   obtain ⟨hresolved, hw⟩ := ContractResult.success.inj hresolve
   subst resolved
   subst w
+  have h0gt : decide ((0 : Uint256) > 1) = false := by decide
+  simp only [h0gt, Bool.and_false, Bool.false_eq_true, if_false, pure_bind_c] at h
   peel isProg2 w2 hprog2
   obtain ⟨hisProg2, hw2⟩ := getStorage_inv hprog2
   subst isProg2

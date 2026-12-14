@@ -65,6 +65,16 @@ theorem uaNavState_lastNAVBB (s : ContractState) (strat tok : Address) :
   rw [ContractState.readSlot_writeSlot_other _ (by decide)]
   rw [ContractState.readSlot_writeSlot_same]
 
+theorem uaPostSplit_readSlot (s : ContractState) (strat tok : Address) (n : Nat)
+    (hn : n ≠ trancheAPRSplitRatioSlot) :
+    (uaPostSplit s strat tok).readSlot n = (uaNavState s strat tok).readSlot n := by
+  unfold uaPostSplit uaFullSplitState
+  split
+  · rfl
+  · split
+    · exact ContractState.readSlot_writeSlot_other _ hn _
+    · rfl
+
 /-- Saved AA NAV after the accounting step, for a shutdown hook that leaves it alone. -/
 theorem updateAccounting_lastNAVAA (sd : ContractState → ContractState)
     (hsd : ∀ u, (sd u).readSlot lastNAVAASlot = u.readSlot lastNAVAASlot)
@@ -74,7 +84,7 @@ theorem updateAccounting_lastNAVAA (sd : ContractState → ContractState)
   dsimp only
   rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_other _ (by decide)]
   split
-  · rw [hsd]; exact uaNavState_lastNAVAA s strat tok
+  · rw [hsd, uaPostSplit_readSlot _ _ _ _ (by decide)]; exact uaNavState_lastNAVAA s strat tok
   · exact uaNavState_lastNAVAA s strat tok
 
 /-- Saved BB NAV after the accounting step, for a shutdown hook that leaves it alone. -/
@@ -86,7 +96,7 @@ theorem updateAccounting_lastNAVBB (sd : ContractState → ContractState)
   dsimp only
   rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_other _ (by decide)]
   split
-  · rw [hsd]; exact uaNavState_lastNAVBB s strat tok
+  · rw [hsd, uaPostSplit_readSlot _ _ _ _ (by decide)]; exact uaNavState_lastNAVBB s strat tok
   · exact uaNavState_lastNAVBB s strat tok
 
 /-- Unclaimed fees after the accounting step: the accrued management fees. The checkpoint
@@ -128,7 +138,7 @@ theorem updateAccounting_unclaimedFees (sd : ContractState → ContractState)
     rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_other _ (by decide)]
     exact uaFeeState_unclaimedFees s strat tok
   split
-  · rw [hsd]; exact hn
+  · rw [hsd, uaPostSplit_readSlot _ _ _ _ (by decide)]; exact hn
   · exact hn
 
 /-- The harvest timestamp after the accounting step is the current block time. -/
@@ -145,7 +155,7 @@ theorem updateAccounting_latestHarvestBlock (sd : ContractState → ContractStat
       ContractState.readSlot_writeSlot_other _ (by decide)]
     exact managementAccrued_harvest s strat
   split
-  · rw [hsd]; exact hn
+  · rw [hsd, uaPostSplit_readSlot _ _ _ _ (by decide)]; exact hn
   · exact hn
 
 theorem sdEpoch_nav_aa (u : ContractState) : (sdEpoch u).readSlot lastNAVAASlot = u.readSlot lastNAVAASlot :=
@@ -182,7 +192,7 @@ theorem updateAccounting_openingUnclaimedFees (sd : ContractState → ContractSt
       ContractState.readSlot_writeSlot_other _ (by decide)]
     exact uaFeeState_readSlot s strat tok _ (by decide) (by decide) (by decide)
   split
-  · rw [hsd]; exact hn
+  · rw [hsd, uaPostSplit_readSlot _ _ _ _ (by decide)]; exact hn
   · exact hn
 
 

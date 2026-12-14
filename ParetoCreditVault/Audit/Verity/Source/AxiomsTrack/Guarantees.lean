@@ -2,7 +2,7 @@ import ParetoCreditVault.Audit.Verity.Source.Guarantees
 
 /-!
 Top-level axiom audit across all 7 final guarantees, A-P2 backing closure, and `INV-1` in `Guarantees.lean`.
-Each of the 45 entries is a `theorem` declared in `Guarantees.lean`: one entry
+Each of the 46 entries is a `theorem` declared in `Guarantees.lean`: one entry
 per theorem of that file, including the two `decide` checks used by the
 management-fee witnesses.
 Every entry must depend only on `propext`, `Classical.choice`, and `Quot.sound`.
@@ -43,6 +43,7 @@ namespace ParetoCreditVault.Audit.Verity.Source
 #print axioms Guarantees.loss1_pending_active_allocation
 #print axioms Guarantees.loss1_bb_first_waterfall_and_conservation
 #print axioms Guarantees.loss1_joint_witness
+#print axioms Guarantees.loss1_single_tranche_fixed_rate_interest_before_loss_witness
 
 -- 6. RECOVERY-1
 #print axioms Guarantees.recovery1_boundary_obstruction

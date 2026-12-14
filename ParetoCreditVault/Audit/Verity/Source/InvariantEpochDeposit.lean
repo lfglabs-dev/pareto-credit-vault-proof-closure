@@ -90,7 +90,7 @@ theorem cdoDeployFrm_epoch_contractTokenBalance (tok strat target : Address) (ct
 theorem cdoFixedDeployFrm_epoch_deposit (cdo tok strat tr : Address)
     (ctx : Contracts.ExecutableCallContext) (amount : Uint256) (hne : cdo ≠ tr) :
     Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._deposit ctx amount tr) := by
-  simp -zeta only [IdleCDOEpochVariant._deposit]
+  simp -zeta only [IdleCDOEpochVariant._deposit, IdleCDOEpochVariant._depositInStrategy]
   repeat' (first
     | with_reducible exact cdoFixedDeployFrm_epoch_mintSharesAtCurrPrice _ _ _ _ _ _ _ hne
     | (deploy_call IdleCDOEpochVariant._guarded => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_guarded _ _ _ _))

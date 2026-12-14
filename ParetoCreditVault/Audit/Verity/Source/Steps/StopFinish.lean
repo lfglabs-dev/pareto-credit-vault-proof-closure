@@ -89,6 +89,34 @@ theorem stopStrategyDeposit_success {ctx : Contracts.ExecutableCallContext}
   rcases heq with ⟨rfl, rfl⟩
   exact hj
 
+theorem stopDepositInStrategy_success {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa : Address} {amount : Uint256} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok)
+    (hI : StopInv strat tok aa s)
+    (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
+    (hUT : strat ≠ stratTok s strat IdleCreditVault.underlyingToken.slot)
+    (h : IdleCDOEpochVariant._depositInStrategy ctx amount s = .success () t) :
+    Jrnl (stopStrategyDepositState s strat amount) t := by
+  unfold IdleCDOEpochVariant._depositInStrategy at h
+  gaddrK strategy hstrat
+  have hst : strategy = strat := hstrat.trans hI.base.strat_eq
+  peel shares u hd
+  rw [hst] at hd
+  obtain ⟨-, ht⟩ := pure_success.mp h
+  subst t
+  exact (stopStrategyDeposit_success href hI hC hUT hd).2
+
+theorem stopGetUnscaledApr_value {strat : Address} {s t : ContractState} {v : Uint256}
+    (hne : s.thisAddress ≠ strat)
+    (h : IdleCDOEpochVariant._getUnscaledApr strat s = .success v t) :
+    v = strategyUnscaledAprValue s strat ∧ Jrnl s t := by
+  unfold IdleCDOEpochVariant._getUnscaledApr at h
+  peel apr u hapr
+  obtain ⟨hv, ht⟩ := pure_success.mp h
+  subst t
+  subst v
+  exact strategyUnscaledApr_value hne hapr
+
 /-- `_setScaledApr` modifies only the parked strategy's APR words. -/
 def stopSetScaledAprState (s : ContractState) (strat : Address) (apr : Uint256) : ContractState :=
   hopEffect s strat (fun u => stopAprState u apr
@@ -223,8 +251,8 @@ def stopCashFinishState (s : ContractState) (strat : Address) (apr netInterest :
 def stopCashFinish (ctx : Contracts.ExecutableCallContext) (apr : Uint256) (strat : Address)
     (expected borrowed totalFees netInterest : Uint256) : Contract Unit := do
   setStorage IdleCDOEpochVariant.lastEpochInterest netInterest
-  let _ ← IdleCDOEpochVariant._strategyDeposit ctx strat netInterest
-  let unscaled ← IdleCDOEpochVariant._strategyUnscaledApr strat
+  IdleCDOEpochVariant._depositInStrategy ctx netInterest
+  let unscaled ← IdleCDOEpochVariant._getUnscaledApr strat
   setStorage IdleCDOEpochVariant.lastEpochApr unscaled
   IdleCDOEpochVariant._setScaledApr ctx apr
   stopCashFlags
@@ -312,13 +340,12 @@ theorem stopCashFinish_success {ctx : Contracts.ExecutableCallContext}
   have hut1 : strat ≠ stratTok (s.writeSlot IdleCDOEpochVariant.lastEpochInterest.slot netInterest)
       strat IdleCreditVault.underlyingToken.slot := by
     simpa [stratTok, ContractState.writeSlot] using hUT
-  have hj := (stopStrategyDeposit_success (ctx := ctx) (by simpa [ContractState.writeSlot] using href) hi1 hc1 hut1 hd).2
+  have hj := stopDepositInStrategy_success (ctx := ctx) (by simpa [ContractState.writeSlot] using href) hi1 hc1 hut1 hd
   rw [hX] at hj
-  have hf := stop_stratDeposit_frame ctx netInterest strat
-    ⟨_, hi1, hi1.base.strat_eq.symm⟩ _ deposited u hi1 hd
+  have hf := stop_depositInStrategy_frame ctx netInterest _ deposited u hi1 hd
   peel unscaled v hvread
-  obtain ⟨hv, hjv⟩ := strategyUnscaledApr_value hf.2.base.this_ne_strat hvread
-  have hfv := stop_stratUnscaled_frame (strat := strat) (tok := tok) (aa := aa)
+  obtain ⟨hv, hjv⟩ := stopGetUnscaledApr_value hf.2.base.this_ne_strat hvread
+  have hfv := stop_getUnscaledApr_frame (strat := strat) (tok := tok) (aa := aa)
     strat u unscaled v hf.2 hvread
   obtain ⟨e1, c1, r1, hu⟩ := hj.exists'
   rw [hu] at hv hjv

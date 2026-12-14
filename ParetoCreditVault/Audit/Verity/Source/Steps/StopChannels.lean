@@ -61,22 +61,28 @@ def INSTANT_delaySlot : Nat := IdleCDOEpochVariant.instantWithdrawDelay.slot
 def INSTANT_aprDeltaSlot : Nat := IdleCDOEpochVariant.instantWithdrawAprDelta.slot
 def INSTANT_deadlineSlot : Nat := IdleCDOEpochVariant.instantWithdrawDeadline.slot
 
-/-- Every named channel slot above is outside the stop write set, so no frame
-rule of `StopFrame.lean` ever permits a generated stop call to write it. -/
+/-- Every named channel slot above (except `FEE_managementSlot`, which `closeEpoch`
+zeroes via `_stopEpoch` per commit `8d56ef1`) is outside the stop write set, so no
+frame rule of `StopFrame.lean` ever permits a generated stop call to write it.
+`FEE_managementSlot` is still preserved by `_updateAccounting` and `_accrueManagementFee`
+via `stopAccountingKeep`. -/
 theorem channelSlots_kept :
     stopKeep INTEREST_adjustmentSlot ∧ stopKeep INTEREST_isInterestMintedSlot ∧
-    stopKeep FEE_rateSlot ∧ stopKeep FEE_splitSlot ∧ stopKeep FEE_managementSlot ∧
+    stopKeep FEE_rateSlot ∧ stopKeep FEE_splitSlot ∧
     stopKeep PRICE_lastStrategySlot ∧ stopKeep PRICE_oneTokenSlot ∧
     stopKeep PRICE_idealWeightSlot ∧ stopKeep LOSS_toleranceSlot ∧
     stopKeep LOSS_maxDecreaseSlot ∧ stopKeep APR0_bufferPeriodSlot ∧
     stopKeep INSTANT_delaySlot ∧ stopKeep INSTANT_aprDeltaSlot ∧
     stopKeep INSTANT_deadlineSlot := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [stopKeep, INTEREST_adjustmentSlot, INTEREST_isInterestMintedSlot,
-      FEE_rateSlot, FEE_splitSlot, FEE_managementSlot, PRICE_lastStrategySlot,
+      FEE_rateSlot, FEE_splitSlot, PRICE_lastStrategySlot,
       PRICE_oneTokenSlot, PRICE_idealWeightSlot, LOSS_toleranceSlot,
       LOSS_maxDecreaseSlot, APR0_bufferPeriodSlot, INSTANT_delaySlot,
       INSTANT_aprDeltaSlot, INSTANT_deadlineSlot] <;> decide
+
+private theorem fee_managementSlot_accountingKept : stopAccountingKeep FEE_managementSlot := by
+  simp only [stopAccountingKeep, FEE_managementSlot]; decide
 
 /-! ## 2. Plain projections of the accounting sub-frames -/
 
@@ -105,14 +111,16 @@ theorem updateAccounting_channels_frame (hI : StopInv strat tok aa s) {v : Bool}
     t.readSlot APR0_bufferPeriodSlot = s.readSlot APR0_bufferPeriodSlot := by
   have hf := (stop_updateAccounting_frame (strat := strat) (tok := tok) (aa := aa) ctx
     s v t hI h).1
+  have hfa := (stopEpoch_updateAccounting_frame (strat := strat) (tok := tok) ctx
+    s v t hI.base h).1
   have k := channelSlots_kept
   exact ⟨hf.keep_eq _ (Or.inl k.1), hf.keep_eq _ (Or.inl k.2.1),
     hf.keep_eq _ (Or.inl k.2.2.1), hf.keep_eq _ (Or.inl k.2.2.2.1),
-    hf.keep_eq _ (Or.inl k.2.2.2.2.1), hf.keep_eq _ (Or.inl k.2.2.2.2.2.1),
-    hf.keep_eq _ (Or.inl k.2.2.2.2.2.2.1), hf.keep_eq _ (Or.inl k.2.2.2.2.2.2.2.1),
+    hfa.keep_eq _ (Or.inl fee_managementSlot_accountingKept), hf.keep_eq _ (Or.inl k.2.2.2.2.1),
+    hf.keep_eq _ (Or.inl k.2.2.2.2.2.1), hf.keep_eq _ (Or.inl k.2.2.2.2.2.2.1),
+    hf.keep_eq _ (Or.inl k.2.2.2.2.2.2.2.1),
     hf.keep_eq _ (Or.inl k.2.2.2.2.2.2.2.2.1),
-    hf.keep_eq _ (Or.inl k.2.2.2.2.2.2.2.2.2.1),
-    hf.keep_eq _ (Or.inl k.2.2.2.2.2.2.2.2.2.2.1)⟩
+    hf.keep_eq _ (Or.inl k.2.2.2.2.2.2.2.2.2.1)⟩
 
 /-- **Wiring.** The generated accounting routine never rewires the
 deployment: every CDO address slot keeps its value. -/
@@ -129,9 +137,10 @@ theorem accrue_channels_frame (hI : StopInv strat tok aa s) {v : Unit}
     t.readSlot FEE_managementSlot = s.readSlot FEE_managementSlot ∧
     t.readSlot APR0_bufferPeriodSlot = s.readSlot APR0_bufferPeriodSlot := by
   have hf := (stop_accrue_frame (strat := strat) (tok := tok) (aa := aa) ctx s v t hI h).1
+  have hfa := (stopEpoch_accrue_frame (strat := strat) (tok := tok) ctx s v t hI.base h).1
   have k := channelSlots_kept
-  exact ⟨hf.keep_eq _ (Or.inl k.1), hf.keep_eq _ (Or.inl k.2.2.2.2.1),
-    hf.keep_eq _ (Or.inl k.2.2.2.2.2.2.2.2.2.2.1)⟩
+  exact ⟨hf.keep_eq _ (Or.inl k.1), hfa.keep_eq _ (Or.inl fee_managementSlot_accountingKept),
+    hf.keep_eq _ (Or.inl k.2.2.2.2.2.2.2.2.2.1)⟩
 
 /-- **LOSS-1.** The registered-loss path's forced accounting keeps the loss
 bounds it is checked against. -/
@@ -142,8 +151,8 @@ theorem forceUpdateAccounting_lossBounds_frame (hI : StopInv strat tok aa s) {v 
   have hf := (stop_forceUpdateAccounting_frame (strat := strat) (tok := tok) (aa := aa) ctx
     s v t hI h).1
   have k := channelSlots_kept
-  exact ⟨hf.keep_eq _ (Or.inl k.2.2.2.2.2.2.2.2.1),
-    hf.keep_eq _ (Or.inl k.2.2.2.2.2.2.2.2.2.1)⟩
+  exact ⟨hf.keep_eq _ (Or.inl k.2.2.2.2.2.2.2.1),
+    hf.keep_eq _ (Or.inl k.2.2.2.2.2.2.2.2.1)⟩
 
 end
 

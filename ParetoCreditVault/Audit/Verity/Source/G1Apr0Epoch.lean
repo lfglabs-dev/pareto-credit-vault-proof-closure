@@ -255,6 +255,17 @@ theorem generated_running_cash_finish_epoch_nat
   peel written s1 hw
   obtain rfl := setStorage_inv hw
   peel deposited u hd
+  unfold IdleCDOEpochVariant._depositInStrategy at hd
+  rw [bindM_success] at hd
+  obtain ⟨strat', s1', hst', hd⟩ := hd
+  obtain ⟨hstrat', rfl⟩ := getStorageAddr_inv hst'
+  have hstEq : strat' = strat := hstrat'.trans
+    (by simpa [ContractState.readAddrSlot, ContractState.storageAddr, ContractState.writeSlot] using hI.base.strat_eq)
+  rw [hstEq] at hd
+  rw [bindM_success] at hd
+  obtain ⟨shares, u', hd, hu'⟩ := hd
+  obtain ⟨-, huEq⟩ := pure_success.mp hu'
+  rw [huEq] at hd
   have hi1 := (stop_writeSlot (strat := strat) (tok := tok) (aa := aa) (keep := stopKeep)
     IdleCDOEpochVariant.lastEpochInterest.slot netInterest (by simp [stopKeep]) (by decide) s hI).2
   have hc1 : stratTok (s.writeSlot IdleCDOEpochVariant.lastEpochInterest.slot netInterest)

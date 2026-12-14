@@ -226,7 +226,7 @@ theorem seed_contractSlot (s : ContractState) (strat : Address) (bb : Uint256) (
 theorem forced_contractSlot (s : ContractState) (strat tok : Address) (c n : Nat) :
     (forcedAccountingState s strat tok).storageWords (.contractSlot c n) =
       s.storageWords (.contractSlot c n) := by
-  unfold forcedAccountingState updateAccountingState uaNavState uaFeeState managementAccruedState sdEpoch
+  unfold forcedAccountingState updateAccountingState uaPostSplit uaFullSplitState uaNavState uaFeeState managementAccruedState sdEpoch
   dsimp only
   split_ifs <;> simp [ContractState.writeSlot, ContractState.withStorageWords]
 
@@ -251,10 +251,11 @@ theorem apr_scoped (s : ContractState) (strat : Address) (k : StorageKey) (hk : 
 
 theorem forced_pending (s : ContractState) (strat tok : Address) :
     (forcedAccountingState s strat tok).readSlot 243 = 0 := by
-  unfold forcedAccountingState updateAccountingState uaNavState sdEpoch
+  unfold forcedAccountingState updateAccountingState uaPostSplit uaFullSplitState uaNavState sdEpoch
   dsimp only
   split_ifs <;>
     simp [pendingManagementFeesSlot, IdleCDOCreditVault.pendingManagementFees,
+      trancheAPRSplitRatioSlot, IdleCDOCreditVault.trancheAPRSplitRatio,
       skipDefaultCheckSlot, pausedSlot, allowBBWithdrawRequestSlot, lastNAVAASlot, lastNAVBBSlot,
       priceAASlot, priceBBSlot, IdleCDOCreditVault.skipDefaultCheck,
       IdleCDOCreditVault.lastNAVAA, IdleCDOCreditVault.lastNAVBB, IdleCDOCreditVault.priceAA,

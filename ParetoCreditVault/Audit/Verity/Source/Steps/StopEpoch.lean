@@ -72,6 +72,32 @@ theorem stopEpoch_setApr_success (ctx : Contracts.ExecutableCallContext)
         split at h
         · peel u sr hr
           exact False.elim (revertCustomError_not_success hr)
+        · peel unscaled su hu
+          obtain ⟨rfl, eu⟩ := getStorage_inv hu
+          subst su
+          peel apr0 sa ha
+          obtain ⟨rfl, ea⟩ := getStorage_inv ha
+          subst sa
+          split at h
+          · peel u sr hr
+            exact False.elim (revertCustomError_not_success hr)
+          · peel maxApr sm hm
+            obtain ⟨rfl, e⟩ := getStorage_inv hm
+            subst sm
+            split at h
+            · peel u sr hr
+              exact False.elim (revertCustomError_not_success hr)
+            · have ht := setStorage_inv h
+              exact ⟨calls, rd, ht⟩
+      · peel unscaled su hu
+        obtain ⟨rfl, eu⟩ := getStorage_inv hu
+        subst su
+        peel apr0 sa ha
+        obtain ⟨rfl, ea⟩ := getStorage_inv ha
+        subst sa
+        split at h
+        · peel u sr hr
+          exact False.elim (revertCustomError_not_success hr)
         · peel maxApr sm hm
           obtain ⟨rfl, e⟩ := getStorage_inv hm
           subst sm
@@ -79,23 +105,24 @@ theorem stopEpoch_setApr_success (ctx : Contracts.ExecutableCallContext)
           · peel u sr hr
             exact False.elim (revertCustomError_not_success hr)
           · have ht := setStorage_inv h
-            exact ⟨calls, rd, ht⟩
-      · peel maxApr sm hm
-        obtain ⟨rfl, e⟩ := getStorage_inv hm
-        subst sm
-        split at h
-        · peel u sr hr
-          exact False.elim (revertCustomError_not_success hr)
-        · have ht := setStorage_inv h
-          exact ⟨s.calls, s.returndata, ht⟩
-  · peel maxApr sm hm
-    obtain ⟨rfl, e⟩ := getStorage_inv hm
-    subst sm
+            exact ⟨s.calls, s.returndata, ht⟩
+  · peel unscaled su hu
+    obtain ⟨rfl, eu⟩ := getStorage_inv hu
+    subst su
+    peel apr0 sa ha
+    obtain ⟨rfl, ea⟩ := getStorage_inv ha
+    subst sa
     split at h
     · peel u sr hr
       exact False.elim (revertCustomError_not_success hr)
-    · have ht := setStorage_inv h
-      exact ⟨s.calls, s.returndata, ht⟩
+    · peel maxApr sm hm
+      obtain ⟨rfl, e⟩ := getStorage_inv hm
+      subst sm
+      split at h
+      · peel u sr hr
+        exact False.elim (revertCustomError_not_success hr)
+      · have ht := setStorage_inv h
+        exact ⟨s.calls, s.returndata, ht⟩
 
 /-- The next-epoch APR write preserves every field except the strategy's two
 APR slots (and external-call bookkeeping). The quotient uses the source
@@ -495,7 +522,8 @@ def stopAccountingKeep (n : Nat) : Prop := n ∉
    IdleCDOEpochVariant.lastNAVAA.slot, IdleCDOEpochVariant.lastNAVBB.slot,
    IdleCDOEpochVariant.priceAA.slot, IdleCDOEpochVariant.priceBB.slot,
    IdleCDOEpochVariant._paused.slot, IdleCDOEpochVariant.allowAAWithdrawRequest.slot,
-   IdleCDOEpochVariant.allowBBWithdrawRequest.slot, IdleCDOEpochVariant.skipDefaultCheck.slot]
+   IdleCDOEpochVariant.allowBBWithdrawRequest.slot, IdleCDOEpochVariant.skipDefaultCheck.slot,
+   IdleCDOEpochVariant.trancheAPRSplitRatio.slot]
 
 /-- Management-fee accrual preserves the accounting frame. -/
 theorem stopEpoch_accrue_frame (ctx : Contracts.ExecutableCallContext) (strat tok : Address) :
@@ -517,18 +545,28 @@ theorem stopEpoch_accountingShutdown_frame (strat tok : Address) (aa : Bool) :
     | exact cdo_withEvent
     | (apply cdo_writeSlot <;> simp [stopAccountingKeep] <;> decide)
 
+theorem stopEpoch_updateSplitRatio_frame (strat tok : Address) (ratio : Uint256) :
+    Hoare (cdoFrm strat tok stopAccountingKeep) (IdleCDOEpochVariant._updateSplitRatio ratio) := by
+  simp -zeta only [IdleCDOEpochVariant._updateSplitRatio]
+  repeat' (first
+    | apply_assumption
+    | hoare_jp
+    | hoare_step)
+  all_goals apply cdo_writeSlot <;> simp [stopAccountingKeep] <;> decide
+
 set_option maxHeartbeats 2000000 in
 /-- Both successful accounting branches preserve all CDO scalar slots outside
 NAV, prices, accrued fees, harvest time, and shutdown flags. -/
 theorem stopEpoch_updateAccounting_frame (ctx : Contracts.ExecutableCallContext)
     (strat tok : Address) :
     Hoare (cdoFrm strat tok stopAccountingKeep) (IdleCDOEpochVariant._updateAccounting ctx) := by
-  simp -zeta only [IdleCDOEpochVariant._updateAccounting, IdleCDOEpochVariant._performanceFee]
+  simp -zeta only [IdleCDOEpochVariant._updateAccounting]
   repeat' (first
     | apply_assumption
     | exact stopEpoch_accrue_frame _ _ _
     | exact stopEpoch_contractValue_frame _ _ _ _
     | exact stopEpoch_virtualPrice_frame _ _ _ _ _ _ _ _
+    | exact stopEpoch_updateSplitRatio_frame _ _ _
     | exact stopEpoch_accountingShutdown_frame _ _ _
     | hoare_jp
     | hoare_step)
@@ -783,42 +821,185 @@ theorem stopEpoch_entry_success (ctx : Contracts.ExecutableCallContext)
     simp only [Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq, not_or] at hg
     exact ⟨hg.1, Nat.le_of_not_lt hg.2⟩
 
+/-- Reading the strategy's unscaled APR through `_getUnscaledApr` returns the parked
+strategy slot and clears `returndata`. -/
+theorem stopEpoch_getUnscaledApr_success (strat : Address) (s t : ContractState) (v : Uint256)
+    (hne : s.thisAddress ≠ strat)
+    (h : IdleCDOEpochVariant._getUnscaledApr strat s = ContractResult.success v t) :
+    v = s.storageWords (.contractSlot strat.toNat IdleCreditVault.unscaledApr.slot) ∧
+      t = { s with returndata := [] } := by
+  simp only [IdleCDOEpochVariant._getUnscaledApr, IdleCDOEpochVariant._strategyUnscaledApr,
+    bind_assoc_c, pure_bind_c] at h
+  peel apr post0 hhop
+  obtain ⟨rfl, rfl⟩ := pure_success.mp h
+  obtain ⟨post, hp, rfl⟩ := (hopCallView_success hne).mp hhop
+  change getStorage _ _ = _ at hp
+  obtain ⟨rfl, rfl⟩ := getStorage_inv hp
+  exact ⟨rfl, rfl⟩
+
+/-- Pure pre-state evaluation of `_isSingleTrancheFixedRate(strat)`. -/
+def isSingleTrancheFixedRateValue (s : ContractState) (strat : Address) : Bool :=
+  if s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot != 0 ||
+     s.readSlot IdleCDOEpochVariant.isAYSActive.slot != 0 ||
+     s.readSlot IdleCDOEpochVariant.isBBDepositEnabled.slot != 0 then
+    false
+  else if supplyAt s (s.readAddrSlot IdleCDOEpochVariant.BBTranche.slot) != 0 then
+    false
+  else
+    s.storageWords (.contractSlot strat.toNat IdleCreditVault.unscaledApr.slot) != 0
+
+@[simp] theorem isSingleTrancheFixedRateValue_withCallsRd (s : ContractState) (c r) (strat : Address) :
+    isSingleTrancheFixedRateValue (withCallsRd s c r) strat = isSingleTrancheFixedRateValue s strat := rfl
+
+theorem stopEpoch_isSingleTrancheFixedRate_success (strat : Address) (s t : ContractState) (v : Bool)
+    (hne : s.thisAddress ≠ strat)
+    (h : IdleCDOEpochVariant._isSingleTrancheFixedRate strat s = ContractResult.success v t) :
+    v = isSingleTrancheFixedRateValue s strat ∧ Frame s t := by
+  unfold IdleCDOEpochVariant._isSingleTrancheFixedRate at h
+  unfold isSingleTrancheFixedRateValue
+  peel pb s1 h1
+  obtain ⟨rfl, hs1⟩ := getStorage_inv h1
+  subst s1
+  peel ays s2 h2
+  obtain ⟨rfl, hs2⟩ := getStorage_inv h2
+  subst s2
+  peel bbEn s3 h3
+  obtain ⟨rfl, hs3⟩ := getStorage_inv h3
+  subst s3
+  split at h
+  · rename_i hc
+    rw [if_pos hc]
+    obtain ⟨rfl, ht⟩ := pure_success.mp h
+    subst t
+    exact ⟨rfl, s.calls, s.returndata, rfl⟩
+  · rename_i hc
+    rw [if_neg hc]
+    peel bb s4 h4
+    obtain ⟨rfl, hs4⟩ := getStorageAddr_inv h4
+    subst s4
+    peel bbSup s5 h5
+    obtain ⟨hsup, c5, r5, hs5⟩ := trancheSupply_inv h5
+    subst s5
+    rw [hsup] at h
+    split at h
+    · rename_i hbb
+      rw [if_pos hbb]
+      obtain ⟨rfl, ht⟩ := pure_success.mp h
+      subst t
+      exact ⟨rfl, c5, r5, rfl⟩
+    · rename_i hbb
+      rw [if_neg hbb]
+      peel unscaled s6 h6
+      obtain ⟨hun, hs6⟩ := stopEpoch_getUnscaledApr_success strat (withCallsRd s c5 r5) s6 unscaled hne h6
+      subst s6
+      obtain ⟨rfl, ht⟩ := pure_success.mp h
+      subst t
+      rw [hun]
+      exact ⟨rfl, c5, [], rfl⟩
+
 set_option maxRecDepth 10000 in
 /-- A successful override on the generated stop body enforces the source's
-fee lower bound and zero next APR, before any settlement or default outcome. -/
+regime-dependent interest lower bound (`expectedEpochInterest` for single-tranche
+fixed-rate vaults, `pendingWithdrawFees` otherwise) and preserves the current
+unscaled APR, before any settlement or default outcome. -/
 theorem stopEpoch_overrideGuard_success (ctx : Contracts.ExecutableCallContext)
     (apr interest loss : Uint256) (s t : ContractState)
     (hpb : s.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0)
     (hne : s.thisAddress ≠ s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
     (hi : interest > 1)
     (h : IdleCDOEpochVariant._stopEpoch ctx apr interest loss s = ContractResult.success () t) :
-    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val ≤ interest.val ∧ apr = 0 := by
+    (if isSingleTrancheFixedRateValue s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot) then
+      s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot
+     else
+      s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val ≤ interest.val ∧
+    apr = s.storageWords (.contractSlot
+      (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat IdleCreditVault.unscaledApr.slot) := by
   unfold IdleCDOEpochVariant._stopEpoch at h
   peel auth s1 h1
-  obtain ⟨rd, rfl⟩ := stopEpoch_authorize_state _ _ h1
+  obtain ⟨rd, hs1⟩ := stopEpoch_authorize_state _ _ h1
+  subst s1
   peel mode s2 h2
   rw [stopEpoch_mode_success { s with returndata := rd } hpb] at h2
   cases h2
   peel strategy s3 h3
-  obtain ⟨rfl, rfl⟩ := getStorageAddr_inv h3
+  obtain ⟨rfl, hs3⟩ := getStorageAddr_inv h3
+  subst s3
   peel pendingFees s4 h4
-  obtain ⟨rfl, rfl⟩ := getStorage_inv h4
+  obtain ⟨rfl, hs4⟩ := getStorage_inv h4
+  subst s4
   peel running s5 h5
-  obtain ⟨rfl, rfl⟩ := getStorage_inv h5
+  obtain ⟨rfl, hs5⟩ := getStorage_inv h5
+  subst s5
   peel now s6 h6
-  obtain ⟨rfl, rfl⟩ := blockTimestamp_inv h6
+  obtain ⟨rfl, hs6⟩ := blockTimestamp_inv h6
+  subst s6
   peel endDate s7 h7
-  obtain ⟨rfl, rfl⟩ := getStorage_inv h7
+  obtain ⟨rfl, hs7⟩ := getStorage_inv h7
+  subst s7
   split at h
   · exact absurd h revertCustomError_not_success
   · peel pending s8 h8
-    obtain ⟨_, rfl⟩ := stopEpoch_pendingInstant_success _ _ _ hne h8
+    obtain ⟨_, hs8⟩ := stopEpoch_pendingInstant_success _ _ _ hne h8
+    subst s8
     peel gate s9 h9
-    obtain ⟨_, rfl⟩ := stopEpoch_checkNotAllowed_success _ _ _ h9
-    peel gate2 s10 h10
-    have hc := (stopEpoch_checkNotAllowed_success _ _ _ h10).1
-    simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not, bne_eq_false_iff_eq] at hc
-    exact ⟨Nat.le_of_not_lt hc.1, hc.2⟩
+    obtain ⟨_, hs9⟩ := stopEpoch_checkNotAllowed_success _ _ _ h9
+    subst s9
+    simp -zeta only [hi, if_true] at h
+    peel sf s10 h10
+    obtain ⟨hsf, c10, r10, hs10⟩ := stopEpoch_isSingleTrancheFixedRate_success _ { s with returndata := [] } s10 sf hne h10
+    subst s10
+    change sf = isSingleTrancheFixedRateValue s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot) at hsf
+    rw [hsf] at h
+    have hw10 : withCallsRd { s with returndata := [] } c10 r10 = withCallsRd s c10 r10 := rfl
+    rw [hw10] at h
+    by_cases hfix : isSingleTrancheFixedRateValue s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot) = true
+    · rw [if_pos hfix]
+      simp -zeta only [hfix, if_true] at h
+      peel exp s11 h11
+      obtain ⟨rfl, hs11⟩ := getStorage_inv h11
+      subst s11
+      peel u12 s12 h12
+      obtain ⟨_, hs12⟩ := pure_success.mp h12
+      subst s12
+      change (if interest < s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot then
+          Contracts.revertCustomError "NotAllowed" [] >>= _
+        else
+          IdleCDOEpochVariant._getUnscaledApr (s.readAddrSlot IdleCDOEpochVariant.strategy.slot) >>= fun currentApr =>
+            IdleCDOEpochVariant._checkNotAllowed (apr != currentApr) >>= _)
+        (withCallsRd s c10 r10) = ContractResult.success () t at h
+      split at h
+      · peel rev s13 hrev
+        exact absurd hrev revertCustomError_not_success
+      · rename_i hlt
+        peel cur s13 h13
+        obtain ⟨hcur, hs13⟩ := stopEpoch_getUnscaledApr_success _ (withCallsRd s c10 r10) _ _ hne h13
+        subst s13
+        peel gate2 s14 h14
+        have hc := (stopEpoch_checkNotAllowed_success _ _ _ h14).1
+        rw [bne_eq_false_iff_eq] at hc
+        exact ⟨Nat.le_of_not_lt hlt, hc.trans hcur⟩
+    · rw [if_neg hfix]
+      simp -zeta only [hfix, Bool.false_eq_true, if_false] at h
+      peel u11 s11 h11
+      obtain ⟨_, hs11⟩ := pure_success.mp h11
+      subst s11
+      change (if interest < s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot then
+          Contracts.revertCustomError "NotAllowed" [] >>= _
+        else
+          IdleCDOEpochVariant._getUnscaledApr (s.readAddrSlot IdleCDOEpochVariant.strategy.slot) >>= fun currentApr =>
+            IdleCDOEpochVariant._checkNotAllowed (apr != currentApr) >>= _)
+        (withCallsRd s c10 r10) = ContractResult.success () t at h
+      split at h
+      · peel rev s12 hrev
+        exact absurd hrev revertCustomError_not_success
+      · rename_i hlt
+        peel cur s12 h12
+        obtain ⟨hcur, hs12⟩ := stopEpoch_getUnscaledApr_success _ (withCallsRd s c10 r10) _ _ hne h12
+        subst s12
+        peel gate2 s13 h13
+        have hc := (stopEpoch_checkNotAllowed_success _ _ _ h13).1
+        rw [bne_eq_false_iff_eq] at hc
+        exact ⟨Nat.le_of_not_lt hlt, hc.trans hcur⟩
 
 set_option maxRecDepth 10000 in
 /-- The generated close sentinel forbids a simultaneous registered-loss input. -/
@@ -858,56 +1039,13 @@ theorem stopEpoch_closeGuard_success (ctx : Contracts.ExecutableCallContext)
     change ContractResult.success 0 _ = _ at h11
     cases h11
     peel skim s12 h12
-    have hpb12 : s12.readSlot IdleCDOEpochVariant.isProgrammableBorrower.slot = 0 := by
-      have h := h12
-      simp only [IdleCDOEpochVariant._skimDonatedAssets, IdleCDOEpochVariant._contractTokenBalance,
-        IdleCDOEpochVariant._erc20BalanceOf, IdleCDOEpochVariant._transferUnderlyings,
-        IdleCDOEpochVariant._safeTransfer, bind_assoc_c, pure_bind_c] at h
-      peel fr sf1 hf1
-      obtain ⟨rfl, rfl⟩ := getStorageAddr_inv hf1
-      peel tk sf2 hf2
-      obtain ⟨rfl, rfl⟩ := getStorageAddr_inv hf2
-      peel self sf3 hf3
-      obtain ⟨rfl, rfl⟩ := contractAddress_inv hf3
-      peel bal sf4 hf4
-      obtain ⟨calls4, rd4, rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hf4
-      split at h
-      · obtain ⟨_, rfl⟩ := pure_success.mp h
-        exact hpb
-      · peel tk2 sf5 hf5
-        obtain ⟨hfv, hfs⟩ := getStorageAddr_inv hf5
-        subst tk2
-        rw [hfs] at h
-        peel ok sf6 hf6
-        obtain ⟨_, rfl⟩ := require_inv h
-        by_cases he : sf5.thisAddress = sf5.readAddrSlot IdleCDOEpochVariant.token.slot
-        all_goals rw [← hfs] at hf6
-        · rw [Contract.hopCall, if_pos he] at hf6
-          obtain ⟨post, hp, rfl⟩ := selfCall_success.mp hf6
-          have hm := (StepsStrategy.erc20_transfer_mapOnly _ _ _ _ _ trivial hp).1
-          exact (StepsStrategy.mapOnly_readSlot hm _).trans (by
-            simpa [hfs, ContractState.readSlot, ContractState.storage, withCallsRd] using hpb)
-        · obtain ⟨post, hp, rfl⟩ := (hopCall_success he).mp hf6
-          have hm := (StepsStrategy.erc20_transfer_mapOnly _ _ _ _ _ trivial hp).1
-          exact (hopCall_plain (A := fun _ => False) (fun h => h)
-            (StepsStrategy.mapOnly_keyAgree hm) (.slot _) trivial).trans (by
-              simpa [hfs, ContractState.readSlot, ContractState.storage, withCallsRd] using hpb)
-    peel resolved s13 h13
-    rw [stopEpoch_resolveInterest_success 1 s12 hpb12] at h13
-    cases h13
     by_cases hl : loss = 0
     · exact hl
     · have hne0 : (loss != 0) = true := bne_iff_ne.mpr hl
       rw [if_pos hne0] at h
-      peel isProg s14 h14
-      obtain ⟨rfl, rfl⟩ := getStorage_inv h14
-      rw [hpb12] at h
-      simp -zeta only [bne_self_eq_false, Bool.false_eq_true, if_false, Bool.true_or] at h
-      peel gate2 s15 h15
-      obtain ⟨_, rfl⟩ := pure_success.mp h15
-      peel gate3 s16 h16
-      have hc := (stopEpoch_checkNotAllowed_success _ _ _ h16).1
-      exact Bool.noConfusion hc
+      peel gate2 s13 h13
+      have hc := (stopEpoch_checkNotAllowed_success _ _ _ h13).1
+      exact absurd hc (by decide)
 
 /-- A successful duration update writes exactly the requested epoch parameters,
 with only authorization returndata bookkeeping in addition. -/

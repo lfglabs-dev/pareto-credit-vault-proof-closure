@@ -9,6 +9,7 @@ theorem stopS1_override_minted_success {ctx : Contracts.ExecutableCallContext}
     {strat tok aa : Address} {interest pendingFees : Uint256} {s t : ContractState}
     (hi : interest > 1)
     (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (hST : s.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
     (hC : stratTok s strat IdleCreditVault.idleCDO.slot = s.thisAddress)
     (hP : s.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0)
     (hM : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot ≠ 0)
@@ -42,32 +43,45 @@ theorem stopS1_override_minted_success {ctx : Contracts.ExecutableCallContext}
   obtain ⟨hresolved, hw⟩ := ContractResult.success.inj hresolve
   subst resolved
   subst w
+  simp only [beq_self_eq_true, hi, decide_true, Bool.and_true, if_true] at h
+  rw [stopUnifiedCap_bind] at h
+  peel capOk vcap hcap
+  cases capOk
+  have hjcap := stopUnifiedCap_success (href_of_keep href hk) hf.2
+    ((hf.1.addr_eq _).trans hST) hcap
+  obtain ⟨ec, cc, rc, rfl⟩ := hjcap.exists'
+  have hj' : Jrnl (skimState s tok) (withJ v ec cc rc) := by
+    obtain ⟨e, c, r, hvJ⟩ := hj.exists'
+    rw [hvJ]; rfl
+  have hk' := (keep_stopSkim hI).of_jrnl hj'
+  have hiv' : StopInv strat tok aa (withJ v ec cc rc) :=
+    stopInv_of_keep hf.2 (keep_withJ v ec cc rc) hf.2.base.pb0
   peel isProg2 w2 hprog2
   obtain ⟨hisProg2, hw2⟩ := getStorage_inv hprog2
   subst isProg2
   subst w2
-  rw [hf.2.base.pb0] at h
+  rw [hiv'.base.pb0] at h
   simp only [bne_self_eq_false] at h
-  change (IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx strat interest >>= _) v = .success () t at h
+  change (IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx strat interest >>= _) (withJ v ec cc rc) = .success () t at h
   peel result z hprepare
-  obtain ⟨hr, hjp⟩ := stopPrepareEmptyHop_success (href_of_keep href hk) hf.2 hc hp hprepare
-  have hfp := stop_prepare_frame ctx interest strat ⟨v, hf.2, hf.2.base.strat_eq.symm⟩ v result z hf.2 hprepare
+  obtain ⟨hr, hjp⟩ := stopPrepareEmptyHop_success (href_of_keep href hk') hiv' hc hp hprepare
+  have hfp := stop_prepare_frame ctx interest strat ⟨_, hiv', hiv'.base.strat_eq.symm⟩ _ result z hiv' hprepare
   have hzread (n : Nat) : z.readSlot n = s.readSlot n :=
-    ((stopJrnl_readSlot hjp n).trans (stopPrepareEmpty_readSlot hf.2.base.this_ne_strat n)).trans (hvread n)
+    ((stopJrnl_readSlot hjp n).trans (stopPrepareEmpty_readSlot hiv'.base.this_ne_strat n)).trans (hvread n)
   have hresult : result = (interest, s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) := by
-    simpa only [if_pos hi, hvread] using hr
+    simpa only [if_pos hi, withJ_readSlot, hvread] using hr
   rw [hresult] at h
   peel pending u hpending
   obtain ⟨hvpend, hju⟩ := stopPendingWithdraws_value hfp.2.base.this_ne_strat hpending
-  have hzu : Jrnl (stopPrepareEmptyState v strat) u := by
+  have hzu : Jrnl (stopPrepareEmptyState (withJ v ec cc rc) strat) u := by
     obtain ⟨e, c, r, hzJ⟩ := hjp.exists'
     rw [hzJ] at hju
     exact hju.of_withJ
   have hpend : pending = s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot) := by
     rw [hvpend]
     obtain ⟨e, c, r, hzJ⟩ := hjp.exists'
-    rw [hzJ, withJ_storageWords, stopPrepareEmpty_stratSlot hf.2.base.this_ne_strat]
-    obtain ⟨e1, c1, r1, hvJ⟩ := hj.exists'
+    rw [hzJ, withJ_storageWords, stopPrepareEmpty_stratSlot hiv'.base.this_ne_strat]
+    obtain ⟨e1, c1, r1, hvJ⟩ := hj'.exists'
     rw [hvJ, withJ_storageWords, stopSkim_stratSlot hI]
   simp only [Bool.false_eq_true, if_false] at h
   peel minted u1 hminted
@@ -82,8 +96,8 @@ theorem stopS1_override_minted_success {ctx : Contracts.ExecutableCallContext}
     exact hM
   rw [hmtrue, hpend] at h
   simp only [beq_self_eq_true, Bool.and_true, if_true] at h
-  rw [hX] at hj
-  obtain ⟨e, c, r, hvJ⟩ := hj.exists'
+  rw [hX] at hj'
+  obtain ⟨e, c, r, hvJ⟩ := hj'.exists'
   rw [hvJ, stopPrepareEmptyState_withJ, hY] at hzu
   exact ⟨u, hzu.of_withJ, h⟩
 
@@ -111,7 +125,7 @@ theorem stopEpoch_override_minted_prefix_success {ctx : Contracts.ExecutableCall
   have hiu : StopInv strat tok aa (withJ s e c r) :=
     stopInv_of_keep hI (keep_withJ s e c r) hI.base.pb0
   obtain ⟨v, hjv, h2⟩ := stopS1_override_minted_success
-    hi (href_of_keep href (keep_withJ s e c r)) hiu hC hP hM h1
+    hi (href_of_keep href (keep_withJ s e c r)) hiu hST hC hP hM h1
   rw [stopPreparationState_withJ] at hjv
   have hjv' := hjv.of_withJ
   have hk := (keep_stopPreparation hI).of_jrnl hjv'

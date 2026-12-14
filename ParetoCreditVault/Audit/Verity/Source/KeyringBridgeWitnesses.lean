@@ -49,15 +49,15 @@ theorem duringAA_success : ∃ v t,
   obtain ⟨v, t, h⟩ := ok_of_okB hok
   exact ⟨v, t, run_success_iff.mp h, withKeyring_nonzero epochDD⟩
 
+/-- Secondary single-tranche AA mid-epoch state (`4b5b4a5b90` restricts `depositDuringEpoch`
+to AA in single-tranche fixed-rate mode). -/
 def bbDuringState : ContractState :=
-    let s := (epochDD.writeContractSlot bb.toNat 2 1000000000).writeSlot IdleCDOEpochVariant.lastNAVBB.slot 1000000000
-  let s := s.writeContractSlot strat.toNat 103 2000000000
-  Links.writeKey s (.scoped strat.toNat (.map 101 cdo)) 2000000000
+  epochDD.writeSlot IdleCDOEpochVariant.expectedEpochInterest.slot 100
 
 theorem duringBB_success : ∃ v t,
-    IdleCDOEpochVariantKeyring.depositDuringEpoch yes 1000000 bb (withKeyring bbDuringState) = .success v t ∧
+    IdleCDOEpochVariantKeyring.depositDuringEpoch yes 1000000 aa (withKeyring bbDuringState) = .success v t ∧
     (withKeyring bbDuringState).readAddrSlot IdleCDOEpochVariantKeyring.keyring.slot ≠ zeroAddress := by
-  have hok : okB ((IdleCDOEpochVariantKeyring.depositDuringEpoch yes 1000000 bb).run (withKeyring bbDuringState)) = true := by
+  have hok : okB ((IdleCDOEpochVariantKeyring.depositDuringEpoch yes 1000000 aa).run (withKeyring bbDuringState)) = true := by
     decide +kernel
   obtain ⟨v, t, h⟩ := ok_of_okB hok
   exact ⟨v, t, run_success_iff.mp h, withKeyring_nonzero bbDuringState⟩

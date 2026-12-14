@@ -928,12 +928,7 @@ def before : ContractState :=
   let s := { CE4.before with sender := strat }
   let s := Links.writeScopedAddr s strat IdleCreditVault.token.slot tok
   let s := s.writeContractSlot strat.toNat IdleCreditVault.defaultRecoveryInitialized.slot 1
-  let s := s.writeContractSlot bb.toNat 2 1000000000000000000
-  let s := Links.writeKey s (.scoped bb.toNat (.map 0 user)) 1000000000000000000
   let s := Links.writeKey s (.scoped aa.toNat (.map 0 user)) 1000000000000000000000
-  let s := s.writeSlot lastNAVBBSlot 1000000
-  let s := Links.writeKey s (.scoped strat.toNat (.map 101 cdo)) 1001000000
-  let s := s.writeContractSlot strat.toNat 103 1001000000
   let s := Links.writeKey s (.scoped tok.toNat (.map 0 strat)) 2000000
   let s := s.writeContractSlot tok.toNat 2 102000000
   let s := Links.writeKey s (.scoped tok.toNat (.map2 1 strat cdo)) 1000000
@@ -947,13 +942,17 @@ theorem before_wired : CdoWired strat tok aa bb before :=
 theorem before_deployment : DeploymentWiring before :=
   ⟨before_wired, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
-theorem before_prices : PriceConjuncts before := by
-  constructor
+theorem before_prices :
+    Checkpoint before aa IdleCDOEpochVariant.priceAA.slot IdleCDOEpochVariant.lastNAVAA.slot ∧
+    EmptyOrCheckpoint before bb IdleCDOEpochVariant.priceBB.slot IdleCDOEpochVariant.lastNAVBB.slot ∧
+    FeeBound before ∧
+    (before.readSlot IdleCDOEpochVariant.lastNAVBB.slot).val < 2 ^ 255 := by
+  refine ⟨?_, ?_, ?_, ?_⟩
   · unfold Checkpoint
     decide +kernel
-  · unfold Checkpoint
+  · exact Or.inl (by decide +kernel)
+  · unfold FeeBound
     decide +kernel
-  · decide +kernel
   · decide +kernel
 
 theorem before_reserve : ReserveBound before := by
@@ -984,9 +983,9 @@ theorem before_receipts_zero : ReceiptWordsZero before := by
 theorem before_inv : Inv before := by
   constructor
   · exact before_deployment
-  · exact Or.inr before_prices.aa
-  · exact Or.inr before_prices.bb
-  · exact before_prices.fee
+  · exact Or.inr before_prices.1
+  · exact before_prices.2.1
+  · exact before_prices.2.2.1
   · exact receiptAccounting_of_zero before_receipts_zero (by decide +kernel)
   · exact before_reserve
 
@@ -1000,13 +999,19 @@ end ReserveCE
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 8000000 in
-/-- Kernel witness: the requested reserve bound, deployment wiring, price
-conjuncts and zero pending totals do not prevent a successful generated
+/-- Kernel witness: the requested single-tranche price conditions, reserve bound,
+deployment wiring and zero pending totals do not prevent a successful generated
 mid-epoch deposit from spending strategy funds covered by its reserve. The
 caller is the strategy and it has approved the CDO; reachability of that
-caller/approval configuration is not asserted. -/
+caller/approval configuration is not asserted. (On `4b5b4a5b90`, `PriceConjuncts`
+with nonempty BB tranche is mutually inconsistent with `depositDuringEpoch`, which
+requires `bbSupply = 0` via `_isSingleTrancheFixedRate`.) -/
 theorem depositDuringEpoch_can_break_reserveBound :
-    ∃ s t v, DeploymentWiring s ∧ PriceConjuncts s ∧ ReserveBound s ∧ ReceiptWordsZero s ∧
+    ∃ s t v, DeploymentWiring s ∧
+      (Checkpoint s (aaOf s) IdleCDOEpochVariant.priceAA.slot IdleCDOEpochVariant.lastNAVAA.slot ∧
+        EmptyOrCheckpoint s (bbOf s) IdleCDOEpochVariant.priceBB.slot IdleCDOEpochVariant.lastNAVBB.slot ∧
+        FeeBound s ∧ (s.readSlot IdleCDOEpochVariant.lastNAVBB.slot).val < 2 ^ 255) ∧
+      ReserveBound s ∧ ReceiptWordsZero s ∧
       s.storageWords (.contractSlot (strategyOf s).toNat IdleCreditVault.pendingWithdraws.slot) = 0 ∧
       s.storageWords (.contractSlot (strategyOf s).toNat IdleCreditVault.pendingInstantWithdraws.slot) = 0 ∧
       Steps.RefinesPareto Steps.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
@@ -1085,6 +1090,7 @@ set_option maxHeartbeats 8000000
 
 def before : ContractState :=
   let s := epochDD.writeContractSlot aa.toNat 2 1000000000000000000000
+  let s := s.writeSlot IdleCDOEpochVariant.isBBDepositEnabled.slot 1
   let s := Links.writeScopedAddr s strat IdleCreditVault.token.slot tok
   let s := Links.writeKey s (.scoped tok.toNat (.map 0 strat)) Tokens.ERC20.MAX_UINT256
   s.writeContractSlot strat.toNat IdleCreditVault.defaultRecoveryReserve.slot Tokens.ERC20.MAX_UINT256

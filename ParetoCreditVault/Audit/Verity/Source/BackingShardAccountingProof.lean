@@ -32,7 +32,13 @@ theorem ua_pending_zero (s : ContractState) (strat tok : Address) :
   have hn : (uaNavState s strat tok).readSlot pendingManagementFeesSlot = 0 := by
     unfold uaNavState; exact ContractState.readSlot_writeSlot_same _ _ _
   split
-  · rw [sdEpoch_readSlot_nav _ _ (by decide) (by decide) (by decide)]; exact hn
+  · rw [sdEpoch_readSlot_nav _ _ (by decide) (by decide) (by decide)]
+    unfold uaPostSplit uaFullSplitState
+    split
+    · exact hn
+    · split
+      · rw [ContractState.readSlot_writeSlot_other _ (by decide)]; exact hn
+      · exact hn
   · exact hn
 
 theorem accrued_sw (s : ContractState) (strat : Address) (k : StorageKey)

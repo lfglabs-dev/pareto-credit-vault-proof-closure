@@ -131,6 +131,8 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
       function lastNAVBB() view returns (Uint256)
       function trancheAPRSplitRatio() view returns (Uint256)
       function defaulted() view returns (Bool)
+      function unclaimedFees() view returns (Uint256)
+      function openingUnclaimedFees() view returns (Uint256)
     end
     interface IERC20Detailed where
       function balanceOf(Address) view returns (Uint256)
@@ -190,6 +192,14 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
 
   function internal _cdoDefaulted (_c : IIdleCDOEpochVariant) : Bool := do
     let v ← _c.defaulted
+    return v
+
+  function internal _cdoUnclaimedFees (_c : IIdleCDOEpochVariant) : Uint256 := do
+    let v ← _c.unclaimedFees
+    return v
+
+  function internal _cdoOpeningUnclaimedFees (_c : IIdleCDOEpochVariant) : Uint256 := do
+    let v ← _c.openingUnclaimedFees
     return v
 
   function internal _erc20BalanceOf (_t : IERC20Detailed, _account : Address) : Uint256 := do
@@ -284,6 +294,13 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
           pure ()
       else
         pure ()
+    else
+      pure ()
+    -- APR-zero receipts must settle their share of realized interest before switching to a fixed rate.
+    let _unscaledApr ← getStorage unscaledApr
+    let _apr0TotalPrincipal ← getStorage apr0TotalPrincipal
+    if _unscaledApr != 0 && _apr0TotalPrincipal != 0 then
+      revert NotAllowed()
     else
       pure ()
     let _maxApr ← getStorage maxApr
@@ -661,7 +678,7 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     else
       return basis0
 
-  -- L468-484: `_lossActiveBasis(IIdleCDOEpochVariant _cdo) internal view returns (uint256 activeBasis)`
+  -- L460-482: `_lossActiveBasis(IIdleCDOEpochVariant _cdo) internal view returns (uint256 activeBasis)`
   function allow_post_interaction_writes internal _lossActiveBasis (_cdo : IIdleCDOEpochVariant) : Uint256 := do
     let minted ← _cdoIsInterestMinted _cdo
     if minted then
@@ -672,28 +689,30 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
       return r
     else
       pure ()
-    let contractValue ← _cdoGetContractValue _cdo
-    let mut activeBasisBeforePerfFee := contractValue
+    let activeBasis0 ← _cdoGetContractValue _cdo
+    let mut activeBasis := activeBasis0
     let expectedInterest ← _cdoExpectedEpochInterest _cdo
     let pendingFees ← _cdoPendingWithdrawFees _cdo
     if expectedInterest > pendingFees then
-      let netInterest ← subPanic expectedInterest pendingFees
-      let withInterest ← addPanic activeBasisBeforePerfFee netInterest
-      activeBasisBeforePerfFee := withInterest
+      let activeInterest0 ← subPanic expectedInterest pendingFees
+      let mut activeInterest := activeInterest0
+      let _unclaimedFees ← _cdoUnclaimedFees _cdo
+      let _openingUnclaimedFees ← _cdoOpeningUnclaimedFees _cdo
+      let epochFees ← subPanic _unclaimedFees _openingUnclaimedFees
+      if activeInterest > epochFees then
+        let excess ← subPanic activeInterest epochFees
+        let _fee ← _cdoFee _cdo
+        let feeProd ← mulPanic excess _fee
+        let feeAmount ← divPanic feeProd FULL_ALLOC
+        let netActiveInterest ← subPanic activeInterest feeAmount
+        activeInterest := netActiveInterest
+      else
+        pure ()
+      let withInterest ← addPanic activeBasis activeInterest
+      activeBasis := withInterest
     else
       pure ()
-    let savedAA ← _cdoLastNAVAA _cdo
-    let savedBB ← _cdoLastNAVBB _cdo
-    let savedNAV ← addPanic savedAA savedBB
-    if activeBasisBeforePerfFee > savedNAV then
-      let gain ← subPanic activeBasisBeforePerfFee savedNAV
-      let _fee ← _cdoFee _cdo
-      let feeProd ← mulPanic gain _fee
-      let feeAmount ← divPanic feeProd FULL_ALLOC
-      let activeBasis ← subPanic activeBasisBeforePerfFee feeAmount
-      return activeBasis
-    else
-      return activeBasisBeforePerfFee
+    return activeBasis
 
   -- ---------------------------------------------------------------------------
   -- External methods
@@ -1042,11 +1061,11 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
       revert NotAllowed()
     else
       pure ()
-    -- L674-681
-    let activeBalance ← getMapping _balances cdo
+    -- L686-693
+    let activeBalance0 ← _cdoGetContractValue cdo
     let activeInterest ← _defaultActiveInterestBasis cdo
-    let activeBasis ← addPanic activeBalance activeInterest
-    let defaultBBNav0 ← _defaultBBBasis cdo activeBalance activeInterest
+    let activeBasis ← addPanic activeBalance0 activeInterest
+    let defaultBBNav0 ← _defaultBBBasis cdo activeBalance0 activeInterest
     let pendingBasis ← defaultPendingClaimBasis
     let totalBasis ← addPanic activeBasis pendingBasis
     if totalBasis == 0 then
@@ -1071,11 +1090,12 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
       setStorage defaultInstantWithdrawsFinalized 1
     else
       setStorage defaultInstantWithdrawsFinalized 0
-    -- L699-705
+    -- L712-720
     let activeProd ← mulPanic activeBasis recoveryPrice
     let activeFinalNAV ← divPanic activeProd RECOVERY_FULL
     let bbProd ← mulPanic defaultBBNav0 recoveryPrice
     let defaultBBNav ← divPanic bbProd RECOVERY_FULL
+    let activeBalance ← getMapping _balances cdo
     if activeBalance > activeFinalNAV then
       let delta ← subPanic activeBalance activeFinalNAV
       _burn cdo delta
@@ -1145,13 +1165,23 @@ verity_contract IdleCreditVault is Initializable, OwnableUpgradeable, ERC20Upgra
     setStorage _initializing 0
     emit "Initialized" [INITIAL_VERSION]
 
-  -- L954-957: `setWhitelistedCDO(address _cdo) external onlyOwner`
+  -- L972-976: `setWhitelistedCDO(address _cdo) external onlyOwner`
   function allow_post_interaction_writes setWhitelistedCDO (_cdo : Address) with onlyOwner : Unit := do
+    let currentCDO ← getStorageAddr idleCDO
+    if currentCDO != zeroAddress then
+      revert NotAllowed()
+    else
+      pure ()
     require (_cdo != zeroAddress) "IS_0"
     setStorageAddr idleCDO _cdo
 
-  -- L963-965: `transferToken(address _token, uint256 value, address _to) external onlyOwner`
+  -- L984-987: `transferToken(address _token, uint256 value, address _to) external onlyOwner`
   function allow_post_interaction_writes reentrancy_trusted transferToken (_token : IERC20Detailed, value : Uint256, _to : Address) with onlyOwner : Unit := do
+    let _underlying ← getStorageAddr token
+    if _token == _underlying then
+      revert NotAllowed()
+    else
+      pure ()
     _safeTransfer _token _to value
 
   -- L983-986: `redeem(uint256 _amount)` unused IIdleCDOStrategy stub (returns the default 0)

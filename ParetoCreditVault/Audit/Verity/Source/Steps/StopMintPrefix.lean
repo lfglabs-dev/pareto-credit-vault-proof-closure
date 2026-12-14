@@ -40,6 +40,8 @@ theorem stopS1_normal_minted_success {ctx : Contracts.ExecutableCallContext}
   peel resolved w hresolve
   rw [stopEpoch_resolveInterest_success 0 v hf.2.base.pb0] at hresolve
   cases hresolve
+  have h0gt : decide ((0 : Uint256) > 1) = false := by decide
+  simp only [h0gt, Bool.and_false, Bool.false_eq_true, if_false, pure_bind_c] at h
   peel isProg2 w2 hprog2
   obtain ⟨hprogv, hprogs⟩ := getStorage_inv hprog2
   subst w2
@@ -101,8 +103,7 @@ theorem stopS2_minted_noLoss_success {ctx : Contracts.ExecutableCallContext}
         (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)) 0 u = .success () t := by
   unfold stopAccrualState
   generalize hX : managementAccruedState s strat = X
-  have h0 : decide ((0 : Uint256) > 1) = false := by decide
-  simp only [stopS2, h0, Bool.and_false, Bool.false_eq_true, if_false, pure_bind_c] at h
+  simp only [stopS2, pure_bind_c] at h
   peel ignored v haccrue
   cases ignored
   have hj := frame_jrnl (accrueManagementFee_value href hI.base.this_ne_strat

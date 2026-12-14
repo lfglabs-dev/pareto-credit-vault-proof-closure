@@ -38,7 +38,7 @@ theorem stopS2_cash_noLoss_success {ctx : Contracts.ExecutableCallContext}
         (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)) 0 u = .success () t := by
   unfold stopAccrualState
   generalize hX : managementAccruedState s strat = X
-  simp only [stopS2, Bool.false_and, Bool.false_eq_true, if_false, pure_bind_c] at h
+  simp only [stopS2, pure_bind_c] at h
   peel ignored v haccrue
   cases ignored
   have hj := frame_jrnl (accrueManagementFee_value href hI.base.this_ne_strat

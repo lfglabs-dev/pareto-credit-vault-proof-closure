@@ -93,6 +93,7 @@ theorem epochDeposit_price_factors {ctx : Contracts.ExecutableCallContext} {stra
     have hrefU := href_of_keep href (hkU.trans (keep_withJ _ e2' c2 r2))
     have hsndU : (withJ (epochPrelude s strat tok) e2' c2 r2).sender = s.sender := hkU.sender_eq
     have hthisU : (withJ (epochPrelude s strat tok) e2' c2 r2).thisAddress = s.thisAddress := hkU.this_eq
+    simp only [IdleCDOEpochVariant._depositInStrategy, bind_assoc_c, pure_bind_c] at h
     obtain ⟨hmin, hJc⟩ := epochDepositTail_success (ctx := ctx) (tr := tr) (tk := tok) (snd := s.sender)
       hrefU hwU (fun e => htr (hthisU.symm.trans e)) hsndU.symm hwU.tok_eq.symm h
     rw [depositCore_withJ] at hJc
@@ -256,7 +257,7 @@ theorem cdo_requestWithdraw_price_factors {ctx : Contracts.ExecutableCallContext
       by_cases hI : ie = true
       · rw [if_pos hI] at h
         peel cur s13 hcur
-        obtain ⟨hcurv, hcurj⟩ := strategyUnscaledApr_value (by exact hwU.ne_strat) hcur
+        obtain ⟨hcurv, hcurj⟩ := getUnscaledApr_value (by exact hwU.ne_strat) hcur
         obtain ⟨e1, c1, r1, rfl⟩ := hcurj.of_withJ.exists'
         gget lea hlea
         gget dl hdl
@@ -380,6 +381,7 @@ theorem startEpoch_price_factors {ctx : Contracts.ExecutableCallContext} {s t : 
     IdleCDOEpochVariant._strategySendInterestAndDeposits, IdleCDOEpochVariant._pendingInstant,
     IdleCDOEpochVariant._strategyPendingInstantWithdraws,IdleCDOEpochVariant._contractTokenBalance,
     IdleCDOEpochVariant._strategyPendingWithdraws, IdleCDOEpochVariant._strategyCollectInstantWithdrawFunds,
+    IdleCDOEpochVariant._collectInstantWithdrawFunds, IdleCDOEpochVariant._availableInterest,
     IdleCDOEpochVariant._transferUnderlyings, IdleCDOEpochVariant._safeTransfer,
     IdleCDOEpochVariant._strategyReserveDefaultRecovery,IdleCDOEpochVariant.sendFundsToBorrower,
     IdleCDOEpochVariant._borrower, IdleCDOEpochVariant._strategyBorrower,

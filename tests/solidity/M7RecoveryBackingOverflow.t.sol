@@ -10,6 +10,7 @@ contract M7RecoveryCdoViews {
   function pendingWithdrawFees() external pure returns (uint256) { return 0; }
   function lastNAVAA() external pure returns (uint256) { return 0; }
   function lastNAVBB() external pure returns (uint256) { return 0; }
+  function getContractValue() external pure returns (uint256) { return 1; }
   function finalize(IdleCreditVault vault, address source) external returns (uint256) {
     return vault.finalizeDefaultRecovery(1, source);
   }

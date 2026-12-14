@@ -184,15 +184,16 @@ theorem successful_pending_nat {ctx : Contracts.ExecutableCallContext}
       obtain ⟨hsource,h⟩ | ⟨hsource,h⟩ := hh
       · peel bad j3 hbad
         exact absurd hbad revertCustomError_not_success
-      · peel activeBalance j3 hbal
-        obtain ⟨rfl,rfl⟩ := getMapping_inv hbal
-        peel activeInterest j3 hinterest
+      · peel activeBalance0 j3 hbal0
         have wi := recoveryInitialized_wiring hinit
         have hr : RefinesPareto ctx (j.readAddrSlot 205) j.thisAddress (j.readAddrSlot 204) := by
           simpa only [wi.1,wi.2.2 205,wi.2.2 204] using href
         have hneJ : j.thisAddress ≠ j.readAddrSlot 205 := by
           simpa only [wi.1,wi.2.2 205] using hne
-        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd j cs rs) hr hneJ hinterest
+        have heB0 := _cdoGetContractValue_refined_success (s := withCallsRd j cs rs) hr hneJ rfl rfl hbal0
+        obtain ⟨rfl,cB0,rB0,rfl⟩ := heB0
+        peel activeInterest j3 hinterest
+        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd (withCallsRd j cs rs) cB0 rB0) hr hneJ hinterest
         obtain ⟨rfl,cI,rI,rfl⟩ := heI
         peel activeBasis j3 hactive
         obtain ⟨haddActive,rfl⟩ := addU_success.mp hactive
@@ -200,7 +201,7 @@ theorem successful_pending_nat {ctx : Contracts.ExecutableCallContext}
         obtain rfl := checkedAdd_value haddActive
         peel bbBasis j3 hbb
         have heBB := _defaultBBBasis_refined_success
-          (s := withCallsRd (withCallsRd j cs rs) cI rI) hr hneJ hbb
+          (s := withCallsRd (withCallsRd (withCallsRd j cs rs) cB0 rB0) cI rI) hr hneJ hbb
         obtain ⟨rfl,cB,rB,rfl⟩ := heBB
         peel pending j3 hpending
         have hpNat := pending_reader_nat hpending
@@ -236,6 +237,38 @@ theorem finalization_receipt_basis {s t : ContractState}
 
 
 
+theorem strategyView_cdoContractValueAt_eq_apr0Tvl {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {source : Address} {recovered nav : Uint256}
+    (hi : InvFacts s)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source (strategyView s) = .success nav t) :
+    cdoContractValueAt (strategyView s) s.thisAddress =
+      apr0Tvl (strategyView s) s.thisAddress (strategyOf s) (tokenOf s) := by
+  obtain ⟨hc, ht, hne, hSU⟩ := strategy_wiring hi
+  have hr : RefinesPareto ctx ((strategyView s).readAddrSlot 205)
+      (strategyView s).thisAddress ((strategyView s).readAddrSlot 204) := by
+    rw [hc, ht]; exact href
+  have hct : (strategyView s).readAddrSlot 205 ≠ (strategyView s).readAddrSlot 204 := by
+    rw [hc, ht]; exact hi.deployment.cdo.ne_tok
+  have hST : ((strategyView s).enterHop (strategyView s).thisAddress
+      ((strategyView s).readAddrSlot 205)).readAddrSlot Cdo.IdleCDOEpochVariant.strategyToken.slot =
+      (strategyView s).thisAddress := by
+    rw [hc]
+    change ((s.enterHop s.thisAddress (strategyOf s)).enterHop (strategyOf s) s.thisAddress).readAddrSlot
+      Cdo.IdleCDOEpochVariant.strategyToken.slot = strategyOf s
+    rw [stopHop_back_readAddrSlot]
+    exact hi.deployment.cdo.stratTok_eq
+  have hTok : ((strategyView s).enterHop (strategyView s).thisAddress
+      ((strategyView s).readAddrSlot 205)).readAddrSlot Cdo.IdleCDOEpochVariant.token.slot =
+      (strategyView s).readAddrSlot 204 := by
+    rw [hc, ht]
+    change ((s.enterHop s.thisAddress (strategyOf s)).enterHop (strategyOf s) s.thisAddress).readAddrSlot
+      Cdo.IdleCDOEpochVariant.token.slot = tokenOf s
+    rw [stopHop_back_readAddrSlot]
+  have heq := cdoContractValueAt_eq_apr0Tvl_of_finalize hr hne hSU hct hST hTok h
+  rw [snapshot_eq hi, hc, ht] at heq
+  exact heq
+
 /-- The unchanged independent predicates use the actual recorded post-price
 and actual pre/post flags, not preview outputs or free reserve/basis variables. -/
 theorem finalization_spec {s t : ContractState}
@@ -244,7 +277,8 @@ theorem finalization_spec {s t : ContractState}
     (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
     (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source (strategyView s) = .success nav t) :
     let v := strategyView s
-    let T := (v.readMap 101 s.thisAddress + activeInterestBasis v s.thisAddress) + pendingClaimBasis v
+    let T := (apr0Tvl v s.thisAddress (strategyOf s) (tokenOf s) + activeInterestBasis v s.thisAddress) +
+      pendingClaimBasis v
     let R := finalRecoveryReserve v recovered
     ParetoCreditVault.Audit.Spec.OneTimeDefaultFinalization
       (s.readSlot Cdo.IdleCDOEpochVariant.defaulted.slot != 0)
@@ -255,7 +289,7 @@ theorem finalization_spec {s t : ContractState}
       (strategyView s).thisAddress ((strategyView s).readAddrSlot 204) := by
     rw [hc,ht]; exact href
   have hp := Recovery1Full.successful_spec_instantiations hr hne hSU h
-  rw [snapshot_eq hi,hc] at hp
+  rw [snapshot_eq hi,hc,strategyView_cdoContractValueAt_eq_apr0Tvl hi href h] at hp
   have hd : (strategyView s).storageWords (.contractSlot s.thisAddress.toNat Cdo.IdleCDOEpochVariant.defaulted.slot) =
       s.readSlot Cdo.IdleCDOEpochVariant.defaulted.slot := by
     simp [strategyView,ContractState.enterHop,ContractState.switchSlotWorld,
@@ -273,15 +307,16 @@ theorem finalization_total_basis {s t : ContractState}
     (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
     (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source (strategyView s) = .success nav t) :
     let v := strategyView s
-    ((v.readMap 101 s.thisAddress + activeInterestBasis v s.thisAddress) + pendingClaimBasis v).val =
-      (v.readMap 101 s.thisAddress).val + (activeInterestBasis v s.thisAddress).val +
+    ((apr0Tvl v s.thisAddress (strategyOf s) (tokenOf s) + activeInterestBasis v s.thisAddress) +
+      pendingClaimBasis v).val =
+      (apr0Tvl v s.thisAddress (strategyOf s) (tokenOf s)).val + (activeInterestBasis v s.thisAddress).val +
       (normalClaimSum s + if v.readSlot 212 ≠ 0 then instantEpochBucket s (v.readSlot 216) else 0) := by
   obtain ⟨hc,ht,hne,hSU⟩ := strategy_wiring hi
   have hr : RefinesPareto ctx ((strategyView s).readAddrSlot 205)
       (strategyView s).thisAddress ((strategyView s).readAddrSlot 204) := by
     rw [hc,ht]; exact href
   have hp := Recovery1Full.successful_total_basis_sum hr hne hSU h
-  rw [snapshot_eq hi,hc] at hp
+  rw [snapshot_eq hi,hc,strategyView_cdoContractValueAt_eq_apr0Tvl hi href h] at hp
   rw [finalization_receipt_basis hi hl href h] at hp
   exact hp
 

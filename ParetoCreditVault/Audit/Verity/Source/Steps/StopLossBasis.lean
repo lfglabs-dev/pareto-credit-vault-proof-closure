@@ -56,59 +56,59 @@ theorem lossActiveMint_value {ctx : Contracts.ExecutableCallContext}
   obtain ⟨hr, ht⟩ := pure_success.mp h
   exact ⟨hr.symm, c2, r2, ht.symm⟩
 
-def lossPerfStage (ctx : Contracts.ExecutableCallContext) (cdo : Address) (before : Uint256) : Contract Uint256 := do
-  let savedAA ← IdleCreditVault._cdoLastNAVAA ctx cdo
-  let savedBB ← IdleCreditVault._cdoLastNAVBB ctx cdo
-  let saved ← Stdlib.Math.addPanic savedAA savedBB
-  if before > saved then
-    let gain ← Stdlib.Math.subPanic before saved
+def lossPerfStage (ctx : Contracts.ExecutableCallContext) (cdo : Address) (activeInterest : Uint256) : Contract Uint256 := do
+  let unclaimed ← IdleCreditVault._cdoUnclaimedFees ctx cdo
+  let opening ← IdleCreditVault._cdoOpeningUnclaimedFees ctx cdo
+  let epochFees ← Stdlib.Math.subPanic unclaimed opening
+  if activeInterest > epochFees then
+    let excess ← Stdlib.Math.subPanic activeInterest epochFees
     let fee ← IdleCreditVault._cdoFee ctx cdo
-    let prod ← Stdlib.Math.mulPanic gain fee
+    let prod ← Stdlib.Math.mulPanic excess fee
     let amount ← Stdlib.Math.divPanic prod IdleCreditVault.FULL_ALLOC
-    let active ← Stdlib.Math.subPanic before amount
-    Pure.pure active
-  else Pure.pure before
+    let net ← Stdlib.Math.subPanic activeInterest amount
+    Pure.pure net
+  else Pure.pure activeInterest
 
-def lossPerfValue (s : ContractState) (cdo : Address) (before : Uint256) : Uint256 :=
-  let saved := EVM.Uint256.add
-    (s.storageWords (.contractSlot cdo.toNat IdleCDOEpochVariant.lastNAVAA.slot))
-    (s.storageWords (.contractSlot cdo.toNat IdleCDOEpochVariant.lastNAVBB.slot))
-  if before > saved then
-    EVM.Uint256.sub before (EVM.Uint256.div
-      (EVM.Uint256.mul (EVM.Uint256.sub before saved)
+def lossPerfValue (s : ContractState) (cdo : Address) (activeInterest : Uint256) : Uint256 :=
+  let epochFees := EVM.Uint256.sub
+    (s.storageWords (.contractSlot cdo.toNat IdleCDOEpochVariant.unclaimedFees.slot))
+    (s.storageWords (.contractSlot cdo.toNat IdleCDOEpochVariant.openingUnclaimedFees.slot))
+  if activeInterest > epochFees then
+    EVM.Uint256.sub activeInterest (EVM.Uint256.div
+      (EVM.Uint256.mul (EVM.Uint256.sub activeInterest epochFees)
         (s.storageWords (.contractSlot cdo.toNat IdleCDOEpochVariant.fee.slot))) IdleCreditVault.FULL_ALLOC)
-    else before
+  else activeInterest
 
 set_option maxHeartbeats 1000000 in
 theorem lossPerfStage_value {ctx : Contracts.ExecutableCallContext}
-    {cdo strat tok : Address} {before : Uint256} {s t : ContractState} {v : Uint256}
+    {cdo strat tok : Address} {activeInterest : Uint256} {s t : ContractState} {v : Uint256}
     (href : RefinesPareto ctx cdo strat tok) (hne : s.thisAddress ≠ cdo)
-    (h : lossPerfStage ctx cdo before s = .success v t) :
-    v = lossPerfValue s cdo before ∧ Frame s t := by
-  simp only [lossPerfStage, IdleCreditVault._cdoLastNAVAA, IdleCreditVault._cdoLastNAVBB,
+    (h : lossPerfStage ctx cdo activeInterest s = .success v t) :
+    v = lossPerfValue s cdo activeInterest ∧ Frame s t := by
+  simp only [lossPerfStage, IdleCreditVault._cdoUnclaimedFees, IdleCreditVault._cdoOpeningUnclaimedFees,
     IdleCreditVault._cdoFee, bind_assoc_c, pure_bind_c] at h
   unfold lossPerfValue
-  peel savedAA u1 haa
-  obtain ⟨hAA, c1, r1, hu1⟩ := lossLinkedWord_success (fld := IdleCDOEpochVariant.lastNAVAA)
-    (fun w => rfl) haa href (by simp [Links.paretoLinks, Links.cdoLinks]) hne
+  peel unclaimed u1 hunc
+  obtain ⟨hUnc, c1, r1, hu1⟩ := lossLinkedWord_success (fld := IdleCDOEpochVariant.unclaimedFees)
+    (fun w => rfl) hunc href (Links.paretoLinks_unclaimedFees cdo strat tok) hne
   subst u1
-  rw [hAA] at h
-  peel savedBB u2 hbb
-  obtain ⟨hBB, c2, r2, hu2⟩ := lossLinkedWord_success (fld := IdleCDOEpochVariant.lastNAVBB)
-    (fun w => rfl) hbb href (by simp [Links.paretoLinks, Links.cdoLinks]) hne
+  rw [hUnc] at h
+  peel opening u2 hopen
+  obtain ⟨hOpen, c2, r2, hu2⟩ := lossLinkedWord_success (fld := IdleCDOEpochVariant.openingUnclaimedFees)
+    (fun w => rfl) hopen href (Links.paretoLinks_openingUnclaimedFees cdo strat tok) hne
   subst u2
-  change savedBB = s.storageWords (.contractSlot cdo.toNat IdleCDOEpochVariant.lastNAVBB.slot) at hBB
-  rw [hBB] at h
-  peel saved u3 hsaved
-  obtain ⟨ha, hu3⟩ := addU_success.mp hsaved
+  change opening = s.storageWords (.contractSlot cdo.toNat IdleCDOEpochVariant.openingUnclaimedFees.slot) at hOpen
+  rw [hOpen] at h
+  peel epochFees u3 hepoch
+  obtain ⟨hsub0, hu3⟩ := subU_success.mp hepoch
   subst u3
-  have hav := request_add_value ha
-  rw [hav] at h
+  have hsub0v := request_sub_value hsub0
+  rw [hsub0v] at h
   split at h
-  · rename_i hgain
-    rw [if_pos hgain]
-    peel gain u4 hgainRead
-    obtain ⟨hsub, hu4⟩ := subU_success.mp hgainRead
+  · rename_i hexcess
+    rw [if_pos hexcess]
+    peel excess u4 hexcessRead
+    obtain ⟨hsub, hu4⟩ := subU_success.mp hexcessRead
     subst u4
     have hsubv := request_sub_value hsub
     rw [hsubv] at h
@@ -128,15 +128,15 @@ theorem lossPerfStage_value {ctx : Contracts.ExecutableCallContext}
     subst u7
     have hdv := request_div_value hd
     rw [hdv] at h
-    peel active u8 hactive
-    obtain ⟨hs, hu8⟩ := subU_success.mp hactive
+    peel net u8 hnet
+    obtain ⟨hs, hu8⟩ := subU_success.mp hnet
     subst u8
     have hsv := request_sub_value hs
     rw [hsv] at h
     obtain ⟨hr, ht⟩ := pure_success.mp h
     exact ⟨hr.symm, c3, r3, ht.symm⟩
-  · rename_i hgain
-    rw [if_neg hgain]
+  · rename_i hexcess
+    rw [if_neg hexcess]
     obtain ⟨hr, ht⟩ := pure_success.mp h
     exact ⟨hr.symm, c2, r2, ht.symm⟩
 
@@ -145,15 +145,19 @@ def lossCashBefore (ctx : Contracts.ExecutableCallContext) (cdo : Address) : Con
   let expected ← IdleCreditVault._cdoExpectedEpochInterest ctx cdo
   let fees ← IdleCreditVault._cdoPendingWithdrawFees ctx cdo
   if expected > fees then
-    let net ← Stdlib.Math.subPanic expected fees
-    Stdlib.Math.addPanic value net
+    let activeInterest0 ← Stdlib.Math.subPanic expected fees
+    let activeInterest ← lossPerfStage ctx cdo activeInterest0
+    let withInterest ← Stdlib.Math.addPanic value activeInterest
+    Pure.pure withInterest
   else Pure.pure value
 
 def lossCashBeforeValue (s : ContractState) (cdo strat tok : Address) : Uint256 :=
   let value := apr0Tvl s cdo strat tok
   let expected := s.storageWords (.contractSlot cdo.toNat IdleCDOEpochVariant.expectedEpochInterest.slot)
   let fees := s.storageWords (.contractSlot cdo.toNat IdleCDOEpochVariant.pendingWithdrawFees.slot)
-  if expected > fees then EVM.Uint256.add value (EVM.Uint256.sub expected fees) else value
+  if expected > fees then
+    EVM.Uint256.add value (lossPerfValue s cdo (EVM.Uint256.sub expected fees))
+  else value
 
 set_option maxHeartbeats 1000000 in
 theorem lossCashBefore_value {ctx : Contracts.ExecutableCallContext}
@@ -186,20 +190,30 @@ theorem lossCashBefore_value {ctx : Contracts.ExecutableCallContext}
   split at h
   · rename_i hg
     rw [if_pos hg]
-    peel net u4 hnet
+    peel activeInterest0 u4 hnet
     obtain ⟨hs, hu4⟩ := subU_success.mp hnet
     subst u4
     have hsv := request_sub_value hs
     rw [hsv] at h
-    obtain ⟨ha, ht⟩ := addU_success.mp h
-    exact ⟨request_add_value ha, c3, r3, ht⟩
+    peel activeInterest u5 hperf
+    obtain ⟨hpv, c4, r4, hu5⟩ := lossPerfStage_value
+      (s := withCallsRd (withCallsRd (withCallsRd s c1 r1) c2 r2) c3 r3) href hne hperf
+    subst u5
+    change activeInterest = lossPerfValue s cdo
+      (EVM.Uint256.sub (s.storageWords (.contractSlot cdo.toNat IdleCDOEpochVariant.expectedEpochInterest.slot))
+        (s.storageWords (.contractSlot cdo.toNat IdleCDOEpochVariant.pendingWithdrawFees.slot))) at hpv
+    rw [hpv] at h
+    peel withInterest u6 hadd
+    obtain ⟨ha, hu6⟩ := addU_success.mp hadd
+    subst u6
+    have hav := request_add_value ha
+    rw [hav] at h
+    obtain ⟨hr, ht⟩ := pure_success.mp h
+    exact ⟨hr.symm, c4, r4, ht.symm⟩
   · rename_i hg
     rw [if_neg hg]
     obtain ⟨hr, ht⟩ := pure_success.mp h
     exact ⟨hr.symm, c3, r3, ht.symm⟩
-
-def lossCashStage (ctx : Contracts.ExecutableCallContext) (cdo : Address) : Contract Uint256 :=
-  lossCashBefore ctx cdo >>= fun before => lossPerfStage ctx cdo before
 
 set_option maxHeartbeats 1000000 in
 theorem lossActiveCash_value {ctx : Contracts.ExecutableCallContext}
@@ -210,7 +224,7 @@ theorem lossActiveCash_value {ctx : Contracts.ExecutableCallContext}
     (hST : (s.enterHop s.thisAddress cdo).readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat)
     (hTok : (s.enterHop s.thisAddress cdo).readAddrSlot IdleCDOEpochVariant.token.slot = tok)
     (h : IdleCreditVault._lossActiveBasis ctx cdo s = .success v t) :
-    v = lossPerfValue s cdo (lossCashBeforeValue s cdo strat tok) ∧ Frame s t := by
+    v = lossCashBeforeValue s cdo strat tok ∧ Frame s t := by
   simp only [IdleCreditVault._lossActiveBasis, IdleCreditVault._cdoIsInterestMinted,
     bind_assoc_c, pure_bind_c] at h
   peel minted u hminted
@@ -220,22 +234,17 @@ theorem lossActiveCash_value {ctx : Contracts.ExecutableCallContext}
   subst u
   have hmfalse : minted = false := by simp only [hmv, hM, bne_self_eq_false]
   rw [hmfalse] at h
-  simp only [Bool.false_eq_true, if_false] at h
-  have hcore : lossCashStage ctx cdo (withCallsRd s c0 r0) = .success v t := by
-    simpa only [lossCashStage, lossCashBefore, lossPerfStage,
+  simp only [Bool.false_eq_true, if_false, pure_bind_c] at h
+  have hcore : lossCashBefore ctx cdo (withCallsRd s c0 r0) = .success v t := by
+    simpa only [lossCashBefore, lossPerfStage,
       bind_assoc_c, pure_bind_c, ite_bind_c] using h
-  unfold lossCashStage at hcore
-  obtain ⟨before, w, hbefore, hperf⟩ := bind_success.mp hcore
   obtain ⟨hbv, c1, r1, hw⟩ := lossCashBefore_value (s := withCallsRd s c0 r0)
-    href hne hcs hct hst hST hTok hbefore
-  subst w
-  obtain ⟨hpv, c2, r2, ht⟩ := lossPerfStage_value (s := withCallsRd (withCallsRd s c0 r0) c1 r1) href hne hperf
-  rw [hbv] at hpv
-  exact ⟨hpv, c2, r2, ht⟩
+    href hne hcs hct hst hST hTok hcore
+  exact ⟨hbv, c1, r1, hw⟩
 
 def lossActiveBasisValue (s : ContractState) (cdo strat tok : Address) : Uint256 :=
   if s.storageWords (.contractSlot cdo.toNat IdleCDOEpochVariant.isInterestMinted.slot) = 0 then
-    lossPerfValue s cdo (lossCashBeforeValue s cdo strat tok)
+    lossCashBeforeValue s cdo strat tok
   else EVM.Uint256.add (s.readMap IdleCreditVault._balances.slot cdo)
     (s.storageWords (.contractSlot cdo.toNat IdleCDOEpochVariant.expectedEpochInterest.slot))
 

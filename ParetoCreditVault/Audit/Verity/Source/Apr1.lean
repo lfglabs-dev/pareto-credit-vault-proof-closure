@@ -370,6 +370,7 @@ theorem internal_setApr_buffer_writes_lastApr_preserves_unscaled
     (hsender : s.sender = s.readAddrSlot managerSlot)
     (hsender_ne_cdo : s.sender ≠ cdo)
     (hbuf : s.storageWords (.contractSlot cdo.toNat cdoIsEpochRunningSlot) = 0)
+    (hapr0 : s.readSlot apr0TotalPrincipalSlot = 0)
     (hcap : s.readSlot maxAprSlot = 0) :
     ∃ s', (IdleCreditVault._setApr (Links.paretoCtx cdo strat tok) apr).run s =
       ContractResult.success () s' ∧
@@ -379,6 +380,8 @@ theorem internal_setApr_buffer_writes_lastApr_preserves_unscaled
   have hrunf : (s.storageWords (.contractSlot cdo.toNat cdoIsEpochRunningSlot) != 0) = false := by
     simp [hbuf]
   obtain ⟨s1, hcall, hsw, hsa, -, -⟩ := cdoIsEpochRunning_paretoCtx cdo strat tok s hthis
+  have hapr0_1 : s1.readSlot IdleCreditVault.apr0TotalPrincipal.slot = 0 := by
+    simpa only [apr0TotalPrincipalSlot, ContractState.readSlot, ContractState.storage, hsw] using hapr0
   have hcap1 : s1.readSlot maxAprSlot = 0 := by
     simpa only [ContractState.readSlot, ContractState.storage, hsw] using hcap
   have hunsc1 : s1.readSlot unscaledAprSlot = s.readSlot unscaledAprSlot := by
@@ -388,13 +391,13 @@ theorem internal_setApr_buffer_writes_lastApr_preserves_unscaled
     simp only [Contract.run, getStorageAddr, msgSender, getStorage, setStorage,
       _root_.Verity.bind, Bind.bind, _root_.Verity.pure, Pure.pure,
       Contracts.revertCustomError, Contracts.formatCustomError]
-    simp [hcdo_eq, hcdo0, hsender, hsender_ne_cdo, hcall, hrunf, hcap1,
+    simp [hcdo_eq, hcdo0, hsender, hsender_ne_cdo, hcall, hrunf, hapr0_1, hcap1,
       _root_.Verity.bind, Bind.bind, getStorageAddr, msgSender, getStorage, setStorage,
       _root_.Verity.pure, Pure.pure]
     simp only [← hsender, if_neg hsender_ne_cdo, _root_.Verity.bind, hcall, hrunf,
-      Bool.false_eq_true, if_false, getStorage, hcap1, beq_self_eq_true, Bool.not_true,
-      Bool.false_and, _root_.Verity.pure, setStorage]
-    simp [setStorage, lastAprSlot, Verity.pure]
+      Bool.false_eq_true, if_false, getStorage, hapr0_1, hcap1, beq_self_eq_true, Bool.not_true,
+      Bool.and_false, Bool.false_and, _root_.Verity.pure, setStorage]
+    simp [Verity.bind, getStorage, hapr0_1, hcap1, maxAprSlot, setStorage, lastAprSlot, Verity.pure]
   · simp [aprUsed, ContractState.readSlot_writeSlot_same]
   · have hne_slots : unscaledAprSlot ≠ lastAprSlot := by decide
     simp [unscaledAprOf, ContractState.readSlot_writeSlot_other s1 hne_slots apr, hunsc1]
@@ -416,7 +419,7 @@ theorem internal_setApr_buffer_witness :
   obtain ⟨s', hrun, hapr, hunsc⟩ :=
     internal_setApr_buffer_writes_lastApr_preserves_unscaled
       (7 : Address) (2 : Address) (0 : Address) bufferState 100
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   exact ⟨s', hrun, hapr, hunsc⟩
 
 /-! ### 2. Running-Epoch APR Stability (`apr_used_stable_under_A7`) -/

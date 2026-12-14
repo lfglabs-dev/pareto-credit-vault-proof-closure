@@ -41,8 +41,7 @@ theorem whitelist_requires_owner {s t : ContractState} {cdo : Address} {v : Unit
     s.readAddrSlot Strategy.IdleCreditVault._owner.slot = s.sender := by
   unfold Strategy.IdleCreditVault.setWhitelistedCDO at h
   simp only [↓reduceIte, bind_assoc_c] at h
-  repeat' vstep
-  vfinish
+  vrun
   simp_all
 
 /-- The generated strategy prefix preserves the executing driver address. -/

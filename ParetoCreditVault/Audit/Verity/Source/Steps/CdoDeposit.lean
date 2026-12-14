@@ -99,19 +99,30 @@ theorem keep_accrue (s : ContractState) (strat : Address) : AddrKeep s (manageme
 theorem keep_feeState (s : ContractState) (strat tok : Address) : AddrKeep s (uaFeeState s strat tok) :=
   keep_accrue s strat
 
+theorem keep_uaFullSplit (u : ContractState) : AddrKeep u (uaFullSplitState u) := by
+  unfold uaFullSplitState
+  split
+  · exact AddrKeep.writeSlot _ _ _
+  · exact AddrKeep.refl _
+
+theorem keep_uaPostSplit (s : ContractState) (strat tok : Address) :
+    AddrKeep (uaNavState s strat tok) (uaPostSplit s strat tok) := by
+  unfold uaPostSplit
+  split
+  · exact AddrKeep.refl _
+  · exact keep_uaFullSplit _
+
 theorem keep_updateAccounting (sd : ContractState → ContractState) (hsd : ∀ u, AddrKeep u (sd u))
     (s : ContractState) (strat tok : Address) : AddrKeep s (updateAccountingState sd s strat tok) := by
-  unfold updateAccountingState uaNavState; dsimp only
-  have h1 : AddrKeep s ((((uaFeeState s strat tok).writeSlot lastNAVAASlot (uaNewNavAA s strat tok)).writeSlot
-      lastNAVBBSlot (uaNewNavBB s strat tok)).writeSlot pendingManagementFeesSlot 0) :=
-    (keep_feeState _ _ _).trans (((AddrKeep.writeSlot _ _ _).trans (AddrKeep.writeSlot _ _ _)).trans
+  unfold updateAccountingState; dsimp only
+  have h1 : AddrKeep s (uaNavState s strat tok) := by
+    unfold uaNavState
+    exact (keep_feeState _ _ _).trans (((AddrKeep.writeSlot _ _ _).trans (AddrKeep.writeSlot _ _ _)).trans
       (AddrKeep.writeSlot _ _ _))
-  have h2 : AddrKeep s (if uaShutdown s strat tok = true then sd ((((uaFeeState s strat tok).writeSlot lastNAVAASlot
-      (uaNewNavAA s strat tok)).writeSlot lastNAVBBSlot (uaNewNavBB s strat tok)).writeSlot pendingManagementFeesSlot 0) else
-      ((((uaFeeState s strat tok).writeSlot lastNAVAASlot (uaNewNavAA s strat tok)).writeSlot lastNAVBBSlot
-      (uaNewNavBB s strat tok)).writeSlot pendingManagementFeesSlot 0)) := by
+  have h2 : AddrKeep s (if uaShutdown s strat tok = true then sd (uaPostSplit s strat tok) else
+      uaNavState s strat tok) := by
     split
-    · exact h1.trans (hsd _)
+    · exact (h1.trans (keep_uaPostSplit s strat tok)).trans (hsd _)
     · exact h1
   exact h2.trans ((AddrKeep.writeSlot _ _ _).trans (AddrKeep.writeSlot _ _ _))
 
@@ -343,12 +354,29 @@ theorem uaNavState_withJ (X : ContractState) e c r a b :
     uaNavState (withJ X e c r) a b = withJ (uaNavState X a b) e c r := by
   unfold uaNavState; simp only [uaFeeState_withJ, uaNewNavAA_withJ, uaNewNavBB_withJ, writeSlot_withJ]
 
+theorem uaFullSplitState_withJ (X : ContractState) e c r :
+    uaFullSplitState (withJ X e c r) = withJ (uaFullSplitState X) e c r := by
+  unfold uaFullSplitState
+  simp only [withJ_readSlot]
+  split
+  · simp only [writeSlot_withJ]
+  · rfl
+
+theorem uaPostSplit_withJ (X : ContractState) e c r a b :
+    uaPostSplit (withJ X e c r) a b = withJ (uaPostSplit X a b) e c r := by
+  unfold uaPostSplit
+  simp only [uaNav_withJ, uaNavState_withJ, uaFullSplitState_withJ]
+  by_cases h : (uaNav X a b == 0) = true
+  · rw [if_pos h, if_pos h]
+  · rw [if_neg h, if_neg h]
+
 theorem updateAccountingState_withJ (sd : ContractState → ContractState)
     (hsd : ∀ X e c r, sd (withJ X e c r) = withJ (sd X) e c r)
     (X : ContractState) e c r a b :
     updateAccountingState sd (withJ X e c r) a b = withJ (updateAccountingState sd X a b) e c r := by
   unfold updateAccountingState
-  simp only [uaShutdown_withJ, uaNavState_withJ, uaAA_withJ, uaBB_withJ, uaNav_withJ, writeSlot_withJ]
+  simp only [uaShutdown_withJ, uaNavState_withJ, uaPostSplit_withJ, uaAA_withJ, uaBB_withJ, uaNav_withJ,
+    writeSlot_withJ]
   split
   · rw [hsd]; rfl
   · rfl
@@ -429,6 +457,7 @@ theorem deposit_success {ctx : Contracts.ExecutableCallContext} {strat tok aa bb
     have hw1 := (hw.of_keep hk).withJ' (e := e1) (c := c1) (r := r1)
     have hthis : (withJ (updateAccountingState sdParent s strat tok) e1 c1 r1).thisAddress = s.thisAddress :=
       hk.this_eq
+    simp only [IdleCDOCreditVault._depositInStrategy, bind_assoc_c, pure_bind_c] at h
     obtain ⟨hmin, hJc⟩ := depositCore_success (u := withJ (updateAccountingState sdParent s strat tok) e1 c1 r1)
       (tr := tr) (href_of_keep href (hk.trans (keep_withJ _ e1 c1 r1))) hw1
       (fun e => htr (hthis.symm.trans e)) h

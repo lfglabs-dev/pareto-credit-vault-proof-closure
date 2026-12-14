@@ -31,12 +31,70 @@ abbrev isBBDepositEnabledSlot : Nat := IdleCDOCreditVault.isBBDepositEnabled.slo
 abbrev isDepositDuringEpochDisabledSlot : Nat := IdleCDOEpochVariant.isDepositDuringEpochDisabled.slot
 abbrev isEpochRunningSlot : Nat := IdleCDOEpochVariant.isEpochRunning.slot
 
-/-- The mid-epoch deposit gate: `_checkNotAllowed` reverts exactly when this is `true`. -/
+/-- The mid-epoch deposit gate: `_checkNotAllowed` / `revert NotAllowed()` triggers
+exactly when this is `true`. -/
 def ddGateBad (s : ContractState) (tr : Address) : Bool :=
-  ((tr == s.readAddrSlot IdleCDOCreditVault.BBTranche.slot && s.readSlot isBBDepositEnabledSlot == 0) ||
+  (tr != s.readAddrSlot aaTrancheSlot ||
     s.readSlot isDepositDuringEpochDisabledSlot != 0 || s.readSlot skipDefaultCheckSlot != 0 ||
     s.readSlot isProgrammableBorrowerSlot != 0 || s.readSlot isAYSActiveSlot != 0 ||
+    s.readSlot isBBDepositEnabledSlot != 0 ||
+    supplyAt s (s.readAddrSlot IdleCDOCreditVault.BBTranche.slot) != 0 ||
+    strategyUnscaledAprValue s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot) == 0 ||
     s.readSlot isEpochRunningSlot == 0 || s.blockTimestamp >= s.readSlot epochEndDateSlot)
+
+/-- Value of `IdleCDOEpochVariant._isSingleTrancheFixedRate`. -/
+def ddIsSingleTrancheFixedRateValue (X : ContractState) (strat : Address) : Bool :=
+  !(X.readSlot isProgrammableBorrowerSlot != 0 || X.readSlot isAYSActiveSlot != 0 ||
+    X.readSlot isBBDepositEnabledSlot != 0) &&
+  !(supplyAt X (X.readAddrSlot IdleCDOCreditVault.BBTranche.slot) != 0) &&
+  (strategyUnscaledAprValue X strat != 0)
+
+theorem isSingleTrancheFixedRate_value {strat : Address} {s t : ContractState} {v : Bool}
+    (hne : s.thisAddress ≠ strat)
+    (h : IdleCDOEpochVariant._isSingleTrancheFixedRate strat s = .success v t) :
+    v = ddIsSingleTrancheFixedRateValue s strat ∧ Jrnl s t := by
+  unfold IdleCDOEpochVariant._isSingleTrancheFixedRate at h
+  ggetK pb hpb
+  ggetK ays hays
+  ggetK bbe hbbe
+  by_cases h1 : (pb != 0 || ays != 0 || bbe != 0) = true
+  · rw [if_pos h1] at h
+    obtain ⟨rfl, rfl⟩ := pure_success.mp h
+    refine ⟨?_, Jrnl.refl _⟩
+    unfold ddIsSingleTrancheFixedRateValue
+    rw [hpb, hays, hbbe] at h1
+    have h1' : (s.readSlot isProgrammableBorrowerSlot != 0 || s.readSlot isAYSActiveSlot != 0 ||
+        s.readSlot isBBDepositEnabledSlot != 0) = true := h1
+    simp [h1']
+  · rw [if_neg h1] at h
+    gaddrK bbT hbbT
+    peel bbs s1 hbbs
+    obtain ⟨hbbsv, c0, r0, rfl⟩ := trancheSupply_inv hbbs
+    by_cases h2 : (bbs != 0) = true
+    · rw [if_pos h2] at h
+      obtain ⟨rfl, rfl⟩ := pure_success.mp h
+      refine ⟨?_, frame_jrnl ⟨c0, r0, rfl⟩⟩
+      unfold ddIsSingleTrancheFixedRateValue
+      rw [hpb, hays, hbbe] at h1
+      rw [hbbsv, hbbT] at h2
+      have h2' : (supplyAt s (s.readAddrSlot IdleCDOCreditVault.BBTranche.slot) != 0) = true := h2
+      simp [h2']
+    · rw [if_neg h2] at h
+      simp only [IdleCDOEpochVariant._getUnscaledApr, bind_assoc_c, pure_bind_c] at h
+      peel apr s2 hapr
+      obtain ⟨haprv, haprj⟩ := strategyUnscaledApr_value (by exact hne) hapr
+      obtain ⟨rfl, rfl⟩ := pure_success.mp h
+      obtain ⟨e2, c2, r2, rfl⟩ := haprj.exists'
+      refine ⟨?_, rfl⟩
+      unfold ddIsSingleTrancheFixedRateValue
+      rw [hpb, hays, hbbe] at h1
+      rw [hbbsv, hbbT] at h2
+      have h1' : (s.readSlot isProgrammableBorrowerSlot != 0 || s.readSlot isAYSActiveSlot != 0 ||
+          s.readSlot isBBDepositEnabledSlot != 0) = false := Bool.eq_false_iff.mpr h1
+      have h2' : (supplyAt s (s.readAddrSlot IdleCDOCreditVault.BBTranche.slot) != 0) = false :=
+        Bool.eq_false_iff.mpr h2
+      have haprv' : apr = strategyUnscaledAprValue s strat := haprv
+      simp [h1', h2', haprv']
 
 /-- The strategy's borrower address, seen from the CDO. -/
 def strategyBorrowerValue (s : ContractState) (strat : Address) : Address :=
@@ -117,35 +175,26 @@ def ddExpectedInt (X : ContractState) : Uint256 :=
     EVM.Uint256.sub (X.readSlot expectedEpochInterestSlot) (X.readSlot pendingWithdrawFeesSlot)
   else 0
 
-/-- `_projectedTrancheNAV(interest, tranche, amount)`: the interest enters the projected NAV net of
-the performance fee, charged on the interest in excess of the epoch's management fees (the projected
-fee plus `unclaimedFees` accrued since `openingUnclaimedFees`). -/
-def projectedTrancheNAVValue (X : ContractState) (interest : Uint256) (tr : Address) (amount : Uint256) : Uint256 :=
-  let savedSum := EVM.Uint256.add (X.readSlot lastNAVAASlot) (X.readSlot lastNAVBBSlot)
-  let nav := EVM.Uint256.add savedSum amount
-  let trancheNAV := EVM.Uint256.add (lastSavedNAVValue X tr) amount
+/-- `_projectedTrancheNAV(interest, amount)`: projected AA NAV after net interest
+and management fees (charging the performance fee on interest in excess of the epoch's
+management fees, i.e., projected fee plus `unclaimedFees` accrued since `openingUnclaimedFees`). -/
+def projectedTrancheNAVValue (X : ContractState) (interest : Uint256) (amount : Uint256) : Uint256 :=
+  let nav := EVM.Uint256.add (X.readSlot lastNAVAASlot) amount
   let rem := ddRemaining X X.blockTimestamp
   let managementFees := managementFeeValue X nav rem
   let epochMgmtFees := EVM.Uint256.sub (EVM.Uint256.add managementFees (X.readSlot unclaimedFeesSlot))
     (X.readSlot IdleCDOEpochVariant.openingUnclaimedFees.slot)
   let netInterest := EVM.Uint256.sub interest (performanceFeeValue X interest epochMgmtFees)
-  let netNav := EVM.Uint256.sub (EVM.Uint256.add nav netInterest) managementFees
-  let gain := (virtualPriceValue X tr netNav nav trancheNAV managementFees).2
-  Core.Int256.toUint256 (Core.Int256.add (toInt256 trancheNAV) gain)
+  let navWithInt := EVM.Uint256.add nav netInterest
+  EVM.Uint256.sub navWithInt managementFees
 
-theorem projectedTrancheNAV_value {interest : Uint256} {tr : Address} {amount : Uint256}
+theorem projectedTrancheNAV_value {interest : Uint256} {amount : Uint256}
     {s t : ContractState} {v : Uint256}
-    (h : IdleCDOEpochVariant._projectedTrancheNAV interest tr amount s = .success v t) :
-    v = projectedTrancheNAVValue s interest tr amount ∧ Frame s t := by
+    (h : IdleCDOEpochVariant._projectedTrancheNAV interest amount s = .success v t) :
+    v = projectedTrancheNAVValue s interest amount ∧ Frame s t := by
   unfold IdleCDOEpochVariant._projectedTrancheNAV at h
   ggetK la hla
-  ggetK lb hlb
-  astepK ss hss
   astepK nv hnv
-  peel lt s1 hlt
-  obtain ⟨hltv, hlts⟩ := lastSavedNAV_value hlt
-  subst s1
-  astepK tn htn
   ggetK eed heed
   peel now s2 hnow
   obtain ⟨hnowv, hnows⟩ := blockTimestamp_inv hnow
@@ -164,25 +213,19 @@ theorem projectedTrancheNAV_value {interest : Uint256} {tr : Address} {amount : 
   have hpfv' : pf = performanceFeeValue s interest emf := hpfv
   astepK ni hni
   astepK nwi hnwi
-  astepK nn hnn
-  peel vpg s4 hvpg
-  obtain ⟨hvpgv, c1, r1, rfl⟩ := virtualPrice_value hvpg
-  astepE pr hpr
+  astepK pr hpr
   obtain ⟨hv, rfl⟩ := pure_success.mp h
-  refine ⟨?_, _, _, withCallsRd_withCallsRd s c0 r0 c1 r1⟩
+  refine ⟨?_, c0, r0, rfl⟩
   subst hv
-  simp only [virtualPriceValue_withCallsRd] at hvpgv
-  have hgain : vpg.2 = (virtualPriceValue s tr nn nv tn mf).2 := congrArg Prod.snd hvpgv
-  rw [hpr, hgain, hnn, hnwi, hni, hpfv', hemf, hmpu, huf', houf', hmfv, hrm, heed, hnowv, htn, hltv, hnv, hss,
-    hla, hlb]
+  rw [hpr, hnwi, hni, hpfv', hemf, hmpu, huf', houf', hmfv, hrm, heed, hnowv, hnv, hla]
   rfl
 
 /-- Shares minted by a mid-epoch deposit (`depositDuringEpoch`). -/
-def ddMinted (X : ContractState) (strat tr : Address) (amount now ts : Uint256) : Uint256 :=
+def ddMinted (X : ContractState) (strat _tr : Address) (amount now ts : Uint256) : Uint256 :=
   let expectedInt := ddExpectedInt X
-  let expectedFinal := projectedTrancheNAVValue X expectedInt tr 0
+  let expectedFinal := projectedTrancheNAVValue X expectedInt 0
   let totalExpectedInt := EVM.Uint256.add expectedInt (ddInterest X strat amount now)
-  let postProjected := projectedTrancheNAVValue X totalExpectedInt tr amount
+  let postProjected := projectedTrancheNAVValue X totalExpectedInt amount
   let deltaProjected := EVM.Uint256.sub postProjected expectedFinal
   EVM.Uint256.div (EVM.Uint256.mul deltaProjected ts) expectedFinal
 
@@ -197,8 +240,8 @@ def ddTailState (X : ContractState) (strat tr snd : Address) (amount now ts : Ui
 @[simp] theorem ddRemaining_withJ (X : ContractState) e c r n : ddRemaining (withJ X e c r) n = ddRemaining X n := rfl
 @[simp] theorem ddInterest_withJ (X : ContractState) e c r a b c' : ddInterest (withJ X e c r) a b c' = ddInterest X a b c' := rfl
 @[simp] theorem ddExpectedInt_withJ (X : ContractState) e c r : ddExpectedInt (withJ X e c r) = ddExpectedInt X := rfl
-@[simp] theorem projectedTrancheNAVValue_withJ (X : ContractState) e c r a b c' :
-    projectedTrancheNAVValue (withJ X e c r) a b c' = projectedTrancheNAVValue X a b c' := rfl
+@[simp] theorem projectedTrancheNAVValue_withJ (X : ContractState) e c r a b :
+    projectedTrancheNAVValue (withJ X e c r) a b = projectedTrancheNAVValue X a b := rfl
 @[simp] theorem ddMinted_withJ (X : ContractState) e c r a b c' d f : ddMinted (withJ X e c r) a b c' d f = ddMinted X a b c' d f := rfl
 
 theorem ddTail_success {ctx : Contracts.ExecutableCallContext} {strat tok aa bb tr : Address}
@@ -223,9 +266,9 @@ theorem ddTail_success {ctx : Contracts.ExecutableCallContext} {strat tok aa bb 
         expectedInt := netExpected
       else
         expectedInt := 0
-      let expectedFinal ← IdleCDOEpochVariant._projectedTrancheNAV expectedInt tr 0
+      let expectedFinal ← IdleCDOEpochVariant._projectedTrancheNAV expectedInt 0
       let totalExpectedInt ← Stdlib.Math.addPanic expectedInt interest
-      let postProjected ← IdleCDOEpochVariant._projectedTrancheNAV totalExpectedInt tr amount
+      let postProjected ← IdleCDOEpochVariant._projectedTrancheNAV totalExpectedInt amount
       let deltaProjected ← Stdlib.Math.subPanic postProjected expectedFinal
       let numerator ← Stdlib.Math.mulPanic deltaProjected ts
       let _minted ← Stdlib.Math.divPanic numerator expectedFinal
@@ -382,23 +425,32 @@ theorem depositDuringEpoch_success {ctx : Contracts.ExecutableCallContext} {stra
     (tr = aa ∨ tr = bb) ∧ ddGateBad s tr = false ∧ (amount ≠ 0 → supplyAt s tr ≠ 0) ∧
     v = ddReturn s strat tok tr amount ∧ Jrnl (ddState s strat tok tr amount) t := by
   unfold IdleCDOEpochVariant.depositDuringEpoch at h
-  peel _c1 s1 hc1
-  obtain ⟨htr0, hs1⟩ := checkTranche_success hc1
-  obtain rfl := hs1.symm
-  have htr : tr = aa ∨ tr = bb := by
-    rcases htr0 with e | e
-    · exact Or.inl (e.trans hw.aa_eq)
-    · exact Or.inr (e.trans hw.bb_eq)
-  have hne_tr : s.thisAddress ≠ tr := by
-    rcases htr with e | e
-    · rw [e]; exact hw.ne_aa
-    · rw [e]; exact hw.ne_bb
-  gaddrK bbT hbb
-  ggetK e1 h1
+  gaddrK aaT haa
   ggetK e2 h2
   ggetK e3 h3
-  ggetK e4 h4
-  ggetK e5 h5
+  have hc1b : (tr != aaT || e2 != 0 || e3 != 0) = false := by
+    by_cases hb0 : (tr != aaT || e2 != 0 || e3 != 0) = true
+    · rw [if_pos hb0] at h
+      peel _rev _sr hrev
+      exact absurd hrev revertCustomError_not_success
+    · exact Bool.eq_false_iff.mpr hb0
+  rw [hc1b] at h
+  simp only [Bool.false_eq_true, if_false, pure_bind_c] at h
+  have htr0 : tr = aaT := by
+    by_cases htr_eq : tr = aaT
+    · exact htr_eq
+    · have hne_b : (tr != aaT) = true := bne_iff_ne.mpr htr_eq
+      simp [hne_b] at hc1b
+  have htr : tr = aa ∨ tr = bb := Or.inl (htr0.trans (haa.trans hw.aa_eq))
+  have hne_tr : s.thisAddress ≠ tr := by
+    rw [htr0.trans (haa.trans hw.aa_eq)]
+    exact hw.ne_aa
+  gaddrK st hst
+  have hst' : st = strat := hst.trans hw.strat_eq
+  rw [hst'] at h
+  peel sf s_sf hsf
+  obtain ⟨hsfv, hsfj⟩ := isSingleTrancheFixedRate_value hw.ne_strat hsf
+  obtain ⟨e_sf, c_sf, r_sf, rfl⟩ := hsfj.exists'
   ggetK e6 h6
   peel now s2 hnow
   obtain ⟨hnowv, hs2⟩ := ParetoCreditVault.Audit.Common.Exec.blockTimestamp_inv hnow
@@ -407,35 +459,57 @@ theorem depositDuringEpoch_success {ctx : Contracts.ExecutableCallContext} {stra
   peel _g s3 hg
   obtain ⟨hgb, hs3⟩ := checkNotAllowed_success hg
   obtain rfl := hs3.symm
+  have hsf_true : sf = true := by
+    cases sf
+    · simp at hgb
+    · rfl
+  have hsfv' : ddIsSingleTrancheFixedRateValue s strat = true := hsfv.symm.trans hsf_true
   have hgate : ddGateBad s tr = false := by
     unfold ddGateBad
-    rw [hnowv, heed, h1, h2, h3, h4, h5, h6, hbb] at hgb
-    exact hgb
+    unfold ddIsSingleTrancheFixedRateValue at hsfv'
+    rw [← hw.strat_eq] at hsfv'
+    rw [haa, h2, h3] at hc1b
+    rw [h6, hnowv, heed] at hgb
+    simp only [Bool.and_eq_true, Bool.not_eq_true'] at hsfv'
+    simp only [Bool.or_eq_false_iff] at hc1b hgb ⊢
+    rcases hc1b with ⟨⟨hc1a, hc1b'⟩, hc1c⟩
+    rcases hsfv' with ⟨⟨hsf1, hsf2⟩, hsf3⟩
+    simp only [Bool.or_eq_false_iff] at hsf1
+    rcases hsf1 with ⟨⟨hsf1a, hsf1b⟩, hsf1c⟩
+    rcases hgb with ⟨⟨_, hgb2⟩, hgb3⟩
+    have hsf4 : (strategyUnscaledAprValue s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot) == 0) = false := by
+      cases hu : (strategyUnscaledAprValue s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot) == 0)
+      · rfl
+      · exfalso
+        have hsf3' : (!(strategyUnscaledAprValue s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot) == 0)) = true := hsf3
+        rw [hu] at hsf3'
+        cases hsf3'
+    exact ⟨⟨⟨⟨⟨⟨⟨⟨⟨hc1a, hc1b'⟩, hc1c⟩, hsf1a⟩, hsf1b⟩, hsf1c⟩, hsf2⟩, hsf4⟩, hgb2⟩, hgb3⟩
   peel snd s4 hsnd
   obtain ⟨rfl, hs4⟩ := msgSender_inv hsnd
   obtain rfl := hs4.symm
   peel al s5 hal
-  obtain ⟨hal1, hal2⟩ := isWalletAllowed_true hkey hal
+  obtain ⟨hal1, hal2⟩ := isWalletAllowed_true (by simpa using hkey) hal
   obtain rfl := hal2.symm
   subst hal1
   rw [if_pos rfl] at h
-  simp only [pure_bind_c] at h
   by_cases hz : (amount == 0) = true
   · rw [if_pos hz] at h
     obtain ⟨hv, ht⟩ := pure_success.mp h
     subst hv
     refine ⟨htr, hgate, fun hne => absurd hz (by simpa using hne), ?_, ?_⟩
     · unfold ddReturn; rw [if_pos hz]
-    · unfold ddState; rw [if_pos hz]; rw [← ht]; exact Jrnl.refl _
+    · unfold ddState; rw [if_pos hz]; rw [← ht]; rfl
   · rw [if_neg hz] at h
     peel ts s6 hts
     obtain ⟨htsv, hts6⟩ := trancheSupply_inv hts
     obtain ⟨c0, r0, rfl⟩ := frame_withJ hts6
+    simp only [withJ_withJ] at h hts6
     peel _n s7 hn
     obtain ⟨hnb, hns⟩ := checkNotAllowed_success hn
     obtain rfl := hns.symm
     peel _sk s8 hskim
-    have hJs := skim_success (href_of_keep href (keep_withJ s s.events c0 r0)) (hw.withJ') hskim
+    have hJs := skim_success (href_of_keep href (keep_withJ s e_sf c0 r0)) (hw.withJ') hskim
     rw [skimState_withJ] at hJs
     obtain ⟨e0, c0', r0', rfl⟩ := hJs.of_withJ.exists'
     have hAB : s.thisAddress.toNat ≠ (s.readAddrSlot tokenAddrSlot).toNat := fun e =>
@@ -481,12 +555,14 @@ theorem depositDuringEpoch_success {ctx : Contracts.ExecutableCallContext} {stra
       (snd := s.sender) hrefX hwX (by rw [hthisX]; exact hne_tr) hsndX h
     rw [ddMinted_withJ] at hmv
     rw [ddTailState_withJ] at hJt
+    have hnowv' : now = s.blockTimestamp := hnowv
+    have htsv' : ts = supplyAt s tr := by simpa [supplyAt] using htsv
     refine ⟨htr, hgate, fun _ => ?_, ?_, ?_⟩
-    · rw [← htsv]
+    · rw [← htsv']
       intro h0
       rw [h0] at hnb
       exact absurd hnb (by decide)
-    · unfold ddReturn; rw [if_neg hz, ← hnowv, ← htsv]; exact hmv
-    · unfold ddState; rw [if_neg hz, ← hnowv, ← htsv]; exact hJt.of_withJ
+    · unfold ddReturn; rw [if_neg hz, ← hnowv', ← htsv']; exact hmv
+    · unfold ddState; rw [if_neg hz, ← hnowv', ← htsv']; exact hJt.of_withJ
 
 end ParetoCreditVault.Audit.Verity.Source.Steps

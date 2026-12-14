@@ -46,6 +46,7 @@ verity_contract GuardedLaunchUpgradable is Initializable, OwnableUpgradeable, Re
     error Is0()
     error ContractLimitReached()
     error NotAuthorized()
+    error StrategyTokenProtected()
 
   interfaces
     interface IERC20Upgradeable where
@@ -114,9 +115,19 @@ verity_contract GuardedLaunchUpgradable is Initializable, OwnableUpgradeable, Re
     _checkOnlyOwner
     setStorage limit _limit
 
-  -- L71-74: `transferToken(address _token, uint256 _value) external`
+  -- L91: `_protectedStrategyToken() internal view virtual returns (address)` (abstract in Solidity).
+  function internal virtual _protectedStrategyToken () : Address := do
+    require false "GuardedLaunchUpgradable: abstract _protectedStrategyToken"
+    return zeroAddress
+
+  -- L68-72: `transferToken(address _token, uint256 _value) external`
   function allow_post_interaction_writes reentrancy_trusted transferToken (_token : IERC20Upgradeable, _value : Uint256) : Unit := do
     _checkOnlyOwner
+    let protectedToken ← _protectedStrategyToken
+    if _token == protectedToken then
+      revert StrategyTokenProtected()
+    else
+      pure ()
     let recovery ← getStorageAddr governanceRecoveryFund
     let ok ← _token.transfer recovery _value
     require ok "SafeERC20: ERC20 operation did not succeed"

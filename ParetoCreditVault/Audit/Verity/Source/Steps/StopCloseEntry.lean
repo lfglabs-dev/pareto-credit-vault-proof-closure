@@ -71,7 +71,7 @@ theorem stopS2_close_noLoss_success {ctx : Contracts.ExecutableCallContext}
         (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)) 0 u = .success () t := by
   unfold stopAccrualState
   generalize hX : managementAccruedState s strat = X
-  simp only [stopS2, Bool.false_and, Bool.false_eq_true, if_false, pure_bind_c] at h
+  simp only [stopS2, pure_bind_c] at h
   peel ignored v haccrue
   cases ignored
   have hj := frame_jrnl (accrueManagementFee_value href hI.base.this_ne_strat
@@ -124,8 +124,7 @@ theorem stopS1_close_success {ctx : Contracts.ExecutableCallContext}
       stopS2 ctx apr 0 true strat 1 (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
         (EVM.Uint256.add (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot)
           (stopCloseBorrowed s strat tok)) (stopCloseBorrowed s strat tok)
-        (EVM.Uint256.sub (EVM.Uint256.add (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot)
-          (stopCloseBorrowed s strat tok)) (stopCloseBorrowed s strat tok)) false
+        (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot) false
         (EVM.Uint256.add (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot)
           (stopCloseBorrowed s strat tok))
         (s.storageWords (.contractSlot strat.toNat IdleCreditVault.pendingWithdraws.slot)) PUnit.unit u = .success () t := by
@@ -155,6 +154,8 @@ theorem stopS1_close_success {ctx : Contracts.ExecutableCallContext}
   obtain ⟨hresolved, hw⟩ := hresolve'
   subst resolved
   subst w
+  have htf : (true == false) = false := by decide
+  simp only [htf, Bool.false_and, Bool.false_eq_true, if_false, pure_bind_c] at h
   peel isProg2 w2 hprog2
   obtain ⟨hisProg2, hw2⟩ := getStorage_inv hprog2
   subst isProg2
@@ -228,11 +229,6 @@ theorem stopS1_close_success {ctx : Contracts.ExecutableCallContext}
   subst ue
   have heval := request_add_value hea
   rw [heval] at h
-  peel gross ug hgross
-  obtain ⟨hga, hug⟩ := subU_success.mp hgross
-  subst ug
-  have hgval := request_sub_value hga
-  rw [hgval] at h
   peel minted um hminted
   obtain ⟨-, hum⟩ := getStorage_inv hminted
   subst um
@@ -251,9 +247,8 @@ theorem stopCloseBorrowed_withJ (s : ContractState) e c r (strat tok : Address) 
   rw [stopPreparationState_withJ]
   rfl
 
-def stopCloseGross (s : ContractState) (strat tok : Address) : Uint256 :=
-  EVM.Uint256.sub (EVM.Uint256.add (s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot)
-    (stopCloseBorrowed s strat tok)) (stopCloseBorrowed s strat tok)
+def stopCloseGross (s : ContractState) (_strat _tok : Address) : Uint256 :=
+  s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot
 
 def stopClosePrefixState (s : ContractState) (strat tok : Address) : ContractState :=
   stopAccrualState (stopPreparationState s strat tok) strat

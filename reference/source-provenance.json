@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "repository": "Idle-Labs/idle-tranches",
-  "commit": "508955c350a2094c6f9a83617b57e96bb5d305ba",
+  "commit": "4b5b4a5b9077e7b24397fb2a03f0d2997cb5c274",
   "roots": [
     "contracts/IdleCDOCreditVault.sol",
     "contracts/IdleCDOEpochVariant.sol",
@@ -237,20 +237,20 @@
     {
       "path": "contracts/GuardedLaunchUpgradable.sol",
       "source_unit": "contracts/GuardedLaunchUpgradable.sol",
-      "sha256": "4609c365ebd1b689a93992e8b31130fc759f3946e57061737dc9636f83ef357a",
-      "git_blob": "9d3cf20b97904f5430acd36b2641497cd405638f"
+      "sha256": "549f83089375bbb36071877c3f1cc0f7c9e0ffeb0ae9aac728d8781749763aa6",
+      "git_blob": "7726bbe1d4e6fcdf93063e17dfc154617f52b399"
     },
     {
       "path": "contracts/IdleCDOCreditVault.sol",
       "source_unit": "contracts/IdleCDOCreditVault.sol",
-      "sha256": "0062baf09b4b5cda2aae4e1c1d367ca9d18ac8d2deaf923b4aca549ead3147af",
-      "git_blob": "f22a1dc1be204df95085d725b9b9a8bdec0fd391"
+      "sha256": "150d9e04a0af07f09e8803c0da51ff0a302ac636ce30abb96f62f586e7b69d46",
+      "git_blob": "7fcdb1fab3e37382dd87b418e6f401888c152aa3"
     },
     {
       "path": "contracts/IdleCDOEpochVariant.sol",
       "source_unit": "contracts/IdleCDOEpochVariant.sol",
-      "sha256": "8bff58b04dc0bba4ad038919b6adf81eb2b4ac2c6d21dc5a9b24d1d41bd5d778",
-      "git_blob": "ea22f9323f363c638849e82bfbbd20041530ecb4"
+      "sha256": "a45a701d91174d6285cb6c2885fa6d7774e730f8a0a2ecad2849aa06eca70ad5",
+      "git_blob": "0dc2a5f8511ea0daf556d8b8bb7b0d8e17bd6cb1"
     },
     {
       "path": "contracts/IdleCDOStorage.sol",
@@ -291,8 +291,8 @@
     {
       "path": "contracts/strategies/idle/IdleCreditVault.sol",
       "source_unit": "contracts/strategies/idle/IdleCreditVault.sol",
-      "sha256": "59c426279175ce63ef41af54ca8fd196a9f6aa6e713339bf143adbfdfa7cdcf0",
-      "git_blob": "b3a3cfc44721eef7893300248f140f4ebb06d4e5"
+      "sha256": "2e9efaaae9a075947d02363a981834964031ccb36bda2a82b8f5e056ccf8c831",
+      "git_blob": "f7bb921a39ba171ac2f38f1ee70f8dc699b2f75f"
     }
   ],
   "boundary": "Exact build import closure. Inclusion does not claim modeled behavior."

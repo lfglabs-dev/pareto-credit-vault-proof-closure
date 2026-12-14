@@ -24,23 +24,33 @@ theorem depositDuringEpoch_success (base : Contracts.ExecutableCallContext)
   let ctx := context base allowed fails
   have href := context_refines href allowed fails
   unfold Cdo.IdleCDOEpochVariantKeyring.depositDuringEpoch at h
-  peel _c1 s1 hc1
-  obtain ⟨htr0, hs1⟩ := checkTranche_success hc1
-  obtain rfl := hs1.symm
-  have htr : tr = aa ∨ tr = bb := by
-    rcases htr0 with e | e
-    · exact Or.inl (e.trans hw.aa_eq)
-    · exact Or.inr (e.trans hw.bb_eq)
-  have hne_tr : s.thisAddress ≠ tr := by
-    rcases htr with e | e
-    · rw [e]; exact hw.ne_aa
-    · rw [e]; exact hw.ne_bb
-  gaddrK bbT hbb
-  ggetK e1 h1
+  gaddrK aaT haa
   ggetK e2 h2
   ggetK e3 h3
-  ggetK e4 h4
-  ggetK e5 h5
+  have hc1b : (tr != aaT || e2 != 0 || e3 != 0) = false := by
+    by_cases hb0 : (tr != aaT || e2 != 0 || e3 != 0) = true
+    · rw [if_pos hb0] at h
+      peel _rev _sr hrev
+      exact absurd hrev revertCustomError_not_success
+    · exact Bool.eq_false_iff.mpr hb0
+  rw [hc1b] at h
+  simp only [Bool.false_eq_true, if_false, pure_bind_c] at h
+  have htr0 : tr = aaT := by
+    by_cases htr_eq : tr = aaT
+    · exact htr_eq
+    · have hne_b : (tr != aaT) = true := bne_iff_ne.mpr htr_eq
+      simp [hne_b] at hc1b
+  have htr : tr = aa ∨ tr = bb := Or.inl (htr0.trans (haa.trans hw.aa_eq))
+  have hne_tr : s.thisAddress ≠ tr := by
+    rw [htr0.trans (haa.trans hw.aa_eq)]
+    exact hw.ne_aa
+  gaddrK st hst
+  have hst' : st = strat := hst.trans hw.strat_eq
+  rw [hst'] at h
+  rw [show Cdo.IdleCDOEpochVariantKeyring._isSingleTrancheFixedRate = Cdo.IdleCDOEpochVariant._isSingleTrancheFixedRate from rfl] at h
+  peel sf s_sf hsf
+  obtain ⟨hsfv, hsfj⟩ := isSingleTrancheFixedRate_value hw.ne_strat hsf
+  obtain ⟨e_sf, c_sf, r_sf, rfl⟩ := hsfj.exists'
   ggetK e6 h6
   peel now s2 hnow
   obtain ⟨hnowv, hs2⟩ := ParetoCreditVault.Audit.Common.Exec.blockTimestamp_inv hnow
@@ -49,16 +59,40 @@ theorem depositDuringEpoch_success (base : Contracts.ExecutableCallContext)
   peel _g s3 hg
   obtain ⟨hgb, hs3⟩ := checkNotAllowed_success hg
   obtain rfl := hs3.symm
+  have hsf_true : sf = true := by
+    cases sf
+    · simp at hgb
+    · rfl
+  have hsfv' : ddIsSingleTrancheFixedRateValue s strat = true := hsfv.symm.trans hsf_true
   have hgate : ddGateBad s tr = false := by
     unfold ddGateBad
-    rw [hnowv, heed, h1, h2, h3, h4, h5, h6, hbb] at hgb
-    exact hgb
+    unfold ddIsSingleTrancheFixedRateValue at hsfv'
+    rw [← hw.strat_eq] at hsfv'
+    rw [haa, h2, h3] at hc1b
+    rw [h6, hnowv, heed] at hgb
+    simp only [Bool.and_eq_true, Bool.not_eq_true'] at hsfv'
+    simp only [Bool.or_eq_false_iff] at hc1b hgb ⊢
+    rcases hc1b with ⟨⟨hc1a, hc1b'⟩, hc1c⟩
+    rcases hsfv' with ⟨⟨hsf1, hsf2⟩, hsf3⟩
+    simp only [Bool.or_eq_false_iff] at hsf1
+    rcases hsf1 with ⟨⟨hsf1a, hsf1b⟩, hsf1c⟩
+    rcases hgb with ⟨⟨_, hgb2⟩, hgb3⟩
+    have hsf4 : (strategyUnscaledAprValue s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot) == 0) = false := by
+      cases hu : (strategyUnscaledAprValue s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot) == 0)
+      · rfl
+      · exfalso
+        have hsf3' : (!(strategyUnscaledAprValue s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot) == 0)) = true := hsf3
+        rw [hu] at hsf3'
+        cases hsf3'
+    exact ⟨⟨⟨⟨⟨⟨⟨⟨⟨hc1a, hc1b'⟩, hc1c⟩, hsf1a⟩, hsf1b⟩, hsf1c⟩, hsf2⟩, hsf4⟩, hgb2⟩, hgb3⟩
   peel snd s4 hsnd
   obtain ⟨rfl, hs4⟩ := msgSender_inv hsnd
   obtain rfl := hs4.symm
   peel al s5 hal
-  obtain ⟨ha, hf⟩ := wallet_success base allowed fails s.sender hal
-  obtain ⟨cg, rg, rfl⟩ := hf
+  obtain ⟨ha, cg, rg, hhal⟩ := wallet_success base allowed fails s.sender hal
+  simp only [withJ_readAddrSlot, withJ_readSlot, withJ_sender] at ha
+  rw [withCallsRd_withJ] at hhal
+  subst hhal
   have ht : al = true := by
     cases he : al
     · rw [he, if_neg (by decide)] at h
@@ -75,7 +109,6 @@ theorem depositDuringEpoch_success (base : Contracts.ExecutableCallContext)
       rw [if_neg hk'] at ha
       exact ha.symm.trans ht
   rw [ht, if_pos rfl] at h
-  simp only [pure_bind_c] at h
   refine ⟨hallowed, ?_⟩
   by_cases hz : (amount == 0) = true
   · rw [if_pos hz] at h
@@ -83,17 +116,18 @@ theorem depositDuringEpoch_success (base : Contracts.ExecutableCallContext)
     subst hv
     refine ⟨htr, hgate, fun hne => absurd hz (by simpa using hne), ?_, ?_⟩
     · unfold ddReturn; rw [if_pos hz]
-    · unfold ddState; rw [if_pos hz]; rw [← ht]; exact jrnl_withJ _ _ _ _
+    · unfold ddState; rw [if_pos hz]; rw [← ht]; rfl
   · rw [if_neg hz] at h
     peel ts s6 hts
     obtain ⟨htsv, hts6⟩ := trancheSupply_inv hts
     change ts = supplyAt s tr at htsv
     obtain ⟨c0, r0, rfl⟩ := frame_withJ hts6
+    simp only [withJ_withJ] at h
     peel _n s7 hn
     obtain ⟨hnb, hns⟩ := checkNotAllowed_success hn
     obtain rfl := hns.symm
     peel _sk s8 hskim
-    have hJs := skim_success (href_of_keep href (keep_withJ s s.events c0 r0)) (hw.withJ') hskim
+    have hJs := skim_success (href_of_keep href (keep_withJ s e_sf c0 r0)) (hw.withJ') hskim
     rw [skimState_withJ] at hJs
     obtain ⟨e0, c0', r0', rfl⟩ := hJs.of_withJ.exists'
     have hAB : s.thisAddress.toNat ≠ (s.readAddrSlot tokenAddrSlot).toNat := fun e =>
@@ -139,13 +173,15 @@ theorem depositDuringEpoch_success (base : Contracts.ExecutableCallContext)
       (snd := s.sender) hrefX hwX (by rw [hthisX]; exact hne_tr) hsndX h
     rw [ddMinted_withJ] at hmv
     rw [ddTailState_withJ] at hJt
+    have hnowv' : now = s.blockTimestamp := hnowv
+    have htsv' : ts = supplyAt s tr := by simpa [supplyAt] using htsv
     refine ⟨htr, hgate, fun _ => ?_, ?_, ?_⟩
-    · rw [← htsv]
+    · rw [← htsv']
       intro h0
       rw [h0] at hnb
       exact absurd hnb (by decide)
-    · unfold ddReturn; rw [if_neg hz, ← hnowv, ← htsv]; exact hmv
-    · unfold ddState; rw [if_neg hz, ← hnowv, ← htsv]; exact hJt.of_withJ
+    · unfold ddReturn; rw [if_neg hz, ← hnowv', ← htsv']; exact hmv
+    · unfold ddState; rw [if_neg hz, ← hnowv', ← htsv']; exact hJt.of_withJ
 
 theorem depositDuringEpoch_success_zero (base : Contracts.ExecutableCallContext)
     (allowed : Allowed) (fails : Reverts) {strat tok aa bb : Address}

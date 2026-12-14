@@ -34,10 +34,14 @@ EXCLUSIONS (explicit premises, findings unchanged):
   not pinned). Every theorem here observes a `requestWithdraw` step only through
   its SUCCESSFUL generated run (`InterestStep.request`); executions the Solidity
   source accepts but the pinned generated body reverts are not covered until repin.
-* CE-INTEREST-2 — `Interest1Stop.interest2_override_refuted`: a fixed-APR cash
-  override credits below the commitment. The override branch is therefore stated
-  only as its exact interest identity (`stop_branch_override_cash`), never as
-  `CorrectEpochSettlement`; the CE stays `Interest1Stop.interest2_override_refuted` (axioms re-checked in AxiomsTrack/G5).
+* CE-INTEREST-2 — `Interest1Stop.interest2_override_refuted`: on a multi-tranche
+  vault (`isBBDepositEnabled = 1`) with `_newApr = currentApr`, a cash override
+  below `expectedEpochInterest` still credits below the commitment (single-tranche
+  fixed-rate or `_newApr ≠ currentApr` now reverts under `4b5b4a5b90`, see
+  `Interest1Stop.interest2_single_tranche_reverts`). The override branch is
+  therefore stated only as its exact interest identity (`stop_branch_override_cash`),
+  never as `CorrectEpochSettlement`; the CE stays
+  `Interest1Stop.interest2_override_refuted` (axioms re-checked in AxiomsTrack/G5).
 * Combined loss + APR0 principal and loss + override stops are NOT covered by a
   settlement identity here (merged G-2 covers their loss allocation only).
 

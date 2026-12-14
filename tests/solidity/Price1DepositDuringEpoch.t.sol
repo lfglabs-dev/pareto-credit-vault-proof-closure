@@ -69,9 +69,11 @@ contract Price1DepositDuringEpochTest is ParetoVaultFixture {
     assertGe(cdo.priceAA() + p0 / 1e6, p0, "drop > 1 ppm");
   }
 
-  /// Material variant: junior withdraw requests leave a negative `interestForOverUnderPerformance`
-  /// adjustment, so the next epoch's `expectedEpochInterest` (hence `trancheExpected`) is below the
-  /// rate a mid-epoch senior deposit is credited with.
+  /// Material variant (Sherlock-11 remediation): junior withdraw requests leave a negative
+  /// `interestForOverUnderPerformance` adjustment in a 2-tranche vault, which `4b5b4a5`
+  /// (`d350209270`) now eliminates by restricting `depositDuringEpoch` to AA-only single-tranche
+  /// fixed-rate vaults (`_isSingleTrancheFixedRate`). Assert that 2-tranche `depositDuringEpoch`
+  /// reverts with `NotAllowed()`.
   function test_CE_4_materialDropWithJuniorAdjustment() public {
     vm.warp(DEPLOY_TIMESTAMP);
     underlying = new MockERC20("Mock USD", "mUSD", 18);
@@ -104,18 +106,15 @@ contract Price1DepositDuringEpochTest is ParetoVaultFixture {
     assertTrue(int256(uint256(vm.load(address(cdo), bytes32(uint256(300))))) < 0, "negative adjustment (slot 300)");
     _startEpoch();
 
+    uint256 p0 = cdo.priceAA();
+    address aa = cdo.AATranche();
     underlying.mint(bob, 900e18);
     vm.startPrank(bob);
     underlying.approve(address(cdo), 900e18);
-    cdo.depositDuringEpoch(900e18, cdo.AATranche());
+    vm.expectRevert(abi.encodeWithSignature("NotAllowed()"));
+    cdo.depositDuringEpoch(900e18, aa);
     vm.stopPrank();
-    uint256 p0 = cdo.priceAA();
-    vm.prank(owner);
-    cdo.updateAccounting();
-    uint256 p1 = cdo.priceAA();
-    assertGt(p0, p1, "saved AA price dropped");
-    // material: more than 1 basis point (observed between 1 and 10 bp of the price)
-    assertGt((p0 - p1) * 10000, p0, "drop > 1 bp");
+    assertEq(cdo.priceAA(), p0, "saved AA price unchanged when 2-tranche depositDuringEpoch reverts");
   }
 
   // ---------------------------------------------------------------------------------------------

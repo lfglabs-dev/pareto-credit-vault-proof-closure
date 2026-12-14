@@ -24,7 +24,7 @@ theorem successful_shared_multiplier {ctx : Contracts.ExecutableCallContext}
     t.readSlot 222 = finalRecoveryReserve (recoverySnapshot s) recovered ∧
     t.readSlot 223 = finalRecoveryPrice (recoverySnapshot s) (s.readAddrSlot 205) recovered ∧
     nav = bbRecoveryBasis (recoverySnapshot s) (s.readAddrSlot 205)
-      ((recoverySnapshot s).readMap 101 (s.readAddrSlot 205))
+      (cdoContractValueAt (recoverySnapshot s) (s.readAddrSlot 205))
       (activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)) *
       t.readSlot 223 / IdleCreditVault.RECOVERY_FULL := by
   have hc := finalizeDefaultRecovery_channels href hne hSU h
@@ -138,7 +138,7 @@ theorem success_total_basis_nonzero {ctx : Contracts.ExecutableCallContext}
     (hne : s.thisAddress ≠ s.readAddrSlot 205)
     (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
     (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = ContractResult.success nav t) :
-    ((recoverySnapshot s).readMap 101 (s.readAddrSlot 205) +
+    (cdoContractValueAt (recoverySnapshot s) (s.readAddrSlot 205) +
       activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)) +
       pendingClaimBasis (recoverySnapshot s) ≠ 0 := by
   simp only [IdleCreditVault.finalizeDefaultRecovery,bind_assoc_c,pure_bind_c] at h
@@ -171,21 +171,22 @@ theorem success_total_basis_nonzero {ctx : Contracts.ExecutableCallContext}
       obtain ⟨hsource,h⟩ | ⟨hsource,h⟩ := hh
       · peel bad j3 hbad
         exact absurd hbad revertCustomError_not_success
-      · peel activeBalance j3 hbal
-        obtain ⟨rfl,rfl⟩ := getMapping_inv hbal
-        peel activeInterest j3 hinterest
+      · peel activeBalance0 j3 hbal0
         have wi := recoveryInitialized_wiring hinit
         have hr : RefinesPareto ctx (j.readAddrSlot 205) j.thisAddress (j.readAddrSlot 204) := by
           simpa only [wi.1,wi.2.2 205,wi.2.2 204] using href
         have hneJ : j.thisAddress ≠ j.readAddrSlot 205 := by
           simpa only [wi.1,wi.2.2 205] using hne
-        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd j cs rs) hr hneJ hinterest
+        have heB0 := _cdoGetContractValue_refined_success (s := withCallsRd j cs rs) hr hneJ rfl rfl hbal0
+        obtain ⟨rfl,cB0,rB0,rfl⟩ := heB0
+        peel activeInterest j3 hinterest
+        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd (withCallsRd j cs rs) cB0 rB0) hr hneJ hinterest
         obtain ⟨rfl,cI,rI,rfl⟩ := heI
         peel activeBasis j3 hactive
         claims_prim hactive
         peel bbBasis j3 hbb
         have heBB := _defaultBBBasis_refined_success
-          (s := withCallsRd (withCallsRd j cs rs) cI rI) hr hneJ hbb
+          (s := withCallsRd (withCallsRd (withCallsRd j cs rs) cB0 rB0) cI rI) hr hneJ hbb
         obtain ⟨rfl,cB,rB,rfl⟩ := heBB
         peel pending j3 hpending
         obtain ⟨rfl,rfl⟩ := defaultPendingClaimBasis_success hpending
@@ -197,13 +198,16 @@ theorem success_total_basis_nonzero {ctx : Contracts.ExecutableCallContext}
         · peel bad j3 hbad
           exact absurd hbad revertCustomError_not_success
         · have wi := recoveryInitialized_wiring hinit
-          simp only [pendingClaimBasis_journal,activeInterestBasis_journal,
-            claimJournal_readMap,withCallsRd_readSlot] at hzero
+          have hTotal : ((cdoContractValueAt j (j.readAddrSlot 205) + activeInterestBasis j (j.readAddrSlot 205)) +
+              pendingClaimBasis j) ≠ 0 := by
+            simpa [cdoContractValueAt_journal,pendingClaimBasis_journal,activeInterestBasis_journal,
+              claimJournal_readMap,withCallsRd_readSlot,IdleCreditVault.idleCDO] using hzero
           have he := funext hinit.1
-          simp only [IdleCreditVault._balances,IdleCreditVault.idleCDO,wi.2.2 205] at hzero
+          have hCv := cdoContractValueAt_congr (s2 := recoverySnapshot a) he wi.1 (j.readAddrSlot 205)
+          rw [hCv, wi.2.2 205] at hTotal
           simpa [activeInterestBasis,pendingClaimBasis,cdoWord,recoverySnapshot,
-            ContractState.readMap,ContractState.storageMap,ContractState.readSlot,
-            ContractState.storage,ContractState.readMapUint,ContractState.storageMapUint,he] using hzero
+            wi.2.2 205,ContractState.readSlot,ContractState.storage,ContractState.readMap,
+            ContractState.storageMap,ContractState.readMapUint,ContractState.storageMapUint,he] using hTotal
 
 theorem success_nonzero_recovery_source {ctx : Contracts.ExecutableCallContext}
     {s t : ContractState} {source : Address} {recovered nav : Uint256}
@@ -283,21 +287,22 @@ theorem success_price_product_bound {ctx : Contracts.ExecutableCallContext}
       obtain ⟨hsource,h⟩ | ⟨hsource,h⟩ := hh
       · peel bad j3 hbad
         exact absurd hbad revertCustomError_not_success
-      · peel activeBalance j3 hbal
-        obtain ⟨rfl,rfl⟩ := getMapping_inv hbal
-        peel activeInterest j3 hinterest
+      · peel activeBalance0 j3 hbal0
         have wi := recoveryInitialized_wiring hinit
         have hr : RefinesPareto ctx (j.readAddrSlot 205) j.thisAddress (j.readAddrSlot 204) := by
           simpa only [wi.1,wi.2.2 205,wi.2.2 204] using href
         have hneJ : j.thisAddress ≠ j.readAddrSlot 205 := by
           simpa only [wi.1,wi.2.2 205] using hne
-        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd j cs rs) hr hneJ hinterest
+        have heB0 := _cdoGetContractValue_refined_success (s := withCallsRd j cs rs) hr hneJ rfl rfl hbal0
+        obtain ⟨rfl,cB0,rB0,rfl⟩ := heB0
+        peel activeInterest j3 hinterest
+        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd (withCallsRd j cs rs) cB0 rB0) hr hneJ hinterest
         obtain ⟨rfl,cI,rI,rfl⟩ := heI
         peel activeBasis j3 hactive
         claims_prim hactive
         peel bbBasis j3 hbb
         have heBB := _defaultBBBasis_refined_success
-          (s := withCallsRd (withCallsRd j cs rs) cI rI) hr hneJ hbb
+          (s := withCallsRd (withCallsRd (withCallsRd j cs rs) cB0 rB0) cI rI) hr hneJ hbb
         obtain ⟨rfl,cB,rB,rfl⟩ := heBB
         peel pending j3 hpending
         obtain ⟨rfl,rfl⟩ := defaultPendingClaimBasis_success hpending
@@ -331,7 +336,7 @@ theorem successful_natural_multiplier {ctx : Contracts.ExecutableCallContext}
     (hne : s.thisAddress ≠ s.readAddrSlot 205)
     (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
     (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = ContractResult.success nav t) :
-    let T := ((recoverySnapshot s).readMap 101 (s.readAddrSlot 205) +
+    let T := (cdoContractValueAt (recoverySnapshot s) (s.readAddrSlot 205) +
       activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)) +
       pendingClaimBasis (recoverySnapshot s)
     T.val > 0 ∧ (t.readSlot 223).val =
@@ -339,7 +344,7 @@ theorem successful_natural_multiplier {ctx : Contracts.ExecutableCallContext}
       1000000000000000000 / T.val := by
   dsimp only
   have hn := success_total_basis_nonzero href hne hSU h
-  have hv : (((recoverySnapshot s).readMap 101 (s.readAddrSlot 205) +
+  have hv : ((cdoContractValueAt (recoverySnapshot s) (s.readAddrSlot 205) +
       activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)) +
       pendingClaimBasis (recoverySnapshot s)).val ≠ 0 := by
     intro hz
@@ -365,7 +370,7 @@ theorem successful_spec_instantiations {ctx : Contracts.ExecutableCallContext}
     (hne : s.thisAddress ≠ s.readAddrSlot 205)
     (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
     (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = ContractResult.success nav t) :
-    let T := ((recoverySnapshot s).readMap 101 (s.readAddrSlot 205) +
+    let T := (cdoContractValueAt (recoverySnapshot s) (s.readAddrSlot 205) +
       activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)) +
       pendingClaimBasis (recoverySnapshot s)
     let R := finalRecoveryReserve (recoverySnapshot s) recovered
@@ -380,7 +385,7 @@ theorem successful_spec_instantiations {ctx : Contracts.ExecutableCallContext}
   have hd := success_requires_default href hne h
   have hs := success_not_previously_finalized h
   have ht := (successful_shared_multiplier href hne hSU h).1
-  have hn : (((recoverySnapshot s).readMap 101 (s.readAddrSlot 205) +
+  have hn : ((cdoContractValueAt (recoverySnapshot s) (s.readAddrSlot 205) +
       activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)) +
       pendingClaimBasis (recoverySnapshot s)).val ≠ 0 := Nat.ne_of_gt hm.1
   constructor
@@ -394,7 +399,7 @@ theorem successful_recovery_regimes {ctx : Contracts.ExecutableCallContext}
     (hne : s.thisAddress ≠ s.readAddrSlot 205)
     (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
     (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = ContractResult.success nav t) :
-    let T := ((recoverySnapshot s).readMap 101 (s.readAddrSlot 205) +
+    let T := (cdoContractValueAt (recoverySnapshot s) (s.readAddrSlot 205) +
       activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)) +
       pendingClaimBasis (recoverySnapshot s)
     let R := finalRecoveryReserve (recoverySnapshot s) recovered
@@ -426,7 +431,7 @@ theorem successful_active_common_multiplier {ctx : Contracts.ExecutableCallConte
     (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
     (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = ContractResult.success nav t) :
     t.readMap 101 (s.readAddrSlot 205) =
-      ((recoverySnapshot s).readMap 101 (s.readAddrSlot 205) +
+      (cdoContractValueAt (recoverySnapshot s) (s.readAddrSlot 205) +
         activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)) *
       t.readSlot 223 / IdleCreditVault.RECOVERY_FULL := by
   have hp := (successful_shared_multiplier href hne hSU h).2.2.1
@@ -488,10 +493,10 @@ theorem successful_total_basis_sum {ctx : Contracts.ExecutableCallContext}
     (hne : s.thisAddress ≠ s.readAddrSlot 205)
     (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
     (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = ContractResult.success nav t) :
-    (((recoverySnapshot s).readMap 101 (s.readAddrSlot 205) +
+    ((cdoContractValueAt (recoverySnapshot s) (s.readAddrSlot 205) +
       activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)) +
       pendingClaimBasis (recoverySnapshot s)).val =
-      ((recoverySnapshot s).readMap 101 (s.readAddrSlot 205)).val +
+      (cdoContractValueAt (recoverySnapshot s) (s.readAddrSlot 205)).val +
       (activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)).val +
       (pendingClaimBasis (recoverySnapshot s)).val := by
   simp only [IdleCreditVault.finalizeDefaultRecovery,bind_assoc_c,pure_bind_c] at h
@@ -524,15 +529,16 @@ theorem successful_total_basis_sum {ctx : Contracts.ExecutableCallContext}
       obtain ⟨hsource,h⟩ | ⟨hsource,h⟩ := hh
       · peel bad j3 hbad
         exact absurd hbad revertCustomError_not_success
-      · peel activeBalance j3 hbal
-        obtain ⟨rfl,rfl⟩ := getMapping_inv hbal
-        peel activeInterest j3 hinterest
+      · peel activeBalance0 j3 hbal0
         have wi := recoveryInitialized_wiring hinit
         have hr : RefinesPareto ctx (j.readAddrSlot 205) j.thisAddress (j.readAddrSlot 204) := by
           simpa only [wi.1,wi.2.2 205,wi.2.2 204] using href
         have hneJ : j.thisAddress ≠ j.readAddrSlot 205 := by
           simpa only [wi.1,wi.2.2 205] using hne
-        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd j cs rs) hr hneJ hinterest
+        have heB0 := _cdoGetContractValue_refined_success (s := withCallsRd j cs rs) hr hneJ rfl rfl hbal0
+        obtain ⟨rfl,cB0,rB0,rfl⟩ := heB0
+        peel activeInterest j3 hinterest
+        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd (withCallsRd j cs rs) cB0 rB0) hr hneJ hinterest
         obtain ⟨rfl,cI,rI,rfl⟩ := heI
         peel activeBasis j3 hactive
         obtain ⟨haddActive,rfl⟩ := addU_success.mp hactive
@@ -540,7 +546,7 @@ theorem successful_total_basis_sum {ctx : Contracts.ExecutableCallContext}
         obtain rfl := checkedAdd_value haddActive
         peel bbBasis j3 hbb
         have heBB := _defaultBBBasis_refined_success
-          (s := withCallsRd (withCallsRd j cs rs) cI rI) hr hneJ hbb
+          (s := withCallsRd (withCallsRd (withCallsRd j cs rs) cB0 rB0) cI rI) hr hneJ hbb
         obtain ⟨rfl,cB,rB,rfl⟩ := heBB
         peel pending j3 hpending
         obtain ⟨rfl,rfl⟩ := defaultPendingClaimBasis_success hpending
@@ -556,10 +562,11 @@ theorem successful_total_basis_sum {ctx : Contracts.ExecutableCallContext}
         · rw [haNat] at htNat
           have wi := recoveryInitialized_wiring hinit
           have he := funext hinit.1
-          simp only [pendingClaimBasis_journal,activeInterestBasis_journal,
-            claimJournal_readMap,withCallsRd_readSlot,IdleCreditVault._balances,
-            IdleCreditVault.idleCDO,wi.2.2 205] at htNat
-          simpa [activeInterestBasis,pendingClaimBasis,cdoWord,recoverySnapshot,
+          simp only [cdoContractValueAt_journal,pendingClaimBasis_journal,activeInterestBasis_journal,
+            claimJournal_readMap,withCallsRd_readSlot,IdleCreditVault.idleCDO] at htNat
+          have hCv := cdoContractValueAt_congr (s2 := recoverySnapshot a) he wi.1 (j.readAddrSlot 205)
+          rw [hCv, wi.2.2 205] at htNat
+          simpa [activeInterestBasis,pendingClaimBasis,cdoWord,recoverySnapshot,wi.2.2 205,
             ContractState.readMap,ContractState.storageMap,ContractState.readSlot,
             ContractState.storage,ContractState.readMapUint,ContractState.storageMapUint,he] using htNat
 
@@ -602,21 +609,22 @@ theorem successful_reserve_sum {ctx : Contracts.ExecutableCallContext}
       obtain ⟨hsource,h⟩ | ⟨hsource,h⟩ := hh
       · peel bad j3 hbad
         exact absurd hbad revertCustomError_not_success
-      · peel activeBalance j3 hbal
-        obtain ⟨rfl,rfl⟩ := getMapping_inv hbal
-        peel activeInterest j3 hinterest
+      · peel activeBalance0 j3 hbal0
         have wi := recoveryInitialized_wiring hinit
         have hr : RefinesPareto ctx (j.readAddrSlot 205) j.thisAddress (j.readAddrSlot 204) := by
           simpa only [wi.1,wi.2.2 205,wi.2.2 204] using href
         have hneJ : j.thisAddress ≠ j.readAddrSlot 205 := by
           simpa only [wi.1,wi.2.2 205] using hne
-        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd j cs rs) hr hneJ hinterest
+        have heB0 := _cdoGetContractValue_refined_success (s := withCallsRd j cs rs) hr hneJ rfl rfl hbal0
+        obtain ⟨rfl,cB0,rB0,rfl⟩ := heB0
+        peel activeInterest j3 hinterest
+        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd (withCallsRd j cs rs) cB0 rB0) hr hneJ hinterest
         obtain ⟨rfl,cI,rI,rfl⟩ := heI
         peel activeBasis j3 hactive
         claims_prim hactive
         peel bbBasis j3 hbb
         have heBB := _defaultBBBasis_refined_success
-          (s := withCallsRd (withCallsRd j cs rs) cI rI) hr hneJ hbb
+          (s := withCallsRd (withCallsRd (withCallsRd j cs rs) cB0 rB0) cI rI) hr hneJ hbb
         obtain ⟨rfl,cB,rB,rfl⟩ := heBB
         peel pending j3 hpending
         obtain ⟨rfl,rfl⟩ := defaultPendingClaimBasis_success hpending
@@ -659,7 +667,7 @@ theorem old_funded_receipt_excluded {ctx : Contracts.ExecutableCallContext}
     (user : Address) (oldEpoch : Uint256) (hold : oldEpoch ≠ s.readSlot 216) :
     t.readSlot 223 = finalRecoveryReserve (recoverySnapshot s) recovered *
       IdleCreditVault.RECOVERY_FULL /
-      (((recoverySnapshot s).readMap 101 (s.readAddrSlot 205) +
+      ((cdoContractValueAt (recoverySnapshot s) (s.readAddrSlot 205) +
         activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)) +
         (if s.readSlot 212 ≠ 0 then (recoverySnapshot s).readSlot 211 +
           s.readMapUint 229 (s.readSlot 216) else (recoverySnapshot s).readSlot 211)) ∧
@@ -797,21 +805,22 @@ theorem success_recovery_source_balance {ctx : Contracts.ExecutableCallContext}
       obtain ⟨hsource,h⟩ | ⟨hsource,h⟩ := hh
       · peel bad j3 hbad
         exact absurd hbad revertCustomError_not_success
-      · peel activeBalance j3 hbal
-        obtain ⟨rfl,rfl⟩ := getMapping_inv hbal
-        peel activeInterest j3 hinterest
+      · peel activeBalance0 j3 hbal0
         have wi := recoveryInitialized_wiring hinit
         have hr : RefinesPareto ctx (j.readAddrSlot 205) j.thisAddress (j.readAddrSlot 204) := by
           simpa only [wi.1,wi.2.2 205,wi.2.2 204] using href
         have hneJ : j.thisAddress ≠ j.readAddrSlot 205 := by
           simpa only [wi.1,wi.2.2 205] using hne
-        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd j cs rs) hr hneJ hinterest
+        have heB0 := _cdoGetContractValue_refined_success (s := withCallsRd j cs rs) hr hneJ rfl rfl hbal0
+        obtain ⟨rfl,cB0,rB0,rfl⟩ := heB0
+        peel activeInterest j3 hinterest
+        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd (withCallsRd j cs rs) cB0 rB0) hr hneJ hinterest
         obtain ⟨rfl,cI,rI,rfl⟩ := heI
         peel activeBasis j3 hactive
         claims_prim hactive
         peel bbBasis j3 hbb
         have heBB := _defaultBBBasis_refined_success
-          (s := withCallsRd (withCallsRd j cs rs) cI rI) hr hneJ hbb
+          (s := withCallsRd (withCallsRd (withCallsRd j cs rs) cB0 rB0) cI rI) hr hneJ hbb
         obtain ⟨rfl,cB,rB,rfl⟩ := heBB
         peel pending j3 hpending
         obtain ⟨rfl,rfl⟩ := defaultPendingClaimBasis_success hpending
@@ -825,7 +834,7 @@ theorem success_recovery_source_balance {ctx : Contracts.ExecutableCallContext}
         · peel prefunded j3 hprefunded
           obtain ⟨rfl,rfl⟩ := _defaultPrefundedInstantReserve_success hprefunded
           recovery_run
-          all_goals simp only [activeInterestBasis_journal,bbRecoveryBasis_journal,
+          all_goals simp only [cdoContractValueAt_journal,activeInterestBasis_journal,bbRecoveryBasis_journal,
             pendingClaimBasis_journal,prefundedInstantReserve_journal,claimJournal_readMap,
             withCallsRd_readSlot,withCallsRd_thisAddress,withCallsRd_sender,
             IdleCreditVault._balances,IdleCreditVault.idleCDO,IdleCreditVault.defaultRecoveryReserve,
@@ -833,7 +842,10 @@ theorem success_recovery_source_balance {ctx : Contracts.ExecutableCallContext}
             IdleCreditVault.defaultRecoveryEpoch,IdleCreditVault.epochNumber,
             IdleCreditVault.defaultInstantWithdrawsFinalized,IdleCreditVault.pendingInstantWithdraws] at *
           all_goals simp only [← finalRecoveryReserve_eq,← finalRecoveryPrice_eq,← finalActiveNAV_eq,← finalBBNAV_eq] at *
-          all_goals try (have hz : recovered = 0 := by simpa using hc
+          all_goals try (have hrec : ¬ (recovered != 0) = true := (by assumption)
+                         have hz : recovered = 0 := by
+                           by_contra hne0
+                           exact hrec (bne_iff_ne.mpr hne0)
                          subst recovered
                          change (0 : Nat) ≤ _
                          exact Nat.zero_le _)
@@ -949,6 +961,8 @@ def before : ContractState :=
   let s := s.writeMap 209 (9 : Address) 1
   let s := s.writeMap 215 (9 : Address) 1
   let s := s.writeMapChain 226 [9, 1] 0 1
+  let s := Links.writeScopedAddr s cdo 213 strategy
+  let s := Links.writeScopedAddr s cdo 207 token
   let s := s.writeContractSlot cdo.toNat Cdo.IdleCDOEpochVariant.defaulted.slot 1
   let s := Links.writeKey s (.scoped token.toNat (.map 0 strategy)) Tokens.ERC20.MAX_UINT256
   let s := Links.writeKey s (.scoped token.toNat (.map 0 recoverySource)) 1
@@ -1014,6 +1028,8 @@ def before : ContractState :=
       else if k = .map 215 (9 : Address) then 1
       else if k = .mapChain 226 [9,1] 0 then 1
       else if k = .contractSlot 7 Cdo.IdleCDOEpochVariant.defaulted.slot then 1
+      else if k = .scoped 7 (.addr 213) then 3
+      else if k = .scoped 7 (.addr 207) then 4
       else if k = .scoped 4 (.map 0 strategy) then 1
       else if k = .scoped 4 (.map 0 recoverySource) then 1
       else if k = .scoped 4 (.map2 1 recoverySource strategy) then Tokens.ERC20.MAX_UINT256

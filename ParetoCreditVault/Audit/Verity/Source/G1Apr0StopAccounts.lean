@@ -289,36 +289,46 @@ theorem stopS1_nonempty_cash_preparation_final_account
       (∀ (user : Address) (offset : Nat), strategyAccountWord t strat user offset = strategyAccountWord z strat user offset) := by
   have hne0 : ((0 : Uint256) != 0) = false := by decide
   simp only [stopS1, IdleCDOEpochVariant._beforeStopEpoch, hne0, Bool.false_eq_true, if_false, pure_bind_c] at h
-  peel ignored v hskim
-  have hj := stopSkim_success href hI hskim
-  have hf := stop_skim_frame (strat := strat) (tok := tok) (aa := aa) ctx s ignored v hI hskim
+  peel ignored v0 hskim
+  have hj0 := stopSkim_success href hI hskim
+  have hf0 := stop_skim_frame (strat := strat) (tok := tok) (aa := aa) ctx s ignored v0 hI hskim
+  peel resolved w hresolve
+  rw [stopEpoch_resolveInterest_success interest v0 hf0.2.base.pb0] at hresolve
+  cases hresolve
+  obtain ⟨v, hjcap, h⟩ := stopS1_cap_skip h
+  obtain ⟨ec, cc, rc, rfl⟩ := hjcap.exists'
+  have hj : Jrnl (skimState s tok) (withJ v0 ec cc rc) := by
+    obtain ⟨e, c, r, hvJ⟩ := hj0.exists'
+    rw [hvJ]; rfl
+  have hiv : StopInv strat tok aa (withJ v0 ec cc rc) :=
+    stopInv_of_keep hf0.2 (keep_withJ v0 ec cc rc) hf0.2.base.pb0
   have hk := (keep_stopSkim hI).of_jrnl hj
-  have hc : stratTok v strat IdleCreditVault.idleCDO.slot = v.thisAddress := by
+  have hc : stratTok (withJ v0 ec cc rc) strat IdleCreditVault.idleCDO.slot =
+      (withJ v0 ec cc rc).thisAddress := by
     unfold stratTok
     rw [hk.keys (.scoped strat.toNat (.addr IdleCreditVault.idleCDO.slot))
       (show strat.toNat ≠ s.thisAddress.toNat from natne hI.base.this_ne_strat.symm), hk.this_eq]
     exact hC
-  have hp : v.storageWords (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0 := by
+  have hp : (withJ v0 ec cc rc).storageWords
+      (.contractSlot strat.toNat IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0 := by
     obtain ⟨e,c,r,hv⟩ := hj.exists'
     rw [hv, withJ_storageWords, stopSkim_stratSlot hI]
     exact hP
-  have hst : v.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat := by
+  have hst : (withJ v0 ec cc rc).readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat := by
     unfold ContractState.readAddrSlot ContractState.storageAddr
     rw [hk.keys (.addr IdleCDOEpochVariant.strategyToken.slot) trivial]
     exact hST
-  have hvread (n : Nat) : v.readSlot n = s.readSlot n :=
+  have hvread (n : Nat) : (withJ v0 ec cc rc).readSlot n = s.readSlot n :=
     (stopJrnl_readSlot hj n).trans (stopSkim_readSlot hI n)
-  peel resolved w hresolve
-  rw [stopEpoch_resolveInterest_success interest v hf.2.base.pb0] at hresolve
-  cases hresolve
   peel isProg2 w2 hprog2
   obtain ⟨rfl, hw2⟩ := getStorage_inv hprog2; subst w2
-  rw [hf.2.base.pb0] at h
+  rw [hiv.base.pb0] at h
   simp only [bne_self_eq_false] at h
-  change (IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx strat interest >>= _) v = .success () t at h
+  change (IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0 ctx strat interest >>= _)
+    (withJ v0 ec cc rc) = .success () t at h
   peel result z hprepare
-  obtain ⟨hr,hjp⟩ := stopPrepareApr0Hop_success (href_of_keep href hk) hf.2 hc hst hp hprepare
-  have hfp := stop_prepare_frame ctx interest strat ⟨v,hf.2,hf.2.base.strat_eq.symm⟩ v result z hf.2 hprepare
+  obtain ⟨hr,hjp⟩ := stopPrepareApr0Hop_success (href_of_keep href hk) hiv hc hst hp hprepare
+  have hfp := stop_prepare_frame ctx interest strat ⟨_,hiv,hiv.base.strat_eq.symm⟩ _ result z hiv hprepare
   rw [hr] at h
   peel pending u hpending
   obtain ⟨hvpend,hju⟩ := stopPendingWithdraws_value hfp.2.base.this_ne_strat hpending
@@ -327,7 +337,7 @@ theorem stopS1_nonempty_cash_preparation_final_account
   obtain ⟨hmv,hu1⟩ := getStorage_inv hminted
   subst u1
   have hzread (n : Nat) : z.readSlot n = s.readSlot n :=
-    ((stopJrnl_readSlot hjp n).trans (stopPrepareApr0Hop_readSlot interest hf.2.base.this_ne_strat n)).trans (hvread n)
+    ((stopJrnl_readSlot hjp n).trans (stopPrepareApr0Hop_readSlot interest hiv.base.this_ne_strat n)).trans (hvread n)
   have hm0 : minted = 0 :=
     hmv.trans ((stopJrnl_readSlot hju _).trans ((hzread _).trans hM))
   rw [hm0] at h
@@ -335,7 +345,7 @@ theorem stopS1_nonempty_cash_preparation_final_account
 
   have hku := (AddrKeep.refl z).of_jrnl hju
   have hui := stopInv_of_keep hfp.2 hku ((stopJrnl_readSlot hju _).trans hfp.2.base.pb0)
-  have hkp := (keep_stopPrepareApr0Hop interest hf.2).of_jrnl hjp
+  have hkp := (keep_stopPrepareApr0Hop interest hiv).of_jrnl hjp
   have hksu := hk.trans (hkp.trans hku)
   have hust : u.readAddrSlot IdleCDOEpochVariant.strategyToken.slot = strat := by
     change wordToAddress _ = strat
@@ -354,7 +364,7 @@ theorem stopS1_nonempty_cash_preparation_final_account
   have hfinal := generated_nondefault_prepared_stop_suffix_account_frame
     (href_of_keep href hksu) hui hust huc huut hnd h
   rw [hr] at hprepare
-  refine ⟨v,z,hj,hprepare,?_⟩
+  refine ⟨withJ v0 ec cc rc,z,hj,hprepare,?_⟩
   intro user offset
   refine (hfinal user offset).trans ?_
   change u.storageWords _ = z.storageWords _

@@ -15,9 +15,9 @@ theorem stopEpoch_loss_cash_prefix_success {ctx : Contracts.ExecutableCallContex
     (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
     ∃ u, Jrnl (stopLossCashPrefixState s strat tok) u ∧
       stopS3 ctx apr false strat (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
-        (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) 0
-        (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) false
-        (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
+        (lossExpectedInterestValue s) 0
+        (lossExpectedInterestValue s) false
+        (lossExpectedInterestValue s)
         (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).1
         (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).2 u = .success () t := by
   rw [stopEpoch_segments] at h
@@ -62,8 +62,8 @@ theorem stopEpoch_loss_minted_prefix_success {ctx : Contracts.ExecutableCallCont
     (h : IdleCDOEpochVariant._stopEpoch ctx apr 0 loss s = .success () t) :
     ∃ u, Jrnl (stopLossCashPrefixState s strat tok) u ∧
       stopS3 ctx apr false strat (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
-        (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) 0
-        (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) true
+        (lossExpectedInterestValue s) 0
+        (lossExpectedInterestValue s) true
         0
         (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).1
         (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).2 u = .success () t := by

@@ -60,9 +60,9 @@ theorem duringAA_bridge_nonvacuous : ∃ v t,
   exact ⟨v, t, h, hk, hs⟩
 
 theorem duringBB_bridge_nonvacuous : ∃ v t,
-    IdleCDOEpochVariantKeyring.depositDuringEpoch yes 1000000 bb (withKeyring bbDuringState) = .success v t ∧
+    IdleCDOEpochVariantKeyring.depositDuringEpoch yes 1000000 aa (withKeyring bbDuringState) = .success v t ∧
     (withKeyring bbDuringState).readAddrSlot IdleCDOEpochVariantKeyring.keyring.slot ≠ zeroAddress ∧
-    v = ddReturn (withKeyring bbDuringState) strat tok bb 1000000 ∧ Jrnl (ddState (withKeyring bbDuringState) strat tok bb 1000000) t := by
+    v = ddReturn (withKeyring bbDuringState) strat tok aa 1000000 ∧ Jrnl (ddState (withKeyring bbDuringState) strat tok aa 1000000) t := by
   obtain ⟨v, t, h, hk⟩ := duringBB_success
   have hw : CdoWired strat tok aa bb (withKeyring bbDuringState) := by
     constructor <;> decide +kernel

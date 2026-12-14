@@ -49,9 +49,9 @@ theorem ddTail_expectedInterest_mono {ctx : Contracts.ExecutableCallContext}
         expectedInt := netExpected
       else
         expectedInt := 0
-      let expectedFinal ← IdleCDOEpochVariant._projectedTrancheNAV expectedInt tr 0
+      let expectedFinal ← IdleCDOEpochVariant._projectedTrancheNAV expectedInt 0
       let totalExpectedInt ← Stdlib.Math.addPanic expectedInt interest
-      let postProjected ← IdleCDOEpochVariant._projectedTrancheNAV totalExpectedInt tr amount
+      let postProjected ← IdleCDOEpochVariant._projectedTrancheNAV totalExpectedInt amount
       let deltaProjected ← Stdlib.Math.subPanic postProjected expectedFinal
       let numerator ← Stdlib.Math.mulPanic deltaProjected ts
       let _minted ← Stdlib.Math.divPanic numerator expectedFinal
@@ -171,23 +171,32 @@ theorem depositDuringEpoch_expectedInterest_mono_base
     (h : IdleCDOEpochVariant.depositDuringEpoch ctx amount tr s = .success v t) :
     (s.readSlot expectedEpochInterestSlot).val ≤ (t.readSlot expectedEpochInterestSlot).val := by
   unfold IdleCDOEpochVariant.depositDuringEpoch at h
-  peel _c1 s1 hc1
-  obtain ⟨htr0, hs1⟩ := checkTranche_success hc1
-  obtain rfl := hs1.symm
-  have htr : tr = aa ∨ tr = bb := by
-    rcases htr0 with e | e
-    · exact Or.inl (e.trans hw.aa_eq)
-    · exact Or.inr (e.trans hw.bb_eq)
-  have hne_tr : s.thisAddress ≠ tr := by
-    rcases htr with e | e
-    · rw [e]; exact hw.ne_aa
-    · rw [e]; exact hw.ne_bb
-  gaddrK bbT hbb
-  ggetK e1 h1
+  gaddrK aaT haa
   ggetK e2 h2
   ggetK e3 h3
-  ggetK e4 h4
-  ggetK e5 h5
+  have hc1b : (tr != aaT || e2 != 0 || e3 != 0) = false := by
+    by_cases hb0 : (tr != aaT || e2 != 0 || e3 != 0) = true
+    · rw [if_pos hb0] at h
+      peel _rev _sr hrev
+      exact absurd hrev revertCustomError_not_success
+    · exact Bool.eq_false_iff.mpr hb0
+  rw [hc1b] at h
+  simp only [Bool.false_eq_true, if_false, pure_bind_c] at h
+  have htr0 : tr = aaT := by
+    by_cases htr_eq : tr = aaT
+    · exact htr_eq
+    · have hne_b : (tr != aaT) = true := bne_iff_ne.mpr htr_eq
+      simp [hne_b] at hc1b
+  have htr : tr = aa ∨ tr = bb := Or.inl (htr0.trans (haa.trans hw.aa_eq))
+  have hne_tr : s.thisAddress ≠ tr := by
+    rw [htr0.trans (haa.trans hw.aa_eq)]
+    exact hw.ne_aa
+  gaddrK st hst
+  have hst' : st = strat := hst.trans hw.strat_eq
+  rw [hst'] at h
+  peel sf s_sf hsf
+  obtain ⟨_, hsfj⟩ := isSingleTrancheFixedRate_value hw.ne_strat hsf
+  obtain ⟨e_sf, c_sf, r_sf, rfl⟩ := hsfj.exists'
   ggetK e6 h6
   peel now s2 hnow
   obtain ⟨hnowv, hs2⟩ := ParetoCreditVault.Audit.Common.Exec.blockTimestamp_inv hnow
@@ -200,11 +209,10 @@ theorem depositDuringEpoch_expectedInterest_mono_base
   obtain ⟨rfl, hs4⟩ := msgSender_inv hsnd
   obtain rfl := hs4.symm
   peel al s5 hal
-  obtain ⟨hal1, hal2⟩ := isWalletAllowed_true hkey hal
+  obtain ⟨hal1, hal2⟩ := isWalletAllowed_true (by simpa using hkey) hal
   obtain rfl := hal2.symm
   subst hal1
   rw [if_pos rfl] at h
-  simp only [pure_bind_c] at h
   by_cases hz : (amount == 0) = true
   · rw [if_pos hz] at h
     obtain ⟨_, ht⟩ := pure_success.mp h
@@ -214,11 +222,12 @@ theorem depositDuringEpoch_expectedInterest_mono_base
     peel ts s6 hts
     obtain ⟨_, hts6⟩ := trancheSupply_inv hts
     obtain ⟨c0, r0, rfl⟩ := frame_withJ hts6
+    simp only [withJ_withJ] at h
     peel _n s7 hn
     obtain ⟨_, hns⟩ := checkNotAllowed_success hn
     obtain rfl := hns.symm
     peel _sk s8 hskim
-    have hJs := skim_success (href_of_keep href (keep_withJ s s.events c0 r0)) (hw.withJ') hskim
+    have hJs := skim_success (href_of_keep href (keep_withJ s e_sf c0 r0)) (hw.withJ') hskim
     rw [skimState_withJ] at hJs
     obtain ⟨e0, c0', r0', rfl⟩ := hJs.of_withJ.exists'
     have hAB : s.thisAddress.toNat ≠ (s.readAddrSlot tokenAddrSlot).toNat := fun e =>
@@ -276,23 +285,33 @@ theorem depositDuringEpoch_expectedInterest_mono_keyring
   let kctx := Keyring.context ctx allowed fails
   have hrefK := Keyring.context_refines href allowed fails
   unfold IdleCDOEpochVariantKeyring.depositDuringEpoch at h
-  peel _c1 s1 hc1
-  obtain ⟨htr0, hs1⟩ := checkTranche_success hc1
-  obtain rfl := hs1.symm
-  have htr : tr = aa ∨ tr = bb := by
-    rcases htr0 with e | e
-    · exact Or.inl (e.trans hw.aa_eq)
-    · exact Or.inr (e.trans hw.bb_eq)
-  have hne_tr : s.thisAddress ≠ tr := by
-    rcases htr with e | e
-    · rw [e]; exact hw.ne_aa
-    · rw [e]; exact hw.ne_bb
-  gaddrK bbT hbb
-  ggetK e1 h1
+  gaddrK aaT haa
   ggetK e2 h2
   ggetK e3 h3
-  ggetK e4 h4
-  ggetK e5 h5
+  have hc1b : (tr != aaT || e2 != 0 || e3 != 0) = false := by
+    by_cases hb0 : (tr != aaT || e2 != 0 || e3 != 0) = true
+    · rw [if_pos hb0] at h
+      peel _rev _sr hrev
+      exact absurd hrev revertCustomError_not_success
+    · exact Bool.eq_false_iff.mpr hb0
+  rw [hc1b] at h
+  simp only [Bool.false_eq_true, if_false, pure_bind_c] at h
+  have htr0 : tr = aaT := by
+    by_cases htr_eq : tr = aaT
+    · exact htr_eq
+    · have hne_b : (tr != aaT) = true := bne_iff_ne.mpr htr_eq
+      simp [hne_b] at hc1b
+  have htr : tr = aa ∨ tr = bb := Or.inl (htr0.trans (haa.trans hw.aa_eq))
+  have hne_tr : s.thisAddress ≠ tr := by
+    rw [htr0.trans (haa.trans hw.aa_eq)]
+    exact hw.ne_aa
+  gaddrK st hst
+  have hst' : st = strat := hst.trans hw.strat_eq
+  rw [hst'] at h
+  rw [show IdleCDOEpochVariantKeyring._isSingleTrancheFixedRate = IdleCDOEpochVariant._isSingleTrancheFixedRate from rfl] at h
+  peel sf s_sf hsf
+  obtain ⟨_, hsfj⟩ := isSingleTrancheFixedRate_value hw.ne_strat hsf
+  obtain ⟨e_sf, c_sf, r_sf, rfl⟩ := hsfj.exists'
   ggetK e6 h6
   peel now s2 hnow
   obtain ⟨hnowv, hs2⟩ := ParetoCreditVault.Audit.Common.Exec.blockTimestamp_inv hnow
@@ -305,8 +324,9 @@ theorem depositDuringEpoch_expectedInterest_mono_keyring
   obtain ⟨rfl, hs4⟩ := msgSender_inv hsnd
   obtain rfl := hs4.symm
   peel al s5 hal
-  obtain ⟨_, hf⟩ := Keyring.wallet_success ctx allowed fails s.sender hal
-  obtain ⟨cg, rg, rfl⟩ := hf
+  obtain ⟨_, cg, rg, hhal⟩ := Keyring.wallet_success ctx allowed fails s.sender hal
+  rw [withCallsRd_withJ] at hhal
+  subst hhal
   have htal : al = true := by
     cases he : al
     · rw [he, if_neg (by decide)] at h
@@ -314,7 +334,6 @@ theorem depositDuringEpoch_expectedInterest_mono_keyring
       exact absurd herr revertCustomError_not_success
     · rfl
   rw [htal, if_pos rfl] at h
-  simp only [pure_bind_c] at h
   by_cases hz : (amount == 0) = true
   · rw [if_pos hz] at h
     obtain ⟨_, ht⟩ := pure_success.mp h
@@ -324,11 +343,12 @@ theorem depositDuringEpoch_expectedInterest_mono_keyring
     peel ts s6 hts
     obtain ⟨_, hts6⟩ := trancheSupply_inv hts
     obtain ⟨c0, r0, rfl⟩ := frame_withJ hts6
+    simp only [withJ_withJ] at h
     peel _n s7 hn
     obtain ⟨_, hns⟩ := checkNotAllowed_success hn
     obtain rfl := hns.symm
     peel _sk s8 hskim
-    have hJs := skim_success (href_of_keep hrefK (keep_withJ s s.events c0 r0)) (hw.withJ') hskim
+    have hJs := skim_success (href_of_keep hrefK (keep_withJ s e_sf c0 r0)) (hw.withJ') hskim
     rw [skimState_withJ] at hJs
     obtain ⟨e0, c0', r0', rfl⟩ := hJs.of_withJ.exists'
     have hAB : s.thisAddress.toNat ≠ (s.readAddrSlot tokenAddrSlot).toNat := fun e =>
@@ -423,7 +443,7 @@ theorem ddState_unchanged_slot {strat tok aa bb tr : Address} {s : ContractState
     simp [DdW, DdW1, AccW, SkimW,
       IdleCDOEpochVariant.isEpochRunning, IdleCDOEpochVariant.allowAAWithdrawRequest,
       IdleCDOEpochVariant.pendingWithdrawFees,
-      pausedSlot, priceAASlot, priceBBSlot,
+      pausedSlot, trancheAPRSplitRatioSlot, priceAASlot, priceBBSlot,
       lastNAVAASlot, lastNAVBBSlot, unclaimedFeesSlot, skipDefaultCheckSlot,
       allowBBWithdrawRequestSlot, latestHarvestBlockSlot, expectedEpochInterestSlot,
       pendingManagementFeesSlot]

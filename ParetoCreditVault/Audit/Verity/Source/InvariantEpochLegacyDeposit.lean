@@ -111,6 +111,7 @@ theorem epochDeposit_success (base : Contracts.ExecutableCallContext)
       have hthisU : (withJ (epochPrelude s strat tok) e2' c2 r2).thisAddress = s.thisAddress := by
         rw [withJ_thisAddress]
         exact hkU.this_eq
+      simp only [Cdo.IdleCDOEpochVariant._depositInStrategy, bind_assoc_c, pure_bind_c] at h
       obtain ⟨hmin, hJc⟩ := epochDepositTail_success (ctx := ctx) (tr := tr) (tk := tok) (snd := s.sender)
         hrefU hwU (fun e => htr (hthisU.symm.trans e)) hsndU.symm hwU.tok_eq.symm h
       rw [depositCore_withJ] at hJc

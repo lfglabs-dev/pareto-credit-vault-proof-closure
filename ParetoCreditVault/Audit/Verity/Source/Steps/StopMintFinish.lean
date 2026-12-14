@@ -15,8 +15,8 @@ def stopFinishWithDepositState (s : ContractState) (strat : Address)
 def stopFinishWithDeposit (ctx : Contracts.ExecutableCallContext) (apr : Uint256) (strat : Address)
     (expected borrowed totalFees netInterest depositAmount : Uint256) : Contract Unit := do
   setStorage IdleCDOEpochVariant.lastEpochInterest netInterest
-  let _ ← IdleCDOEpochVariant._strategyDeposit ctx strat depositAmount
-  let unscaled ← IdleCDOEpochVariant._strategyUnscaledApr strat
+  IdleCDOEpochVariant._depositInStrategy ctx depositAmount
+  let unscaled ← IdleCDOEpochVariant._getUnscaledApr strat
   setStorage IdleCDOEpochVariant.lastEpochApr unscaled
   IdleCDOEpochVariant._setScaledApr ctx apr
   stopCashFlags
@@ -55,13 +55,12 @@ theorem stopFinishWithDeposit_success {ctx : Contracts.ExecutableCallContext}
   have hut1 : strat ≠ stratTok (s.writeSlot IdleCDOEpochVariant.lastEpochInterest.slot netInterest)
       strat IdleCreditVault.underlyingToken.slot := by
     simpa [stratTok, ContractState.writeSlot] using hUT
-  have hj := (stopStrategyDeposit_success (ctx := ctx) (by simpa [ContractState.writeSlot] using href) hi1 hc1 hut1 hd).2
+  have hj := stopDepositInStrategy_success (ctx := ctx) (by simpa [ContractState.writeSlot] using href) hi1 hc1 hut1 hd
   rw [hX] at hj
-  have hf := stop_stratDeposit_frame ctx depositAmount strat
-    ⟨_, hi1, hi1.base.strat_eq.symm⟩ _ deposited u hi1 hd
+  have hf := stop_depositInStrategy_frame ctx depositAmount _ deposited u hi1 hd
   peel unscaled v hvread
-  obtain ⟨hv, hjv⟩ := strategyUnscaledApr_value hf.2.base.this_ne_strat hvread
-  have hfv := stop_stratUnscaled_frame (strat := strat) (tok := tok) (aa := aa)
+  obtain ⟨hv, hjv⟩ := stopGetUnscaledApr_value hf.2.base.this_ne_strat hvread
+  have hfv := stop_getUnscaledApr_frame (strat := strat) (tok := tok) (aa := aa)
     strat u unscaled v hf.2 hvread
   obtain ⟨e1, c1, r1, hu⟩ := hj.exists'
   rw [hu] at hv hjv

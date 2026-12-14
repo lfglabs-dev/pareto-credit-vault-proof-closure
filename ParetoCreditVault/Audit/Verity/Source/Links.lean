@@ -29,7 +29,7 @@ the caller back):
 
 | call site name                       | target     | answered by |
 |--------------------------------------|------------|-------------|
-| `IIdleCDOEpochVariant.<field>` (10)   | `cdo`      | the CDO's typed storage read of that public field (`getStorage IdleCDOEpochVariant.<field>`); the three `bool` fields (`isEpochRunning`, `isInterestMinted`, `defaulted`, 0/1 words, G4) are ABI-encoded as `1`/`0` |
+| `IIdleCDOEpochVariant.<field>` (12)   | `cdo`      | the CDO's typed storage read of that public field (`getStorage IdleCDOEpochVariant.<field>`); the three `bool` fields (`isEpochRunning`, `isInterestMinted`, `defaulted`, 0/1 words, G4) are ABI-encoded as `1`/`0` |
 | `IIdleCDOEpochVariant.getContractValue` | `cdo`    | the generated `IdleCDOEpochVariant.getContractValue`, itself run with `paretoTokenCtx` (below) |
 | `IERC20Upgradeable.balanceOf(a)`      | `token`    | `Tokens.ERC20.balanceOf a` (underlying, standard ERC-20, A2) |
 | `IERC20Upgradeable.balanceOf(a)`      | `strategy` | `Strategy.IdleCreditVault.balanceOf a` (strategy token = the strategy, `ERC20Upgradeable` layout) |
@@ -37,7 +37,7 @@ the caller back):
 | `IERC20Upgradeable.transfer(to, v)`   | `strategy` | `Strategy.IdleCreditVault.transfer to v` (mutable hop) |
 
 These rows cover every deferred call site of the source model: the strategy
-calls only the eleven CDO views, the CDO chain calls `balanceOf` (contract
+calls only the thirteen CDO views, the CDO chain calls `balanceOf` (contract
 value) and `transfer` (owner rescue `transferToken`, A4) on
 `IERC20Upgradeable`. A site outside the table (another name, or a target that
 is none of the three deployment addresses, e.g. `transferToken` on an
@@ -98,6 +98,10 @@ def cdoLinks (cdo strategy token : Address) : LinkTable
       if t = cdo then some (wordFieldLink Cdo.IdleCDOEpochVariant.trancheAPRSplitRatio) else none
   | "IIdleCDOEpochVariant.defaulted", t =>
       if t = cdo then some (boolFieldLink Cdo.IdleCDOEpochVariant.defaulted) else none
+  | "IIdleCDOEpochVariant.unclaimedFees", t =>
+      if t = cdo then some (wordFieldLink Cdo.IdleCDOEpochVariant.unclaimedFees) else none
+  | "IIdleCDOEpochVariant.openingUnclaimedFees", t =>
+      if t = cdo then some (wordFieldLink Cdo.IdleCDOEpochVariant.openingUnclaimedFees) else none
   | _, _ => none
 
 /-- The full Pareto responder: CDO rows, then ERC-20 rows. -/
@@ -141,6 +145,16 @@ theorem paretoLinks_isEpochRunning (cdo strategy token : Address) :
 theorem paretoLinks_expectedEpochInterest (cdo strategy token : Address) :
     paretoLinks cdo strategy token "IIdleCDOEpochVariant.expectedEpochInterest" cdo =
       some (wordFieldLink Cdo.IdleCDOEpochVariant.expectedEpochInterest) := by
+  simp [paretoLinks, cdoLinks]
+
+theorem paretoLinks_unclaimedFees (cdo strategy token : Address) :
+    paretoLinks cdo strategy token "IIdleCDOEpochVariant.unclaimedFees" cdo =
+      some (wordFieldLink Cdo.IdleCDOEpochVariant.unclaimedFees) := by
+  simp [paretoLinks, cdoLinks]
+
+theorem paretoLinks_openingUnclaimedFees (cdo strategy token : Address) :
+    paretoLinks cdo strategy token "IIdleCDOEpochVariant.openingUnclaimedFees" cdo =
+      some (wordFieldLink Cdo.IdleCDOEpochVariant.openingUnclaimedFees) := by
   simp [paretoLinks, cdoLinks]
 
 theorem paretoLinks_getContractValue (cdo strategy token : Address) :

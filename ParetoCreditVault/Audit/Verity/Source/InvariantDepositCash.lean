@@ -185,15 +185,21 @@ theorem cashFrm_epoch_virtualPriceAux (tok strat tr : Address)
   all_goals first | exact cashFrm_withCallsRd _ _ | exact cashFrm_viewRet _ _
 
 
+private theorem cashFrm_epoch_updateSplitRatio (tok strat : Address) (ratio : Uint256) :
+    Hoare (cashFrm tok strat) (IdleCDOEpochVariant._updateSplitRatio ratio) := by
+  simp -zeta only [IdleCDOEpochVariant._updateSplitRatio]
+  repeat' (first | deploy_assumption | deploy_join | with_reducible hoare_step)
+  all_goals exact cashFrm_writeSlot _ _ _ _ (by decide +kernel)
+
 theorem cashFrm_epoch_updateAccounting (tok strat : Address) (ctx : Contracts.ExecutableCallContext) :
     Hoare (cashFrm tok strat) (IdleCDOEpochVariant._updateAccounting ctx) := by
   simp -zeta only [IdleCDOEpochVariant._updateAccounting, IdleCDOEpochVariant._emergencyShutdown,
-    IdleCDOEpochVariant.paused, IdleCDOEpochVariant._pause, IdleCDOEpochVariant._performanceFee,
-    IdleCDOEpochVariant._msgSender]
+    IdleCDOEpochVariant.paused, IdleCDOEpochVariant._pause, IdleCDOEpochVariant._msgSender]
   repeat' (first
     | (deploy_call IdleCDOEpochVariant._accrueManagementFee => exact cashFrm_epoch_accrueManagementFee _ _ _)
     | (deploy_call IdleCDOEpochVariant.getContractValue => exact cashFrm_epoch_getContractValue _ _ _)
     | (deploy_call IdleCDOEpochVariant._virtualPriceAux => exact cashFrm_epoch_virtualPriceAux _ _ _ _ _ _ _)
+    | (deploy_call IdleCDOEpochVariant._updateSplitRatio => exact cashFrm_epoch_updateSplitRatio _ _ _)
     | deploy_assumption | deploy_join | with_reducible hoare_step)
   all_goals first
     | exact cashFrm_writeSlot _ _ _ _ (by decide +kernel)
@@ -290,14 +296,21 @@ theorem cashFrm_epoch_lastSavedNAV (tok strat : Address) (tr : Address) :
   repeat' (first | deploy_assumption | deploy_join | with_reducible hoare_step)
 
 
-theorem cashFrm_epoch_projectedTrancheNAV (tok strat : Address) (interest : Uint256) (tr : Address) (amount : Uint256) :
-    Hoare (cashFrm tok strat) (IdleCDOEpochVariant._projectedTrancheNAV interest tr amount) := by
+theorem cashFrm_epoch_projectedTrancheNAV (tok strat : Address) (interest amount : Uint256) :
+    Hoare (cashFrm tok strat) (IdleCDOEpochVariant._projectedTrancheNAV interest amount) := by
   simp -zeta only [IdleCDOEpochVariant._projectedTrancheNAV, IdleCDOEpochVariant._performanceFee]
   repeat' (first
-    | (deploy_call IdleCDOEpochVariant._lastSavedNAV => exact cashFrm_epoch_lastSavedNAV _ _ _)
     | (deploy_call IdleCDOEpochVariant._calculateManagementFee => exact cashFrm_epoch_calculateManagementFee _ _ _ _)
-    | (deploy_call IdleCDOEpochVariant._virtualPriceAux => exact cashFrm_epoch_virtualPriceAux _ _ _ _ _ _ _)
     | deploy_assumption | deploy_join | with_reducible hoare_step)
+
+
+theorem cashFrm_epoch_isSingleTrancheFixedRate (tok strat credit : Address) :
+    Hoare (cashFrm tok strat) (IdleCDOEpochVariant._isSingleTrancheFixedRate credit) := by
+  simp -zeta only [IdleCDOEpochVariant._isSingleTrancheFixedRate, IdleCDOEpochVariant._getUnscaledApr,
+    IdleCDOEpochVariant._strategyUnscaledApr, IdleCDOEpochVariant._trancheSupply]
+  repeat' (first
+    | deploy_assumption | deploy_join | with_reducible hoare_step)
+  all_goals exact cashFrm_viewRet _ _
 
 
 theorem cashFrm_epoch_borrower (tok strat : Address)  :
@@ -464,7 +477,7 @@ theorem cashFixedFrm_epoch_strategyMint_read (cdo tok strat target : Address)
 theorem cashFixedFrm_depositDuringEpoch (cdo tok strat tr : Address)
     (ctx : Contracts.ExecutableCallContext) (amount : Uint256) (hne : cdo ≠ tr) :
     Hoare (cashFixedFrm cdo tok strat) (IdleCDOEpochVariant.depositDuringEpoch ctx amount tr) := by
-  simp -zeta only [IdleCDOEpochVariant.depositDuringEpoch, IdleCDOEpochVariant._checkTranche,
+  simp -zeta only [IdleCDOEpochVariant.depositDuringEpoch,
     IdleCDOEpochVariant._checkNotAllowed, IdleCDOEpochVariant._mintStrategyTokens]
   repeat' (first
     | (deploy_call IdleCDOEpochVariant._mintShares => with_reducible exact cashFixedFrm_epoch_mintShares _ _ _ _ _ _ _ _ hne)
@@ -474,7 +487,8 @@ theorem cashFixedFrm_depositDuringEpoch (cdo tok strat tr : Address)
     | (deploy_call IdleCDOEpochVariant._transferUnderlyingsFrom => with_reducible exact cashFixedFrm_lift _ _ _ _ (cashFrm_epoch_transferUnderlyingsFrom _ _ _ _ _ _))
     | (deploy_call IdleCDOEpochVariant._transferUnderlyings => with_reducible exact cashFixedFrm_lift _ _ _ _ (cashFrm_epoch_transferUnderlyings _ _ _ _ _))
     | (deploy_call IdleCDOEpochVariant._calcInterest => with_reducible exact cashFixedFrm_lift _ _ _ _ (cashFrm_epoch_calcInterest _ _ _))
-    | (deploy_call IdleCDOEpochVariant._projectedTrancheNAV => with_reducible exact cashFixedFrm_lift _ _ _ _ (cashFrm_epoch_projectedTrancheNAV _ _ _ _ _))
+    | (deploy_call IdleCDOEpochVariant._projectedTrancheNAV => with_reducible exact cashFixedFrm_lift _ _ _ _ (cashFrm_epoch_projectedTrancheNAV _ _ _ _))
+    | (deploy_call IdleCDOEpochVariant._isSingleTrancheFixedRate => with_reducible exact cashFixedFrm_lift _ _ _ _ (cashFrm_epoch_isSingleTrancheFixedRate _ _ _))
     | (deploy_call IdleCDOEpochVariant._borrower => with_reducible exact cashFixedFrm_lift _ _ _ _ (cashFrm_epoch_borrower _ _))
     | (deploy_call IdleCDOEpochVariant._trancheSupply => with_reducible exact cashFixedFrm_lift _ _ _ _ (cashFrm_epoch_trancheSupply _ _ _))
     | (deploy_call IdleCDOEpochVariant.isWalletAllowed => with_reducible exact cashFixedFrm_lift _ _ _ _ (cashFrm_epoch_isWalletAllowed _ _ _))

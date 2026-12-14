@@ -149,7 +149,7 @@ theorem cdo_requestWithdraw_preserves_trancheDomain {ctx : Contracts.ExecutableC
       by_cases hI : ie = true
       · rw [if_pos hI] at h
         peel cur s13 hcur
-        obtain ⟨hcurv, hcurj⟩ := strategyUnscaledApr_value (by exact hwU.ne_strat) hcur
+        obtain ⟨hcurv, hcurj⟩ := getUnscaledApr_value (by exact hwU.ne_strat) hcur
         obtain ⟨e1, c1, r1, rfl⟩ := hcurj.of_withJ.exists'
         gget lea hlea
         gget dl hdl

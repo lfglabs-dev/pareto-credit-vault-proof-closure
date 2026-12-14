@@ -80,8 +80,7 @@ theorem strategy_whitelist_observations {s t : ContractState} {cdo : Address} {v
     (∀ k, k ≠ .addr IdleCreditVault.idleCDO.slot → t.storageWords k = s.storageWords k) := by
   unfold IdleCreditVault.setWhitelistedCDO at h
   simp only [↓reduceIte, bind_assoc_c] at h
-  repeat' vstep
-  vfinish
+  vrun
   simp [ContractState.readAddrSlot, ContractState.storageAddr, ContractState.writeAddrSlot,
     IdleCreditVault.idleCDO]
   intro k hk

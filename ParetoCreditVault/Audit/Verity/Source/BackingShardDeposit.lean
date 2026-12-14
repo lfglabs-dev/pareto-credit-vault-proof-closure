@@ -41,6 +41,7 @@ so the accounting step does not overflow). -/
 def epochCE : ContractState :=
   let s := Links.writeScopedAddr epochDD strat IdleCreditVault.token.slot tok
   let s := Links.writeKey s (.scoped strat.toNat (.map 101 cdo)) big
+  let s := s.writeSlot IdleCDOEpochVariant.isBBDepositEnabled.slot 0
   s.writeSlot IdleCDOEpochVariant.unclaimedFees.slot
     (Core.Uint256.ofNat (2 ^ 256 - 10 - 1000000000))
 

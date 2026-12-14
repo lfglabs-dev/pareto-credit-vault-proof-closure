@@ -1,8 +1,8 @@
 # Pareto Credit Vault — Formal Verification Proofs
 
-Machine-checked Lean 4 proofs ([Verity](https://github.com/lfglabs-dev/verity)) and Foundry differential tests for **Pareto Credit Vault** (`IdleCDOEpochVariant`, `IdleCDOCreditVault`, `IdleCreditVault`, `IdleCDOTranche`) at [`Idle-Labs/idle-tranches @ 508955c350`](https://github.com/Idle-Labs/idle-tranches/tree/508955c350a2094c6f9a83617b57e96bb5d305ba) ([PR #112](https://github.com/Idle-Labs/idle-tranches/pull/112)), by [Verity Labs](https://veritylabs.dev).
+Machine-checked Lean 4 proofs ([Verity](https://github.com/lfglabs-dev/verity)) and Foundry differential tests for **Pareto Credit Vault** (`IdleCDOEpochVariant`, `IdleCDOCreditVault`, `IdleCreditVault`, `IdleCDOTranche`) at [`Idle-Labs/idle-tranches @ 4b5b4a5b90`](https://github.com/Idle-Labs/idle-tranches/tree/4b5b4a5b9077e7b24397fb2a03f0d2997cb5c274) ([PR #112](https://github.com/Idle-Labs/idle-tranches/pull/112)), by [Verity Labs](https://veritylabs.dev).
 
-All **536 Lean modules** build with zero `sorry`, `admit`, custom `axiom`, or `native_decide` declarations (relying only on Lean's standard axioms: `propext`, `Classical.choice`, `Quot.sound`), and all **74 Foundry tests** pass across 16 suites (`solc 0.8.10`).
+All **536 Lean modules** build with zero `sorry`, `admit`, custom `axiom`, or `native_decide` declarations (relying only on Lean's standard axioms: `propext`, `Classical.choice`, `Quot.sound`), and all **83 Foundry tests** pass across 17 suites (`solc 0.8.10`).
 
 ## Quick Start
 
@@ -40,7 +40,7 @@ forge test --root . --match-path tests/solidity/Price1DepositDuringEpoch.t.sol -
 - [`ParetoCreditVault/Audit/Verity/Source/Guarantees.lean`](ParetoCreditVault/Audit/Verity/Source/Guarantees.lean) — Entry point indexing all 7 guarantees, the 23-clause cross-contract invariant, and the CDO token-backing invariant.
 - [`ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/`](ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/) — Kernel `#print axioms` verification for every theorem track (start with [`AxiomsTrack/Guarantees.lean`](ParetoCreditVault/Audit/Verity/Source/AxiomsTrack/Guarantees.lean)).
 - [`ParetoCreditVault/Audit/Verity/Source/Cdo/`](ParetoCreditVault/Audit/Verity/Source/Cdo/), [`Strategy/`](ParetoCreditVault/Audit/Verity/Source/Strategy/), [`Tokens/`](ParetoCreditVault/Audit/Verity/Source/Tokens/) — One-to-one Verity contract models for the pinned Solidity.
-- [`reference/solidity/`](reference/solidity/) — Pinned Solidity source closure at `508955c350` (checksums in [`reference/source-provenance.json`](reference/source-provenance.json)).
+- [`reference/solidity/`](reference/solidity/) — Pinned Solidity source closure at `4b5b4a5b90` (checksums in [`reference/source-provenance.json`](reference/source-provenance.json)).
 - [`tests/solidity/`](tests/solidity/) — Foundry differential replays, regressions, and invariant fuzz tests.
 
 ## Guarantee Index (`Guarantees.lean`)
@@ -51,7 +51,7 @@ forge test --root . --match-path tests/solidity/Price1DepositDuringEpoch.t.sol -
 | **`APR-1`** | `apr1_stable_under_A7`, `apr1_manager_setApr_reverts_while_running` |
 | **`INTEREST-1`** | `interest1_episode_cash_settlement`, `interest1_episode_minted_settlement` |
 | **`APR0-1`** | `apr0_settlement_once_with_realized_share`, `apr0_public_stop_to_settlement` |
-| **`LOSS-1`** | `loss1_pending_active_allocation`, `loss1_bb_first_waterfall_and_conservation` |
+| **`LOSS-1`** | `loss1_pending_active_allocation`, `loss1_bb_first_waterfall_and_conservation`, `loss1_single_tranche_fixed_rate_interest_before_loss_witness` |
 | **`RECOVERY-1`** | `recovery1_receipts_backed`, `recovery1_cdo_finalizeDefault_receipts_backed` |
 | **`CLAIM-1`** | `claim1_normal_single_use_reserve_backed`, `claim1_instant_single_use_reserve_backed` |
 | **`INV-1`** | `inv1_established_at_deployment`, `inv1_preserved_by_finalizeDefault`, `inv1_preserved_by_claims`, `inv1_preserved_by_ledger_step` |

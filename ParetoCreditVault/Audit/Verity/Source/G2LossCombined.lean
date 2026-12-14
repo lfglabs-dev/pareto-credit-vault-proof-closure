@@ -29,28 +29,19 @@ theorem prepared_withJ (s : ContractState) e c r (strat tok : Address) (interest
 
 theorem keep_preparation {strat tok aa : Address} {s : ContractState}
     (interest : Uint256) (hI : StopInv strat tok aa s) : AddrKeep s (preparation s strat tok interest) := by
-  have hs := (keep_stopSkim hI).trans
-    (AddrKeep.writeSlot _ IdleCDOEpochVariant.expectedEpochInterest.slot
-      (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot))
-  have hpb : (lossSkimState s tok).readSlot pbSlot = 0 := by
-    unfold lossSkimState
-    rw [ContractState.readSlot_writeSlot_other _ (by decide), stopSkim_readSlot hI]
-    exact hI.base.pb0
+  have hs := keep_lossSkim hI
   have his : StopInv strat tok aa (lossSkimState s tok) :=
-    stopInv_of_keep hI hs hpb
+    stopInv_of_keep hI hs (lossSkimState_pb0 hI)
   unfold preparation
   exact hs.trans (keep_stopPrepareApr0Hop interest his)
 
 theorem preparation_readSlot {strat tok aa : Address} {s : ContractState}
     (interest : Uint256) (hI : StopInv strat tok aa s) :
     (preparation s strat tok interest).readSlot pbSlot = 0 := by
-  unfold preparation lossSkimState
-  have hthis : ((skimState s tok).writeSlot IdleCDOEpochVariant.expectedEpochInterest.slot
-      (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)).thisAddress = s.thisAddress :=
-    (keep_stopSkim hI).this_eq
+  unfold preparation
+  have hthis : (lossSkimState s tok).thisAddress = s.thisAddress := (keep_lossSkim hI).this_eq
   rw [stopPrepareApr0Hop_readSlot interest (by rw [hthis]; exact hI.base.this_ne_strat)]
-  rw [ContractState.readSlot_writeSlot_other _ (by decide), stopSkim_readSlot hI]
-  exact hI.base.pb0
+  exact lossSkimState_pb0 hI
 
 def combinedPrefix (s : ContractState) (strat tok : Address) (interest : Uint256) : ContractState :=
   stopAccrualState (preparation s strat tok interest) strat
@@ -80,15 +71,7 @@ theorem stopS1_cash_loss_success {ctx : Contracts.ExecutableCallContext}
     have hlb : (loss != 0) = true := bne_iff_ne.mpr hL
     simp only [stopS1, IdleCDOEpochVariant._beforeStopEpoch, hlb, if_true, pure_bind_c] at h
     peel ignored v hskim
-    have hf := stop_skim_frame (strat := strat) (tok := tok) (aa := aa) ctx s ignored v hI hskim
-    peel resolved w hresolve
-    rw [stopEpoch_resolveInterest_success interest v hf.2.base.pb0] at hresolve
-    cases hresolve
-    peel isProg w0 hprog
-    obtain ⟨rfl, rfl⟩ := getStorage_inv hprog
-    rw [hf.2.base.pb0] at h
-    simp only [bne_self_eq_false, Bool.false_eq_true, if_false, hib, Bool.false_or,
-      IdleCDOEpochVariant._checkNotAllowed, if_true, pure_bind_c] at h
+    simp only [hib, IdleCDOEpochVariant._checkNotAllowed, if_true, pure_bind_c] at h
     peel rev w1 hrev
     exact False.elim (revertCustomError_not_success hrev)
 
@@ -116,15 +99,7 @@ theorem stopS1_minted_loss_success {ctx : Contracts.ExecutableCallContext}
     have hlb : (loss != 0) = true := bne_iff_ne.mpr hL
     simp only [stopS1, IdleCDOEpochVariant._beforeStopEpoch, hlb, if_true, pure_bind_c] at h
     peel ignored v hskim
-    have hf := stop_skim_frame (strat := strat) (tok := tok) (aa := aa) ctx s ignored v hI hskim
-    peel resolved w hresolve
-    rw [stopEpoch_resolveInterest_success interest v hf.2.base.pb0] at hresolve
-    cases hresolve
-    peel isProg w0 hprog
-    obtain ⟨rfl, rfl⟩ := getStorage_inv hprog
-    rw [hf.2.base.pb0] at h
-    simp only [bne_self_eq_false, Bool.false_eq_true, if_false, hib, Bool.false_or,
-      IdleCDOEpochVariant._checkNotAllowed, if_true, pure_bind_c] at h
+    simp only [hib, IdleCDOEpochVariant._checkNotAllowed, if_true, pure_bind_c] at h
     peel rev w1 hrev
     exact False.elim (revertCustomError_not_success hrev)
 
@@ -176,20 +151,12 @@ APR0 preparation and the cash/minted cap branch. -/
 theorem stopEpochWithDuration_allocation (s : ContractState) (hi : InvFacts s)
     {ctx : Contracts.ExecutableCallContext} {apr interest duration loss : Uint256} {t : ContractState}
     (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
-    (hprincipal : s.storageWords (.contractSlot (strategyOf s).toNat
+    (_hprincipal : s.storageWords (.contractSlot (strategyOf s).toNat
       IdleCreditVault.apr0TotalPrincipal.slot) ≠ 0)
     (hoverride : interest > 1) (hloss : loss ≠ 0)
     (h : IdleCDOEpochVariant.stopEpochWithDuration ctx apr interest duration loss s = .success () t) :
     PrefixAllocation (combinedPrefix s (strategyOf s) (tokenOf s) interest)
-      (strategyOf s) (tokenOf s) loss := by
-  have hz := (G2Loss.fixed_override_guard s hi hoverride h).2
-  subst apr
-  obtain ⟨u, hu, _⟩ := stopEpoch_duration_success ctx 0 interest duration loss s t h
-  have hI := deployment_stopInv hi.deployment
-  by_cases hm : s.readSlot IdleCDOEpochVariant.isInterestMinted.slot = 0
-  · exact cash_allocation hoverride href hI hi.deployment.cdo.stratTok_eq
-      hi.deployment.cdo.strat_cdo hprincipal hm hloss hu
-  · exact minted_allocation hoverride href hI hi.deployment.cdo.stratTok_eq
-      hi.deployment.cdo.strat_cdo hprincipal hm hloss hu
+      (strategyOf s) (tokenOf s) loss :=
+  False.elim (G2LossOverride.stopEpochWithDuration_override_loss_reverts s hi href hoverride hloss h)
 
 end ParetoCreditVault.Audit.Verity.Source.G2LossCombined

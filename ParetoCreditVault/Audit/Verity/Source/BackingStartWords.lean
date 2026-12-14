@@ -221,10 +221,25 @@ theorem b_calcInterest {strat tok : Address} (amount : Uint256) :
   have hc := cdo_storage_eq (keep := keepB) (t := { s with returndata := [] }) hi rfl rfl
   exact ⟨⟨hc.1, bwords_of_storage rfl rfl⟩, hc.2⟩
 
+theorem b_availableInterest {strat tok : Address} (gross : Uint256) :
+    Hoare (bFrm strat tok) (IdleCDOEpochVariant._availableInterest gross) :=
+  Hoare.stateless (fun _ _ _ h => (Steps.availableInterest_value h).2)
+
+theorem b_collectInstantWithdrawFunds {strat tok : Address} (ctx : Contracts.ExecutableCallContext)
+    (amount : Uint256) :
+    Hoare (bFrm strat tok) (IdleCDOEpochVariant._collectInstantWithdrawFunds ctx amount) := by
+  unfold IdleCDOEpochVariant._collectInstantWithdrawFunds
+  simp only [IdleCDOEpochVariant._strategyCollectInstantWithdrawFunds]
+  refine Hoare.bindAddr _ (fun a ha => ?_)
+  exact pairH (Steps.cdo_hop_strategy_slot (fun x => StepsStrategy.collectInstantWithdrawFunds_frame x _ _) ha)
+    (bwords_hop _ (start_strategy_bwords (.instant _ _)))
+
 macro "b_tail_step" : tactic =>
   `(tactic| first
     | exact b_contractValue _
     | exact b_calcInterest _
+    | exact b_availableInterest _
+    | exact b_collectInstantWithdrawFunds _ _
     | exact pairH (cdo_hop_strategy (fun x => StepsStrategy.sendInterestAndDeposits_frame x _ _))
         (bwords_hop _ (start_strategy_bwords (.send _ _)))
     | exact pairH (cdo_hop_strategy (fun x => StepsStrategy.collectInstantWithdrawFunds_frame x _ _))

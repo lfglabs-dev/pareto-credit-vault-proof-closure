@@ -161,11 +161,15 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
   }
 
   /// @notice set flag to mint interest as strategy tokens without moving underlyings
-  /// @dev Programmable borrowers always require minted-interest accounting.
+  /// @dev After a stop with nonzero net interest, change modes only once the next epoch has started.
+  /// Programmable borrowers always require minted interest.
   /// @param _isMinted true to mint interest instead of transferring underlyings
   function setIsInterestMinted(bool _isMinted) external {
     _checkOnlyOwner();
-    _checkNotAllowed(!_isMinted && isProgrammableBorrower);
+    _checkNotAllowed(
+      (!_isMinted && isProgrammableBorrower) ||
+      (_isMinted != isInterestMinted && !isEpochRunning && lastEpochInterest != 0)
+    );
     isInterestMinted = _isMinted;
   }
 
@@ -184,9 +188,10 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
   /// directly to the strategy recovery reserve so they do not inflate CDO NAV before finalization.
   /// Finalization is one-time and cannot be topped up through this recovery path. Any raw underlying
   /// held by the CDO is treated as a donation and sent to `feeReceiver` before recovery is calculated.
-  /// Recovery uses one aggregate multiplier and does not preserve AA seniority. Before applying
-  /// that multiplier, active gross backing is split by saved NAV and active default interest uses
-  /// the configured AA/BB APR split, matching the tranche-specific interest in fixed-APR receipts.
+  /// One recovery price applies to the net claims of both active tranches and all receipts participating
+  /// in the default. Active backing excludes booked unpaid fees and is split by saved tranche NAV.
+  /// Net default-epoch interest follows the configured AA/BB APR split. Normal receipts retain their
+  /// request-time fee deductions and include any net APR-zero interest allocated to them.
   /// A zero or subprecision aggregate recovery finalizes at price zero so tranche prices expose the
   /// full loss and pending receipts can be cleared without a payout.
   /// @param _recoveredAmount amount of underlying recovered for active LPs and defaulted receipts
@@ -261,9 +266,7 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
     // of all withdrawal requests. We add the fee that we should get for normal pending withdraws
     // we also add/remove the over/under performance caused by withdraw requests.
     // Pending fees remain due even if fixed-APR requests exhaust active interest.
-    int256 adjustedActiveInterest = int256(_calcInterest(getContractValue())) + interestForOverUnderPerformance;
-    if (adjustedActiveInterest < 0) adjustedActiveInterest = 0;
-    expectedEpochInterest = pendingWithdrawFees + uint256(adjustedActiveInterest);
+    expectedEpochInterest = pendingWithdrawFees + _availableInterest(_calcInterest(getContractValue()));
     interestForOverUnderPerformance = 0;
 
     // set expected epoch end date
@@ -283,7 +286,7 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
     uint256 pendingInstant = _pendingInstant();
     uint256 totUnderlyings = _contractTokenBalance(token);
     uint256 _pendingWithdraws = _pendingWithdrawals();
-    _strategy.collectInstantWithdrawFunds(pendingInstant > totUnderlyings ? totUnderlyings : pendingInstant);
+    _collectInstantWithdrawFunds(pendingInstant > totUnderlyings ? totUnderlyings : pendingInstant);
 
     // if there are more requests than the current underlyings we simply send all underlyings
     // to the IdleCreditVault contract
@@ -317,10 +320,9 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
   /// @notice Stop epoch, accrue interest to the vault and get funds to fullfill normal
   /// (ie non-instant) withdraw requests from the prev epoch.
   /// @param _newApr New apr to set for the next epoch
-  /// @param _interest Interest gained in the epoch. This will overwrite the expected interest
-  /// must be 0 if there is no need to overwrite the expected interest and if > 0 then it should
-  /// be greater than the pending withdraw fees and newApr must be 0. If `_interest` is 1 then
-  /// it is interpreted as a special case where we request everything back from the borrower.
+  /// @param _interest Use 0 for expected interest or 1 to recall all funds. An explicit amount (> 1)
+  /// replaces expected interest, requires the current unscaled APR, and must cover pending withdrawal fees
+  /// (or at least expectedEpochInterest on single-tranche fixed-rate vaults).
   /// Programmable borrowers only support `_interest` values `0` and `1`.
   /// @dev Only owner or manager can call this function. Borrower MUST approve this contract
   function stopEpoch(uint256 _newApr, uint256 _interest) public {
@@ -347,21 +349,36 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
       // Check that there are no pending instant withdraws, ie `getInstantWithdrawFunds` was called
       // before closing the epoch
       _pendingInstant() != 0 ||
-      // Check that overridden interest, if passed (ie > 1), is greater than pending withdraw fees and the apr is 0 
-      // otherwise withdrawal requests may not be fullfilled as they consider also the interest gained in the next epoch 
-      (_interest > 1 && (_interest < _pendingWithdrawFees || _newApr != 0))
+      // An override covers booked receipt fees (or quoted interest on AA-only fixed-rate vaults)
+      // and preserves the quoted APR for the next buffer.
+      (
+        _interest > 1 &&
+        (
+          _interest < (_isSingleTrancheFixedRate(_strategy) ? expectedEpochInterest : _pendingWithdrawFees) ||
+          _newApr != _getUnscaledApr(_strategy)
+        )
+      )
     );
 
     uint256 _totBorrowed = _beforeStopEpoch(_isRequestingAllFunds);
     // we check if there are donated assets to the pool and transfer them to the feeReceiver if any
     _skimDonatedAssets();
 
-    _interest = _resolveStopEpochInterest(_interest);
     if (_lossAmount != 0) {
-      // Reject close, positive fixed-borrower input, or positive calculated programmable interest.
-      _checkNotAllowed(_isRequestingAllFunds || _interest != (isProgrammableBorrower ? _pendingWithdrawFees : 0));
-      // A fixed-borrower zero input now resolves to receipt fees only, including a zero/one-unit fee floor.
-      expectedEpochInterest = _pendingWithdrawFees;
+      // A reported loss requires a zero interest input, excluding full recall and manual overrides.
+      _checkNotAllowed(_interest != 0);
+      // Keep only booked withdrawal fees unless this is a single-tranche fixed-rate vault.
+      if (!_isSingleTrancheFixedRate(_strategy)) {
+        expectedEpochInterest = _pendingWithdrawFees;
+      }
+    }
+    _interest = _resolveStopEpochInterest(_interest);
+
+    // Cap realized yield before APR-zero settlement splits it between active and withdrawing lenders.
+    if (!_isRequestingAllFunds && _interest > 1) {
+      uint256 _maxApr = _strategy.maxApr();
+      _checkNotAllowed(_maxApr != 0 && _interest >
+        _calcInterestWithApr(getContractValue() + _strategy.apr0TotalPrincipal(), _maxApr) + _pendingWithdrawFees);
     }
 
     // Base interest for stopEpoch: explicit override (>1) or precomputed expected epoch interest.
@@ -371,6 +388,7 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
     // Pending withdraws may be increased during APR0 settlement, so read after prepareStopEpochWithApr0.
     uint256 _pendingWithdraws = _pendingWithdrawals();
 
+    uint256 _grossInterest = _expectedInterest;
     // special case where we get everything back from the borrower
     if (_isRequestingAllFunds) {
       // Recall gross strategy-token principal, including fee backing excluded from net CDO NAV.
@@ -378,14 +396,9 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
       _totBorrowed += _contractTokenBalance(strategyToken);
       _expectedInterest += _totBorrowed;
     }
-    uint256 _grossInterest = _isRequestingAllFunds ? _expectedInterest - _totBorrowed : _expectedInterest;
     bool _mintInterest = isInterestMinted && !_isRequestingAllFunds;
     // In minted mode IdleCDO only needs cash for withdraw requests, not for epoch interest itself.
     uint256 _amountToPullFromBorrower = _mintInterest ? 0 : _expectedInterest;
-    if (_mintInterest && _interest > 1) {
-      uint256 _maxApr = _strategy.maxApr();
-      _checkNotAllowed(_maxApr != 0 && _grossInterest > _calcInterestWithApr(getContractValue(), _maxApr) + _pendingWithdrawFees);
-    }
 
     // Checkpoint management fees before borrower funds are pulled in so the elapsed-period
     // accrual applies only to the pre-stop live NAV, not to newly received epoch interest.
@@ -475,10 +488,10 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
       uint256 netInterest = _grossInterest > _totalFees ? _grossInterest - _totalFees : 0;
       lastEpochInterest = netInterest;
       // mint strategyTokens equal to interest and send underlying to strategy to avoid double counting for NAV
-      _strategy.deposit(_mintInterest ? 0 : netInterest);
+      _depositInStrategy(_mintInterest ? 0 : netInterest);
 
       // save last apr, unscaled
-      lastEpochApr = _strategy.unscaledApr();
+      lastEpochApr = _getUnscaledApr(_strategy);
       // set apr for next epoch
       _setScaledApr(_newApr);
 
@@ -502,6 +515,7 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
         disableInstantWithdraw = true;
         epochDuration = 0;
         epochEndDate = 0;
+        managementFee = 0;
       }
 
       emit AccrueInterest(_expectedInterest - _totBorrowed, _totalFees);
@@ -520,8 +534,7 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
   /// @notice Stop epoch and set new duration
   /// @dev see stopEpoch and setEpochParams for more details, bufferPeriod is not modified
   /// Loss accounting policy for `_lossAmount`:
-  /// - nonzero loss requires `_interest == 0` and settles zero active interest, preserving pending withdrawal fees
-  /// - programmable borrowers must also have zero calculated interest
+  /// - nonzero loss requires `_interest == 0`; programmable borrowers settle measured yield and single-tranche fixed-rate vaults settle quoted interest before the loss, while other vaults settle zero active interest and preserve pending withdrawal fees
   /// - pending receipts share the pending portion of the loss pro rata because tranche identity is not stored
   /// - the remaining active-position loss uses the ordinary BB-first tranche waterfall
   /// - hard borrower defaults instead apply one aggregate recovery multiplier to active and pending claims
@@ -574,12 +587,11 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
     // Check that programmable mode is disabled, the epoch is running and the deadline passed.
     _checkNotAllowed(isProgrammableBorrower || !isEpochRunning || block.timestamp < instantWithdrawDeadline);
 
-    IdleCreditVault _strategy = IdleCreditVault(strategy);
     uint256 _instantWithdraws = _pendingInstant();
     // transfer funds for instant withdraw to this contract
     try this.getFundsFromBorrower(_instantWithdraws) {
       // transfer funds to IdleCreditVault and decrease pendingInstantWithdraws
-      _strategy.collectInstantWithdrawFunds(_instantWithdraws);
+      _collectInstantWithdrawFunds(_instantWithdraws);
       // allow instant withdraws
       allowInstantWithdraw = true;
     } catch {
@@ -664,19 +676,16 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
   }
 
   /// @notice Deposit during an active epoch with prorated interest
+  /// @dev Supported only for AA deposits in single-tranche fixed-rate vaults.
   /// @param _amount Amount of underlyings
   /// @param _tranche Tranche to deposit into
   /// @return _minted Amount of tranche tokens minted
   function depositDuringEpoch(uint256 _amount, address _tranche) external virtual returns (uint256 _minted) {
-    _checkTranche(_tranche);
     _checkNotAllowed(
-      (_tranche == BBTranche && !isBBDepositEnabled) ||
+      _tranche != AATranche ||
       isDepositDuringEpochDisabled ||
       skipDefaultCheck ||
-      // programmable borrowers use APR=0 so mid-epoch deposits would dilute existing depositors
-      isProgrammableBorrower ||
-      // check if AYS is active as we don't support deposits during epoch in that case
-      isAYSActive ||
+      !_isSingleTrancheFixedRate(IdleCreditVault(strategy)) ||
       // check if epoch is still running even if not manually stopped yet
       !isEpochRunning || block.timestamp >= epochEndDate ||
       !isWalletAllowed(msg.sender)
@@ -717,11 +726,11 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
     expectedInt = expectedInt > pendingFees ? expectedInt - pendingFees : 0;
     // pre-deposit expected final NAV for existing holders.
     // This must remain positive to price the deposit after projected fees.
-    uint256 expectedFinal = _projectedTrancheNAV(expectedInt, _tranche, 0);
+    uint256 expectedFinal = _projectedTrancheNAV(expectedInt, 0);
 
     // The deposit's entitlement is the increase in projected ending NAV, net of fees.
     // Minted shares = incremental entitlement / (expectedFinal / _trancheTotSupply).
-    _minted = (_projectedTrancheNAV(expectedInt + interest, _tranche, _amount) - expectedFinal) * _trancheTotSupply / expectedFinal;
+    _minted = (_projectedTrancheNAV(expectedInt + interest, _amount) - expectedFinal) * _trancheTotSupply / expectedFinal;
     _mintShares(_tranche, msg.sender, _minted, _amount);
 
     // update expected epoch interest
@@ -732,19 +741,16 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
     _transferUnderlyings(_borrower(), _amount);
   }
 
-  /// @notice Project ending tranche NAV using the same allocation as settlement.
-  /// @dev Called after accounting clears pendingManagementFees; unclaimedFees minus the opening snapshot is the epoch expense.
+  /// @notice Project ending AA NAV using the same fee allocation as settlement.
+  /// @dev Called after accounting clears pendingManagementFees in an AA-only vault; unclaimedFees minus the opening snapshot is the epoch expense.
   /// @param interest Expected active interest, excluding pending receipt fees.
-  /// @param tranche Tranche receiving the optional deposit.
-  /// @param amount Additional principal credited to the tranche.
-  /// @return Projected tranche NAV at epoch end, after fees.
-  function _projectedTrancheNAV(uint256 interest, address tranche, uint256 amount) internal view returns (uint256) {
-    uint256 nav = lastNAVAA + lastNAVBB + amount;
-    uint256 trancheNAV = _lastSavedNAV(tranche) + amount;
+  /// @param amount Additional principal credited to AA.
+  /// @return Projected AA NAV at epoch end, after fees.
+  function _projectedTrancheNAV(uint256 interest, uint256 amount) private view returns (uint256) {
+    uint256 nav = lastNAVAA + amount;
     uint256 managementFees = _calculateManagementFee(nav, epochEndDate - block.timestamp);
     interest -= _performanceFee(interest, managementFees + unclaimedFees - openingUnclaimedFees);
-    (, int256 gain) = _virtualPriceAux(tranche, nav + interest - managementFees, nav, trancheNAV, managementFees);
-    return uint256(int256(trancheNAV) + gain);
+    return nav + interest - managementFees;
   }
 
   /// @notice Request a withdraw from the vault
@@ -774,7 +780,7 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
     // If apr decresed wrt last epoch, request instant withdraw and burn tranche tokens directly
     // we compare unscaled aprs
     if (_isInstantWithdrawEnabled()) {
-      uint256 currentApr = creditVault.unscaledApr();
+      uint256 currentApr = _getUnscaledApr(creditVault);
       if (lastEpochApr > (currentApr + instantWithdrawAprDelta)) {
         // burn strategy tokens from cdo and mint an equal amount to msg.sender as receipt
         creditVault.requestInstantWithdraw(_underlyings, msg.sender);
@@ -792,10 +798,8 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
     // add expected fees to pending withdraw fees counter
     pendingWithdrawFees += totalFees;
 
-    /// if there is an AA withdrawal the overperformance that the amount withdrawed would have generated for BB tranches
-    /// is saved in interestForOverUnderPerformance. This is used to calculate the interest that should be added to the
-    /// expectedEpochInterest at the startEpoch.
-    /// If there is a BB withdrawal this amount is subtracted from the expectedEpochInterest
+    // Reconcile the fixed receipt against principal interest so later requests
+    // and startEpoch use only the interest that remains available.
     interestForOverUnderPerformance += diff;
 
     // The receipt is fixed now and leaves live NAV. Charge management fees upfront
@@ -862,6 +866,13 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
     return IdleCreditVault(strategy).pendingWithdraws();
   }
 
+  /// @notice Transfer underlying to the strategy to fund pending instant withdrawals.
+  /// @dev Shared by epoch start and deadline collection to keep deployed bytecode within EIP-170.
+  /// @param amount Amount of underlying to fund.
+  function _collectInstantWithdrawFunds(uint256 amount) private {
+    IdleCreditVault(strategy).collectInstantWithdrawFunds(amount);
+  }
+
   /// @notice Get pending instant withdraws from strategy.
   /// @return pending instant withdraws
   function _pendingInstant() internal view returns (uint256) {
@@ -886,29 +897,43 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
   /// @param _amount Amount of underlyings
   /// @param _tranche Tranche to withdraw from
   /// @return _interest Interest for the given amount and given tranche
-  /// @return _diff over/under performance that this withdraw will cause to the other tranche
+  /// @return _diff Principal-based interest less the interest fixed in the receipt.
   function _calcInterestWithdrawRequest(uint256 _amount, address _tranche) internal view returns (uint256 _interest, int256 _diff) {
     uint256 _duration = epochDuration;
-    if (_duration == 0) {
+    // The strategy records APR-zero receipts as principal, with interest resolved at settlement.
+    if (_duration == 0 || _getUnscaledApr(IdleCreditVault(strategy)) == 0) {
       return (_interest, _diff);
     }
 
-    uint256 _buffer = bufferPeriod;
-    // calculate total vault interest (they don't get the interest for the buffer period for withdraw requests so 
-    // we scale it back since _calcInterest is scaling the interest with tht buffer period),
-    uint256 totInterest = _calcInterest(_managedContractValue()) * _duration / (_duration + _buffer);
-    // calculate total tranche interest for the whole tranche supply
-    uint256 totTrancheInterest = _calcTrancheInterestShare(totInterest, _tranche);
-    // calculate interest for the given tranche and given amount
+    uint256 _totalDuration = _duration + bufferPeriod;
+    // Withdrawal receipts earn epoch interest excluding the buffer.
+    uint256 totTrancheInterest = _calcTrancheInterestShare(
+      _availableInterest(_calcInterest(_managedContractValue()) * _duration / _totalDuration), _tranche
+    );
     uint256 _trancheBal = _lastSavedNAV(_tranche);
     _interest = _trancheBal == 0 ? 0 : _amount * totTrancheInterest / _trancheBal;
-    // calculate the interest that the _amount would have received if there was no split ratio (ie interest split based only on tvl).
-    // This is used to calculate the interest that should be added to the expectedEpochInterest when 
-    // withdrawing an AA tranche or the interest that should be removed from expectedEpochInterest when
-    // withdrawing a BB tranche
-    uint256 interestWithoutSplitRatio = _calcInterest(_amount) * _duration / (_duration + _buffer);
-    // difference between total interest and tranche interest (positive for AA, negative for BB)
-    _diff = int256(interestWithoutSplitRatio) - int256(_interest);
+    uint256 principalInterest = _calcInterest(_amount) * _duration / _totalDuration;
+    _diff = int256(principalInterest) - int256(_interest);
+  }
+
+  /// @notice Read the strategy APR before adjusting for the buffer.
+  /// @param credit The credit vault strategy.
+  /// @return The unscaled APR.
+  function _getUnscaledApr(IdleCreditVault credit) private view returns (uint256) {
+    return credit.unscaledApr();
+  }
+
+  /// @notice Return whether this vault is an AA-only fixed-rate vault.
+  /// @dev Only this configuration allows mid-epoch deposits and settles quoted interest before explicit losses.
+  /// @param credit The credit vault strategy.
+  /// @return True when APR is nonzero without programmable mode, AYS, or any BB tranche.
+  function _isSingleTrancheFixedRate(IdleCreditVault credit) private view returns (bool) {
+    return
+      !isProgrammableBorrower &&
+      !isAYSActive &&
+      !isBBDepositEnabled &&
+      _trancheSupply(BBTranche) == 0 &&
+      _getUnscaledApr(credit) != 0;
   }
 
   /// @notice Calculate the tranche share of the total interest for the epoch
@@ -917,6 +942,14 @@ contract IdleCDOEpochVariant is IdleCDOCreditVault {
   function _calcTrancheInterestShare(uint256 _totalInterest, address _tranche) internal view returns (uint256) {
     uint256 ratio = trancheAPRSplitRatio;
     return _totalInterest * (_tranche == AATranche ? ratio : FULL_ALLOC - ratio) / FULL_ALLOC;
+  }
+
+  /// @notice Return projected interest left after earlier fixed withdrawal receipts.
+  /// @param grossInterest Interest projected on the remaining principal.
+  /// @return availableInterest Interest available to current tranche holders.
+  function _availableInterest(uint256 grossInterest) internal view returns (uint256) {
+    int256 adjustedInterest = int256(grossInterest) + interestForOverUnderPerformance;
+    return adjustedInterest > 0 ? uint256(adjustedInterest) : 0;
   }
 
   /// @notice Calculate total fees charged on a withdrawal request.

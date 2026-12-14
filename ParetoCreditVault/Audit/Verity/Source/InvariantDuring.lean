@@ -48,14 +48,20 @@ theorem cdoDeployFrm_epoch_lastSavedNAV (tok strat : Address) (tr : Address) :
   simp -zeta only [IdleCDOEpochVariant._lastSavedNAV]
   repeat' (first | deploy_assumption | deploy_join | with_reducible hoare_step)
 
-theorem cdoDeployFrm_epoch_projectedTrancheNAV (tok strat : Address) (interest : Uint256) (tr : Address) (amount : Uint256) :
-    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._projectedTrancheNAV interest tr amount) := by
+theorem cdoDeployFrm_epoch_projectedTrancheNAV (tok strat : Address) (interest amount : Uint256) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._projectedTrancheNAV interest amount) := by
   simp -zeta only [IdleCDOEpochVariant._projectedTrancheNAV, IdleCDOEpochVariant._performanceFee]
   repeat' (first
-    | (deploy_call IdleCDOEpochVariant._lastSavedNAV => exact cdoDeployFrm_epoch_lastSavedNAV _ _ _)
     | (deploy_call IdleCDOEpochVariant._calculateManagementFee => exact cdoDeployFrm_epoch_calculateManagementFee _ _ _ _)
-    | (deploy_call IdleCDOEpochVariant._virtualPriceAux => exact cdoDeployFrm_epoch_virtualPriceAux _ _ _ _ _ _ _)
     | deploy_assumption | deploy_join | with_reducible hoare_step)
+
+theorem cdoDeployFrm_epoch_isSingleTrancheFixedRate (tok strat credit : Address) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._isSingleTrancheFixedRate credit) := by
+  simp -zeta only [IdleCDOEpochVariant._isSingleTrancheFixedRate, IdleCDOEpochVariant._getUnscaledApr,
+    IdleCDOEpochVariant._strategyUnscaledApr, IdleCDOEpochVariant._trancheSupply]
+  repeat' (first
+    | deploy_assumption | deploy_join | with_reducible hoare_step)
+  all_goals exact cdoDeployFrm_viewRet _ _
 
 theorem cdoDeployFrm_epoch_borrower (tok strat : Address)  :
     Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._borrower) := by
@@ -79,7 +85,7 @@ theorem cdoDeployFrm_epoch_isWalletAllowed (tok strat user : Address) :
 theorem cdoFixedDeployFrm_depositDuringEpoch (cdo tok strat tr : Address)
     (ctx : Contracts.ExecutableCallContext) (amount : Uint256) (hne : cdo ≠ tr) :
     Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant.depositDuringEpoch ctx amount tr) := by
-  simp -zeta only [IdleCDOEpochVariant.depositDuringEpoch, IdleCDOEpochVariant._checkTranche,
+  simp -zeta only [IdleCDOEpochVariant.depositDuringEpoch,
     IdleCDOEpochVariant._checkNotAllowed, IdleCDOEpochVariant._mintStrategyTokens]
   repeat' (first
     | (deploy_call IdleCDOEpochVariant._mintShares => with_reducible exact cdoFixedDeployFrm_epoch_mintShares _ _ _ _ _ _ _ _ hne)
@@ -89,7 +95,8 @@ theorem cdoFixedDeployFrm_depositDuringEpoch (cdo tok strat tr : Address)
     | (deploy_call IdleCDOEpochVariant._transferUnderlyingsFrom => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_transferUnderlyingsFrom _ _ _ _ _ _))
     | (deploy_call IdleCDOEpochVariant._transferUnderlyings => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_transferUnderlyings _ _ _ _ _))
     | (deploy_call IdleCDOEpochVariant._calcInterest => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_calcInterest _ _ _))
-    | (deploy_call IdleCDOEpochVariant._projectedTrancheNAV => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_projectedTrancheNAV _ _ _ _ _))
+    | (deploy_call IdleCDOEpochVariant._projectedTrancheNAV => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_projectedTrancheNAV _ _ _ _))
+    | (deploy_call IdleCDOEpochVariant._isSingleTrancheFixedRate => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_isSingleTrancheFixedRate _ _ _))
     | (deploy_call IdleCDOEpochVariant._borrower => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_borrower _ _))
     | (deploy_call IdleCDOEpochVariant._trancheSupply => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_trancheSupply _ _ _))
     | (deploy_call IdleCDOEpochVariant.isWalletAllowed => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_isWalletAllowed _ _ _))
@@ -102,15 +109,26 @@ theorem cdoFixedDeployFrm_depositDuringEpoch (cdo tok strat tr : Address)
 theorem cdo_depositDuringEpoch_preserves_DeployState {s t : ContractState}
     {ctx : Contracts.ExecutableCallContext} {amount v : Uint256} {tr : Address}
     (hi : DeployState s) (h : IdleCDOEpochVariant.depositDuringEpoch ctx amount tr s = .success v t) : DeployState t := by
-  have htr : tr = aaOf s ∨ tr = bbOf s := by
+  have htr : tr = aaOf s := by
     have hx := h
     unfold IdleCDOEpochVariant.depositDuringEpoch at hx
-    obtain ⟨u, s1, hc, _⟩ := bindM_success.mp hx
-    exact (Steps.checkTranche_success hc).1
+    obtain ⟨aaT, s1, haa, hx⟩ := bindM_success.mp hx
+    obtain ⟨haa', hs1⟩ := getStorageAddr_inv haa
+    subst s1
+    obtain ⟨e2, s2, h2, hx⟩ := bindM_success.mp hx
+    obtain ⟨_, hs2⟩ := getStorage_inv h2
+    subst s2
+    obtain ⟨e3, s3, h3, hx⟩ := bindM_success.mp hx
+    obtain ⟨_, hs3⟩ := getStorage_inv h3
+    subst s3
+    by_cases htr0 : tr = aaT
+    · exact htr0.trans haa'
+    · have hne_b : (tr != aaT) = true := bne_iff_ne.mpr htr0
+      simp only [hne_b, Bool.true_or, if_true] at hx
+      obtain ⟨_, _, hrev, _⟩ := bindM_success.mp hx
+      exact absurd hrev revertCustomError_not_success
   have hne : s.thisAddress ≠ tr := by
-    rcases htr with e | e
-    · rw [e]; exact hi.deployment.cdo.ne_aa
-    · rw [e]; exact hi.deployment.cdo.ne_bb
+    rw [htr]; exact hi.deployment.cdo.ne_aa
   exact (cdoFixedDeployFrm_depositDuringEpoch s.thisAddress (tokenOf s) (strategyOf s) tr ctx amount hne
     _ _ _ ⟨⟨hi, rfl, rfl⟩, rfl⟩ h).2.1.1
 

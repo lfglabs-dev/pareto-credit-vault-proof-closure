@@ -19,10 +19,22 @@ theorem uaNavState_paused (s : ContractState) (strat tok : Address) :
     IdleCDOCreditVault.unclaimedFees, IdleCDOCreditVault.latestHarvestBlock,
     IdleCDOCreditVault.pendingManagementFees]
 
+theorem uaPostSplit_paused (s : ContractState) (strat tok : Address) :
+    (uaPostSplit s strat tok).readSlot pausedSlot = s.readSlot pausedSlot := by
+  unfold uaPostSplit
+  split
+  · exact uaNavState_paused s strat tok
+  · unfold uaFullSplitState
+    split
+    · rw [ContractState.readSlot_writeSlot_other _ (by decide : pausedSlot ≠ trancheAPRSplitRatioSlot)]
+      exact uaNavState_paused s strat tok
+    · exact uaNavState_paused s strat tok
+
 theorem accounting_preserves_paused_nonzero (s : ContractState) (strat tok : Address)
     (hp : s.readSlot pausedSlot ≠ 0) :
     (updateAccountingState sdEpoch s strat tok).readSlot pausedSlot ≠ 0 := by
   have hn := uaNavState_paused s strat tok
+  have hps := uaPostSplit_paused s strat tok
   unfold updateAccountingState
   dsimp only
   split
@@ -32,7 +44,7 @@ theorem accounting_preserves_paused_nonzero (s : ContractState) (strat tok : Add
     rw [ContractState.readSlot_writeSlot_other _ (by decide : pausedSlot ≠ skipDefaultCheckSlot),
       ContractState.readSlot_writeSlot_other _ (by decide : pausedSlot ≠ allowBBWithdrawRequestSlot)]
     split
-    · simpa only [hn] using hp
+    · simpa only [hps] using hp
     · simp only [ContractState.readSlot_writeSlot_same]; decide +kernel
   · simpa only [ContractState.readSlot_writeSlot_other _ (by decide : pausedSlot ≠ priceBBSlot),
       ContractState.readSlot_writeSlot_other _ (by decide : pausedSlot ≠ priceAASlot), hn] using hp
@@ -117,13 +129,78 @@ theorem depositDuringEpoch_preserves_nonprice_keyring {s t : ContractState}
 
 
 
+private theorem invD_write_isBBDepositEnabled_zero {s : ContractState} (hi : InvD s) :
+    InvD (s.writeSlot IdleCDOEpochVariant.isBBDepositEnabled.slot 0) := by
+  let t := s.writeSlot IdleCDOEpochVariant.isBBDepositEnabled.slot 0
+  have hd : DeployState t :=
+    (cdoDeployFrm_writeSlot (tokenOf s) (strategyOf s) _ 0 (by decide +kernel) s ⟨hi.1, rfl, rfl⟩).2.1
+  have haa : aaOf t = aaOf s := rfl
+  have hbb : bbOf t = bbOf s := rfl
+  have hst : strategyOf t = strategyOf s := rfl
+  have htok : tokenOf t = tokenOf s := rfl
+  have hc : t.thisAddress = s.thisAddress := rfl
+  have hw (c n : Nat) : t.storageWords (.contractSlot c n) = s.storageWords (.contractSlot c n) := by simp [t, ContractState.writeSlot]
+  have hm (c : Nat) (k : StorageKey) : t.storageWords (.scoped c k) = s.storageWords (.scoped c k) := by simp [t, ContractState.writeSlot]
+  have hslot (n : Nat) (hn : n ≠ IdleCDOEpochVariant.isBBDepositEnabled.slot) : t.readSlot n = s.readSlot n :=
+    ContractState.readSlot_writeSlot_other s hn 0
+  have hsup (tr : Address) : Price1Proof.supplyOf t tr = Price1Proof.supplyOf s tr := by
+    unfold Price1Proof.supplyOf
+    rw [hc]
+    split
+    · exact hslot _ (by decide +kernel)
+    · exact hw _ _
+  have hp : Phase4InvD t := by
+    refine ⟨hd, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · unfold EmptyOrCheckpoint Checkpoint; rw [haa, hsup, hslot _ (by decide +kernel), hslot _ (by decide +kernel)]; exact hi.2.aa
+    · unfold EmptyOrCheckpoint Checkpoint; rw [hbb, hsup, hslot _ (by decide +kernel), hslot _ (by decide +kernel)]; exact hi.2.bb
+    · unfold FeeBound; rw [hslot _ (by decide +kernel)]; exact hi.2.fee
+    · change PhaseAPR0Accounting t
+      have hf := hi.2.apr0
+      unfold PhaseAPR0Accounting OpenAPR0Accounting openAPR0Principal at hf ⊢
+      simp_rw [hst, hm, hw, hslot IdleCDOEpochVariant.defaulted.slot (by decide +kernel)]
+      exact hf
+    · change NoOrphanReceipts t
+      have hf := hi.2.no_orphans
+      unfold NoOrphanReceipts receiptShareBasis at hf ⊢
+      simp_rw [hst, hm]
+      exact hf
+    · change ∀ e, (t.storageWords (.scoped (strategyOf t).toNat (.mapUint 229 e))).val = instantEpochBucket t e
+      have hf := hi.2.instant_epochs
+      unfold instantEpochBucket instantReceipt at hf ⊢
+      simp_rw [hst, hm]
+      exact hf
+    · change ReserveBound t
+      have hf := hi.2.reserve
+      unfold ReserveBound at hf ⊢
+      simp_rw [hst, htok, hm, hw]
+      exact hf
+    · change CdoNoReceipts t
+      have hf := hi.2.cdo_no_receipts
+      unfold CdoNoReceipts receiptShareBasis at hf ⊢
+      simp_rw [hc, hst, hm]
+      exact hf
+    · change APR0StampRange t
+      have hf := hi.2.stamp_range
+      unfold APR0StampRange at hf ⊢
+      simp_rw [hst, hm, hw]
+      exact hf
+    · change ClosedPoolAPR0 t
+      have hf := hi.2.closed_pool
+      unfold ClosedPoolAPR0 openAPR0Principal at hf ⊢
+      simp_rw [hst, hm, hw, hslot IdleCDOEpochVariant.epochEndDate.slot (by decide +kernel), hslot IdleCDOEpochVariant.defaulted.slot (by decide +kernel)]
+      exact hf
+  exact invD_of_phase4_addr_scalar hi hp (AddrKeep.writeSlot s _ 0)
+    (hslot _ (by decide +kernel)) (hslot _ (by decide +kernel))
+
 open Steps.Witness Keyring.Witness in
 def pausedKeyringDepositBefore : ContractState :=
-    withKeyring (CE4Deployed.before.writeSlot IdleCDOEpochVariant._paused.slot 1)
+    withKeyring ((CE4Deployed.before.writeSlot IdleCDOEpochVariant._paused.slot 1).writeSlot
+      IdleCDOEpochVariant.isBBDepositEnabled.slot 0)
 
 open Steps.Witness Keyring.Witness in
 theorem pausedKeyringDepositBefore_InvD : InvD pausedKeyringDepositBefore :=
-    KeyringBridge.config_InvD (invD_pause_repair CE4Deployed.before_Phase4InvD (by decide +kernel))
+    KeyringBridge.config_InvD
+      (invD_write_isBBDepositEnabled_zero (invD_pause_repair CE4Deployed.before_Phase4InvD (by decide +kernel)))
 
 open Steps.Witness Keyring.Witness in
 theorem pausedKeyringDeposit_succeeds :

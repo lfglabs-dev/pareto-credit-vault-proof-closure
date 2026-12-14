@@ -132,13 +132,20 @@ theorem stopEpoch_loss_zero (s : ContractState) (hi : InvFacts s)
     IdleCDOEpochVariant._stopEpoch ctx apr interest 0 s = .success () t := by
   simpa only [IdleCDOEpochVariant.stopEpoch] using h
 
-/-- Fixed override >1 enforces the source's zero next APR and fee floor.
-This covers nonzero APR0 too, but is a guard result, not allocation closure. -/
+/-- Fixed override >1 enforces the source's regime-dependent interest floor
+(`expectedEpochInterest` for single-tranche fixed-rate vaults, `pendingWithdrawFees`
+otherwise) and preserves the current unscaled APR. This covers nonzero APR0 too,
+but is a guard result, not allocation closure. -/
 theorem fixed_override_guard (s : ContractState) (hi : InvFacts s)
     {ctx : Contracts.ExecutableCallContext} {apr interest duration loss : Uint256} {t : ContractState}
     (hoverride : interest > 1)
     (h : IdleCDOEpochVariant.stopEpochWithDuration ctx apr interest duration loss s = .success () t) :
-    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val ≤ interest.val ∧ apr = 0 := by
+    (if isSingleTrancheFixedRateValue s (s.readAddrSlot IdleCDOEpochVariant.strategy.slot) then
+      s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot
+     else
+      s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val ≤ interest.val ∧
+    apr = s.storageWords (.contractSlot
+      (s.readAddrSlot IdleCDOEpochVariant.strategy.slot).toNat IdleCreditVault.unscaledApr.slot) := by
   obtain ⟨u, hu, _⟩ := stopEpoch_duration_success ctx apr interest duration loss s t h
   exact stopEpoch_overrideGuard_success ctx apr interest loss s u
     hi.deployment.programmable_zero hi.deployment.cdo.ne_strat hoverride hu

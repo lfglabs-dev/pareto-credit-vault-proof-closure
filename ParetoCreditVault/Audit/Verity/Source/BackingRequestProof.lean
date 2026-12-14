@@ -861,7 +861,7 @@ theorem backingInv_requestWithdraw (hacc : UpdateAccountingBackingNe)
       by_cases hI : ie = true
       · rw [if_pos hI] at h
         peel cur s13 hcur
-        obtain ⟨_, hcurj⟩ := strategyUnscaledApr_value (by rw [withJ_thisAddress]; exact hwU.ne_strat) hcur
+        obtain ⟨_, hcurj⟩ := getUnscaledApr_value (by rw [withJ_thisAddress]; exact hwU.ne_strat) hcur
         obtain ⟨e1, c1, r1, rfl⟩ := hcurj.of_withJ.exists'
         gget lea hlea
         gget dl hdl
@@ -972,7 +972,7 @@ theorem backingInv_requestWithdraw_keyring (hacc : UpdateAccountingBackingNe)
       by_cases hI : ie = true
       · rw [if_pos hI] at h
         peel cur s13 hcur
-        obtain ⟨_, hcurj⟩ := strategyUnscaledApr_value (by rw [withJ_thisAddress]; exact hwU.ne_strat) hcur
+        obtain ⟨_, hcurj⟩ := getUnscaledApr_value (by rw [withJ_thisAddress]; exact hwU.ne_strat) hcur
         obtain ⟨e1, c1, r1, rfl⟩ := hcurj.of_withJ.exists'
         gget lea hlea
         gget dl hdl

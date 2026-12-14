@@ -149,7 +149,7 @@ theorem first_finalizeDefaultRecovery_deployState {s t : ContractState}
       StrategyTokenState s.thisAddress (strategyOf s) (tokenOf s) t := by
     refine (show Hoare (strategyTokenFrm s.thisAddress (strategyOf s) (tokenOf s)) _ from ?_)
       _ _ _ hs h
-    simp -zeta only [IdleCreditVault._cdoDefaulted]
+    simp -zeta only [IdleCreditVault._cdoDefaulted, IdleCreditVault._cdoGetContractValue]
     repeat' (first
       | exact strategyTokenFrm_defaultPrefundedInstantReserve _ _ _
       | exact strategyTokenFrm_defaultActiveInterestBasis _ _ _ _ _

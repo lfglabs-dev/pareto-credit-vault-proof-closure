@@ -163,6 +163,8 @@ theorem strategy_scalar_body_frame (e : StrategyScalarEntry) (x : Address) :
     IdleCreditVault._cdoExpectedEpochInterest,
     IdleCreditVault._cdoPendingWithdrawFees,
     IdleCreditVault._cdoFee,
+    IdleCreditVault._cdoUnclaimedFees,
+    IdleCreditVault._cdoOpeningUnclaimedFees,
     IdleCreditVault._cdoIsInterestMinted, Contracts.emit]
   all_goals repeat' (first
     | epoch_zeta_scalar
@@ -243,7 +245,10 @@ def entries : List StrategyScalarEntry :=
    .setApr ctx 1,
    .setAprs ctx 1 1,
    .canTransfer false,
-   .whitelist cdo,
+   -- `.whitelist cdo` is omitted from `entries`: `IdleCreditVault.setWhitelistedCDO`
+   -- (`38bf155`) reverts whenever `idleCDO ≠ 0`, which is incompatible with
+   -- `DeploymentWiring` (`idleCDO = cdo ≠ 0`). It is witnessed separately on the
+   -- pre-whitelist state `whitelistBefore` (`idleCDO = 0`) in `whitelist_nonvacuous`.
    .token,
    .redeem 1,
    .redeemUnderlying 1,
@@ -271,6 +276,39 @@ theorem entries_nonvacuous : ∀ e ∈ entries, ∃ (s q : ContractState) (v : e
   exact ⟨before,q,v,caller e,before_wiring,hi,strategy_entry_scope (caller e) before_wiring,
     strategy_scalar_body_frame e _,h,
     strategy_scalar_preserves_RunningEndDate e (caller e) before_wiring hi h⟩
+
+/-- Pre-whitelist witness state (`idleCDO = 0`, matching `setWhitelistedCDO` after `38bf155`). -/
+def whitelistBefore : ContractState :=
+  Links.writeScopedAddr before strat IdleCreditVault.idleCDO.slot zeroAddress
+
+theorem whitelist_nonvacuous : ∃ (s q : ContractState) (v : Unit),
+    RunningEndDate s ∧
+    (stratFrm s.thisAddress).I (strategyEntryState s user) ∧
+    Hoare (stratFrm s.thisAddress) (StrategyScalarEntry.whitelist cdo).body ∧
+    (StrategyScalarEntry.whitelist cdo).body (strategyEntryState s user) = .success v q ∧
+    RunningEndDate (s.exitHop q s.thisAddress (strategyOf s)) := by
+  have hok : okB ((StrategyScalarEntry.whitelist cdo).body.run (strategyEntryState whitelistBefore user)) = true := by
+    decide +kernel
+  obtain ⟨v, q, hr⟩ := ok_of_okB hok
+  have h := run_success_iff.mp hr
+  have hi : RunningEndDate whitelistBefore := RunningEndDate.of_stopped (by decide +kernel)
+  have hI : (stratFrm whitelistBefore.thisAddress).I (strategyEntryState whitelistBefore user) := by
+    unfold stratFrm strategyEntryState
+    dsimp only
+    decide +kernel
+  have hf := strategy_scalar_body_frame (.whitelist cdo) whitelistBefore.thisAddress
+  have hk : KeyAgree (fun c => c ≠ whitelistBefore.thisAddress.toNat)
+      (whitelistBefore.enterHop whitelistBefore.thisAddress (strategyOf whitelistBefore)) q :=
+    (hf _ _ _ hI h).1.1
+  have hr1 : (whitelistBefore.exitHop q whitelistBefore.thisAddress (strategyOf whitelistBefore)).readSlot
+      IdleCDOEpochVariant.isEpochRunning.slot =
+      whitelistBefore.readSlot IdleCDOEpochVariant.isEpochRunning.slot :=
+    hopCall_plain (A := fun c => c ≠ whitelistBefore.thisAddress.toNat) (fun e => e rfl) hk (.slot _) trivial
+  have hr2 : (whitelistBefore.exitHop q whitelistBefore.thisAddress (strategyOf whitelistBefore)).readSlot
+      IdleCDOEpochVariant.epochEndDate.slot =
+      whitelistBefore.readSlot IdleCDOEpochVariant.epochEndDate.slot :=
+    hopCall_plain (A := fun c => c ≠ whitelistBefore.thisAddress.toNat) (fun e => e rfl) hk (.slot _) trivial
+  exact ⟨whitelistBefore, q, v, hi, hI, hf, h, hi.transport hr1 hr2⟩
 
 end EpochStrategyScalarWitness
 end ParetoCreditVault.Audit.Verity.Source.Invariant

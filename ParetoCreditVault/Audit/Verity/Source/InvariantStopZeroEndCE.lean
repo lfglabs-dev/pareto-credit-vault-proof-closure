@@ -113,7 +113,7 @@ theorem before_ClosureInvD : ClosureInvD before := by
   refine ⟨⟨⟨ho,ht⟩,hp⟩,?_⟩
   exact support_ClosureInvD.2
 
-def entry := IdleCDOEpochVariant.stopEpoch Steps.Witness.ctx 0 10
+def entry := IdleCDOEpochVariant.stopEpoch Steps.Witness.ctx 10000000000000000000 10
 def after := resultState entry before
 
 theorem actual_success : entry before = .success () after := by
@@ -132,7 +132,7 @@ theorem broken_DefaultPhase : ¬ DefaultPhase after := by
   exact hi.unfinalized_open hd hf he
 
 theorem obstruction : ∃ s t, ClosureInvD s ∧
-    IdleCDOEpochVariant.stopEpoch Steps.Witness.ctx 0 10 s = .success () t ∧ ¬ ClosureInvD t :=
+    IdleCDOEpochVariant.stopEpoch Steps.Witness.ctx 10000000000000000000 10 s = .success () t ∧ ¬ ClosureInvD t :=
   ⟨before,after,before_ClosureInvD,actual_success,fun h => broken_DefaultPhase h.1.2⟩
 end ParetoCreditVault.Audit.Verity.Source.Invariant.StopZeroEndCE
 

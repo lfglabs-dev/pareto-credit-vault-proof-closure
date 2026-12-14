@@ -240,4 +240,66 @@ theorem collected : CollectedInstantReserveBacking before := by
 theorem facts : InvFacts before :=
   closureInvD_facts_partial closure running_end ledger collected
 
+/-- Single-tranche fixed-rate variant of `before`: sets `strategy.unscaledApr = 5`
+(slot `217` of `stratAddr`), leaving every slot read by `InvFacts` untouched. -/
+def fixedWords : StorageKey → Uint256
+  | .contractSlot c n => if n == 217 && c == 3 then 5 else words (.contractSlot c n)
+  | k => words k
+
+def fixedBefore : ContractState :=
+  { before with storageWords := fixedWords }
+
+theorem fixed_normal_bucket : normalEpochBucket fixedBefore 0 = 20 :=
+  normal_bucket
+
+theorem fixed_deployment : DeploymentWiring fixedBefore := by
+  constructor
+  · constructor <;> decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · constructor <;> (try constructor) <;> decide +kernel
+
+theorem fixed_ledger : PendingLedger fixedBefore := by
+  intro _ _
+  have he : fixedBefore.storageWords (.contractSlot (strategyOf fixedBefore).toNat IdleCreditVault.epochNumber.slot) = 0 := by decide +kernel
+  have ha : openAPR0Sum fixedBefore = openAPR0Sum before := rfl
+  have hn : normalEpochBucket fixedBefore 0 = normalEpochBucket before 0 := rfl
+  rw [he, ha, apr0_sum_zero, hn, normal_bucket, Nat.add_zero]
+  change (20 : Uint256).val = 20
+  exact val20
+
+theorem fixed_collected : CollectedInstantReserveBacking fixedBefore := by
+  intro h
+  have hz : (fixedBefore.storageWords (.contractSlot (strategyOf fixedBefore).toNat 212)).val = 0 := by decide +kernel
+  exact (h hz).elim
+
+theorem fixed_facts : InvFacts fixedBefore where
+  deployment := fixed_deployment
+  underlying_tokens := ⟨facts.underlying_tokens.1, facts.underlying_tokens.2⟩
+  strategy_tokens := ⟨facts.strategy_tokens.1, facts.strategy_tokens.2⟩
+  tranche_tokens := ⟨⟨facts.tranche_tokens.aa.1, facts.tranche_tokens.aa.2⟩,
+    ⟨facts.tranche_tokens.bb.1, facts.tranche_tokens.bb.2⟩⟩
+  recovery_initialized := facts.recovery_initialized
+  allowances := ⟨facts.allowances.1, facts.allowances.2, facts.allowances.3⟩
+  checkpoint_aa := facts.checkpoint_aa
+  checkpoint_bb := facts.checkpoint_bb
+  fee := facts.fee
+  apr0_accounting := facts.apr0_accounting
+  apr0_stamps := facts.apr0_stamps
+  apr0_closed := facts.apr0_closed
+  no_orphans := facts.no_orphans
+  instant_bucket := facts.instant_bucket
+  reserve := facts.reserve
+  cdo_no_receipts := facts.cdo_no_receipts
+  running_paused := facts.running_paused
+  tranches_distinct := facts.tranches_distinct
+  default_phase := ⟨facts.default_phase.1, facts.default_phase.2,
+    facts.default_phase.3, facts.default_phase.4⟩
+  loss_price_epochs := facts.loss_price_epochs
+  running_end_date := facts.running_end_date
+  pending_ledger := fixed_ledger
+  collected_backing := fun _ => fixed_collected
+
 end ParetoCreditVault.Audit.Verity.Source.G2Loss.Witness

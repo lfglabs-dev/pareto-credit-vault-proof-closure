@@ -9,21 +9,23 @@ theorem closeFlags_readSlot (s : ContractState) (n : Nat)
     (h1 : n ≠ IdleCDOEpochVariant.allowInstantWithdraw.slot)
     (h2 : n ≠ IdleCDOEpochVariant.disableInstantWithdraw.slot)
     (h3 : n ≠ IdleCDOEpochVariant.epochDuration.slot)
-    (h4 : n ≠ IdleCDOEpochVariant.epochEndDate.slot) :
+    (h4 : n ≠ IdleCDOEpochVariant.epochEndDate.slot)
+    (h5 : n ≠ IdleCDOEpochVariant.managementFee.slot) :
     (stopCloseFlagsState s).readSlot n = (stopCashFlagsState s).readSlot n := by
   simp only [stopCloseFlagsState, stopCashFlagsState]
   split <;> simp only [ContractState.readSlot_writeSlot_other _ h1,
     ContractState.readSlot_writeSlot_other _ h2, ContractState.readSlot_writeSlot_other _ h3,
-    ContractState.readSlot_writeSlot_other _ h4]
+    ContractState.readSlot_writeSlot_other _ h4, ContractState.readSlot_writeSlot_other _ h5]
 
 theorem closeFinish_readSlot (s : ContractState) (strat : Address) (apr net deposit : Uint256) (n : Nat)
     (h1 : n ≠ IdleCDOEpochVariant.allowInstantWithdraw.slot)
     (h2 : n ≠ IdleCDOEpochVariant.disableInstantWithdraw.slot)
     (h3 : n ≠ IdleCDOEpochVariant.epochDuration.slot)
-    (h4 : n ≠ IdleCDOEpochVariant.epochEndDate.slot) :
+    (h4 : n ≠ IdleCDOEpochVariant.epochEndDate.slot)
+    (h5 : n ≠ IdleCDOEpochVariant.managementFee.slot) :
     (stopCloseFinishState s strat apr net deposit).readSlot n =
       (stopFinishWithDepositState s strat apr net deposit).readSlot n :=
-  closeFlags_readSlot _ n h1 h2 h3 h4
+  closeFlags_readSlot _ n h1 h2 h3 h4 h5
 
 theorem closeFinish_strategySlot (s : ContractState) (strat : Address) (apr net deposit : Uint256) (n : Nat) :
     strategySlot (stopCloseFinishState s strat apr net deposit) strat n =
@@ -59,11 +61,12 @@ theorem closeTail_finish_other {strat tok aa : Address} {s : ContractState} (apr
     (h2 : n ≠ IdleCDOEpochVariant.disableInstantWithdraw.slot)
     (h3 : n ≠ IdleCDOEpochVariant.epochDuration.slot)
     (h4 : n ≠ IdleCDOEpochVariant.epochEndDate.slot)
+    (h5 : n ≠ IdleCDOEpochVariant.managementFee.slot)
     (hi : n ≠ IdleCDOEpochVariant.lastEpochInterest.slot) (ha : n ≠ IdleCDOEpochVariant.lastEpochApr.slot) :
     (stopCloseTailState s strat tok apr pendingFees borrowed gross).readSlot n =
       (stopCashAccountingState (stopCloseFundingState s strat pendingFees borrowed gross) strat tok gross pendingFees).readSlot n := by
   unfold stopCloseTailState stopCloseSettlementState
-  rw [closeFinish_readSlot _ _ _ _ _ _ h1 h2 h3 h4]
+  rw [closeFinish_readSlot _ _ _ _ _ _ h1 h2 h3 h4 h5]
   apply stopFinishWithDepositState_other _ _ _ _ _ ?_ n hf hi ha
   change (stopCloseSettlementState s strat tok pendingFees borrowed gross).thisAddress ≠ strat
   rw [(keep_stopCloseSettlement pendingFees borrowed gross hI hUT).this_eq]
@@ -88,23 +91,23 @@ theorem closeTail_cdo_values {strat tok aa : Address} {s : ContractState} (apr p
   dsimp only
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · unfold stopCloseTailState
-    rw [closeFinish_readSlot _ _ _ _ _ _ (by decide) (by decide) (by decide) (by decide)]
+    rw [closeFinish_readSlot _ _ _ _ _ _ (by decide) (by decide) (by decide) (by decide) (by decide)]
     exact stopFinishWithDepositState_lastInterest _ _ _ _ _ hn
-  · rw [closeTail_finish_other apr pendingFees borrowed gross hI hUT _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+  · rw [closeTail_finish_other apr pendingFees borrowed gross hI hUT _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
     exact stopCashAccountingState_unclaimedFees _ _ _ _ _
-  · rw [closeTail_finish_other apr pendingFees borrowed gross hI hUT _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+  · rw [closeTail_finish_other apr pendingFees borrowed gross hI hUT _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
     exact stopCashAccountingState_navAA _ _ _ _ _ hnt
-  · rw [closeTail_finish_other apr pendingFees borrowed gross hI hUT _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+  · rw [closeTail_finish_other apr pendingFees borrowed gross hI hUT _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
     exact stopCashAccountingState_navBB _ _ _ _ _ hnt
-  · rw [closeTail_finish_other apr pendingFees borrowed gross hI hUT _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+  · rw [closeTail_finish_other apr pendingFees borrowed gross hI hUT _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
     exact stopCashAccountingState_priceAA _ _ _ _ _ hnt
-  · rw [closeTail_finish_other apr pendingFees borrowed gross hI hUT _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+  · rw [closeTail_finish_other apr pendingFees borrowed gross hI hUT _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
     exact stopCashAccountingState_priceBB _ _ _ _ _ hnt
   · unfold stopCloseTailState
-    rw [closeFinish_readSlot _ _ _ _ _ _ (by decide) (by decide) (by decide) (by decide)]
+    rw [closeFinish_readSlot _ _ _ _ _ _ (by decide) (by decide) (by decide) (by decide) (by decide)]
     exact stopFinishWithDepositState_pendingFees _ _ _ _ _
   · unfold stopCloseTailState
-    rw [closeFinish_readSlot _ _ _ _ _ _ (by decide) (by decide) (by decide) (by decide)]
+    rw [closeFinish_readSlot _ _ _ _ _ _ (by decide) (by decide) (by decide) (by decide) (by decide)]
     unfold stopFinishWithDepositState
     simp only [stopCashFlagsState]
     split <;> simp [ContractState.readSlot, ContractState.storage, ContractState.writeSlot,

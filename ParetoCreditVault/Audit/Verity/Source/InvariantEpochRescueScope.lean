@@ -180,18 +180,21 @@ theorem strategy_transferToken_preserves_epoch_scope (ctx : Contracts.Executable
 namespace RescueScopeWitness
 open Steps.Witness
 
+abbrev rescueTok : Address := (15 : Address)
+
 def before : ContractState :=
   let s := EpochStrategyScalarWitness.before.writeAddrSlot IdleCDOEpochVariant.governanceRecoveryFund.slot user
   {s with storageWords := fun k =>
     if k = .scoped tok.toNat (.map Tokens.ERC20._balances.slot strat) then 1
     else if k = .scoped tok.toNat (.map Tokens.ERC20._balances.slot cdo) then 1
+    else if k = .scoped rescueTok.toNat (.map Tokens.ERC20._balances.slot strat) then 1
     else s.storageWords k}
 
 theorem strategy_nonvacuous : ∃ s q,
     DeploymentWiring s ∧ RunningEndDate s ∧ DefaultStopped s ∧
     rescueScopeFrm.I (strategyEntryState s user) ∧
-    Hoare rescueScopeFrm (IdleCreditVault.transferToken ctx tok 1 user) ∧
-    IdleCreditVault.transferToken ctx tok 1 user (strategyEntryState s user) = .success () q ∧
+    Hoare rescueScopeFrm (IdleCreditVault.transferToken ctx rescueTok 1 user) ∧
+    IdleCreditVault.transferToken ctx rescueTok 1 user (strategyEntryState s user) = .success () q ∧
     rescueScopeFrm.R (strategyEntryState s user) q ∧
     let t := s.exitHop q s.thisAddress (strategyOf s)
     DeploymentWiring t ∧ RunningEndDate t ∧ DefaultStopped t ∧
@@ -202,13 +205,13 @@ theorem strategy_nonvacuous : ∃ s q,
     all_goals decide +kernel
   have hi : RunningEndDate before := RunningEndDate.of_stopped (by decide +kernel)
   have hd : DefaultStopped before := DefaultStopped.of_stopped (by unfold EpochStopped; decide +kernel)
-  have hok : okB ((IdleCreditVault.transferToken ctx tok 1 user).run (strategyEntryState before user)) = true := by decide +kernel
+  have hok : okB ((IdleCreditVault.transferToken ctx rescueTok 1 user).run (strategyEntryState before user)) = true := by decide +kernel
   obtain ⟨v,q,hr⟩ := ok_of_okB hok
   cases v
   have h := run_success_iff.mp hr
   exact ⟨before,q,hw,hi,hd,trivial,strategy_transferToken_rescue_frame _ _ _ _,h,
     (strategy_transferToken_rescue_frame _ _ _ _ _ _ _ trivial h).1,
-    strategy_transferToken_preserves_epoch_scope ctx user tok user 1 hw hi hd h⟩
+    strategy_transferToken_preserves_epoch_scope ctx user rescueTok user 1 hw hi hd h⟩
 
 end RescueScopeWitness
 end ParetoCreditVault.Audit.Verity.Source.Invariant

@@ -472,18 +472,22 @@ theorem apr1_stable_under_A7_witness :
 
 `startEpoch` commits `expectedEpochInterest` by the pinned formula. In-epoch
 operations change it by specified deltas (`InterestTrace`). A normal
-`stopEpoch` credits that amount net of fees. The privileged override path
-(`_newApr = 0`, `_interest > 1`) replaces the commitment by design. -/
+`stopEpoch` credits that amount net of fees. On multi-tranche vaults, the
+privileged override path (`_newApr = currentApr`, `_interest > 1`) replaces the
+commitment by design (single-tranche lower overrides now revert under
+`124ba24`/`d350209`). -/
 
 /-- `INTEREST-1` override path CE-INTEREST-2 (intentional, confirmed by the
-client). On a fixed-rate closing epoch with positive APR, a stop called with
-`_newApr = 0`, `_interest = 2` succeeds, records `lastEpochInterest = 2` (below
-the committed `expectedEpochInterest`), and does not default. -/
+client). On a multi-tranche fixed-rate closing epoch (`isBBDepositEnabled = 1`)
+with positive APR, a stop called with `_newApr = currentApr`
+(`100000000000000000000`), `_interest = 2` succeeds, records
+`lastEpochInterest = 2` (below the committed `expectedEpochInterest`), and does
+not default (single-tranche lower overrides now revert under `124ba24`/`d350209`). -/
 theorem interest1_override_replaces_commitment :
     ∃ nav u t,
       IdleCDOEpochVariant.getContractValue Steps.Witness.ctx Interest1Stop.interest2State =
         .success nav u ∧
-      IdleCDOEpochVariant._stopEpoch Steps.Witness.ctx 0 2 0 Interest1Stop.interest2State =
+      IdleCDOEpochVariant._stopEpoch Steps.Witness.ctx 100000000000000000000 2 0 Interest1Stop.interest2State =
         .success () t ∧
       Spec.CorrectEpochInterest
         (Interest1Stop.interest2State.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val
@@ -880,6 +884,32 @@ theorem loss1_joint_witness :
           (strategyOf s) (tokenOf s) 20).2.val :=
   G2Loss.Witness.joint_nonvacuity
 
+/-- `LOSS-1` single-tranche fixed-rate settled-interest-before-loss witness.
+On a single-tranche fixed-rate state where `expectedEpochInterest > pendingWithdrawFees`
+and `normalQ s > 0`, `stopEpochWithDuration G2Loss.Witness.ctx 7 0 1 20` settles
+interest before applying the loss allocation `(19, 19)`. -/
+theorem loss1_single_tranche_fixed_rate_interest_before_loss_witness :
+    ∃ s t,
+      InvFacts s ∧
+      RefinesPareto G2Loss.Witness.ctx s.thisAddress (strategyOf s) (tokenOf s) ∧
+      isSingleTrancheFixedRateValue s (strategyOf s) = true ∧
+      s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot >
+        s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot ∧
+      s.storageWords (.contractSlot (strategyOf s).toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0 ∧
+      (20 : Uint256) ≠ 0 ∧ 0 < G2Loss.normalQ s ∧
+      IdleCDOEpochVariant.stopEpochWithDuration G2Loss.Witness.ctx 7 0 1 20 s = .success () t ∧
+      Loss1Full.activeBasis s (strategyOf s) (tokenOf s) = 181 ∧
+      stopLossPreviewValue (stopLossCashPrefixState s (strategyOf s) (tokenOf s))
+        (strategyOf s) (tokenOf s) 20 = (19, 19) ∧
+      Spec.ExplicitLossAllocation 20 (G2Loss.normalQ s)
+        (Loss1Full.activeBasis s (strategyOf s) (tokenOf s)).val
+        (G2Loss.normalQ s - (stopLossPreviewValue
+          (stopLossCashPrefixState s (strategyOf s) (tokenOf s))
+          (strategyOf s) (tokenOf s) 20).1.val)
+        (stopLossPreviewValue (stopLossCashPrefixState s (strategyOf s) (tokenOf s))
+          (strategyOf s) (tokenOf s) 20).2.val :=
+  G2Loss.Witness.single_tranche_fixed_rate_settled_interest_before_loss_witness
+
 /-! ## 6. `RECOVERY-1`: one-time default finalization and shared recovery rate
 
 After a default, `finalizeDefaultRecovery` runs once. It sets the shared
@@ -981,11 +1011,11 @@ theorem recovery1_cdo_finalizeDefault_receipts_backed {s t : ContractState}
       ((G3Recovery.strategyView s).readSlot 225 != 0)
       (t.storageWords (.contractSlot (strategyOf s).toNat 225) != 0)
       (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val
-      (G3RecoveryClosure.receiptTotalBasis s)
+      (G3RecoveryClosure.receiptTotalBasis (Steps.skimState s (tokenOf s)))
       (t.storageWords (.contractSlot (strategyOf s).toNat 223)).val ∧
     Spec.RecoveryMultiplier
       (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val
-      (G3RecoveryClosure.receiptTotalBasis s) =
+      (G3RecoveryClosure.receiptTotalBasis (Steps.skimState s (tokenOf s))) =
       some (t.storageWords (.contractSlot (strategyOf s).toNat 223)).val ∧
     (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val ≤
       (t.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val :=
@@ -1292,26 +1322,41 @@ theorem ce4_depositDuringEpoch_reverts_when_AYS_active
   open ParetoCreditVault.Audit.Common.Exec in
   intro h
   unfold IdleCDOEpochVariant.depositDuringEpoch at h
-  peel _c1 s1 hc1
-  obtain ⟨_, hs1⟩ := Steps.checkTranche_success hc1
-  obtain rfl := hs1.symm
-  gaddrK bbT hbb
+  gaddrK aaT haa
   ggetK e1 h1
   ggetK e2 h2
-  ggetK e3 h3
-  ggetK e4 h4
-  ggetK e5 h5
-  ggetK e6 h6
-  peel now s2 hnow
-  obtain ⟨_, hs2⟩ := ParetoCreditVault.Audit.Common.Exec.blockTimestamp_inv hnow
-  obtain rfl := hs2.symm
-  ggetK eed heed
-  peel _g s3 hg
-  obtain ⟨hgb, _⟩ := Steps.checkNotAllowed_success hg
-  have h5_ne : (e5 != 0) = true := by
-    rw [h5]
-    simpa [bne] using hAYS
-  simp [h5_ne] at hgb
+  split at h
+  · peel _rev _sr hrev
+    exact absurd hrev revertCustomError_not_success
+  · peelu
+    gaddrK strat0 hstrat0
+    peel sf s1 hsf
+    have ⟨hsf_false, hs1⟩ : sf = false ∧ s1 = s := by
+      unfold IdleCDOEpochVariant._isSingleTrancheFixedRate at hsf
+      rw [bindM_success] at hsf; obtain ⟨pb, sA, hpb, hsf⟩ := hsf
+      obtain ⟨_, hsA⟩ := getStorage_inv hpb
+      rw [hsA] at hsf
+      rw [bindM_success] at hsf; obtain ⟨ays, sB, hays, hsf⟩ := hsf
+      obtain ⟨haysv, hsB⟩ := getStorage_inv hays
+      rw [hsB] at hsf
+      rw [bindM_success] at hsf; obtain ⟨bbEn, sC, hbbEn, hsf⟩ := hsf
+      obtain ⟨_, hsC⟩ := getStorage_inv hbbEn
+      rw [hsC] at hsf
+      have hays_ne : (ays != 0) = true := by
+        rw [haysv]
+        simpa [bne] using hAYS
+      simp only [hays_ne, Bool.or_true, Bool.true_or, if_true] at hsf
+      obtain ⟨hsfv, hs1eq⟩ := pure_success.mp hsf
+      exact ⟨hsfv.symm, hs1eq.symm⟩
+    rw [hsf_false, hs1] at h
+    ggetK run hrun
+    peel now s2 hnow
+    obtain ⟨_, hs2⟩ := ParetoCreditVault.Audit.Common.Exec.blockTimestamp_inv hnow
+    rw [hs2] at h
+    ggetK eed heed
+    peel _g s3 hg
+    obtain ⟨hgb, _⟩ := Steps.checkNotAllowed_success hg
+    simp at hgb
 
 /-- `CE-4` constrained accounting preservation (`lastNAVAA` updated by `amount` without reading `priceAA`):
 1. General projection (`Steps.depositDuringEpoch_lastNAVAA`): for any successful

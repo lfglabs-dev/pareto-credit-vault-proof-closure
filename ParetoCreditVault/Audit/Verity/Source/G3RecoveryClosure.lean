@@ -14,8 +14,42 @@ set_option Elab.async false
 
 def receiptTotalBasis (s : ContractState) : Nat :=
   let v := strategyView s
-  (v.readMap 101 s.thisAddress).val + (activeInterestBasis v s.thisAddress).val +
+  (apr0Tvl v s.thisAddress (strategyOf s) (tokenOf s)).val + (activeInterestBasis v s.thisAddress).val +
     (normalClaimSum s + if v.readSlot 212 ≠ 0 then instantEpochBucket s (v.readSlot 216) else 0)
+
+theorem receiptTotalBasis_congr {s₁ s₂ : ContractState}
+    (hthis : s₁.thisAddress = s₂.thisAddress) (hw : s₁.storageWords = s₂.storageWords) :
+    receiptTotalBasis s₁ = receiptTotalBasis s₂ := by
+  have hadr (n : Nat) : s₁.readAddrSlot n = s₂.readAddrSlot n := by
+    simp [ContractState.readAddrSlot, ContractState.storageAddr, hw]
+  have hst : strategyOf s₁ = strategyOf s₂ := hadr _
+  have htok : tokenOf s₁ = tokenOf s₂ := hadr _
+  have hvsw : (strategyView s₁).storageWords = (strategyView s₂).storageWords := by
+    funext k
+    simp [strategyView, ContractState.enterHop, ContractState.switchSlotWorld,
+      ContractState.withStorageWords, hthis, hw, hst]
+  have hvthis : (strategyView s₁).thisAddress = (strategyView s₂).thisAddress := by
+    simp [strategyView, ContractState.enterHop, hst]
+  have hapr : apr0Tvl (strategyView s₁) s₁.thisAddress (strategyOf s₁) (tokenOf s₁) =
+      apr0Tvl (strategyView s₂) s₂.thisAddress (strategyOf s₂) (tokenOf s₂) := by
+    rw [hthis, hst, htok]
+    exact apr0Tvl_congr hvsw hvthis _ _ _
+  have hact : activeInterestBasis (strategyView s₁) s₁.thisAddress =
+      activeInterestBasis (strategyView s₂) s₂.thisAddress := by
+    simp [activeInterestBasis, cdoWord, hthis, hvsw]
+  have hsl (n : Nat) : (strategyView s₁).readSlot n = (strategyView s₂).readSlot n := by
+    simp [ContractState.readSlot, ContractState.storage, hvsw]
+  have hnorm : normalClaimSum s₁ = normalClaimSum s₂ := by
+    unfold normalClaimSum epochClaimBasis epochApr0Interest epochReq apr0InEpoch apr0Principal apr0Epoch apr0Word
+    simp only [ContractState.readSlot, ContractState.storage, ContractState.readMapUint,
+      ContractState.storageMapUint, ContractState.readMapChain, ContractState.storageMapChain, hvsw]
+    rfl
+  have hinst : instantEpochBucket s₁ ((strategyView s₁).readSlot 216) =
+      instantEpochBucket s₂ ((strategyView s₂).readSlot 216) := by
+    simp [instantEpochBucket, instantReceipt, hsl, hw, hst]
+  unfold receiptTotalBasis
+  dsimp only
+  rw [hapr, hact, hsl 212, hnorm, hinst]
 
 /-- RECOVERY-1-RECEIPTS-BACKED (under A-INV-FACTS, A-REFINES-PARETO,
 A-RECOVERY-DEFAULT-LEDGER, A-RECOVERY-EXTERNAL-SOURCE).
@@ -268,7 +302,8 @@ theorem finalize_tail_recovery_slot {d z t : ContractState} {strat tok : Address
 
 /-- RECOVERY-1 at the public CDO entrypoint. No strategy execution or post-state
 invariant is assumed: both the actual hop and its backing are derived from the
-public success. The receipt basis is the caller's pre-state full-domain basis. -/
+public success. Because `_skimDonatedAssets` runs before the strategy call,
+the receipt basis uses the post-skim CDO state `skimState s (tokenOf s)`. -/
 theorem cdo_finalizeDefault_receipts_backed {s t : ContractState}
     {ctx : Contracts.ExecutableCallContext} {source : Address} {recovered : Uint256}
     (hi : InvFacts s) (hl : DefaultReceiptLedger s)
@@ -279,10 +314,12 @@ theorem cdo_finalizeDefault_receipts_backed {s t : ContractState}
       (s.readSlot Cdo.IdleCDOEpochVariant.defaulted.slot != 0)
       ((strategyView s).readSlot 225 != 0)
       (t.storageWords (.contractSlot (strategyOf s).toNat 225) != 0)
-      (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val (receiptTotalBasis s)
+      (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val
+      (receiptTotalBasis (skimState s (tokenOf s)))
       (t.storageWords (.contractSlot (strategyOf s).toNat 223)).val ∧
     ParetoCreditVault.Audit.Spec.RecoveryMultiplier
-      (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val (receiptTotalBasis s) =
+      (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val
+      (receiptTotalBasis (skimState s (tokenOf s))) =
       some (t.storageWords (.contractSlot (strategyOf s).toNat 223)).val ∧
     (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val ≤
       (t.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val := by
@@ -306,15 +343,10 @@ theorem cdo_finalizeDefault_receipts_backed {s t : ContractState}
     exact hl
   have hb := recovery_receipts_backed hiD hlD hrefD (by rw [hs]; exact hsource)
     (by rw [hview]; exact hz)
-  have hbasis : receiptTotalBasis d = receiptTotalBasis s := by
-    have hcaller (x : ContractState) (A : Address) (n : Nat) :
-        (x.enterHop A (strategyOf s)).storageWords (.contractSlot A.toNat n) =
-          x.readSlot n := Steps.enterHop_callerSlot x A (strategyOf s) n
-    unfold receiptTotalBasis strategyView
-    simp only [hnormal,hs,hthis,activeInterestBasis,cdoWord,
-      ContractState.enterHop_readSlot,ContractState.enterHop_readMap,
-      hcaller,hslots,hcontract,hm,
-      instantEpochBucket,instantReceipt]
+  have hbasis : receiptTotalBasis d = receiptTotalBasis (skimState s (tokenOf s)) := by
+    obtain ⟨ea,ca,ra,rfl⟩ := hA.exists'
+    rw [skimState_withJ] at hS
+    exact receiptTotalBasis_congr (hthis.trans (skimState_this s (tokenOf s)).symm) hS.sw
   have hpre225 : (strategyView d).readSlot 225 = (strategyView s).readSlot 225 := by
     simp only [strategyView,ContractState.enterHop_readSlot,hs,hcontract]
   have h222 := finalize_tail_recovery_slot (by rw [hdthis]; exact hi.deployment.cdo.ne_strat) hT 222 (by decide)
@@ -331,5 +363,30 @@ theorem cdo_finalizeDefault_receipts_backed {s t : ContractState}
   rw [h222,h223,h225,hcash]
   rw [hbasis,hpre225,hslots] at hb
   exact ⟨hb.1,hb.2.1,hb.2.2.1⟩
+
+/-- Public CDO recovery receipts backing specialized to states without donated
+underlying tokens on the CDO, where `skimState s (tokenOf s) = s`. -/
+theorem cdo_finalizeDefault_receipts_backed_of_zero_donated {s t : ContractState}
+    {ctx : Contracts.ExecutableCallContext} {source : Address} {recovered : Uint256}
+    (hi : InvFacts s) (hl : DefaultReceiptLedger s)
+    (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
+    (hsource : strategyOf s ≠ source)
+    (hzero : ubal s (tokenOf s) s.thisAddress = 0)
+    (h : Cdo.IdleCDOEpochVariant.finalizeDefault ctx recovered source s = .success () t) :
+    ParetoCreditVault.Audit.Spec.OneTimeDefaultFinalization
+      (s.readSlot Cdo.IdleCDOEpochVariant.defaulted.slot != 0)
+      ((strategyView s).readSlot 225 != 0)
+      (t.storageWords (.contractSlot (strategyOf s).toNat 225) != 0)
+      (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val (receiptTotalBasis s)
+      (t.storageWords (.contractSlot (strategyOf s).toNat 223)).val ∧
+    ParetoCreditVault.Audit.Spec.RecoveryMultiplier
+      (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val (receiptTotalBasis s) =
+      some (t.storageWords (.contractSlot (strategyOf s).toNat 223)).val ∧
+    (t.storageWords (.contractSlot (strategyOf s).toNat 222)).val ≤
+      (t.storageWords (.scoped (tokenOf s).toNat (.map 0 (strategyOf s)))).val := by
+  have hskim : skimState s (tokenOf s) = s := by
+    have hz : s.storageWords (.scoped (tokenOf s).toNat (.map 0 s.thisAddress)) = 0 := hzero
+    simp [skimState, underlyingsToState, hz]
+  simpa only [hskim] using cdo_finalizeDefault_receipts_backed hi hl href hsource h
 
 end ParetoCreditVault.Audit.Verity.Source.G3RecoveryClosure

@@ -172,9 +172,11 @@ theorem cdo_requestWithdraw_instant_witness :
   obtain ⟨v, t, h⟩ := ok_of_okB reqInstantCheck_true
   exact ⟨v, t, run_success_iff.mp h, pareto_refines cdo strat tok, epochInstant_wired, by decide +kernel⟩
 
-/-- Mid-epoch deposit state: as `epochBase`, with a borrower configured in the strategy. -/
+/-- Mid-epoch deposit state: as `epochBase`, single-tranche AA-only (`isBBDepositEnabled = 0`)
+with a borrower configured in the strategy. -/
 def epochDD : ContractState :=
-  Links.writeScopedAddr epochBase strat 207 borrower
+  (Links.writeScopedAddr epochBase strat 207 borrower).writeSlot
+    IdleCDOEpochVariant.isBBDepositEnabled.slot 0
 
 theorem epochDD_wired : CdoWired strat tok aa bb epochDD :=
   ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,

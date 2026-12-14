@@ -94,27 +94,36 @@ theorem cdo_transferToken_preserves_epoch_scope (ctx : Contracts.ExecutableCallC
     DeploymentWiring t ∧ RunningEndDate t ∧ DefaultStopped t ∧
     t.readSlot 0 = s.readSlot 0 ∧ strategyInitializedWord t = strategyInitializedWord s := by
   subst token
-  simp only [IdleCDOEpochVariant.transferToken] at h
+  simp only [IdleCDOEpochVariant.transferToken, IdleCDOEpochVariant._protectedStrategyToken,
+    bind_assoc_c, pure_bind_c] at h
   peel u a hA
   have hprefix := (cdo_rescue_owner_frame _ _ _ trivial hA).1
-  peel recovery b hB
-  obtain ⟨hRec,hState⟩ := getStorageAddr_inv hB
-  rw [hState,hRec] at h
-  peel ok q hQ
-  obtain ⟨-,rfl⟩ := require_inv h
-  have hf : Hoare rescueScopeFrm
-      (Contracts.externalCallContractWordsTo "IERC20Upgradeable.transfer" (tokenOf s)
-        [Contracts.ExternalArg.toWords (a.readAddrSlot IdleCDOEpochVariant.governanceRecoveryFund.slot),
-         Contracts.ExternalArg.toWords amount].flatten ctx.adversary 1 2 : Contract Bool) := by
-    apply external_call_rescueScope
-    intro z
-    apply linked_rescueScope_transition href _ rfl
-      (by simpa only [Contracts.linkedCallSite,StepsLinks.addr_ofNat_toNat] using
-        Links.paretoLinks_transfer_token s.thisAddress (strategyOf s) (tokenOf s))
-      token_transfer_link_rescueScope
-  have hr := rescueScopeFrm.trans hprefix (hf _ _ _ trivial hQ).1
-  have hs := addressVersions_preserves_scope hw hr.1 (hr.2.own pbSlot)
-  exact ⟨hs.1,hi.transport (hr.2.own _) (hr.2.own _),hd.transport (hr.2.own _) (hr.2.own _),hs.2⟩
+  peel prot a1 hprot
+  obtain ⟨hprot', rfl⟩ := getStorageAddr_inv hprot
+  by_cases hEq : (tokenOf s == prot) = true
+  · rw [if_pos hEq] at h
+    rw [bindM_success] at h
+    obtain ⟨_, _, hrev, _⟩ := h
+    exact absurd hrev revertCustomError_not_success
+  · rw [if_neg hEq] at h
+    peel recovery b hB
+    obtain ⟨hRec,hState⟩ := getStorageAddr_inv hB
+    rw [hState,hRec] at h
+    peel ok q hQ
+    obtain ⟨-,rfl⟩ := require_inv h
+    have hf : Hoare rescueScopeFrm
+        (Contracts.externalCallContractWordsTo "IERC20Upgradeable.transfer" (tokenOf s)
+          [Contracts.ExternalArg.toWords (a1.readAddrSlot IdleCDOEpochVariant.governanceRecoveryFund.slot),
+           Contracts.ExternalArg.toWords amount].flatten ctx.adversary 1 2 : Contract Bool) := by
+      apply external_call_rescueScope
+      intro z
+      apply linked_rescueScope_transition href _ rfl
+        (by simpa only [Contracts.linkedCallSite,StepsLinks.addr_ofNat_toNat] using
+          Links.paretoLinks_transfer_token s.thisAddress (strategyOf s) (tokenOf s))
+        token_transfer_link_rescueScope
+    have hr := rescueScopeFrm.trans hprefix (hf _ _ _ trivial hQ).1
+    have hs := addressVersions_preserves_scope hw hr.1 (hr.2.own pbSlot)
+    exact ⟨hs.1,hi.transport (hr.2.own _) (hr.2.own _),hd.transport (hr.2.own _) (hr.2.own _),hs.2⟩
 
 namespace CdoRescueScopeWitness
 open Steps.Witness

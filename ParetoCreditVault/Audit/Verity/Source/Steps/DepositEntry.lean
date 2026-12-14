@@ -58,9 +58,8 @@ theorem depositState_frame {strat tok aa bb tr : Address} {s : ContractState} (a
     have hwu := hw.of_keep hku
     have h0 : (updateAccountingState sdParent s strat tok).storageWords k = s.storageWords k :=
       updateAccounting_sw sdParent (fun _ _ _ => rfl) s strat tok k hA
-    have hA' := hA
-    simp only [AccW, not_or] at hA'
-    obtain ⟨-, -, hN1, hN2, -, -, -, -, -, -⟩ := hA'
+    have hN1 : k ≠ .slot lastNAVAASlot := fun he => hA (by simp [AccW, he])
+    have hN2 : k ≠ .slot lastNAVBBSlot := fun he => hA (by simp [AccW, he])
     generalize updateAccountingState sdParent s strat tok = u at h0 hku hwu
     have hthis : u.thisAddress = s.thisAddress := hku.this_eq
     have hsend : u.sender = s.sender := hku.sender_eq
@@ -83,9 +82,8 @@ theorem depositState_frame {strat tok aa bb tr : Address} {s : ContractState} (a
       (depositReceived u tok s.sender amount) s.sender tr htrn
     have hk1' : ¬ OwnAlias (underlyingsFromState u s.sender u.thisAddress amount).thisAddress.toNat k := by
       rw [hthis1]; exact hk
-    have hA2 := hA
-    simp only [AccW, not_or] at hA2
-    obtain ⟨-, -, hLA, hLB, -, -, -, -, -, -⟩ := hA2
+    have hLA : k ≠ .slot lastNAVAASlot := fun he => hA (by simp [AccW, he])
+    have hLB : k ≠ .slot lastNAVBBSlot := fun he => hA (by simp [AccW, he])
     have h2 : (mintAtPriceState (underlyingsFromState u s.sender u.thisAddress amount)
         (depositReceived u tok s.sender amount) s.sender tr).storageWords k =
         (underlyingsFromState u s.sender u.thisAddress amount).storageWords k := by

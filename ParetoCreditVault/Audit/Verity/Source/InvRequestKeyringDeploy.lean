@@ -12,7 +12,7 @@ theorem cdoFixedDeployFrm_requestWithdraw (cdo tok strat tr : Address)
   let ctx := Keyring.context base allowed fails
   simp -zeta only [IdleCDOEpochVariantKeyring.requestWithdraw, IdleCDOEpochVariantKeyring._checkTranche,
     IdleCDOEpochVariantKeyring._checkNotAllowed, IdleCDOEpochVariantKeyring._isInstantWithdrawEnabled,
-    IdleCDOEpochVariantKeyring._strategyUnscaledApr]
+    IdleCDOEpochVariantKeyring._getUnscaledApr, IdleCDOEpochVariantKeyring._strategyUnscaledApr]
   repeat' (first
     | (deploy_call IdleCDOEpochVariantKeyring._withdrawOps => exact cdoFixedDeployFrm_epoch_withdrawOps _ _ _ _ _ _ _ hne)
     | (deploy_call IdleCDOEpochVariantKeyring._skimDonatedAssets => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_skimDonatedAssets _ _ _))

@@ -39,7 +39,7 @@ theorem cashFrm_wallet (tok strat : Address) (base : Contracts.ExecutableCallCon
 theorem cdoFixedDeployFrm_depositDuringEpoch (cdo tok strat tr : Address)
     (ctx : Contracts.ExecutableCallContext) (allowed : Keyring.Allowed) (fails : Keyring.Reverts) (amount : Uint256) (hne : cdo ≠ tr) :
     Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariantKeyring.depositDuringEpoch (Keyring.context ctx allowed fails) amount tr) := by
-  simp -zeta only [IdleCDOEpochVariantKeyring.depositDuringEpoch, IdleCDOEpochVariantKeyring._checkTranche,
+  simp -zeta only [IdleCDOEpochVariantKeyring.depositDuringEpoch,
     IdleCDOEpochVariantKeyring._checkNotAllowed]
   repeat' (first
     | (deploy_call IdleCDOEpochVariantKeyring._mintShares => rw [shared_mintShares]; with_reducible exact cdoFixedDeployFrm_epoch_mintShares _ _ _ _ _ _ _ _ hne)
@@ -57,19 +57,37 @@ theorem cdoFixedDeployFrm_depositDuringEpoch (cdo tok strat tr : Address)
     | (deploy_call IdleCDOEpochVariantKeyring._trancheSupply => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_trancheSupply _ _ _))
     | (deploy_call IdleCDOEpochVariantKeyring.isWalletAllowed => with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_wallet _ _ _ allowed fails _))
     | (deploy_call IdleCDOEpochVariantKeyring._strategyMintStrategyTokens => rw [shared_strategyMintStrategyTokens]; (with_reducible apply cdoFixedDeployFrm_epoch_strategyMint_read; simpa only [IdleCDOEpochVariantKeyring.strategy] using ha))
+    | (deploy_call IdleCDOEpochVariantKeyring._isSingleTrancheFixedRate =>
+        rw [show IdleCDOEpochVariantKeyring._isSingleTrancheFixedRate = IdleCDOEpochVariant._isSingleTrancheFixedRate from rfl];
+        with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_isSingleTrancheFixedRate _ _ _))
     | (deploy_call IdleCDOEpochVariantKeyring._projectedTrancheNAV =>
         rw [show IdleCDOEpochVariantKeyring._projectedTrancheNAV = IdleCDOEpochVariant._projectedTrancheNAV from rfl];
-        with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_projectedTrancheNAV _ _ _ _ _))
+        with_reducible exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_projectedTrancheNAV _ _ _ _))
     | deploy_assumption
     | deploy_join
     | with_reducible hoare_step)
   all_goals refine cdoFixedDeployFrm_writeSlot _ _ _ _ _ ?_
   all_goals decide +kernel
 
+private theorem cashFrm_epoch_isSingleTrancheFixedRate (tok strat credit : Address) :
+    Hoare (cashFrm tok strat) (IdleCDOEpochVariant._isSingleTrancheFixedRate credit) := by
+  simp -zeta only [IdleCDOEpochVariant._isSingleTrancheFixedRate, IdleCDOEpochVariant._getUnscaledApr,
+    IdleCDOEpochVariant._strategyUnscaledApr, IdleCDOEpochVariant._trancheSupply]
+  repeat' (first
+    | deploy_assumption | deploy_join | with_reducible hoare_step)
+  all_goals exact cashFrm_viewRet _ _
+
+private theorem cashFrm_epoch_projectedTrancheNAV' (tok strat : Address) (interest amount : Uint256) :
+    Hoare (cashFrm tok strat) (IdleCDOEpochVariant._projectedTrancheNAV interest amount) := by
+  simp -zeta only [IdleCDOEpochVariant._projectedTrancheNAV, IdleCDOEpochVariant._performanceFee]
+  repeat' (first
+    | (deploy_call IdleCDOEpochVariant._calculateManagementFee => exact cashFrm_epoch_calculateManagementFee _ _ _ _)
+    | deploy_assumption | deploy_join | with_reducible hoare_step)
+
 theorem cashFixedFrm_depositDuringEpoch (cdo tok strat tr : Address)
     (ctx : Contracts.ExecutableCallContext) (allowed : Keyring.Allowed) (fails : Keyring.Reverts) (amount : Uint256) (hne : cdo ≠ tr) :
     Hoare (cashFixedFrm cdo tok strat) (IdleCDOEpochVariantKeyring.depositDuringEpoch (Keyring.context ctx allowed fails) amount tr) := by
-  simp -zeta only [IdleCDOEpochVariantKeyring.depositDuringEpoch, IdleCDOEpochVariantKeyring._checkTranche,
+  simp -zeta only [IdleCDOEpochVariantKeyring.depositDuringEpoch,
     IdleCDOEpochVariantKeyring._checkNotAllowed]
   repeat' (first
     | (deploy_call IdleCDOEpochVariantKeyring._mintShares => rw [shared_mintShares]; with_reducible exact cashFixedFrm_epoch_mintShares _ _ _ _ _ _ _ _ hne)
@@ -87,9 +105,12 @@ theorem cashFixedFrm_depositDuringEpoch (cdo tok strat tr : Address)
     | (deploy_call IdleCDOEpochVariantKeyring._trancheSupply => with_reducible exact cashFixedFrm_lift _ _ _ _ (cashFrm_epoch_trancheSupply _ _ _))
     | (deploy_call IdleCDOEpochVariantKeyring.isWalletAllowed => with_reducible exact cashFixedFrm_lift _ _ _ _ (cashFrm_wallet _ _ _ allowed fails _))
     | (deploy_call IdleCDOEpochVariantKeyring._strategyMintStrategyTokens => rw [shared_strategyMintStrategyTokens]; (with_reducible apply cashFixedFrm_epoch_strategyMint_read; simpa only [IdleCDOEpochVariantKeyring.strategy] using ha))
+    | (deploy_call IdleCDOEpochVariantKeyring._isSingleTrancheFixedRate =>
+        rw [show IdleCDOEpochVariantKeyring._isSingleTrancheFixedRate = IdleCDOEpochVariant._isSingleTrancheFixedRate from rfl];
+        with_reducible exact cashFixedFrm_lift _ _ _ _ (cashFrm_epoch_isSingleTrancheFixedRate _ _ _))
     | (deploy_call IdleCDOEpochVariantKeyring._projectedTrancheNAV =>
         rw [show IdleCDOEpochVariantKeyring._projectedTrancheNAV = IdleCDOEpochVariant._projectedTrancheNAV from rfl];
-        with_reducible exact cashFixedFrm_lift _ _ _ _ (cashFrm_epoch_projectedTrancheNAV _ _ _ _ _))
+        with_reducible exact cashFixedFrm_lift _ _ _ _ (cashFrm_epoch_projectedTrancheNAV' _ _ _ _))
     | deploy_assumption
     | deploy_join
     | with_reducible hoare_step)

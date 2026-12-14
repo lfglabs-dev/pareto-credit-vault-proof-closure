@@ -130,7 +130,9 @@ contract Price1FixedTest is FixedFixture {
   function _normalDeposit(bool fixedCopy, bool junior) internal returns (uint256 minted, uint256 price, uint256 nav, uint256 interest) {
     if (fixedCopy) _deployFixed(10e18, 3, FULL_ALLOC);
     else _deployVault(10e18);
-    vm.prank(owner); cdo.setBBDepositEnabled(true);
+    if (junior) {
+      vm.prank(owner); cdo.setBBDepositEnabled(true);
+    }
     vm.prank(manager); cdo.setIsDepositDuringEpochDisabled(false);
     _depositAA(alice, 1000e18);
     if (junior) {
@@ -155,14 +157,36 @@ contract Price1FixedTest is FixedFixture {
   }
 
   function test_CE_4_fixed_normalAAAndBBDepositsMatchOriginal() public {
-    for (uint256 side; side < 2; side++) {
-      (uint256 m, uint256 p, uint256 n, uint256 i) = _normalDeposit(false, side == 1);
-      (uint256 mf, uint256 pf, uint256 nf, uint256 ifixed) = _normalDeposit(true, side == 1);
-      assertEq(mf, m, "normal minted amount unchanged");
-      assertEq(pf, p, "normal saved price unchanged");
-      assertEq(nf, n, "normal NAV unchanged");
-      assertEq(ifixed, i, "interest unchanged");
-    }
+    // AA-only fixed-rate mid-epoch deposit succeeds on original (4b5b4a5) and matches fixed copy.
+    (uint256 m, uint256 p, uint256 n, uint256 i) = _normalDeposit(false, false);
+    (uint256 mf, uint256 pf, uint256 nf, uint256 ifixed) = _normalDeposit(true, false);
+    assertEq(mf, m, "normal minted amount unchanged");
+    assertEq(pf, p, "normal saved price unchanged");
+    assertEq(nf, n, "normal NAV unchanged");
+    assertEq(ifixed, i, "interest unchanged");
+
+    // 2-tranche mid-epoch deposit succeeds on pre-4b5b4a5 fixed copy, but reverts on original (4b5b4a5).
+    _normalDeposit(true, true);
+
+    _deployVault(10e18);
+    vm.prank(owner); cdo.setBBDepositEnabled(true);
+    vm.prank(manager); cdo.setIsDepositDuringEpochDisabled(false);
+    _depositAA(alice, 1000e18);
+    underlying.mint(carol, 100e18);
+    vm.startPrank(carol); underlying.approve(address(cdo), 100e18);
+    cdo.depositBB(100e18); vm.stopPrank();
+    _startEpoch(); vm.warp(block.timestamp + 15 days);
+
+    address aa = cdo.AATranche();
+    address bb = cdo.BBTranche();
+    underlying.mint(bob, 200e18);
+    vm.startPrank(bob);
+    underlying.approve(address(cdo), 200e18);
+    vm.expectRevert(abi.encodeWithSignature("NotAllowed()"));
+    cdo.depositDuringEpoch(100e18, aa);
+    vm.expectRevert(abi.encodeWithSignature("NotAllowed()"));
+    cdo.depositDuringEpoch(100e18, bb);
+    vm.stopPrank();
   }
 
   // Negative control: the requested NAV-only credit fixes A-P1 momentarily,

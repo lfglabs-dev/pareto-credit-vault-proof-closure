@@ -241,8 +241,8 @@ theorem cdo_receipts_backed_nonvacuity :
       some (publicAfter.storageWords (.contractSlot strat.toNat 223)).val ∧
     (publicAfter.storageWords (.contractSlot strat.toNat 222)).val ≤
       (publicAfter.storageWords (.scoped tok.toNat (.map 0 strat))).val := by
-  have hb := G3RecoveryClosure.cdo_finalizeDefault_receipts_backed facts default_ledger
-    (pareto_refines cdo strat tok) (by decide +kernel) public_success
+  have hb := G3RecoveryClosure.cdo_finalizeDefault_receipts_backed_of_zero_donated facts default_ledger
+    (pareto_refines cdo strat tok) (by decide +kernel) (by decide +kernel) public_success
   exact ⟨facts,default_ledger,pareto_refines cdo strat tok,by decide +kernel,
     public_success,hb.2.1,hb.2.2⟩
 

@@ -86,6 +86,11 @@ contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradable, Idl
     _additionalInit();
   }
 
+  /// @inheritdoc GuardedLaunchUpgradable
+  function _protectedStrategyToken() internal view override returns (address) {
+    return strategyToken;
+  }
+
   /// @notice used by child contracts (cdo variants) if anything needs to be done on/after init
   function _additionalInit() internal virtual {}
 
@@ -213,6 +218,12 @@ contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradable, Idl
     _updateSplitRatio(_getAARatio(true));
 
     // direct deposit in the strategy
+    _depositInStrategy(_amount);
+  }
+
+  /// @notice Deposit buffer principal or cash-paid epoch interest in the strategy.
+  /// @param _amount Underlying to deposit.
+  function _depositInStrategy(uint256 _amount) internal {
     IIdleCDOStrategy(strategy).deposit(_amount);
   }
 
@@ -249,6 +260,7 @@ contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradable, Idl
       if (!skipDefaultCheck) revert Default();
       // Keep a total wipe distinguishable from an uninitialized vault when no BB NAV existed.
       if (nav == 0) _priceAA = 0;
+      else _updateSplitRatio(FULL_ALLOC);
       _emergencyShutdown(true);
     }
     priceAA = _priceAA;
@@ -543,7 +555,7 @@ contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradable, Idl
   /// @param _token token address
   /// @return balance of `_token` for this contract
   function _contractTokenBalance(address _token) internal view returns (uint256) {
-    return IERC20Detailed(_token).balanceOf(address(this));
+    return _userTrancheBal(address(this), _token);
   }
 
   /// @notice Checkpoint accrued management fees into `unclaimedFees`.

@@ -185,8 +185,10 @@ theorem stopEpoch_override_interest {ctx : Contracts.ExecutableCallContext}
   rw [(keep_stopOverridePrefix interest hI).this_eq]
   exact hI.base.this_ne_strat
 
-/-- A nonzero, fixed-APR closing epoch: principal 1e6, committed interest 1e6,
-zero fees, and a funded/approved borrower. The two-unit override is privileged. -/
+/-- A nonzero, positive-APR multi-tranche closing epoch (`isBBDepositEnabled = 1`
+from `Witness.cdoBase`): principal 1e6, committed interest 1e6, zero fees, and a
+funded/approved borrower. Under `4b5b4a5b90`, the two-unit override succeeds
+only on multi-tranche vaults when `_newApr = currentApr`. -/
 def interest2State : ContractState :=
   let s := Witness.cdoBase
   let s := s.writeAddrSlot IdleCDOEpochVariant._owner.slot Witness.user
@@ -208,7 +210,7 @@ def interest2State : ContractState :=
 
 /-- Kernel evaluation includes the complete generated stop and linked strategy/token calls. -/
 def interest2Check : Bool :=
-  match (IdleCDOEpochVariant._stopEpoch Witness.ctx 0 2 0).run interest2State with
+  match (IdleCDOEpochVariant._stopEpoch Witness.ctx 100000000000000000000 2 0).run interest2State with
   | .success _ t => t.readSlot IdleCDOEpochVariant.lastEpochInterest.slot == 2 &&
       t.readSlot IdleCDOEpochVariant.isEpochRunning.slot == 0 &&
       t.readSlot IdleCDOEpochVariant.defaulted.slot == 0
@@ -241,10 +243,13 @@ set_option maxRecDepth 32768 in
 set_option maxHeartbeats 16000000 in
 /-- CE-INTEREST-2: NAV comes from generated getContractValue on the actual
 pre-state, not an independently chosen literal. The pre-state satisfies the
-stop invariant, faithful-link refinement, and A-M3b2-4 non-default readiness. -/
+stop invariant, faithful-link refinement, and A-M3b2-4 non-default readiness.
+Under `4b5b4a5b90`, the multi-tranche override (`isBBDepositEnabled = 1`) with
+`_newApr = currentApr = 10^20` and `_interest = 2` still succeeds and records
+`lastEpochInterest = 2 < expectedEpochInterest`. -/
 theorem interest2_override_refuted :
     ∃ nav u t, IdleCDOEpochVariant.getContractValue Witness.ctx interest2State = .success nav u ∧
-      IdleCDOEpochVariant._stopEpoch Witness.ctx 0 2 0 interest2State = .success () t ∧
+      IdleCDOEpochVariant._stopEpoch Witness.ctx 100000000000000000000 2 0 interest2State = .success () t ∧
       ParetoCreditVault.Audit.Spec.CorrectEpochInterest
         (interest2State.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot).val nav.val
         (Interest1.strategyApr interest2State).val (interest2State.readSlot epochDurationSlot).val
@@ -259,7 +264,7 @@ theorem interest2_override_refuted :
         (interest2State.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot).val ∧
       t.readSlot IdleCDOEpochVariant.defaulted.slot = 0 := by
   have hc := interest2Check_true
-  cases hr : (IdleCDOEpochVariant._stopEpoch Witness.ctx 0 2 0).run interest2State with
+  cases hr : (IdleCDOEpochVariant._stopEpoch Witness.ctx 100000000000000000000 2 0).run interest2State with
   | success v t =>
     simp only [interest2Check, hr, Bool.and_eq_true, beq_iff_eq] at hc
     have hnavok : Witness.okB (IdleCDOEpochVariant.getContractValue Witness.ctx interest2State) = true := by decide +kernel
@@ -276,11 +281,23 @@ theorem interest2_override_refuted :
     · rw [hc.1.1]; decide +kernel
   | «revert» msg t => simp [interest2Check, hr] at hc
 
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 16000000 in
+/-- Under `4b5b4a5b90`, the old CE-INTEREST-2 call (`_newApr = 0`) reverts on
+`interest2State` (`_newApr != currentApr`), and on a single-tranche fixed-rate
+vault (`isBBDepositEnabled = 0`) overriding below `expectedEpochInterest` reverts
+even when `_newApr = currentApr`. -/
+theorem interest2_single_tranche_reverts :
+    Witness.okB ((IdleCDOEpochVariant._stopEpoch Witness.ctx 0 2 0).run interest2State) = false ∧
+    Witness.okB ((IdleCDOEpochVariant._stopEpoch Witness.ctx 100000000000000000000 2 0).run
+      (interest2State.writeSlot IdleCDOEpochVariant.isBBDepositEnabled.slot 0)) = false := by
+  decide +kernel
+
 /-- The close sentinel adds recalled strategy principal to the pull, then removes
 it from gross interest. Word-level cancellation holds even before success bounds. -/
 theorem closeGross_excludes_principal (s : ContractState) (strat tok : Address) :
     stopCloseGross s strat tok = s.readSlot IdleCDOEpochVariant.expectedEpochInterest.slot := by
-  exact Verity.Core.Uint256.sub_add_cancel _ _
+  rfl
 
 /-- Summary of the previously unsummarized generated L936 write-off. The
 observation state `u` is reached by the generated tranche conversion; its
@@ -664,9 +681,10 @@ theorem lossMintTail_lastInterest (s : ContractState) (strat tok aa : Address)
   rw [hk.this_eq, lossMintFunding_this]
   exact hne
 
-/-- On the registered-loss path (`loss ≠ 0`), `_stopEpoch` zeroes active
-epoch interest (`expectedEpochInterest := pendingWithdrawFees`), leaving
-`lastEpochInterest` determined by `pendingWithdrawFees`. -/
+/-- On the registered-loss path (`loss ≠ 0`), `_stopEpoch` resolves active
+epoch interest via `lossExpectedInterestValue s` (`expectedEpochInterest` on
+single-tranche fixed-rate vaults; `pendingWithdrawFees` otherwise), leaving
+`lastEpochInterest` determined by `lossCashNet`. -/
 theorem stopEpoch_loss_cash_interest {ctx : Contracts.ExecutableCallContext}
     {strat tok aa : Address} {apr loss : Uint256} {s t : ContractState}
     (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
@@ -682,7 +700,7 @@ theorem stopEpoch_loss_cash_interest {ctx : Contracts.ExecutableCallContext}
       lossCashNet (stopPullState (stopLossCashPrefixState s strat tok) strat
         (stopLossCashPullAmount s strat tok loss)) strat tok
         (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).1
-        (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
+        (lossExpectedInterestValue s)
         (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) := by
   have hj := stopEpoch_loss_cash_success href hI hST hC hUT hP hM hL hReady h
   rw [stopJrnl_readSlot hj]
@@ -693,9 +711,10 @@ theorem stopEpoch_loss_cash_interest {ctx : Contracts.ExecutableCallContext}
   rw [(keep_stopLossCashPrefix hI).this_eq]
   exact hI.base.this_ne_strat
 
-/-- On the registered-loss minted path (`loss ≠ 0`), `_stopEpoch` zeroes active
-epoch interest (`expectedEpochInterest := pendingWithdrawFees`), leaving
-`lastEpochInterest` determined by `pendingWithdrawFees`. -/
+/-- On the registered-loss minted path (`loss ≠ 0`), `_stopEpoch` resolves active
+epoch interest via `lossExpectedInterestValue s` (`expectedEpochInterest` on
+single-tranche fixed-rate vaults; `pendingWithdrawFees` otherwise), leaving
+`lastEpochInterest` determined by `lossMintNet`. -/
 theorem stopEpoch_loss_minted_interest {ctx : Contracts.ExecutableCallContext}
     {strat tok aa : Address} {apr loss : Uint256} {s t : ContractState}
     (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
@@ -711,7 +730,7 @@ theorem stopEpoch_loss_minted_interest {ctx : Contracts.ExecutableCallContext}
       lossMintNet (stopPullState (stopLossCashPrefixState s strat tok) strat
         (stopLossMintPullAmount s strat tok loss)) strat tok
         (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).1
-        (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
+        (lossExpectedInterestValue s)
         (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) := by
   have hj := stopEpoch_loss_minted_success href hI hST hC hUT hP hM hL hReady h
   rw [stopJrnl_readSlot hj]
@@ -819,14 +838,17 @@ theorem ddInterest_spec (s : ContractState) (strat tok : Address) (amount : Uint
 /-- The helper's split adjustment cancels in two's-complement word arithmetic;
 no assumption about a desired write-off delta is used. -/
 theorem withdraw_sum_cancel (u : ContractState) (strat : Address) (amount : Uint256) (tr : Address)
-    (hd : u.readSlot epochDurationSlot ≠ 0) :
+    (hd : u.readSlot epochDurationSlot ≠ 0) (ha : strategyUnscaledAprValue u strat ≠ 0) :
     toUint256 (Core.Int256.add (toInt256 (withdrawInterestValue u strat amount tr))
       (withdrawInterestDiff u strat amount tr)) =
     EVM.Uint256.div (EVM.Uint256.mul
       (calcInterestWithAprValue u amount (strategyAprValue u strat)) (u.readSlot epochDurationSlot))
       (EVM.Uint256.add (u.readSlot epochDurationSlot) (u.readSlot bufferPeriodSlot)) := by
   unfold withdrawInterestDiff
-  simp only [beq_iff_eq, hd, ↓reduceIte]
+  have hcond : (u.readSlot epochDurationSlot == 0 || strategyUnscaledAprValue u strat == 0) = false := by
+    rw [beq_eq_false_iff_ne.mpr hd, beq_eq_false_iff_ne.mpr ha]
+    rfl
+  rw [hcond, if_neg (by decide)]
   change (_ + (_ - _) : Uint256) = _
   rw [Core.Uint256.add_comm, Core.Uint256.sub_add_cancel_left]
   rfl
@@ -1548,11 +1570,13 @@ namespace Episode
 set_option maxRecDepth 32768
 set_option maxHeartbeats 16000000
 
-/-- The initial checkpoint is the fixed-APR funded deployment used by CE-2,
-with its running/paused flags and prior end date reset before actual start. -/
+/-- The initial checkpoint is the single-tranche fixed-APR funded deployment
+derived from `interest2State`, with `isBBDepositEnabled = 0` and its
+running/paused flags and prior end date reset before actual start. -/
 def initial : ContractState :=
-  let s := ((interest2State.writeSlot IdleCDOEpochVariant.isEpochRunning.slot 0).writeSlot
-    IdleCDOEpochVariant._paused.slot 0).writeSlot epochEndDateSlot 0
+  let s := (((interest2State.writeSlot IdleCDOEpochVariant.isEpochRunning.slot 0).writeSlot
+    IdleCDOEpochVariant._paused.slot 0).writeSlot epochEndDateSlot 0).writeSlot
+    IdleCDOEpochVariant.isBBDepositEnabled.slot 0
   let s := Links.writeKey s (.scoped Witness.tok.toNat (.map 0 (10 : Address))) 100000000
   Links.writeKey s (.scoped Witness.tok.toNat (.map2 1 (10 : Address) Witness.cdo)) 100000000
 
@@ -1730,9 +1754,9 @@ theorem closeFlags_sentinel (s : ContractState) :
   split
   all_goals
     constructor
-    · rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_same]
+    · rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_same]
     constructor
-    · exact ContractState.readSlot_writeSlot_same _ _ _
+    · rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_same]
     constructor
     · repeat' first
       | rw [ContractState.readSlot_writeSlot_same]

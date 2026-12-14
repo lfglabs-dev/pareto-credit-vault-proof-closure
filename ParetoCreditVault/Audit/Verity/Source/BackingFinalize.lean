@@ -18,9 +18,9 @@ theorem bbNAV_of_savedAA_zero {i : ContractState} {c : Address} (amount : Uint25
       if cdoWord i c 223 = 0 then 0 else finalActiveNAV i c amount := by
   by_cases hb : cdoWord i c 223 = 0
   · simpa [hb] using bbNAV_of_savedBB_zero amount hb
-  · by_cases hz : i.readMap 101 c + activeInterestBasis i c = 0 <;>
+  · by_cases hz : activeInterestBasis i c + cdoContractValueAt i c = 0 <;>
       simp [finalBBNAV, bbRecoveryBasis, finalActiveNAV, ha, hb, hz,
-        Core.Uint256.zero_mul, Core.Uint256.zero_div]
+        Core.Uint256.add_comm, Core.Uint256.zero_mul, Core.Uint256.zero_div]
 
 private theorem nav_with_zero_gain (n : Uint256) :
     ((Core.Int256.ofUint256 n).add (Core.Int256.ofUint256 0)).toUint256 = n :=

@@ -365,8 +365,7 @@ theorem stopS2_explicitAllocation {ctx : Contracts.ExecutableCallContext}
     PrefixAllocation (stopAccrualState s strat gross pendingFees) strat tok loss := by
   unfold stopAccrualState
   generalize hX : managementAccruedState s strat = X
-  have hz : decide ((0 : Uint256) > 1) = false := by decide
-  simp only [stopS2, hz, Bool.and_false, Bool.false_eq_true, if_false, pure_bind_c] at h
+  simp only [stopS2, pure_bind_c] at h
   peel ignored v haccrue
   cases ignored
   have hj := frame_jrnl (accrueManagementFee_value href hI.base.this_ne_strat
@@ -685,7 +684,7 @@ def cashBeforeLoss (s : ContractState) (strat tok : Address) (apr loss : Uint256
   let preview := stopLossPreviewValue pref strat tok loss
   lossCashBeforeFinalState (stopPullState pref strat (stopLossCashPullAmount s strat tok loss))
     strat tok apr preview.1 (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
-    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
+    (lossExpectedInterestValue s)
 
 /-- The actual preview remainder is burned before forced accounting. -/
 def cashRepricingInput (s : ContractState) (strat tok : Address) (apr loss : Uint256) : ContractState :=
@@ -730,7 +729,7 @@ def mintBeforeLoss (s : ContractState) (strat tok aa : Address) (apr loss : Uint
   let preview := stopLossPreviewValue pref strat tok loss
   lossMintBeforeFinalState (stopPullState pref strat (stopLossMintPullAmount s strat tok loss))
     strat tok aa apr preview.1 (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
-    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
+    (lossExpectedInterestValue s)
 
 /-- The actual preview remainder is burned before forced accounting. -/
 def mintRepricingInput (s : ContractState) (strat tok aa : Address) (apr loss : Uint256) : ContractState :=
@@ -1397,18 +1396,25 @@ theorem accounted (s : ContractState) (strat tok : Address) : ChainFrame s (upda
   have hfee : ChainFrame s (uaFeeState s strat tok) := managed s strat
   have hnav : ChainFrame s (uaNavState s strat tok) :=
     ((hfee.trans (ChainFrame.writeSlot _ _ _)).trans (ChainFrame.writeSlot _ _ _)).trans (ChainFrame.writeSlot _ _ _)
-  have hsd : ChainFrame s (sdEpoch (uaNavState s strat tok)) := by
+  have hpost : ChainFrame s (uaPostSplit s strat tok) := by
+    unfold uaPostSplit uaFullSplitState
+    split
+    · exact hnav
+    · split
+      · exact hnav.trans (ChainFrame.writeSlot _ _ _)
+      · exact hnav
+  have hsd : ChainFrame s (sdEpoch (uaPostSplit s strat tok)) := by
     unfold sdEpoch
     try dsimp only
-    have hbase : ChainFrame s (if (uaNavState s strat tok).readSlot pausedSlot != 0 then
-        uaNavState s strat tok else (uaNavState s strat tok).writeSlot pausedSlot 1) := by
+    have hbase : ChainFrame s (if (uaPostSplit s strat tok).readSlot pausedSlot != 0 then
+        uaPostSplit s strat tok else (uaPostSplit s strat tok).writeSlot pausedSlot 1) := by
       split
-      · exact hnav
-      · exact hnav.trans (ChainFrame.writeSlot _ _ _)
+      · exact hpost
+      · exact hpost.trans (ChainFrame.writeSlot _ _ _)
     exact (hbase.trans (ChainFrame.writeSlot _ _ _)).trans (ChainFrame.writeSlot _ _ _)
   unfold updateAccountingState
   try dsimp only
-  have hbase : ChainFrame s (if uaShutdown s strat tok then sdEpoch (uaNavState s strat tok) else uaNavState s strat tok) := by
+  have hbase : ChainFrame s (if uaShutdown s strat tok then sdEpoch (uaPostSplit s strat tok) else uaNavState s strat tok) := by
     split
     · exact hsd
     · exact hnav
@@ -1500,11 +1506,16 @@ theorem normalPrefixed (s : ContractState) (strat tok : Address)
   ((((normalPrepared s strat tok hn ht).trans (managed _ _)).trans (ChainFrame.writeSlot _ _ _)).trans (ChainFrame.writeSlot _ _ _))
 theorem prepared (s : ContractState) (strat tok : Address)
     (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot) : ChainFrame s (stopLossPreparationState s strat tok) := by
-  have h := (toUnderlying s (s.readAddrSlot feeReceiverSlot)
-    (s.storageWords (.scoped tok.toNat (.map 0 s.thisAddress))) ht).trans
-    (ChainFrame.writeSlot _ IdleCDOEpochVariant.expectedEpochInterest.slot
-      (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot))
-  exact h.trans (ChainFrame.hop (h.ne_addr strat hn) (ChainFrame.refl _))
+  unfold stopLossPreparationState lossSkimState
+  split
+  · have h := toUnderlying s (s.readAddrSlot feeReceiverSlot)
+      (s.storageWords (.scoped tok.toNat (.map 0 s.thisAddress))) ht
+    exact h.trans (ChainFrame.hop (h.ne_addr strat hn) (ChainFrame.refl _))
+  · have h := (toUnderlying s (s.readAddrSlot feeReceiverSlot)
+      (s.storageWords (.scoped tok.toNat (.map 0 s.thisAddress))) ht).trans
+      (ChainFrame.writeSlot _ IdleCDOEpochVariant.expectedEpochInterest.slot
+        (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot))
+    exact h.trans (ChainFrame.hop (h.ne_addr strat hn) (ChainFrame.refl _))
 theorem prefixed (s : ContractState) (strat tok : Address)
     (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot) : ChainFrame s (stopLossCashPrefixState s strat tok) :=
   ((((prepared s strat tok hn ht).trans (managed _ _)).trans (ChainFrame.writeSlot _ _ _)).trans (ChainFrame.writeSlot _ _ _))
@@ -1640,7 +1651,7 @@ theorem cashState (s : ContractState) (strat tok : Address) (apr loss : Uint256)
   have h := hp.trans hl
   exact h.trans (cashTail _ strat tok apr preview.1
     (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
-    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) preview.2
+    (lossExpectedInterestValue s) preview.2
     (h.ne_addr _ hn) (h.ne_readAddr _ ht) (h.underlying _ hn hu))
 theorem mintState (s : ContractState) (strat tok aa : Address) (apr loss : Uint256)
     (hn : s.thisAddress ≠ strat) (ht : s.thisAddress ≠ s.readAddrSlot tokenAddrSlot)
@@ -1652,7 +1663,7 @@ theorem mintState (s : ContractState) (strat tok aa : Address) (apr loss : Uint2
   have h := hp.trans hl
   exact h.trans (mintTail _ strat tok aa apr preview.1
     (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
-    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) preview.2
+    (lossExpectedInterestValue s) preview.2
     (h.ne_addr _ hn) (h.ne_addr _ ha) (h.underlying _ hn hu))
 
 end ReceiptFrame

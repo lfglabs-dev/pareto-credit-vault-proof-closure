@@ -9,6 +9,14 @@ open Cdo Strategy Steps StepsStrategy StepsCdo Interest1Start
 set_option maxRecDepth 20000
 set_option maxHeartbeats 8000000
 
+private theorem cdo_hop_strategy_slot {strat tok a : Address} {keep : Nat → Prop} {α : Type} {body : Contract α}
+    (hb : ∀ x, Hoare (StepsStrategy.stratFrm x) body)
+    (ha : ∃ s, (StepsCdo.cdoFrm strat tok keep).I s ∧ a = s.readAddrSlot StepsCdo.strategySlot) :
+    Hoare (StepsCdo.cdoFrm strat tok keep) (Contract.hopCall a body) := by
+  obtain ⟨s0, hI0, rfl⟩ := ha
+  rw [hI0.strat_eq]
+  exact StepsCdo.cdo_hop_strategy hb
+
 /-- The source start writes a checked positive duration before borrower try/catch. -/
 theorem startEpoch_nonzero_endDate {s t : ContractState} {ctx : Contracts.ExecutableCallContext}
     (hi : DeploymentWiring s)
@@ -84,76 +92,71 @@ theorem startEpoch_nonzero_endDate {s t : ContractState} {ctx : Contracts.Execut
   peel ai s17 h17
   have e17 := (calcInterest_inv (fun e => hi16.this_ne_strat (e.trans hi16.strat_eq)) h17).1
   subst s17
-  peel adjw s18 h18
-  obtain ⟨rfl, e⟩ := getStorage_inv h18; subst s18
-  peel adj s18b h18b
-  obtain ⟨rfl, rfl⟩ := pure_success.mp h18b
-  peel adjd s19 h19
-  obtain ⟨hadj, e⟩ := addI_success.mp h19; subst s19
-  split at h
-  all_goals
-    rename_i hlt
-    peelu
-    peel pf s20 h20
-    obtain ⟨rfl, e⟩ := getStorage_inv h20; subst s20
-    peel ex s21 h21
-    obtain ⟨hex, e⟩ := addU_success.mp h21; subst s21
-    peel u9 s22 h22
-    have e22 := setStorage_inv h22; subst s22
-    peel u10 s23 h23
-    have e23 := setStorage_inv h23; subst s23
-    have a12 : s12.readAddrSlot IdleCDOEpochVariant.strategy.slot =
-        s.readAddrSlot IdleCDOEpochVariant.strategy.slot := hi12.strat_eq
-    simp only [readAddrSlot_writeSlot, a12] at h
-    peel now2 s24 h24
-    obtain ⟨rfl,rfl⟩ := blockTimestamp_inv h24
-    peel endDate s25 h25
-    obtain ⟨hend,rfl⟩ := addU_success.mp h25
-    have hendnz : endDate ≠ 0 := by
-      intro hz
-      have hv := (safeAddU_some hend).1
-      have hdv : (s1.readSlot IdleCDOEpochVariant.epochDuration.slot).val ≠ 0 := by
-        intro he; exact hduration (Core.Uint256.ext he)
-      rw [hz] at hv
-      change 0 = _ at hv
-      omega
-    peel u11 s26 h26
-    have e26 := setStorage_inv h26
-    subst s26
-    refine (fun hA => ?_) (Hoare.apply' (F := cdoFrm (s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
-      (s.readAddrSlot IdleCDOEpochVariant.token.slot) (fun n => n = 290)) ?_ ?_ h)
-    on_goal 3 =>
-      exact writeInv IdleCDOEpochVariant.epochEndDate.slot _ (by decide)
-        (writeInv IdleCDOEpochVariant.interestForOverUnderPerformance.slot _ (by decide)
-          (writeInv IdleCDOEpochVariant.expectedEpochInterest.slot _ (by decide)
-            (sameInv (r := { s16 with returndata := [] }) hi16 rfl rfl)))
-    on_goal 2 =>
-      simp only [IdleCDOEpochVariant._strategyTotEpochDeposits, IdleCDOEpochVariant._strategySendInterestAndDeposits,
-        IdleCDOEpochVariant._pendingInstant, IdleCDOEpochVariant._strategyPendingInstantWithdraws,
-        IdleCDOEpochVariant._contractTokenBalance, IdleCDOEpochVariant._strategyPendingWithdraws,
-        IdleCDOEpochVariant._strategyCollectInstantWithdrawFunds, IdleCDOEpochVariant._transferUnderlyings,
-        IdleCDOEpochVariant._safeTransfer, IdleCDOEpochVariant._strategyReserveDefaultRecovery,
-        IdleCDOEpochVariant.sendFundsToBorrower, IdleCDOEpochVariant._borrower,
-        IdleCDOEpochVariant._strategyBorrower, IdleCDOEpochVariant._checkNotAllowed,
-        IdleCDOEpochVariant._handleBorrowerDefault, IdleCDOEpochVariant.paused, IdleCDOEpochVariant._pause,
-        IdleCDOEpochVariant._msgSender, IdleCDOEpochVariant._startEpochProgrammableBorrower]
-      repeat' (first
-        | exact cdo_hop_strategy (fun x => sendInterestAndDeposits_frame x _ _)
-        | exact cdo_hop_strategy (fun x => collectInstantWithdrawFunds_frame x _ _)
-        | exact cdo_hop_strategy (fun x => reserveDefaultRecovery_frame x _)
-        | exact cdo_hop_token (erc20_transfer_mapOnly _ _) ‹_›
-        | (refine bind_pb0 ?_; simp only [bne_self_eq_false, Bool.false_eq_true, ↓reduceIte])
-        | refine Hoare.tryWith' ?_ (fun _ => ?_) (fun _ => ?_)
-        | refine cdo_selfCall ?_
-        | exact cdo_writeSlot _ _ (by decide) (by decide)
-        | exact cdo_withEvent
-        | exact cdo_withCallsRd
-        | exact cdo_viewRet
-        | hoare_step)
-    obtain ⟨hR,-⟩ := hA
-    have he := hR.keep_eq IdleCDOEpochVariant.epochEndDate.slot (Or.inl rfl)
-    rw [he,ContractState.readSlot_writeSlot_same]
-    exact hendnz
+  peel avail s18 h18
+  obtain ⟨-, hs18⟩ := availableInterest_value h18
+  subst s18
+  peel pf s20 h20
+  obtain ⟨rfl, e⟩ := getStorage_inv h20; subst s20
+  peel ex s21 h21
+  obtain ⟨hex, e⟩ := addU_success.mp h21; subst s21
+  peel u9 s22 h22
+  have e22 := setStorage_inv h22; subst s22
+  peel u10 s23 h23
+  have e23 := setStorage_inv h23; subst s23
+  have a12 : s12.readAddrSlot IdleCDOEpochVariant.strategy.slot =
+      s.readAddrSlot IdleCDOEpochVariant.strategy.slot := hi12.strat_eq
+  simp only [readAddrSlot_writeSlot, a12] at h
+  peel now2 s24 h24
+  obtain ⟨rfl,rfl⟩ := blockTimestamp_inv h24
+  peel endDate s25 h25
+  obtain ⟨hend,rfl⟩ := addU_success.mp h25
+  have hendnz : endDate ≠ 0 := by
+    intro hz
+    have hv := (safeAddU_some hend).1
+    have hdv : (s1.readSlot IdleCDOEpochVariant.epochDuration.slot).val ≠ 0 := by
+      intro he; exact hduration (Core.Uint256.ext he)
+    rw [hz] at hv
+    change 0 = _ at hv
+    omega
+  peel u11 s26 h26
+  have e26 := setStorage_inv h26
+  subst s26
+  refine (fun hA => ?_) (Hoare.apply' (F := cdoFrm (s.readAddrSlot IdleCDOEpochVariant.strategy.slot)
+    (s.readAddrSlot IdleCDOEpochVariant.token.slot) (fun n => n = 290)) ?_ ?_ h)
+  on_goal 3 =>
+    exact writeInv IdleCDOEpochVariant.epochEndDate.slot _ (by decide)
+      (writeInv IdleCDOEpochVariant.interestForOverUnderPerformance.slot _ (by decide)
+        (writeInv IdleCDOEpochVariant.expectedEpochInterest.slot _ (by decide)
+          (sameInv (r := { s16 with returndata := [] }) hi16 rfl rfl)))
+  on_goal 2 =>
+    simp only [IdleCDOEpochVariant._strategyTotEpochDeposits, IdleCDOEpochVariant._strategySendInterestAndDeposits,
+      IdleCDOEpochVariant._pendingInstant, IdleCDOEpochVariant._strategyPendingInstantWithdraws,
+      IdleCDOEpochVariant._contractTokenBalance, IdleCDOEpochVariant._strategyPendingWithdraws,
+      IdleCDOEpochVariant._collectInstantWithdrawFunds,
+      IdleCDOEpochVariant._strategyCollectInstantWithdrawFunds, IdleCDOEpochVariant._transferUnderlyings,
+      IdleCDOEpochVariant._safeTransfer, IdleCDOEpochVariant._strategyReserveDefaultRecovery,
+      IdleCDOEpochVariant.sendFundsToBorrower, IdleCDOEpochVariant._borrower,
+      IdleCDOEpochVariant._strategyBorrower, IdleCDOEpochVariant._checkNotAllowed,
+      IdleCDOEpochVariant._handleBorrowerDefault, IdleCDOEpochVariant.paused, IdleCDOEpochVariant._pause,
+      IdleCDOEpochVariant._msgSender, IdleCDOEpochVariant._startEpochProgrammableBorrower]
+    repeat' (first
+      | exact cdo_hop_strategy (fun x => sendInterestAndDeposits_frame x _ _)
+      | exact cdo_hop_strategy (fun x => collectInstantWithdrawFunds_frame x _ _)
+      | exact cdo_hop_strategy_slot (fun x => collectInstantWithdrawFunds_frame x _ _) ‹_›
+      | exact cdo_hop_strategy (fun x => reserveDefaultRecovery_frame x _)
+      | exact cdo_hop_token (erc20_transfer_mapOnly _ _) ‹_›
+      | (refine bind_pb0 ?_; simp only [bne_self_eq_false, Bool.false_eq_true, ↓reduceIte])
+      | refine Hoare.tryWith' ?_ (fun _ => ?_) (fun _ => ?_)
+      | refine cdo_selfCall ?_
+      | exact cdo_writeSlot _ _ (by decide) (by decide)
+      | exact cdo_withEvent
+      | exact cdo_withCallsRd
+      | exact cdo_viewRet
+      | hoare_step)
+  obtain ⟨hR,-⟩ := hA
+  have he := hR.keep_eq IdleCDOEpochVariant.epochEndDate.slot (Or.inl rfl)
+  rw [he,ContractState.readSlot_writeSlot_same]
+  exact hendnz
 end ParetoCreditVault.Audit.Verity.Source.Invariant
 
 namespace ParetoCreditVault.Audit.Verity.Source.Invariant

@@ -90,8 +90,8 @@ theorem stopFinishWithDeposit_frame {strat tok aa : Address} (ctx : Contracts.Ex
       (stopFinishWithDeposit ctx apr strategy expected borrowed fees net deposit) := by
   simp -zeta only [stopFinishWithDeposit, stopCashFlags]
   repeat' (first
-    | exact stop_stratDeposit_frame _ _ _ ha
-    | exact stop_stratUnscaled_frame _
+    | exact stop_depositInStrategy_frame _ _
+    | exact stop_getUnscaledApr_frame _
     | exact stop_of_cdo (stopEpoch_setScaledApr_frame _ _ _ _ _)
     | exact stop_unpause_frame
     | stop_slot

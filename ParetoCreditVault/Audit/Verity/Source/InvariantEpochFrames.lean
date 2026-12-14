@@ -35,6 +35,12 @@ theorem cdoDeployFrm_epoch_virtualPriceAux (tok strat tr : Address)
   repeat' (first | exact cdoDeployFrm_mulI _ _ _ _ | exact cdoDeployFrm_divI _ _ _ _ | apply_assumption | hoare_jp | hoare_step)
   all_goals first | exact cdoDeployFrm_withCallsRd _ _ | exact cdoDeployFrm_viewRet _ _
 
+private theorem cdoDeployFrm_epoch_updateSplitRatio' (tok strat : Address) (ratio : Uint256) :
+    Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._updateSplitRatio ratio) := by
+  simp -zeta only [IdleCDOEpochVariant._updateSplitRatio]
+  repeat' (first | apply_assumption | hoare_jp | hoare_step)
+  all_goals exact cdoDeployFrm_writeSlot _ _ _ _ (by decide +kernel)
+
 theorem cdoDeployFrm_epoch_updateAccounting (tok strat : Address) (ctx : Contracts.ExecutableCallContext) :
     Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._updateAccounting ctx) := by
   simp -zeta only [IdleCDOEpochVariant._updateAccounting, IdleCDOEpochVariant._emergencyShutdown,
@@ -43,6 +49,7 @@ theorem cdoDeployFrm_epoch_updateAccounting (tok strat : Address) (ctx : Contrac
     | exact cdoDeployFrm_epoch_accrueManagementFee _ _ _
     | exact cdoDeployFrm_epoch_getContractValue _ _ _
     | exact cdoDeployFrm_epoch_virtualPriceAux _ _ _ _ _ _ _
+    | exact cdoDeployFrm_epoch_updateSplitRatio' _ _ _
     | apply_assumption | hoare_jp | hoare_step)
   all_goals first
     | exact cdoDeployFrm_writeSlot _ _ _ _ (by decide +kernel)

@@ -154,6 +154,50 @@ private theorem back_stratUnscaled (a : Address) : Hoare backFrm (IdleCDOEpochVa
   simp -zeta only [IdleCDOEpochVariant._strategyUnscaledApr]
   repeat' (first | exact back_viewRet | hoare_step)
 
+private theorem back_getUnscaledApr (a : Address) : Hoare backFrm (IdleCDOEpochVariant._getUnscaledApr a) := by
+  simp -zeta only [IdleCDOEpochVariant._getUnscaledApr]
+  repeat' (first | exact back_stratUnscaled a | hoare_step)
+
+private theorem back_isSingleTrancheFixedRate (a : Address) :
+    Hoare backFrm (IdleCDOEpochVariant._isSingleTrancheFixedRate a) := by
+  simp -zeta only [IdleCDOEpochVariant._isSingleTrancheFixedRate,
+    IdleCDOEpochVariant._trancheSupply]
+  repeat' (first
+    | exact back_getUnscaledApr _
+    | exact back_viewRet
+    | exact back_calls
+    | hoare_jp
+    | hoare_step)
+
+private theorem back_stratApr0TotalPrincipal (a : Address) :
+    Hoare backFrm (IdleCDOEpochVariant._strategyApr0TotalPrincipal a) := by
+  simp -zeta only [IdleCDOEpochVariant._strategyApr0TotalPrincipal]
+  repeat' (first | exact back_viewRet | hoare_step)
+
+private theorem depositInStrategy_effect {ctx : Contracts.ExecutableCallContext}
+    {strat tok aa bb : Address} {amount : Uint256} {v : Unit} {s t : ContractState}
+    (href : RefinesPareto ctx s.thisAddress strat tok) (hw : StopW strat tok aa bb s)
+    (hnoWrap : stratBalOf s + amount.val ≤ Core.MAX_UINT256)
+    (h : IdleCDOEpochVariant._depositInStrategy ctx amount s = .success v t) :
+    StopW strat tok aa bb t ∧
+      t.thisAddress = s.thisAddress ∧
+      (∀ n, t.readAddrSlot n = s.readAddrSlot n) ∧
+      navAAOf t = navAAOf s ∧ navBBOf t = navBBOf s ∧
+      unclaimedFeesOf t = unclaimedFeesOf s ∧ pendingMgmtFeesOf t = pendingMgmtFeesOf s ∧
+      SupplyZeroImpliesNavZero t = SupplyZeroImpliesNavZero s ∧
+      stratBalOf t = stratBalOf s + amount.val ∧
+      amount.val ≤ tokenBalOf s ∧
+      tokenBalOf t = tokenBalOf s - amount.val := by
+  unfold IdleCDOEpochVariant._depositInStrategy at h
+  peel st s1 h1
+  obtain ⟨hst, hs1⟩ := getStorageAddr_inv h1
+  subst s1
+  have hstEq : st = strat := hst.trans hw.wired.strat_eq
+  rw [hstEq] at h
+  peel sh s2 h2
+  obtain ⟨-, rfl⟩ := pure_success.mp h
+  exact strategyDeposit_effect href hw hnoWrap h2
+
 private theorem back_stratPending (a : Address) : Hoare backFrm (IdleCDOEpochVariant._strategyPendingWithdraws a) := by
   simp -zeta only [IdleCDOEpochVariant._strategyPendingWithdraws]
   repeat' (first | exact back_viewRet | hoare_step)
@@ -358,7 +402,7 @@ theorem stopS7_backing {ctx : Contracts.ExecutableCallContext}
           jpPostDep PUnit.unit sD = .success () t → BackingInv t ∧ StopW strat tok aa bb t := by
         intro sD hrefD hwD hbD hcashD h
         dsimp -zeta only [jpPostDep] at h
-        peel unsc s2 h2; have hf2 := (back_stratUnscaled strat _ _ _ trivial h2).1
+        peel unsc s2 h2; have hf2 := (back_getUnscaledApr strat _ _ _ trivial h2).1
         peel u3 s3 h3; obtain rfl := setStorage_inv h3
         have hf3 := hf2.trans (BackFrame.of_writeSlot IdleCDOEpochVariant.lastEpochApr.slot unsc
           (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
@@ -412,7 +456,9 @@ theorem stopS7_backing {ctx : Contracts.ExecutableCallContext}
             · peel a1 r1 hr1; obtain rfl := setStorage_inv hr1
               peel a2 r2 hr2; obtain rfl := setStorage_inv hr2
               peel a3 r3 hr3; obtain rfl := setStorage_inv hr3
-              exact hjpLoss _ (((hfI.trans (BackFrame.of_writeSlot _ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))).trans
+              peel a4 r4 hr4; obtain rfl := setStorage_inv hr4
+              exact hjpLoss _ ((((hfI.trans (BackFrame.of_writeSlot _ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))).trans
+                (BackFrame.of_writeSlot _ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))).trans
                 (BackFrame.of_writeSlot _ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))).trans
                 (BackFrame.of_writeSlot _ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))) h
             · peelu; exact hjpLoss _ hfI h
@@ -442,8 +488,7 @@ theorem stopS7_backing {ctx : Contracts.ExecutableCallContext}
           show (s.storageWords (.scoped (s.readAddrSlot 213).toNat (.map 101 s.thisAddress))).val + 0 ≤ _
           omega
         obtain ⟨hw2, ht2, ha2, hA2, hB2, huf2, hpm2, hsz2, hsb2, _, htb2⟩ :=
-          strategyDeposit_effect href1 hw1 hnw0 h2
-        peelu
+          depositInStrategy_effect href1 hw1 hnw0 h2
         have hcash0 : tokenBalOf s = 0 := hCash.1 hm
         have hb2 : BackingInv s2 := by
           refine ⟨by rw [hpm2, huf2, hf1.pmf_eq, hf1.uf_eq]; exact hc.fees_le, ?_, ?_, ?_, ?_⟩
@@ -462,8 +507,7 @@ theorem stopS7_backing {ctx : Contracts.ExecutableCallContext}
         have hnw : stratBalOf (s.writeSlot IdleCDOEpochVariant.lastEpochInterest.slot netInt) + netInt.val ≤ Core.MAX_UINT256 := by
           rw [hf1.stratBal_eq, hne]; exact hnoWrap
         obtain ⟨hw2, ht2, ha2, hA2, hB2, huf2, hpm2, hsz2, hsb2, _, htb2⟩ :=
-          strategyDeposit_effect href1 hw1 hnw h2
-        peelu
+          depositInStrategy_effect href1 hw1 hnw h2
         have hb2 : BackingInv s2 := by
           refine ⟨by rw [hpm2, huf2, hf1.pmf_eq, hf1.uf_eq]; exact hc.fees_le, ?_, ?_, ?_, ?_⟩
           · rw [hA2, hB2, huf2, hpm2, hsb2, hf1.navAA_eq, hf1.navBB_eq, hf1.uf_eq, hf1.pmf_eq, hf1.stratBal_eq, hne]
@@ -970,40 +1014,24 @@ theorem stopS2_backing {ctx : Contracts.ExecutableCallContext}
       _amountToPullFromBorrower _pendingWithdraws PUnit.unit s = .success () t) :
     BackingInv t ∧ (t.readSlot IdleCDOEpochVariant.defaulted.slot = 0 → StopW strat tok aa bb t) := by
   simp -zeta only [stopS2] at h
-  h_extract_jp jpCap
-  have hjpCap : ∀ sC, BackFrame s sC → jpCap _pendingWithdraws () sC = .success () t →
-      BackingInv t ∧ (t.readSlot IdleCDOEpochVariant.defaulted.slot = 0 → StopW strat tok aa bb t) := by
-    intro sC hfC h
-    dsimp -zeta only [jpCap] at h
-    peel u1 s1 h1
-    obtain ⟨hb1, hw1, htb1⟩ := accrueManagementFee_stop (hfC.stopW hw) (hfC.backingInv hb) h1
-    have hcash1 : tokenBalOf s1 = 0 := htb1.trans (hfC.tokBal_eq.trans hcash)
-    peel u2 s2 h2; obtain rfl := setStorage_inv h2
-    peel u3 s3 h3; obtain rfl := setStorage_inv h3
-    have hf3 := (BackFrame.of_writeSlot (s := s1) IdleCDOEpochVariant.expectedEpochInterest.slot _grossInterest
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
-      (BackFrame.of_writeSlot IdleCDOEpochVariant.pendingWithdrawFees.slot _pendingWithdrawFees
-        (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-    peel pair s4 h4
-    rcases pair with ⟨pendingToFund, activeLoss⟩
-    have hf4 := hf3.trans (back_preview ctx _strategy _lossAmount0 _ _ _ trivial h4).1
-    have href4 : RefinesPareto ctx s4.thisAddress strat tok := by
-      have hthis1 : s1.thisAddress = sC.thisAddress := by
-        obtain ⟨-, -, -, -, -, -, -, -, -, rfl⟩ := stopEpoch_accrue_success ctx h1; rfl
-      rw [hf4.this_eq, hthis1, hfC.this_eq]; exact href
-    exact stopS3_backing href4 (hf4.stopW hw1) hstrat (hf4.backingInv hb1)
-      (hf4.tokBal_eq.trans hcash1) hRel h
-  clear_value jpCap
-  split at h
-  · peel ma s1 h1; have hf1 := (back_stratMaxApr _strategy _ _ _ trivial h1).1
-    split at h
-    · peel cv s2 h2; have hf2 := hf1.trans (back_contractValue ctx _ _ _ trivial h2).1
-      peel cap s3 h3; have hf3 := hf2.trans (back_calcInterestWithApr cv ma _ _ _ trivial h3).1
-      peel cwf s4 h4; obtain ⟨-, hs4⟩ := addU_success.mp h4; subst s4
-      peel chk s5 h5; obtain ⟨-, hs5⟩ := stopEpoch_checkNotAllowed_success _ _ _ h5; subst s5
-      exact hjpCap s3 hf3 h
-    · peelu; exact hjpCap s1 hf1 h
-  · peelu; exact hjpCap s (BackFrame.refl s) h
+  peel u1 s1 h1
+  obtain ⟨hb1, hw1, htb1⟩ := accrueManagementFee_stop hw hb h1
+  have hcash1 : tokenBalOf s1 = 0 := htb1.trans hcash
+  peel u2 s2 h2; obtain rfl := setStorage_inv h2
+  peel u3 s3 h3; obtain rfl := setStorage_inv h3
+  have hf3 := (BackFrame.of_writeSlot (s := s1) IdleCDOEpochVariant.expectedEpochInterest.slot _grossInterest
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans
+    (BackFrame.of_writeSlot IdleCDOEpochVariant.pendingWithdrawFees.slot _pendingWithdrawFees
+      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  peel pair s4 h4
+  rcases pair with ⟨pendingToFund, activeLoss⟩
+  have hf4 := hf3.trans (back_preview ctx _strategy _lossAmount0 _ _ _ trivial h4).1
+  have href4 : RefinesPareto ctx s4.thisAddress strat tok := by
+    have hthis1 : s1.thisAddress = s.thisAddress := by
+      obtain ⟨-, -, -, -, -, -, -, -, -, rfl⟩ := stopEpoch_accrue_success ctx h1; rfl
+    rw [hf4.this_eq, hthis1]; exact href
+  exact stopS3_backing href4 (hf4.stopW hw1) hstrat (hf4.backingInv hb1)
+    (hf4.tokBal_eq.trans hcash1) hRel h
 
 /-- `stopS1` skims donated assets (establishing `tokenBalOf = 0`), prepares APR0 interest,
 computes closing/minting parameters, and calls `stopS2_backing`. -/
@@ -1042,38 +1070,39 @@ theorem stopS1_backing {ctx : Contracts.ExecutableCallContext}
     rw [hw2.wired.tok_eq, hjS.sw, hkS.this_eq]
     rw [Pending.skim_cash_word hw.wired hb]; rfl
   have href2 : RefinesPareto ctx s2.thisAddress strat tok := by rw [hkS.this_eq]; exact href
-  peel res s3 h3
-  rw [stopEpoch_resolveInterest_success _ s2 hw2.pb0] at h3
-  cases h3
-  h_zeta_scalar
   h_extract_jp jpLoss
   have hjpLoss : ∀ sL, BackFrame s2 sL → jpLoss () sL = .success () t →
       BackingInv t ∧ (t.readSlot IdleCDOEpochVariant.defaulted.slot = 0 → StopW strat tok aa bb t) := by
     intro sL hfL h
     dsimp -zeta only [jpLoss] at h
     have hwL := hfL.stopW hw2
-    peel ip2 s4 h4; obtain ⟨rfl, hs4⟩ := getStorage_inv h4; subst s4
-    peel pair s5 h5
-    rcases pair with ⟨prepared, adjustedFees⟩
-    have hf5 := hfL.trans (prepareStopEpoch_backFrame hwL h5)
-    h_zeta_scalar; h_zeta_scalar
-    peel pw s6 h6
-    have hf6 := hf5.trans (back_stratPending strat _ _ _ trivial h6).1
+    peel res s3 h3
+    rw [stopEpoch_resolveInterest_success _ sL hwL.pb0] at h3
+    cases h3
     h_zeta_scalar
-    h_extract_jp jpCloseCalc
-    have hjpCloseCalc : ∀ expInt pw' totB sC, BackFrame s2 sC →
-        jpCloseCalc expInt pw' totB PUnit.unit sC = .success () t →
+    h_extract_jp jpCap
+    have hjpCap : ∀ sK, BackFrame sL sK → jpCap () sK = .success () t →
         BackingInv t ∧ (t.readSlot IdleCDOEpochVariant.defaulted.slot = 0 → StopW strat tok aa bb t) := by
-      intro expInt pw' totB sC hfC h
-      dsimp -zeta only [jpCloseCalc] at h
+      intro sK hfK h
+      dsimp -zeta only [jpCap] at h
+      have hfLK := hfL.trans hfK
+      have hwK := hfLK.stopW hw2
+      peel ip2 s4 h4; obtain ⟨rfl, hs4⟩ := getStorage_inv h4; subst s4
+      peel pair s5 h5
+      rcases pair with ⟨prepared, adjustedFees⟩
+      have hf5 := hfLK.trans (prepareStopEpoch_backFrame hwK h5)
+      h_zeta_scalar; h_zeta_scalar
+      peel pw s6 h6
+      have hf6 := hf5.trans (back_stratPending strat _ _ _ trivial h6).1
       h_zeta_scalar
-      h_extract_jp jpGross
-      have hjpGross : ∀ grossInt,
-          expInt.val = grossInt.val + (if _isRequestingAllFunds = true then totB.val else 0) →
-          jpGross grossInt pw' PUnit.unit sC = .success () t →
+      h_zeta_scalar
+      h_extract_jp jpCloseCalc
+      have hjpCloseCalc : ∀ expInt pw' totB sC, BackFrame s2 sC →
+          expInt.val = prepared.val + (if _isRequestingAllFunds = true then totB.val else 0) →
+          jpCloseCalc expInt pw' totB PUnit.unit sC = .success () t →
           BackingInv t ∧ (t.readSlot IdleCDOEpochVariant.defaulted.slot = 0 → StopW strat tok aa bb t) := by
-        intro grossInt hg h
-        dsimp -zeta only [jpGross] at h
+        intro expInt pw' totB sC hfC hg h
+        dsimp -zeta only [jpCloseCalc] at h
         peel im s7 h7; obtain ⟨rfl, hs7⟩ := getStorage_inv h7; subst s7
         h_zeta_scalar; h_zeta_scalar
         h_extract_jp jpS2
@@ -1095,48 +1124,42 @@ theorem stopS1_backing {ctx : Contracts.ExecutableCallContext}
           exact stopS2_backing hrefC (hfC.stopW hw2) rfl (hfC.backingInv hb2)
             (hfC.tokBal_eq.trans hcash2)
             ⟨fun hmt => absurd hmt hm, fun _ => hg⟩ h
-      clear_value jpGross
+      clear_value jpCloseCalc
       by_cases hcl : _isRequestingAllFunds = true
       · rw [if_pos hcl] at h
-        peel g s7 h7; obtain ⟨hsub, hs7⟩ := subU_success.mp h7; subst s7
+        peel st s7 h7; obtain ⟨rfl, hs7⟩ := getStorageAddr_inv h7; subst s7
+        peel sb s8 h8; obtain ⟨c8, r8, rfl⟩ := stopEpoch_contractBalance_state ctx _ h8
+        have hf8 := hf6.trans (BackFrame.of_withCallsRd c8 r8)
+        peel tb s9 h9; obtain ⟨-, hs9⟩ := addU_success.mp h9; subst s9
+        h_zeta_scalar
+        peel ei s10 h10; obtain ⟨hadd, hs10⟩ := addU_success.mp h10; subst s10
         h_zeta_scalar; peelu
-        obtain ⟨hle, hgv⟩ := safeSubU_some hsub
-        exact hjpGross g (by rw [if_pos hcl]; omega) h
+        exact hjpCloseCalc ei pw tb _ hf8 (by rw [if_pos hcl]; exact (safeAddU_some hadd).1) h
       · rw [if_neg hcl] at h
         peelu
-        exact hjpGross expInt (by rw [if_neg hcl]; omega) h
-    clear_value jpCloseCalc
-    by_cases hcl : _isRequestingAllFunds = true
-    · rw [if_pos hcl] at h
-      peel st s7 h7; obtain ⟨rfl, hs7⟩ := getStorageAddr_inv h7; subst s7
-      peel sb s8 h8; obtain ⟨c8, r8, rfl⟩ := stopEpoch_contractBalance_state ctx _ h8
-      have hf8 := hf6.trans (BackFrame.of_withCallsRd c8 r8)
-      peel tb s9 h9; obtain ⟨-, hs9⟩ := addU_success.mp h9; subst s9
-      h_zeta_scalar
-      peel ei s10 h10; obtain ⟨-, hs10⟩ := addU_success.mp h10; subst s10
-      h_zeta_scalar; peelu
-      exact hjpCloseCalc ei pw tb _ hf8 h
-    · rw [if_neg hcl] at h
-      peelu
-      exact hjpCloseCalc prepared pw 0 s6 hf6 h
+        exact hjpCloseCalc prepared pw 0 s6 hf6 (by rw [if_neg hcl]; omega) h
+    clear_value jpCap
+    split at h
+    · peel ma s4 h4; have hf4 := (back_stratMaxApr strat _ _ _ trivial h4).1
+      split at h
+      · peel cv s5 h5; have hf5 := hf4.trans (back_contractValue ctx _ _ _ trivial h5).1
+        peel ap0 s6 h6; have hf6 := hf5.trans (back_stratApr0TotalPrincipal strat _ _ _ trivial h6).1
+        peel cb s7 h7; obtain ⟨-, hs7⟩ := addU_success.mp h7; subst s7
+        peel cap s8 h8; have hf8 := hf6.trans (back_calcInterestWithApr cb ma _ _ _ trivial h8).1
+        peel cwf s9 h9; obtain ⟨-, hs9⟩ := addU_success.mp h9; subst s9
+        peel chk s10 h10; obtain ⟨-, hs10⟩ := stopEpoch_checkNotAllowed_success _ _ _ h10; subst s10
+        exact hjpCap s8 hf8 h
+      · peelu; exact hjpCap s4 hf4 h
+    · peelu; exact hjpCap sL (BackFrame.refl sL) h
   clear_value jpLoss
   split at h
-  · peel ip s4 h4; obtain ⟨hip, hs4⟩ := getStorage_inv h4; subst s4
-    rw [hw2.pb0] at hip; subst ip
-    h_zeta_scalar
-    h_extract_jp jpAllow
-    have hjpAllow : ∀ ali, jpAllow ali () s2 = .success () t →
-        BackingInv t ∧ (t.readSlot IdleCDOEpochVariant.defaulted.slot = 0 → StopW strat tok aa bb t) := by
-      intro ali h
-      dsimp -zeta only [jpAllow] at h
-      peel chk s5 h5; obtain ⟨-, hs5⟩ := stopEpoch_checkNotAllowed_success _ _ _ h5; subst s5
-      peel w s6 h6; obtain rfl := setStorage_inv h6
-      exact hjpLoss _ (BackFrame.of_writeSlot IdleCDOEpochVariant.expectedEpochInterest.slot
-        _pendingWithdrawFees (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) h
-    clear_value jpAllow
-    simp only [bne_self_eq_false, Bool.false_eq_true, ↓reduceIte] at h
-    h_zeta_scalar; peelu
-    exact hjpAllow 0 h
+  · peel chk s3 h3; obtain ⟨-, hs3⟩ := stopEpoch_checkNotAllowed_success _ _ _ h3; subst s3
+    peel sf s4 h4; have hf4 := (back_isSingleTrancheFixedRate strat _ _ _ trivial h4).1
+    split at h
+    · peelu; exact hjpLoss s4 hf4 h
+    · peel w s5 h5; obtain rfl := setStorage_inv h5
+      exact hjpLoss _ (hf4.trans (BackFrame.of_writeSlot IdleCDOEpochVariant.expectedEpochInterest.slot
+        _pendingWithdrawFees (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))) h
   · peelu
     exact hjpLoss s2 (BackFrame.refl s2) h
 
@@ -1183,8 +1206,28 @@ theorem stopS0_backing {ctx : Contracts.ExecutableCallContext}
       exact stopS1_backing hrefA (hfA.stopW hw) hstEq (hfA.backingInv hb) h
     clear_value jpS1
     split at h
-    · peel chk s8 h8; obtain ⟨-, hs8⟩ := stopEpoch_checkNotAllowed_success _ _ _ h8; subst s8
-      exact hjpS1 sG hfG h
+    · peel sf s8 h8
+      have hf8 := hfG.trans (back_isSingleTrancheFixedRate st _ _ _ trivial h8).1
+      h_zeta_scalar
+      h_extract_jp jpMin
+      have hjpMin : ∀ minOv sM, BackFrame s sM →
+          jpMin minOv PUnit.unit sM = .success () t →
+          BackingInv t ∧ (t.readSlot IdleCDOEpochVariant.defaulted.slot = 0 → StopW strat tok aa bb t) := by
+        intro minOv sM hfM h
+        dsimp -zeta only [jpMin] at h
+        split at h
+        · peel u s9 h9; exact absurd h9 revertCustomError_not_success
+        · peel cur s9 h9
+          have hf9 := hfM.trans (back_getUnscaledApr st _ _ _ trivial h9).1
+          peel chk s10 h10; obtain ⟨-, hs10⟩ := stopEpoch_checkNotAllowed_success _ _ _ h10; subst s10
+          exact hjpS1 s9 hf9 h
+      clear_value jpMin
+      split at h
+      · peel ex s9 h9; obtain ⟨rfl, hs9⟩ := getStorage_inv h9; subst s9
+        h_zeta_scalar; peelu
+        exact hjpMin _ s8 hf8 h
+      · peelu
+        exact hjpMin _ s8 hf8 h
     · peelu
       exact hjpS1 sG hfG h
   clear_value jpGuard

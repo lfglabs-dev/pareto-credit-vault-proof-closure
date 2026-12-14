@@ -22,8 +22,7 @@ theorem stopS2_loss_success {ctx : Contracts.ExecutableCallContext}
         (stopLossPreviewValue (stopAccrualState s strat gross pendingFees) strat tok loss).2 u = .success () t := by
   unfold stopAccrualState
   generalize hX : managementAccruedState s strat = X
-  have hz : decide ((0 : Uint256) > 1) = false := by decide
-  simp only [stopS2, hz, Bool.and_false, Bool.false_eq_true, if_false, pure_bind_c] at h
+  simp only [stopS2, pure_bind_c] at h
   peel ignored v haccrue
   cases ignored
   have hj := frame_jrnl (accrueManagementFee_value href hI.base.this_ne_strat

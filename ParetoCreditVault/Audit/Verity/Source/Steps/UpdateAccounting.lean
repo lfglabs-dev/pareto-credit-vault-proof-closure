@@ -96,6 +96,7 @@ theorem contractValue_value {ctx : Contracts.ExecutableCallContext}
 abbrev skipDefaultCheckSlot : Nat := IdleCDOCreditVault.skipDefaultCheck.slot
 abbrev feeSlot : Nat := IdleCDOCreditVault.fee.slot
 abbrev trancheAPRSplitRatioSlot : Nat := IdleCDOCreditVault.trancheAPRSplitRatio.slot
+private abbrev uaIsAYSActiveSlot : Nat := IdleCDOCreditVault.isAYSActive.slot
 abbrev aaTrancheSlot : Nat := IdleCDOCreditVault.AATranche.slot
 abbrev bbTrancheSlot : Nat := IdleCDOCreditVault.BBTranche.slot
 
@@ -174,10 +175,21 @@ def uaNavState (s : ContractState) (strat tok : Address) : ContractState :=
   (((uaFeeState s strat tok).writeSlot lastNAVAASlot (uaNewNavAA s strat tok)).writeSlot
     lastNAVBBSlot (uaNewNavBB s strat tok)).writeSlot pendingManagementFeesSlot 0
 
+/-- Storage effect of `_updateSplitRatio FULL_ALLOC` on `u`. -/
+def uaFullSplitState (u : ContractState) : ContractState :=
+  if (u.readSlot uaIsAYSActiveSlot != 0) = true then
+    u.writeSlot trancheAPRSplitRatioSlot IdleCDOCreditVault.FULL_ALLOC
+  else u
+
+/-- Post-split storage of `_updateAccounting` when shutdown runs. -/
+def uaPostSplit (s : ContractState) (strat tok : Address) : ContractState :=
+  if uaNav s strat tok == 0 then uaNavState s strat tok
+  else uaFullSplitState (uaNavState s strat tok)
+
 /-- Post-storage of the accounting step, up to the shutdown hook `sd`. -/
 def updateAccountingState (sd : ContractState → ContractState) (s : ContractState)
     (strat tok : Address) : ContractState :=
-  let u := if uaShutdown s strat tok then sd (uaNavState s strat tok) else uaNavState s strat tok
+  let u := if uaShutdown s strat tok then sd (uaPostSplit s strat tok) else uaNavState s strat tok
   (u.writeSlot priceAASlot
     (if uaShutdown s strat tok && uaNav s strat tok == 0 then 0 else (uaAA s strat tok).1)).writeSlot
     priceBBSlot (uaBB s strat tok).1
@@ -262,7 +274,7 @@ def uaBody (E : Bool → Contract Unit) (x : Contracts.ExecutableCallContext) : 
     if nav == 0 then
       _priceAA := 0
     else
-      Pure.pure ()
+      IdleCDOCreditVault._updateSplitRatio IdleCDOCreditVault.FULL_ALLOC
     E true
   else
     Pure.pure ()
@@ -300,7 +312,7 @@ theorem ua_finish_noshut (sd : ContractState → ContractState) {s : ContractSta
 
 theorem ua_finish_shut (sd : ContractState → ContractState) {s : ContractState} {strat tok : Address}
     (hsd : uaShutdown s strat tok = true) {u' : ContractState}
-    (hJ : Jrnl (sd (uaNavState s strat tok)) u') (pa : Uint256)
+    (hJ : Jrnl (sd (uaPostSplit s strat tok)) u') (pa : Uint256)
     (hpa : pa = if uaNav s strat tok == 0 then 0 else (uaAA s strat tok).1) :
     Jrnl (updateAccountingState sd s strat tok)
       ((u'.writeSlot priceAASlot pa).writeSlot priceBBSlot (uaBB s strat tok).1) := by
@@ -308,6 +320,62 @@ theorem ua_finish_shut (sd : ContractState → ContractState) {s : ContractState
   rw [hsd, hpa]
   simp only [Bool.true_and, if_true]
   exact (hJ.write _ _).write _ _
+
+theorem uaFullSplitState_withCallsRd (u : ContractState) (c r) :
+    uaFullSplitState (withCallsRd u c r) = withCallsRd (uaFullSplitState u) c r := by
+  unfold uaFullSplitState
+  by_cases h : (u.readSlot uaIsAYSActiveSlot != 0) = true
+  · have h' : ((withCallsRd u c r).readSlot uaIsAYSActiveSlot != 0) = true := h
+    rw [if_pos h, if_pos h']; rfl
+  · have h' : ¬ ((withCallsRd u c r).readSlot uaIsAYSActiveSlot != 0) = true := h
+    rw [if_neg h, if_neg h']
+
+theorem updateSplitRatio_fullAlloc_eq {s t : ContractState} {x : Unit}
+    (h : IdleCDOCreditVault._updateSplitRatio IdleCDOCreditVault.FULL_ALLOC s = .success x t) :
+    t = uaFullSplitState s := by
+  unfold IdleCDOCreditVault._updateSplitRatio at h
+  gget m0 hm0
+  by_cases hm : (m0 == 0) = true
+  · rw [if_pos hm] at h
+    peelu
+    gget ay hay
+    by_cases hA : (ay != 0) = true
+    · rw [if_pos hA] at h
+      rw [if_pos (by decide : IdleCDOCreditVault.FULL_ALLOC ≥ IdleCDOCreditVault.AA_RATIO_LIM_UP)] at h
+      rw [if_pos (by decide : (IdleCDOCreditVault.FULL_ALLOC == IdleCDOCreditVault.FULL_ALLOC) = true)] at h
+      peelu
+      astepE pr hpr
+      astepE rr hrr
+      obtain rfl := setStorage_inv h
+      have hrr' : rr = IdleCDOCreditVault.FULL_ALLOC := by rw [hrr, hpr]; decide
+      unfold uaFullSplitState
+      rw [hay] at hA
+      rw [if_pos hA, hrr']
+    · rw [if_neg hA] at h
+      obtain ⟨-, rfl⟩ := pure_success.mp h
+      unfold uaFullSplitState
+      rw [hay] at hA
+      rw [if_neg hA]
+  · rw [if_neg hm] at h
+    peelu
+    gget ay hay
+    by_cases hA : (ay != 0) = true
+    · rw [if_pos hA] at h
+      rw [if_pos (by decide : IdleCDOCreditVault.FULL_ALLOC ≥ IdleCDOCreditVault.AA_RATIO_LIM_UP)] at h
+      rw [if_pos (by decide : (IdleCDOCreditVault.FULL_ALLOC == IdleCDOCreditVault.FULL_ALLOC) = true)] at h
+      peelu
+      astepE pr hpr
+      astepE rr hrr
+      obtain rfl := setStorage_inv h
+      have hrr' : rr = IdleCDOCreditVault.FULL_ALLOC := by rw [hrr, hpr]; decide
+      unfold uaFullSplitState
+      rw [hay] at hA
+      rw [if_pos hA, hrr']
+    · rw [if_neg hA] at h
+      obtain ⟨-, rfl⟩ := pure_success.mp h
+      unfold uaFullSplitState
+      rw [hay] at hA
+      rw [if_neg hA]
 
 
 set_option hygiene false in
@@ -327,7 +395,9 @@ macro "ua_shut" : tactic => `(tactic| (
     · rw [if_pos hf5] at h
       peelu
       peel y3 s3 hy3
-      have hJ : Jrnl (sd (uaNavState s strat tok)) s3 := by
+      have hJ : Jrnl (sd (uaPostSplit s strat tok)) s3 := by
+        unfold uaPostSplit
+        rw [if_pos hf5]
         have := hE hy3; rw [hsdJ] at this; exact this
       peel y4 s4 hy4
       obtain rfl := setStorage_inv hy4
@@ -341,9 +411,13 @@ macro "ua_shut" : tactic => `(tactic| (
       rw [hsk, withCallsRd_readSlot, uaNavState_readSlot_skip]
       simpa using h0
     · rw [if_neg hf5] at h
-      peelu
+      peel ysp s2 hsp
+      obtain rfl := updateSplitRatio_fullAlloc_eq hsp
+      rw [uaFullSplitState_withCallsRd] at h
       peel y3 s3 hy3
-      have hJ : Jrnl (sd (uaNavState s strat tok)) s3 := by
+      have hJ : Jrnl (sd (uaPostSplit s strat tok)) s3 := by
+        unfold uaPostSplit
+        rw [if_neg hf5]
         have := hE hy3; rw [hsdJ] at this; exact this
       peel y4 s4 hy4
       obtain rfl := setStorage_inv hy4

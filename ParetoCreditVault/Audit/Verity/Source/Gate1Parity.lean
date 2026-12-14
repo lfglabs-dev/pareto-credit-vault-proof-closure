@@ -34,6 +34,7 @@ open ParetoCreditVault.Audit.Verity.Source.Strategy
 abbrev lastAprSlot : Nat := IdleCreditVault.lastApr.slot
 abbrev unscaledAprSlot : Nat := IdleCreditVault.unscaledApr.slot
 abbrev maxAprSlot : Nat := IdleCreditVault.maxApr.slot
+abbrev apr0TotalPrincipalSlot : Nat := IdleCreditVault.apr0TotalPrincipal.slot
 abbrev idleCDOSlot : Nat := IdleCreditVault.idleCDO.slot
 abbrev managerSlot : Nat := IdleCreditVault.manager.slot
 abbrev ownerSlot : Nat := IdleCreditVault._owner.slot
@@ -65,22 +66,26 @@ theorem setApr_rejected_caller_rolls_back (ctx : Contracts.ExecutableCallContext
     (IdleCreditVault._setApr ctx apr).run s = ContractResult.revert "NotAllowed()" s := by
   simp [Contract.run, setApr_rejected_caller ctx s apr hcdo hsender hmanager]
 
-/-- Lemma 5: with the CDO unset, an APR above a nonzero cap reverts. -/
+/-- Lemma 5: with the CDO unset, an APR above a nonzero cap reverts (when the
+unscaled APR / APR-zero principal switch guard does not fire first). -/
 theorem setApr_above_cap (ctx : Contracts.ExecutableCallContext) (s : ContractState) (apr : Uint256)
     (hcdo : s.readAddrSlot idleCDOSlot = zeroAddress)
+    (hapr0 : (s.readSlot apr0TotalPrincipalSlot).val = 0)
     (hcap : (s.readSlot maxAprSlot).val ≠ 0)
     (habove : (s.readSlot maxAprSlot).val < apr.val) :
     IdleCreditVault._setApr ctx apr s = ContractResult.revert "NotAllowed()" s := by
+  have hapr0_0 : s.readSlot apr0TotalPrincipalSlot = 0 := _root_.Verity.Core.Uint256.ext hapr0
   have hcap0 : s.readSlot maxAprSlot ≠ 0 := fun h => hcap (by rw [h]; rfl)
-  simp [IdleCreditVault._setApr, msgSender, getStorageAddr, getStorage, setStorage, _root_.Verity.require, _root_.Verity.pure, _root_.Verity.bind, Bind.bind, Pure.pure, Contract.run, Contracts.revertCustomError, Contracts.formatCustomError, hcdo, hcap0, habove]
+  simp [IdleCreditVault._setApr, msgSender, getStorageAddr, getStorage, setStorage, _root_.Verity.require, _root_.Verity.pure, _root_.Verity.bind, Bind.bind, Pure.pure, Contract.run, Contracts.revertCustomError, Contracts.formatCustomError, hcdo, hapr0_0, hcap0, habove]
 
 /-- Lemma 6. -/
 theorem setApr_above_cap_rolls_back (ctx : Contracts.ExecutableCallContext) (s : ContractState) (apr : Uint256)
     (hcdo : s.readAddrSlot idleCDOSlot = zeroAddress)
+    (hapr0 : (s.readSlot apr0TotalPrincipalSlot).val = 0)
     (hcap : (s.readSlot maxAprSlot).val ≠ 0)
     (habove : (s.readSlot maxAprSlot).val < apr.val) :
     (IdleCreditVault._setApr ctx apr).run s = ContractResult.revert "NotAllowed()" s := by
-  simp [Contract.run, setApr_above_cap ctx s apr hcdo hcap habove]
+  simp [Contract.run, setApr_above_cap ctx s apr hcdo hapr0 hcap habove]
 
 /-- A word-slot write does not move address slots or the sender. -/
 private theorem readAddrSlot_writeSlot (s : ContractState) (n m : Nat) (v : Uint256) :
@@ -102,22 +107,30 @@ theorem setAprs_auth_failure_rolls_back_unscaled (ctx : Contracts.ExecutableCall
   simp [IdleCreditVault.setAprs, msgSender, getStorageAddr, getStorage, setStorage, _root_.Verity.require, _root_.Verity.pure, _root_.Verity.bind, Bind.bind, Pure.pure, Contract.run, Contracts.revertCustomError, Contracts.formatCustomError, hbody]
 
 /-- Lemma 8: `setAprsWithBuffer` with a zero duration stores the unscaled APR
-as `lastApr` (no scaling) when the CDO is unset and the cap is disabled. -/
+as `lastApr` (no scaling) when the CDO is unset, `apr0TotalPrincipal` is zero,
+and the cap is disabled. -/
 theorem setAprsWithBuffer_zero_duration_uses_unscaled (ctx : Contracts.ExecutableCallContext) (s : ContractState) (newUnscaled buffer : Uint256)
     (hcdo : s.readAddrSlot idleCDOSlot = zeroAddress)
+    (hapr0 : (s.readSlot apr0TotalPrincipalSlot).val = 0)
     (hcap : (s.readSlot maxAprSlot).val = 0) :
     (IdleCreditVault.setAprsWithBuffer ctx newUnscaled 0 buffer).run s =
       ContractResult.success ()
         ((s.writeSlot unscaledAprSlot newUnscaled).writeSlot lastAprSlot newUnscaled) := by
   have hcdo' : (s.writeSlot unscaledAprSlot newUnscaled).readAddrSlot idleCDOSlot = zeroAddress := by
     simpa [readAddrSlot_writeSlot] using hcdo
+  have hne_apr0 : apr0TotalPrincipalSlot ≠ unscaledAprSlot := by decide
+  have hapr0' : ((s.writeSlot unscaledAprSlot newUnscaled).readSlot apr0TotalPrincipalSlot).val = 0 := by
+    rw [ContractState.readSlot_writeSlot_other s hne_apr0]
+    exact hapr0
+  have hapr0_0 : (s.writeSlot unscaledAprSlot newUnscaled).readSlot apr0TotalPrincipalSlot = 0 := by
+    exact _root_.Verity.Core.Uint256.ext hapr0'
   have hne : maxAprSlot ≠ unscaledAprSlot := by decide
   have hcap' : ((s.writeSlot unscaledAprSlot newUnscaled).readSlot maxAprSlot).val = 0 := by
     rw [ContractState.readSlot_writeSlot_other s hne]
     exact hcap
   have hcap0 : (s.writeSlot unscaledAprSlot newUnscaled).readSlot maxAprSlot = 0 := by
     exact _root_.Verity.Core.Uint256.ext hcap'
-  simp [IdleCreditVault.setAprsWithBuffer, IdleCreditVault._setApr, msgSender, getStorageAddr, getStorage, setStorage, _root_.Verity.require, _root_.Verity.pure, _root_.Verity.bind, Bind.bind, Pure.pure, Contract.run, Contracts.revertCustomError, Contracts.formatCustomError, hcdo', hcap0]
+  simp [IdleCreditVault.setAprsWithBuffer, IdleCreditVault._setApr, msgSender, getStorageAddr, getStorage, setStorage, _root_.Verity.require, _root_.Verity.pure, _root_.Verity.bind, Bind.bind, Pure.pure, Contract.run, Contracts.revertCustomError, Contracts.formatCustomError, hcdo', hapr0_0, hcap0]
 
 /-- Lemma 9: `setMaxApr` from a non-owner reverts through `onlyOwner` and
 `Contract.run` restores the pre-state. -/

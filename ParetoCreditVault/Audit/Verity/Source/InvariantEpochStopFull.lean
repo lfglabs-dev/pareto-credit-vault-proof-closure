@@ -213,8 +213,8 @@ theorem stopS7_stopped {strat tok aa : Address}
       | stop_zeta_scalar
       | stop_guarded_jp
       | stop_structural
-      | exact stop_stratDeposit_frame _ _ _ ha
-      | exact stop_stratUnscaled_frame _
+      | exact stop_depositInStrategy_frame _ _
+      | exact stop_getUnscaledApr_frame _
       | exact stop_of_cdo (stopEpoch_setScaledApr_frame _ _ _ _ _)
       | exact stop_unpause_running_frame
       | exact stop_burn_running_frame _ _ _ ha
@@ -390,10 +390,6 @@ theorem stopS2_stopped {strat tok aa : Address}
     | stop_guarded_jp
     | stop_structural
     | (apply stopS3_stopped; exact ha)
-    | exact stop_stratMaxApr_frame _
-    | exact stop_of_cdo (stopEpoch_contractValue_frame _ _ _ _)
-    | exact stop_calcInterestWithApr_frame _ _
-    | exact stop_checkNotAllowed_frame _
     | exact stop_accrue_frame _
     | exact stop_preview_frame _ _ _
     | stop_slot
@@ -421,7 +417,12 @@ theorem stopS1_stopped {strat tok aa : Address}
     | (apply stopS2_stopped; exact ha)
     | exact stop_beforeStop_frame _
     | exact stop_skim_frame _
+    | exact stop_isSingleTrancheFixedRate_frame _
     | exact stop_of_cdo (stopEpoch_resolveInterest_frame _ _ _ _)
+    | exact stop_stratMaxApr_frame _
+    | exact stop_of_cdo (stopEpoch_contractValue_frame _ _ _ _)
+    | exact stop_stratApr0TotalPrincipal_frame _
+    | exact stop_calcInterestWithApr_frame _ _
     | exact stop_prepareResolved_frame _ _ _ _ ha
     | exact stop_prepare_frame _ _ _ ha
     | exact stop_stratPending_frame _
@@ -449,6 +450,8 @@ theorem stopS0_stopped {strat tok aa : Address}
     | exact stop_authorize_frame
     | exact stop_mode_frame
     | exact stop_pendingInstant_frame
+    | exact stop_isSingleTrancheFixedRate_frame _
+    | exact stop_getUnscaledApr_frame _
     | exact stop_checkNotAllowed_frame _
     | stop_slot
     | apply_assumption

@@ -115,7 +115,8 @@ theorem getInstantWithdrawFunds_preserves_RunningEndDate (ctx : Contracts.Execut
     (h : IdleCDOEpochVariant.getInstantWithdrawFunds ctx s = .success () t) : RunningEndDate t := by
   have hp : StopPost (lifecycleFrm (strategyOf s) (tokenOf s)) RunningEndDate
       (IdleCDOEpochVariant.getInstantWithdrawFunds ctx) := by
-    simp -zeta only [IdleCDOEpochVariant.getInstantWithdrawFunds]
+    simp -zeta only [IdleCDOEpochVariant.getInstantWithdrawFunds,
+      IdleCDOEpochVariant._collectInstantWithdrawFunds]
     repeat' (first
       | post_zeta_scalar
       | post_guarded_jp

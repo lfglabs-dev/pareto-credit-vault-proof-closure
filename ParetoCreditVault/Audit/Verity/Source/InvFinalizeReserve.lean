@@ -81,21 +81,22 @@ theorem success_recovery_source_allowance {ctx : Contracts.ExecutableCallContext
       obtain ⟨hsource,h⟩ | ⟨hsource,h⟩ := hh
       · peel bad j3 hbad
         exact absurd hbad revertCustomError_not_success
-      · peel activeBalance j3 hbal
-        obtain ⟨rfl,rfl⟩ := getMapping_inv hbal
-        peel activeInterest j3 hinterest
+      · peel activeBalance0 j3 hbal0
         have wi := recoveryInitialized_wiring hinit
         have hr : RefinesPareto ctx (j.readAddrSlot 205) j.thisAddress (j.readAddrSlot 204) := by
           simpa only [wi.1,wi.2.2 205,wi.2.2 204] using href
         have hneJ : j.thisAddress ≠ j.readAddrSlot 205 := by
           simpa only [wi.1,wi.2.2 205] using hne
-        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd j cs rs) hr hneJ hinterest
+        have heB0 := _cdoGetContractValue_refined_success (s := withCallsRd j cs rs) hr hneJ rfl rfl hbal0
+        obtain ⟨rfl,cB0,rB0,rfl⟩ := heB0
+        peel activeInterest j3 hinterest
+        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd (withCallsRd j cs rs) cB0 rB0) hr hneJ hinterest
         obtain ⟨rfl,cI,rI,rfl⟩ := heI
         peel activeBasis j3 hactive
         claims_prim hactive
         peel bbBasis j3 hbb
         have heBB := _defaultBBBasis_refined_success
-          (s := withCallsRd (withCallsRd j cs rs) cI rI) hr hneJ hbb
+          (s := withCallsRd (withCallsRd (withCallsRd j cs rs) cB0 rB0) cI rI) hr hneJ hbb
         obtain ⟨rfl,cB,rB,rfl⟩ := heBB
         peel pending j3 hpending
         obtain ⟨rfl,rfl⟩ := defaultPendingClaimBasis_success hpending
@@ -109,7 +110,7 @@ theorem success_recovery_source_allowance {ctx : Contracts.ExecutableCallContext
         · peel prefunded j3 hprefunded
           obtain ⟨rfl,rfl⟩ := _defaultPrefundedInstantReserve_success hprefunded
           recovery_run
-          all_goals simp only [activeInterestBasis_journal,bbRecoveryBasis_journal,
+          all_goals simp only [cdoContractValueAt_journal,activeInterestBasis_journal,bbRecoveryBasis_journal,
             pendingClaimBasis_journal,prefundedInstantReserve_journal,claimJournal_readMap,
             withCallsRd_readSlot,withCallsRd_thisAddress,withCallsRd_sender,
             IdleCreditVault._balances,IdleCreditVault.idleCDO,IdleCreditVault.defaultRecoveryReserve,
@@ -117,7 +118,10 @@ theorem success_recovery_source_allowance {ctx : Contracts.ExecutableCallContext
             IdleCreditVault.defaultRecoveryEpoch,IdleCreditVault.epochNumber,
             IdleCreditVault.defaultInstantWithdrawsFinalized,IdleCreditVault.pendingInstantWithdraws] at *
           all_goals simp only [← finalRecoveryReserve_eq,← finalRecoveryPrice_eq,← finalActiveNAV_eq,← finalBBNAV_eq] at *
-          all_goals try (have hz : recovered = 0 := by simpa using hc
+          all_goals try (have hrec : ¬ (recovered != 0) = true := (by assumption)
+                         have hz : recovered = 0 := by
+                           by_contra hne0
+                           exact hrec (bne_iff_ne.mpr hne0)
                          subst recovered
                          intro _
                          change (0 : Nat) ≤ _

@@ -12,12 +12,12 @@ open ParetoCreditVault.Audit.Verity.Source.Loss1Full
 open Cdo Strategy Steps StepsCdo
 set_option maxHeartbeats 2000000 in
 theorem stopS0_override_loss_success {ctx : Contracts.ExecutableCallContext}
-    {strat tok aa : Address} {interest loss : Uint256} {s t : ContractState}
+    {strat tok aa : Address} {apr interest loss : Uint256} {s t : ContractState}
     (hi : interest > 1)
     (hI : StopInv strat tok aa s)
-    (h : stopS0 ctx 0 interest loss s = .success () t) :
+    (h : stopS0 ctx apr interest loss s = .success () t) :
     ∃ u, Jrnl s u ∧
-      stopS1 ctx 0 interest loss false strat (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) u = .success () t := by
+      stopS1 ctx apr interest loss false strat (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) u = .success () t := by
   unfold stopS0 at h
   peel auth s1 hauth
   obtain ⟨rd, hs1⟩ := stopEpoch_authorize_state _ _ hauth
@@ -54,27 +54,56 @@ theorem stopS0_override_loss_success {ctx : Contracts.ExecutableCallContext}
     cases checked
     obtain ⟨-, hv⟩ := stopEpoch_checkNotAllowed_success _ _ _ hchecked
     subst v
-    have hne : interest ≠ 1 := by
+    have hne1 : interest ≠ 1 := by
       intro he
       rw [he] at hi
       exact (by decide : ¬ (1 : Uint256) > 1) hi
-    have hz : (interest == 1) = false := beq_eq_false_iff_ne.mpr hne
+    have hz : (interest == 1) = false := beq_eq_false_iff_ne.mpr hne1
     simp only [hz, hi, if_true, Bool.false_eq_true, pure_bind_c] at h
-    peel checkedOverride w hoverride
-    obtain ⟨-, hw⟩ := stopEpoch_checkNotAllowed_success _ _ _ hoverride
-    subst w
-    refine ⟨u, ?_, ?_⟩
-    · rw [hu]
-      rfl
-    · change stopS1 ctx 0 interest loss false (s.readAddrSlot strategySlot)
-        (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) u = .success () t at h
-      rw [hI.base.strat_eq] at h
-      exact h
+    peel sf u1 hsf
+    obtain ⟨-, c1, r1, hu1⟩ := stopEpoch_isSingleTrancheFixedRate_success _ u u1 sf (by rw [hu]; exact hne) hsf
+    subst u1
+    split at h
+    · peel exp u2 hexp
+      obtain ⟨-, hu2⟩ := getStorage_inv hexp
+      subst u2
+      split at h
+      · peel rev u3 hrev
+        exact absurd hrev revertCustomError_not_success
+      · peel cur u3 hcur
+        obtain ⟨-, hu3⟩ := stopEpoch_getUnscaledApr_success _ _ u3 cur (by rw [hu]; exact hne) hcur
+        subst u3
+        peel checkedOverride w hoverride
+        obtain ⟨-, hw⟩ := stopEpoch_checkNotAllowed_success _ _ _ hoverride
+        subst w
+        refine ⟨{ withCallsRd u c1 r1 with returndata := [] }, ?_, ?_⟩
+        · rw [hu]; rfl
+        · change stopS1 ctx apr interest loss false (s.readAddrSlot strategySlot)
+            (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
+            { withCallsRd u c1 r1 with returndata := [] } = .success () t at h
+          rw [hI.base.strat_eq] at h
+          exact h
+    · split at h
+      · peel rev u2 hrev
+        exact absurd hrev revertCustomError_not_success
+      · peel cur u2 hcur
+        obtain ⟨-, hu2⟩ := stopEpoch_getUnscaledApr_success _ _ u2 cur (by rw [hu]; exact hne) hcur
+        subst u2
+        peel checkedOverride w hoverride
+        obtain ⟨-, hw⟩ := stopEpoch_checkNotAllowed_success _ _ _ hoverride
+        subst w
+        refine ⟨{ withCallsRd u c1 r1 with returndata := [] }, ?_, ?_⟩
+        · rw [hu]; rfl
+        · change stopS1 ctx apr interest loss false (s.readAddrSlot strategySlot)
+            (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
+            { withCallsRd u c1 r1 with returndata := [] } = .success () t at h
+          rw [hI.base.strat_eq] at h
+          exact h
 
 theorem stopS1_override_loss_false {ctx : Contracts.ExecutableCallContext}
     {strat tok aa : Address} {apr interest loss pendingFees : Uint256} {s t : ContractState}
     (hi : interest > 1) (hL : loss ≠ 0)
-    (href : RefinesPareto ctx s.thisAddress strat tok) (hI : StopInv strat tok aa s)
+    (_href : RefinesPareto ctx s.thisAddress strat tok) (_hI : StopInv strat tok aa s)
     (h : stopS1 ctx apr interest loss false strat pendingFees s = .success () t) : False := by
   have hlb : (loss != 0) = true := bne_iff_ne.mpr hL
   have hine0 : interest ≠ 0 := by
@@ -84,15 +113,7 @@ theorem stopS1_override_loss_false {ctx : Contracts.ExecutableCallContext}
   have hib : (interest != 0) = true := bne_iff_ne.mpr hine0
   simp only [stopS1, IdleCDOEpochVariant._beforeStopEpoch, hlb, if_true, pure_bind_c] at h
   peel ignored v hskim
-  have hf := stop_skim_frame (strat := strat) (tok := tok) (aa := aa) ctx s ignored v hI hskim
-  peel resolved w hresolve
-  rw [stopEpoch_resolveInterest_success interest v hf.2.base.pb0] at hresolve
-  cases hresolve
-  peel isProg w0 hprog
-  obtain ⟨rfl, rfl⟩ := getStorage_inv hprog
-  rw [hf.2.base.pb0] at h
-  simp only [bne_self_eq_false, Bool.false_eq_true, if_false, hib, Bool.false_or,
-    IdleCDOEpochVariant._checkNotAllowed, if_true, pure_bind_c] at h
+  simp only [hib, IdleCDOEpochVariant._checkNotAllowed, if_true, pure_bind_c] at h
   peel rev w1 hrev
   exact revertCustomError_not_success hrev
 
@@ -133,18 +154,14 @@ theorem stopS1_override_minted_loss_success {ctx : Contracts.ExecutableCallConte
 
 
 
-/-- General loss-input factorization of the generated mint cap prefix. -/
+/-- General loss-input factorization of `stopS2` (the unified maxApr cap now runs in `stopS1`). -/
 theorem stopS2_cap_factor (ctx : Contracts.ExecutableCallContext) (strat : Address)
     (apr interest loss pendingFees expected borrowed gross amount pending : Uint256)
     (mint : Bool) :
     stopS2 ctx apr loss false strat interest pendingFees expected borrowed gross mint amount pending PUnit.unit =
-      ((if mint && decide (interest > 1) then stopMintCap ctx strat pendingFees gross else (Pure.pure () : Contract Unit)) >>= fun _ =>
-        stopS2 ctx apr loss false strat 0 pendingFees expected borrowed gross mint amount pending PUnit.unit) := by
-  have h0 : decide ((0 : Uint256) > 1) = false := by decide
-  simp only [stopS2, stopMintCap, h0, Bool.and_false, Bool.false_eq_true,
-    if_false, pure_bind_c, bind_assoc_c, ite_bind_c]
+      stopS2 ctx apr loss false strat 0 pendingFees expected borrowed gross mint amount pending PUnit.unit := rfl
 
-/-- Loss allocation after any cash or minted cap branch. -/
+/-- Loss allocation after `stopS2`. -/
 theorem stopS2_allocation {ctx : Contracts.ExecutableCallContext}
     {strat tok aa : Address} {apr interest loss pendingFees expected borrowed gross amount pending : Uint256}
     {mint : Bool} {s t : ContractState}
@@ -156,20 +173,7 @@ theorem stopS2_allocation {ctx : Contracts.ExecutableCallContext}
       PUnit.unit s = .success () t) :
     PrefixAllocation (stopAccrualState s strat gross pendingFees) strat tok loss := by
   rw [stopS2_cap_factor] at h
-  peel cap u hcap
-  cases cap
-  have hj : Jrnl s u := by
-    split at hcap
-    · exact stopMintCap_success href hI hST hcap
-    · obtain ⟨_, rfl⟩ := pure_success.mp hcap
-      exact Jrnl.refl s
-  obtain ⟨e, c, r, hu⟩ := hj.exists'
-  subst u
-  have hiv := stopInv_of_keep hI (keep_withJ s e c r) hI.base.pb0
-  have hp := stopS2_explicitAllocation
-    (href_of_keep href (keep_withJ s e c r)) hiv hC hST hL h
-  rw [stopAccrualState_withJ, prefixAllocation_withJ] at hp
-  exact hp
+  exact stopS2_explicitAllocation href hI hC hST hL h
 
 set_option maxHeartbeats 2500000 in
 theorem cash_allocation {ctx : Contracts.ExecutableCallContext}
@@ -214,17 +218,15 @@ theorem minted_allocation {ctx : Contracts.ExecutableCallContext}
     (href_of_keep href (keep_withJ s e c r)) hiu h1)
 
 /-- LOSS-1 (under A-INV-FACTS; zero APR0 principal), fixed override >1.
-Under `440fe500bf`, fixed interest override (`interest > 1`) combined with
-registered loss (`loss ≠ 0`) is rejected by `_checkNotAllowed` in `_stopEpoch`. -/
+Fixed interest override (`interest > 1`) combined with registered loss (`loss ≠ 0`)
+is rejected by `_checkNotAllowed (_interest0 != 0)` in `_stopEpoch`. -/
 theorem stopEpochWithDuration_override_loss_reverts (s : ContractState) (hi : InvFacts s)
     {ctx : Contracts.ExecutableCallContext} {apr interest duration loss : Uint256} {t : ContractState}
     (href : RefinesPareto ctx s.thisAddress (strategyOf s) (tokenOf s))
     (hoverride : interest > 1) (hloss : loss ≠ 0) :
     IdleCDOEpochVariant.stopEpochWithDuration ctx apr interest duration loss s ≠ .success () t := by
   intro h
-  have hz := (G2Loss.fixed_override_guard s hi hoverride h).2
-  subst apr
-  obtain ⟨u, hu, _⟩ := stopEpoch_duration_success ctx 0 interest duration loss s t h
+  obtain ⟨u, hu, _⟩ := stopEpoch_duration_success ctx apr interest duration loss s t h
   have hI := deployment_stopInv hi.deployment
   rw [stopEpoch_segments] at hu
   obtain ⟨w, hjw, h1⟩ := stopS0_override_loss_success hoverride hI hu

@@ -77,6 +77,7 @@ theorem scalarEpochWiring_frame (entry : EpochScalarEntry) (hs : entry.WiringSco
   all_goals simp -zeta only [
     IdleCDOEpochVariant.maxWithdrawable, IdleCDOEpochVariant._userTrancheBal,
     IdleCDOEpochVariant._trancheToUnderlyings,IdleCDOEpochVariant._calcInterestWithdrawRequest,
+    IdleCDOEpochVariant._availableInterest,IdleCDOEpochVariant._getUnscaledApr,IdleCDOEpochVariant._strategyUnscaledApr,
     IdleCDOEpochVariant._totalWithdrawFees,IdleCDOEpochVariant._performanceFee,
     IdleCDOEpochVariant._calcTrancheInterestShare,IdleCDOEpochVariant._calcInterest, IdleCDOEpochVariant._calcInterestWithApr,
     IdleCDOEpochVariant._withdrawRequestManagementFeeDuration,

@@ -12,6 +12,7 @@ theorem cdoFixedDeployFrm_deposit (cdo tok strat tr : Address)
     (ctx : Contracts.ExecutableCallContext) (amount : Uint256) (hne : cdo ≠ tr) :
     Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOCreditVault._deposit ctx amount tr) := by
   simp -zeta only [IdleCDOCreditVault._deposit,
+    IdleCDOCreditVault._depositInStrategy,
     IdleCDOCreditVault._contractTokenBalance]
   repeat' (first
     | with_reducible exact cdoFixedDeployFrm_mintSharesAtCurrPrice _ _ _ _ _ _ _ hne

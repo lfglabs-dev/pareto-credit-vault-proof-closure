@@ -468,7 +468,7 @@ theorem selfTokenFrm_defaultPendingClaimBasis (cdo strat tok : Address)  :
 
 theorem selfTokenFrm_finalizeDefaultRecovery (cdo strat tok : Address) (ctx : Contracts.ExecutableCallContext) (recovered : Uint256) (src : Address) :
     Hoare (selfTokenFrm cdo strat tok) (IdleCreditVault.finalizeDefaultRecovery ctx recovered src) := by
-  simp -zeta only [IdleCreditVault.finalizeDefaultRecovery, IdleCreditVault._onlyIdleCDO, IdleCreditVault._cdoDefaulted]
+  simp -zeta only [IdleCreditVault.finalizeDefaultRecovery, IdleCreditVault._onlyIdleCDO, IdleCreditVault._cdoDefaulted, IdleCreditVault._cdoGetContractValue]
   repeat' (first
     | exact selfTokenFrm_ensureInitialized _ _ _ _
     | exact selfTokenFrm_defaultPrefundedInstantReserve _ _ _

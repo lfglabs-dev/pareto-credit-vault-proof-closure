@@ -89,15 +89,27 @@ structure StopPreparationPacket where
 
 def stopNormalPreparation (ctx : Contracts.ExecutableCallContext) (strat : Address) :
     Contract StopPreparationPacket := do
+  let pendingFees ← getStorage IdleCDOEpochVariant.pendingWithdrawFees
   IdleCDOEpochVariant._skimDonatedAssets ctx
   let interest ← IdleCDOEpochVariant._resolveStopEpochInterest 0
+  if (false == false && decide (interest > 1)) = true then do
+    let _maxApr ← IdleCDOEpochVariant._strategyMaxApr strat
+    if (_maxApr != 0) = true then do
+      let contractValue ← IdleCDOEpochVariant.getContractValue ctx
+      let apr0Principal ← IdleCDOEpochVariant._strategyApr0TotalPrincipal strat
+      let capBase ← Verity.Stdlib.Math.AddPanic.addPanic contractValue apr0Principal
+      let cap ← IdleCDOEpochVariant._calcInterestWithApr capBase _maxApr
+      let capWithFees ← Verity.Stdlib.Math.AddPanic.addPanic cap pendingFees
+      IdleCDOEpochVariant._checkNotAllowed (decide (interest > capWithFees))
+    else Pure.pure ()
+  else Pure.pure ()
   let _isProg2 ← getStorage IdleCDOEpochVariant.isProgrammableBorrower
   let prepared ← IdleCDOEpochVariant._strategyPrepareStopEpochWithApr0Resolved ctx strat interest (_isProg2 != 0)
   let pending ← IdleCDOEpochVariant._strategyPendingWithdraws strat
   let minted ← getStorage IdleCDOEpochVariant.isInterestMinted
   Pure.pure ⟨interest, prepared.1, prepared.2, pending, minted != 0⟩
 
-set_option maxHeartbeats 1000000 in
+set_option maxHeartbeats 1500000 in
 theorem stopS1_normal_factor (ctx : Contracts.ExecutableCallContext) (apr : Uint256) (strat : Address) :
     (getStorage IdleCDOEpochVariant.pendingWithdrawFees >>= fun pendingFees =>
       stopS1 ctx apr 0 0 false strat pendingFees) =
@@ -106,27 +118,25 @@ theorem stopS1_normal_factor (ctx : Contracts.ExecutableCallContext) (apr : Uint
           (if p.minted = true then 0 else p.expected) p.pending PUnit.unit) := by
   have hne : ((0 : Uint256) != 0) = false := by decide
   simp only [stopS1, stopNormalPreparation, IdleCDOEpochVariant._beforeStopEpoch,
-    hne, Bool.false_eq_true, if_false, pure_bind_c, bind_assoc_c, beq_self_eq_true, Bool.and_true,
-    Bool.false_eq_true, ↓reduceIte]
-  have dropRead (n : StorageSlot Uint256) (c : Contract Unit) :
-      (getStorage n >>= fun _ => c) = c := by rfl
-  rw [dropRead]
-  congr 1
-  funext skimmed
-  congr 1
-  funext interest
-  congr 1
-  funext isProg2
-  congr 1
-  funext prepared
-  rcases prepared with ⟨expected, fees⟩
-  congr 1
-  funext pending
-  congr 1
-  funext minted
-  by_cases hm : (minted != 0) = true
-  · simp only [hm, if_true]
-  · simp only [hm, Bool.false_eq_true, if_false]
+    hne, Bool.false_eq_true, if_false, pure_bind_c, bind_assoc_c, beq_self_eq_true,
+    Bool.true_and, Bool.and_true]
+  congr 1; funext pendingFees
+  congr 1; funext skimmed
+  congr 1; funext interest
+  by_cases hgt : decide (interest > 1) = true
+  · simp only [hgt, if_true, pure_bind_c, bind_assoc_c, ite_bind_c]
+    congr 1; funext maxApr
+    by_cases hm : (maxApr != 0) = true
+    · simp only [hm, if_true, pure_bind_c, bind_assoc_c]
+      congr 1; funext _; congr 1; funext _; congr 1; funext _; congr 1; funext _; congr 1; funext _; congr 1; funext _
+      congr 1; funext isProg2; congr 1; funext ⟨expected, fees⟩; congr 1; funext pending; congr 1; funext minted
+      by_cases hmi : (minted != 0) = true <;> simp [hmi]
+    · simp only [hm, Bool.false_eq_true, if_false, pure_bind_c, bind_assoc_c]
+      congr 1; funext isProg2; congr 1; funext ⟨expected, fees⟩; congr 1; funext pending; congr 1; funext minted
+      by_cases hmi : (minted != 0) = true <;> simp [hmi]
+  · simp only [hgt, Bool.false_eq_true, if_false, pure_bind_c, bind_assoc_c]
+    congr 1; funext isProg2; congr 1; funext ⟨expected, fees⟩; congr 1; funext pending; congr 1; funext minted
+    by_cases hmi : (minted != 0) = true <;> simp [hmi]
 
 def stopNormalAccrual (ctx : Contracts.ExecutableCallContext) (strat : Address)
     (gross pendingFees : Uint256) : Contract (Uint256 × Uint256) := do
@@ -141,8 +151,7 @@ theorem stopS2_cash_factor (ctx : Contracts.ExecutableCallContext) (apr : Uint25
     stopS2 ctx apr 0 false strat interest pendingFees expected borrowed gross false amount pending PUnit.unit =
       (stopNormalAccrual ctx strat gross pendingFees >>= fun p =>
         stopS3 ctx apr false strat pendingFees expected borrowed gross false amount p.1 p.2) := by
-  simp only [stopS2, stopNormalAccrual, Bool.false_and, Bool.false_eq_true, if_false,
-    pure_bind_c, bind_assoc_c]
+  simp only [stopS2, stopNormalAccrual, pure_bind_c, bind_assoc_c]
 
 def stopNormalPull (ctx : Contracts.ExecutableCallContext) (amount pending : Uint256) : Contract Unit := do
   let toPull ← Verity.Stdlib.Math.AddPanic.addPanic amount pending

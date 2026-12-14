@@ -297,6 +297,11 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     let p ← _tranchePrice _tranche
     return p
 
+  -- L87-89: `_protectedStrategyToken() internal view override returns (address)`
+  function internal override _protectedStrategyToken () : Address := do
+    let s ← getStorageAddr strategyToken
+    return s
+
   -- L125-128: `getContractValue() public override view`
   -- `_contractTokenBalance(x)` is spelled through the parent-level wrapper
   -- because override bodies cannot reference child helpers (VERITY-GAP).
@@ -646,7 +651,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
       if nav == 0 then
         _priceAA := 0
       else
-        pure ()
+        _updateSplitRatio FULL_ALLOC
       _emergencyShutdown true
     else
       pure ()
@@ -668,6 +673,11 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
   -- Public methods (source order: L99-110, L191-212)
   -- ---------------------------------------------------------------------------
 
+  -- L224-226: `_depositInStrategy(uint256 _amount) internal`
+  function internal reentrancy_trusted _depositInStrategy (_amount : Uint256) : Unit := do
+    let _strategy ← getStorageAddr strategy
+    let _depositedShares ← _strategyDeposit _strategy _amount
+
   -- L191-212: `_deposit(uint256 _amount, address _tranche) internal virtual whenNotPaused returns (uint256 _minted)`
   function internal reentrancy_trusted allow_post_interaction_writes virtual _deposit (_amount : Uint256, _tranche : IdleCDOTranche) with whenNotPaused : Uint256 := do
     if _amount == 0 then
@@ -686,8 +696,7 @@ verity_contract IdleCDOCreditVault is PausableUpgradeable, GuardedLaunchUpgradab
     let _minted ← _mintSharesAtCurrPrice received sender _tranche
     let ratio ← _getAARatio true
     _updateSplitRatio ratio
-    let _strategy ← getStorageAddr strategy
-    let _depositedShares ← _strategyDeposit _strategy _amount
+    _depositInStrategy _amount
     return _minted
 
   -- L99-101: `depositAA(uint256 _amount) external`

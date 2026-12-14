@@ -30,6 +30,23 @@ theorem lossStop_deposit_bind {ctx : Contracts.ExecutableCallContext} {cdo strat
   rw [lossStop_strategy_address ha]
   exact StopPost.crossBind (fun _ _ _ hi h => lossStop_deposit href amount hi h) hk
 
+theorem lossStop_depositInStrategy_bind {ctx : Contracts.ExecutableCallContext} {cdo strat tok aa : Address}
+    (href : RefinesPareto ctx cdo strat tok) (amount : Uint256) {β : Type} {Q : ContractState → Prop}
+    {k : Unit → Contract β}
+    (hk : ∀ v, StopPost (lossStopFrm cdo strat tok aa true false) Q (k v)) :
+    StopPost (lossStopFrm cdo strat tok aa false true) Q (IdleCDOEpochVariant._depositInStrategy ctx amount >>= k) := by
+  intro s v t hi h
+  obtain ⟨u, s1, hdep, hk'⟩ := bindM_success.mp h
+  cases u
+  unfold IdleCDOEpochVariant._depositInStrategy at hdep
+  obtain ⟨a, s2, ha, hstrat⟩ := bindM_success.mp hdep
+  obtain ⟨rfl, rfl⟩ := getStorageAddr_inv ha
+  rw [hi.scope.base.strat_eq] at hstrat
+  obtain ⟨d, s3, hsd, hpure⟩ := bindM_success.mp hstrat
+  obtain ⟨-, hs3⟩ := pure_success.mp hpure
+  rw [hs3] at hsd
+  exact hk () s1 v t (lossStop_deposit href amount hi hsd) hk'
+
 theorem lossStop_collect_bind {cdo strat tok aa : Address} (ctx : Contracts.ExecutableCallContext)
     (amount : Uint256) {β : Type} {Q : ContractState → Prop} {a : Address} {k : Unit → Contract β}
     (ha : ∃ s, (lossStopFrm cdo strat tok aa true true).I s ∧ a = s.readAddrSlot strategySlot)
@@ -56,7 +73,7 @@ elab "loss_post_phase_jp" : tactic => withMainContext do
   let b := value.bindingBody!.consumeMData
   unless b.getAppFn.isConstOf ``Bind.bind || b.getAppFn.isConstOf ``Verity.bind do throwError "not bind"
   let bound := b.getAppArgs[b.getAppArgs.size - 2]!.consumeMData
-  unless bound.getAppFn.isConstOf ``IdleCDOEpochVariant._strategyUnscaledApr do throwError "not deposit tail"
+  unless bound.getAppFn.isConstOf ``IdleCDOEpochVariant._getUnscaledApr do throwError "not deposit tail"
   evalTactic (← `(tactic| loss_after_deposit_jp))
 
 elab "loss_post_helper" : tactic => withMainContext do
@@ -93,6 +110,8 @@ elab "loss_post_structural" : tactic => withMainContext do
       else evalTactic (← `(tactic| post_structural))
     else if bound.getAppFn.isConstOf ``IdleCDOEpochVariant._strategyDeposit then
       evalTactic (← `(tactic| refine lossStop_deposit_bind href _ (by assumption) (fun _ => ?_)))
+    else if bound.getAppFn.isConstOf ``IdleCDOEpochVariant._depositInStrategy then
+      evalTactic (← `(tactic| refine lossStop_depositInStrategy_bind href _ (fun _ => ?_)))
     else if bound.getAppFn.isConstOf ``IdleCDOEpochVariant._strategyCollectWithdrawFunds then
       evalTactic (← `(tactic| refine lossStop_collect_bind _ _ (by assumption) (fun _ => ?_)))
     else evalTactic (← `(tactic| post_structural))

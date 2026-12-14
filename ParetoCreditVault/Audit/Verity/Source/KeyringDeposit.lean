@@ -119,8 +119,10 @@ theorem epochDeposit_success (base : Contracts.ExecutableCallContext)
       have hthisU : (withJ (epochPrelude s strat tok) e2' c2 r2).thisAddress = s.thisAddress := by
         rw [withJ_thisAddress]
         exact hkU.this_eq
+      rw [show IdleCDOEpochVariantKeyring._depositInStrategy = IdleCDOEpochVariant._depositInStrategy from rfl] at h
       simp only [shared_balance, shared_transferFrom, shared_mint, shared_ratio, shared_split,
-        shared_strategyDeposit, shared_strategySlot] at h
+        shared_strategyDeposit, shared_strategySlot, IdleCDOEpochVariant._depositInStrategy,
+        bind_assoc_c, pure_bind_c] at h
       obtain ⟨hmin, hJc⟩ := epochDepositTail_success (ctx := ctx) (tr := tr) (tk := tok) (snd := s.sender)
         hrefU hwU (fun e => htr (hthisU.symm.trans e)) hsndU.symm hwU.tok_eq.symm h
       rw [depositCore_withJ] at hJc

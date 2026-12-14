@@ -283,6 +283,7 @@ theorem credit_deposit_preserves_checkpoints {ctx : Contracts.ExecutableCallCont
     have hka := hk.trans (keep_withJ _ e1 c1 r1)
     have haa : aaOf (withJ (updateAccountingState sdParent s strat tok) e1 c1 r1) = aaOf s := congrArg wordToAddress (hka.keys (.addr aaTrancheSlot) trivial)
     have hbb : bbOf (withJ (updateAccountingState sdParent s strat tok) e1 c1 r1) = bbOf s := congrArg wordToAddress (hka.keys (.addr bbTrancheSlot) trivial)
+    simp only [IdleCDOCreditVault._depositInStrategy, bind_assoc_c, pure_bind_c] at h
     exact depositCore_preserves_checkpoints (href_of_keep href hka) hw1
       (fun e => htr (hthis.symm.trans e)) (by rw [haa,hbb]; exact ht)
       (by rw [haa,hbb]; exact hsel) hp he h
@@ -523,6 +524,7 @@ theorem epoch_deposit_preserves_checkpoints {ctx : Contracts.ExecutableCallConte
     have hka := hkU.trans (keep_withJ _ e2' c2 r2)
     have haaU : aaOf (withJ (epochPrelude s strat tok) e2' c2 r2) = aaOf s := congrArg wordToAddress (hka.keys (.addr aaTrancheSlot) trivial)
     have hbbU : bbOf (withJ (epochPrelude s strat tok) e2' c2 r2) = bbOf s := congrArg wordToAddress (hka.keys (.addr bbTrancheSlot) trivial)
+    simp only [IdleCDOEpochVariant._depositInStrategy, bind_assoc_c, pure_bind_c] at h
     exact epochDepositTail_preserves_checkpoints hrefU hwU (by rw [haaU,hbbU]; exact ht)
       (by rw [haaU,hbbU]; exact hsel) hPair hEmpty (fun e => htr (hthisU.symm.trans e))
       hsndU.symm hwU.tok_eq.symm h

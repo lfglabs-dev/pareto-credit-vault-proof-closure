@@ -22,7 +22,7 @@ theorem stopEpoch_loss_cash_values {ctx : Contracts.ExecutableCallContext}
     let amount := stopLossCashPullAmount s strat tok loss
     LossCashEndValues (stopPullState pref strat amount) strat tok apr preview.1
       (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
-      (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) preview.2
+      (lossExpectedInterestValue s) preview.2
       (strategySlot s strat IdleCreditVault.epochNumber.slot) t := by
   let pref := stopLossCashPrefixState s strat tok
   let preview := stopLossPreviewValue pref strat tok loss
@@ -56,7 +56,7 @@ theorem stopEpoch_loss_minted_values {ctx : Contracts.ExecutableCallContext}
     let amount := stopLossMintPullAmount s strat tok loss
     LossMintEndValues (stopPullState pref strat amount) strat tok aa apr preview.1
       (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
-      (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) preview.2
+      (lossExpectedInterestValue s) preview.2
       (strategySlot s strat IdleCreditVault.epochNumber.slot) t := by
   let pref := stopLossCashPrefixState s strat tok
   let preview := stopLossPreviewValue pref strat tok loss

@@ -5,7 +5,7 @@ open ParetoCreditVault.Audit.Verity.Source ParetoCreditVault.Audit.Verity.Source
 open ParetoCreditVault.Audit.Verity.Source.Strategy ParetoCreditVault.Audit.Verity.Source.StepsCdo
 
 def stopLossCashPullAmount (s : ContractState) (strat tok : Address) (loss : Uint256) : Uint256 :=
-  EVM.Uint256.add (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
+  EVM.Uint256.add (lossExpectedInterestValue s)
     (stopLossPreviewValue (stopLossCashPrefixState s strat tok) strat tok loss).1
 
 def stopLossCashState (s : ContractState) (strat tok : Address) (apr loss : Uint256) : ContractState :=
@@ -13,7 +13,7 @@ def stopLossCashState (s : ContractState) (strat tok : Address) (apr loss : Uint
   let preview := stopLossPreviewValue pref strat tok loss
   stopLossPulledCashState pref strat tok apr preview.1
     (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
-    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) preview.2 (stopLossCashPullAmount s strat tok loss)
+    (lossExpectedInterestValue s) preview.2 (stopLossCashPullAmount s strat tok loss)
 
 /-- Selects the successful borrower CALL for each representation of the exact loss prefix. -/
 def StopLossCashPullReady (ctx : Contracts.ExecutableCallContext) (s : ContractState)
@@ -72,7 +72,7 @@ def stopLossMintState (s : ContractState) (strat tok aa : Address) (apr loss : U
   let preview := stopLossPreviewValue pref strat tok loss
   stopLossPulledMintState pref strat tok aa apr preview.1
     (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot)
-    (s.readSlot IdleCDOEpochVariant.pendingWithdrawFees.slot) preview.2 (stopLossMintPullAmount s strat tok loss)
+    (lossExpectedInterestValue s) preview.2 (stopLossMintPullAmount s strat tok loss)
 
 /-- Selects the successful borrower CALL for each representation of the exact loss prefix. -/
 def StopLossMintPullReady (ctx : Contracts.ExecutableCallContext) (s : ContractState)

@@ -18,6 +18,7 @@ def stopCloseFlags : Contract Unit := do
   setStorage IdleCDOEpochVariant.disableInstantWithdraw 1
   setStorage IdleCDOEpochVariant.epochDuration 0
   setStorage IdleCDOEpochVariant.epochEndDate 0
+  setStorage IdleCDOEpochVariant.managementFee 0
 
 def stopCloseFlagsState (s : ContractState) : ContractState :=
   let u := ((s.writeSlot IdleCDOEpochVariant.isEpochRunning.slot 0).writeSlot
@@ -26,9 +27,9 @@ def stopCloseFlagsState (s : ContractState) : ContractState :=
     ((u.writeSlot IdleCDOEpochVariant._paused.slot 0).writeSlot
       IdleCDOEpochVariant.allowAAWithdrawRequest.slot 1).writeSlot IdleCDOEpochVariant.allowBBWithdrawRequest.slot 1
     else u
-  (((t.writeSlot IdleCDOEpochVariant.allowInstantWithdraw.slot 1).writeSlot
+  ((((t.writeSlot IdleCDOEpochVariant.allowInstantWithdraw.slot 1).writeSlot
     IdleCDOEpochVariant.disableInstantWithdraw.slot 1).writeSlot IdleCDOEpochVariant.epochDuration.slot 0).writeSlot
-    IdleCDOEpochVariant.epochEndDate.slot 0
+    IdleCDOEpochVariant.epochEndDate.slot 0).writeSlot IdleCDOEpochVariant.managementFee.slot 0
 
 set_option maxHeartbeats 1000000 in
 theorem stopCloseFlags_success {s t : ContractState}
@@ -69,9 +70,12 @@ theorem stopCloseFlags_success {s t : ContractState}
     peel duration s9 hdur
     have hs9 := setStorage_inv hdur
     subst s9
+    peel endDate s10 hend
+    have hs10 := setStorage_inv hend
+    subst s10
     have ht := setStorage_inv h
     subst t
-    exact (((((hj.write _ 1).write _ 1).write _ 1).write _ 1).write _ 0).write _ 0
+    exact ((((((hj.write _ 1).write _ 1).write _ 1).write _ 1).write _ 0).write _ 0).write _ 0
   · rename_i hskipNe
     rw [if_neg hskipNe]
     peelu
@@ -84,6 +88,9 @@ theorem stopCloseFlags_success {s t : ContractState}
     peel duration s9 hdur
     have hs9 := setStorage_inv hdur
     subst s9
+    peel endDate s10 hend
+    have hs10 := setStorage_inv hend
+    subst s10
     have ht := setStorage_inv h
     subst t
     exact Jrnl.refl _
@@ -104,8 +111,8 @@ def stopCloseFinishState (s : ContractState) (strat : Address)
 def stopCloseFinish (ctx : Contracts.ExecutableCallContext) (apr : Uint256) (strat : Address)
     (expected borrowed totalFees netInterest depositAmount : Uint256) : Contract Unit := do
   setStorage IdleCDOEpochVariant.lastEpochInterest netInterest
-  let _ ← IdleCDOEpochVariant._strategyDeposit ctx strat depositAmount
-  let unscaled ← IdleCDOEpochVariant._strategyUnscaledApr strat
+  IdleCDOEpochVariant._depositInStrategy ctx depositAmount
+  let unscaled ← IdleCDOEpochVariant._getUnscaledApr strat
   setStorage IdleCDOEpochVariant.lastEpochApr unscaled
   IdleCDOEpochVariant._setScaledApr ctx apr
   stopCloseFlags
@@ -144,13 +151,12 @@ theorem stopCloseFinish_success {ctx : Contracts.ExecutableCallContext}
   have hut1 : strat ≠ stratTok (s.writeSlot IdleCDOEpochVariant.lastEpochInterest.slot netInterest)
       strat IdleCreditVault.underlyingToken.slot := by
     simpa [stratTok, ContractState.writeSlot] using hUT
-  have hj := (stopStrategyDeposit_success (ctx := ctx) (by simpa [ContractState.writeSlot] using href) hi1 hc1 hut1 hd).2
+  have hj := stopDepositInStrategy_success (ctx := ctx) (by simpa [ContractState.writeSlot] using href) hi1 hc1 hut1 hd
   rw [hX] at hj
-  have hf := stop_stratDeposit_frame ctx depositAmount strat
-    ⟨_, hi1, hi1.base.strat_eq.symm⟩ _ deposited u hi1 hd
+  have hf := stop_depositInStrategy_frame ctx depositAmount _ deposited u hi1 hd
   peel unscaled v hvread
-  obtain ⟨hv, hjv⟩ := strategyUnscaledApr_value hf.2.base.this_ne_strat hvread
-  have hfv := stop_stratUnscaled_frame (strat := strat) (tok := tok) (aa := aa)
+  obtain ⟨hv, hjv⟩ := stopGetUnscaledApr_value hf.2.base.this_ne_strat hvread
+  have hfv := stop_getUnscaledApr_frame (strat := strat) (tok := tok) (aa := aa)
     strat u unscaled v hf.2 hvread
   obtain ⟨e1, c1, r1, hu⟩ := hj.exists'
   rw [hu] at hv hjv

@@ -750,6 +750,7 @@ theorem backingInv_epochDeposit (hacc : UpdateAccountingBackingNe)
     have hthisU : (withJ (epochPrelude s strat tok) e2' c2 r2).thisAddress = s.thisAddress := hkU.this_eq
     have htrU : (withJ (epochPrelude s strat tok) e2' c2 r2).thisAddress ≠ tr :=
       fun e => htrn (hthisU.symm.trans e)
+    simp only [IdleCDOEpochVariant._depositInStrategy, bind_assoc_c, pure_bind_c] at h
     obtain ⟨-, hJc⟩ := epochDepositTail_success (ctx := ctx) (tr := tr) (tk := tok) (snd := s.sender)
       hrefU hwU htrU hsndU.symm hwU.tok_eq.symm h
     obtain ⟨hbound, hpos⟩ := epochDepositTail_facts (ctx := ctx) (tr := tr) (tk := tok) (snd := s.sender)
@@ -1072,9 +1073,9 @@ theorem ddTail_facts {ctx : Contracts.ExecutableCallContext} {strat tok aa bb tr
         expectedInt := netExpected
       else
         expectedInt := 0
-      let expectedFinal ← IdleCDOEpochVariant._projectedTrancheNAV expectedInt tr 0
+      let expectedFinal ← IdleCDOEpochVariant._projectedTrancheNAV expectedInt 0
       let totalExpectedInt ← Stdlib.Math.addPanic expectedInt interest
-      let postProjected ← IdleCDOEpochVariant._projectedTrancheNAV totalExpectedInt tr amount
+      let postProjected ← IdleCDOEpochVariant._projectedTrancheNAV totalExpectedInt amount
       let deltaProjected ← Stdlib.Math.subPanic postProjected expectedFinal
       let numerator ← Stdlib.Math.mulPanic deltaProjected ts
       let _minted ← Stdlib.Math.divPanic numerator expectedFinal
@@ -1189,7 +1190,7 @@ open ParetoCreditVault.Audit.Verity.Source.Steps in
 /-- Shared post-gate body of `depositDuringEpoch` (used by both base and keyring planes). -/
 theorem dd_afterGate_backing (hacc : UpdateAccountingBackingNe)
     {ctx : Contracts.ExecutableCallContext} {strat tok aa bb tr : Address}
-    {amount now : Uint256} {s t : ContractState} {v : Uint256} {cg rg}
+    {amount now : Uint256} {s t : ContractState} {v : Uint256} {ev cg rg}
     (href : RefinesPareto ctx s.thisAddress strat tok)
     (hw : CdoWired strat tok aa bb s) (haS : aa ≠ strat) (hbS : bb ≠ strat)
     (htr : tr = aa ∨ tr = bb) (hsl : Pending.StratBalLeSupply s) (hb : BackingInv s)
@@ -1219,9 +1220,9 @@ theorem dd_afterGate_backing (hacc : UpdateAccountingBackingNe)
           expectedInt := netExpected
         else
           expectedInt := 0
-        let expectedFinal ← IdleCDOEpochVariant._projectedTrancheNAV expectedInt tr 0
+        let expectedFinal ← IdleCDOEpochVariant._projectedTrancheNAV expectedInt 0
         let totalExpectedInt ← Stdlib.Math.addPanic expectedInt interest
-        let postProjected ← IdleCDOEpochVariant._projectedTrancheNAV totalExpectedInt tr amount
+        let postProjected ← IdleCDOEpochVariant._projectedTrancheNAV totalExpectedInt amount
         let deltaProjected ← Stdlib.Math.subPanic postProjected expectedFinal
         let numerator ← Stdlib.Math.mulPanic deltaProjected _totalSupply
         let _minted ← Stdlib.Math.divPanic numerator expectedFinal
@@ -1233,7 +1234,7 @@ theorem dd_afterGate_backing (hacc : UpdateAccountingBackingNe)
         IdleCDOEpochVariant._strategyMintStrategyTokens ctx _strategy amount
         let b ← IdleCDOEpochVariant._borrower
         IdleCDOEpochVariant._transferUnderlyings ctx b amount
-        Pure.pure _minted : Contract Uint256) (withCallsRd s cg rg) = .success v t) :
+        Pure.pure _minted : Contract Uint256) (withJ s ev cg rg) = .success v t) :
     BackingInv t := by
   have hne_tr : s.thisAddress ≠ tr := by
     rcases htr with rfl | rfl
@@ -1247,16 +1248,17 @@ theorem dd_afterGate_backing (hacc : UpdateAccountingBackingNe)
   · rw [if_pos hz] at h
     obtain ⟨_, ht⟩ := pure_success.mp h
     rw [← ht]
-    exact backingInv_withJ s.events cg rg hb
+    exact backingInv_withJ ev cg rg hb
   · rw [if_neg hz] at h
     peel ts s6 hts
     obtain ⟨_, hts6⟩ := trancheSupply_inv hts
     obtain ⟨c0, r0, rfl⟩ := frame_withJ hts6
+    simp only [withJ_withJ] at h
     peel _n s7 hn
     obtain ⟨_, hns⟩ := checkNotAllowed_success hn
     obtain rfl := hns.symm
     peel _sk s8 hskim
-    have hJs := skim_success (href_of_keep href (keep_withJ s s.events c0 r0)) (hw.withJ') hskim
+    have hJs := skim_success (href_of_keep href (keep_withJ s ev c0 r0)) (hw.withJ') hskim
     rw [skimState_withJ] at hJs
     obtain ⟨e0, c0', r0', rfl⟩ := hJs.of_withJ.exists'
     have hAB : s.thisAddress.toNat ≠ (s.readAddrSlot tokenAddrSlot).toNat := fun e =>
@@ -1330,19 +1332,29 @@ theorem backingInv_depositDuringEpoch (hacc : UpdateAccountingBackingNe)
   have haS := hD.tranche_fresh.2.1
   have hbS := hD.tranche_fresh.2.2.2
   unfold IdleCDOEpochVariant.depositDuringEpoch at h
-  peel _c1 s1 hc1
-  obtain ⟨htr0, hs1⟩ := checkTranche_success hc1
-  obtain rfl := hs1.symm
-  have htr : tr = aaOf s ∨ tr = bbOf s := by
-    rcases htr0 with e | e
-    · exact Or.inl (e.trans hw.aa_eq)
-    · exact Or.inr (e.trans hw.bb_eq)
-  gaddrK bbT hbb
-  ggetK e1 h1
+  gaddrK aaT haa
   ggetK e2 h2
   ggetK e3 h3
-  ggetK e4 h4
-  ggetK e5 h5
+  have hc1b : (tr != aaT || e2 != 0 || e3 != 0) = false := by
+    by_cases hb0 : (tr != aaT || e2 != 0 || e3 != 0) = true
+    · rw [if_pos hb0] at h
+      peel _rev _sr hrev
+      exact absurd hrev revertCustomError_not_success
+    · exact Bool.eq_false_iff.mpr hb0
+  rw [hc1b] at h
+  simp only [Bool.false_eq_true, if_false, pure_bind_c] at h
+  have htr0 : tr = aaT := by
+    by_cases htr_eq : tr = aaT
+    · exact htr_eq
+    · have hne_b : (tr != aaT) = true := bne_iff_ne.mpr htr_eq
+      simp [hne_b] at hc1b
+  have htr : tr = aaOf s ∨ tr = bbOf s := Or.inl (htr0.trans (haa.trans hw.aa_eq))
+  gaddrK st hst
+  have hst' : st = strategyOf s := hst.trans hw.strat_eq
+  rw [hst'] at h
+  peel sf s_sf hsf
+  obtain ⟨_, hsfj⟩ := isSingleTrancheFixedRate_value hw.ne_strat hsf
+  obtain ⟨e_sf, c_sf, r_sf, rfl⟩ := hsfj.exists'
   ggetK e6 h6
   peel now s2 hnow
   obtain ⟨_, hs2⟩ := ParetoCreditVault.Audit.Common.Exec.blockTimestamp_inv hnow
@@ -1355,12 +1367,11 @@ theorem backingInv_depositDuringEpoch (hacc : UpdateAccountingBackingNe)
   obtain ⟨rfl, hs4⟩ := msgSender_inv hsnd
   obtain rfl := hs4.symm
   peel al s5 hal
-  obtain ⟨hal1, hal2⟩ := isWalletAllowed_true hkey hal
+  obtain ⟨hal1, hal2⟩ := isWalletAllowed_true (by simpa using hkey) hal
   obtain rfl := hal2.symm
   subst hal1
   rw [if_pos rfl] at h
-  simp only [pure_bind_c] at h
-  exact dd_afterGate_backing hacc (cg := s.calls) (rg := s.returndata) href hw haS hbS htr hsl hb h
+  exact dd_afterGate_backing hacc (ev := e_sf) (cg := c_sf) (rg := r_sf) href hw haS hbS htr hsl hb h
 
 /-! ### Keyring plane: `depositAA`, `depositBB`, `depositDuringEpoch` -/
 
@@ -1456,9 +1467,10 @@ theorem backingInv_epochDeposit_keyring (hacc : UpdateAccountingBackingNe)
       have hthisU : (withJ (epochPrelude s strat tok) e2' c2 r2).thisAddress = s.thisAddress := hkU.this_eq
       have htrU : (withJ (epochPrelude s strat tok) e2' c2 r2).thisAddress ≠ tr :=
         fun e => htrn (hthisU.symm.trans e)
+      rw [show IdleCDOEpochVariantKeyring._depositInStrategy = IdleCDOEpochVariant._depositInStrategy from rfl] at h
       simp only [Keyring.shared_balance, Keyring.shared_transferFrom, Keyring.shared_mint,
-        Keyring.shared_ratio, Keyring.shared_split, Keyring.shared_strategyDeposit,
-        Keyring.shared_strategySlot] at h
+        Keyring.shared_ratio, Keyring.shared_split, IdleCDOEpochVariant._depositInStrategy,
+        bind_assoc_c, pure_bind_c] at h
       obtain ⟨-, hJc⟩ := epochDepositTail_success (ctx := kctx) (tr := tr) (tk := tok) (snd := s.sender)
         hrefU hwU htrU hsndU.symm hwU.tok_eq.symm h
       obtain ⟨hbound, hpos⟩ := epochDepositTail_facts (ctx := kctx) (tr := tr) (tk := tok) (snd := s.sender)
@@ -1541,19 +1553,30 @@ theorem backingInv_depositDuringEpoch_keyring (hacc : UpdateAccountingBackingNe)
   have hbS := hD.tranche_fresh.2.2.2
   have hrefK := Keyring.context_refines href allowed fails
   unfold IdleCDOEpochVariantKeyring.depositDuringEpoch at h
-  peel _c1 s1 hc1
-  obtain ⟨htr0, hs1⟩ := checkTranche_success hc1
-  obtain rfl := hs1.symm
-  have htr : tr = aaOf s ∨ tr = bbOf s := by
-    rcases htr0 with e | e
-    · exact Or.inl (e.trans hw.aa_eq)
-    · exact Or.inr (e.trans hw.bb_eq)
-  gaddrK bbT hbb
-  ggetK e1 h1
+  gaddrK aaT haa
   ggetK e2 h2
   ggetK e3 h3
-  ggetK e4 h4
-  ggetK e5 h5
+  have hc1b : (tr != aaT || e2 != 0 || e3 != 0) = false := by
+    by_cases hb0 : (tr != aaT || e2 != 0 || e3 != 0) = true
+    · rw [if_pos hb0] at h
+      peel _rev _sr hrev
+      exact absurd hrev revertCustomError_not_success
+    · exact Bool.eq_false_iff.mpr hb0
+  rw [hc1b] at h
+  simp only [Bool.false_eq_true, if_false, pure_bind_c] at h
+  have htr0 : tr = aaT := by
+    by_cases htr_eq : tr = aaT
+    · exact htr_eq
+    · have hne_b : (tr != aaT) = true := bne_iff_ne.mpr htr_eq
+      simp [hne_b] at hc1b
+  have htr : tr = aaOf s ∨ tr = bbOf s := Or.inl (htr0.trans (haa.trans hw.aa_eq))
+  gaddrK st hst
+  have hst' : st = strategyOf s := hst.trans hw.strat_eq
+  rw [hst'] at h
+  rw [show IdleCDOEpochVariantKeyring._isSingleTrancheFixedRate = IdleCDOEpochVariant._isSingleTrancheFixedRate from rfl] at h
+  peel sf s_sf hsf
+  obtain ⟨_, hsfj⟩ := isSingleTrancheFixedRate_value hw.ne_strat hsf
+  obtain ⟨e_sf, c_sf, r_sf, rfl⟩ := hsfj.exists'
   ggetK e6 h6
   peel now s2 hnow
   obtain ⟨_, hs2⟩ := ParetoCreditVault.Audit.Common.Exec.blockTimestamp_inv hnow
@@ -1566,7 +1589,9 @@ theorem backingInv_depositDuringEpoch_keyring (hacc : UpdateAccountingBackingNe)
   obtain ⟨rfl, hs4⟩ := msgSender_inv hsnd
   obtain rfl := hs4.symm
   peel al s5 hal
-  obtain ⟨_, cg, rg, rfl⟩ := Keyring.wallet_success ctx allowed fails s.sender hal
+  obtain ⟨_, cg, rg, hhal⟩ := Keyring.wallet_success ctx allowed fails s.sender hal
+  rw [withCallsRd_withJ] at hhal
+  subst hhal
   have htal : al = true := by
     cases he : al
     · rw [he, if_neg (by decide)] at h
@@ -1574,8 +1599,7 @@ theorem backingInv_depositDuringEpoch_keyring (hacc : UpdateAccountingBackingNe)
       exact absurd herr revertCustomError_not_success
     · rfl
   rw [htal, if_pos rfl] at h
-  simp only [pure_bind_c] at h
-  exact dd_afterGate_backing hacc hrefK hw haS hbS htr hsl hb h
+  exact dd_afterGate_backing hacc (ev := e_sf) (cg := cg) (rg := rg) hrefK hw haS hbS htr hsl hb h
 
 /-- B2 (`Pending.BackingDeposit`), conditional on `UpdateAccountingBackingNe`. -/
 theorem backingDeposit_proved_of (hacc : UpdateAccountingBackingNe) : Pending.BackingDeposit :=

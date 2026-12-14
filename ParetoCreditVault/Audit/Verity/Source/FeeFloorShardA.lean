@@ -240,8 +240,8 @@ theorem stopS7_stopped {strat tok aa : Address}
       | stop_zeta_scalar
       | stop_guarded_jp
       | stop_structural
-      | exact stop_stratDeposit_frame _ _ _ ha
-      | exact stop_stratUnscaled_frame _
+      | exact stop_depositInStrategy_frame _ _
+      | exact stop_getUnscaledApr_frame _
       | exact stop_of_cdo (stopEpoch_setScaledApr_frame _ _ _ _ _)
       | exact stop_unpause_running_frame
       | exact stop_burn_running_frame _ _ _ ha
@@ -423,10 +423,6 @@ theorem stopS2_stopped {strat tok aa : Address}
     | stop_guarded_jp
     | stop_structural
     | (apply stopS3_stopped; exact ha)
-    | exact stop_stratMaxApr_frame _
-    | exact stop_of_cdo (stopEpoch_contractValue_frame _ _ _ _)
-    | exact stop_calcInterestWithApr_frame _ _
-    | exact stop_checkNotAllowed_frame _
     | exact stop_accrue_frame _
     | exact stop_preview_frame _ _ _
     | stop_slot
@@ -454,7 +450,12 @@ theorem stopS1_stopped {strat tok aa : Address}
     | (apply stopS2_stopped; exact ha)
     | exact stop_beforeStop_frame _
     | exact stop_skim_frame _
+    | exact stop_isSingleTrancheFixedRate_frame _
     | exact stop_of_cdo (stopEpoch_resolveInterest_frame _ _ _ _)
+    | exact stop_stratMaxApr_frame _
+    | exact stop_of_cdo (stopEpoch_contractValue_frame _ _ _ _)
+    | exact stop_stratApr0TotalPrincipal_frame _
+    | exact stop_calcInterestWithApr_frame _ _
     | exact stop_prepareResolved_frame _ _ _ _ ha
     | exact stop_prepare_frame _ _ _ ha
     | exact stop_stratPending_frame _
@@ -482,6 +483,8 @@ theorem stopS0_stopped {strat tok aa : Address}
     | exact stop_authorize_frame
     | exact stop_mode_frame
     | exact stop_pendingInstant_frame
+    | exact stop_isSingleTrancheFixedRate_frame _
+    | exact stop_getUnscaledApr_frame _
     | exact stop_checkNotAllowed_frame _
     | stop_slot
     | apply_assumption
@@ -782,97 +785,93 @@ theorem feeFloorStart_proved : Pending.FeeFloorStart := by
       n ≠ IdleCDOEpochVariant.openingUnclaimedFees.slot →
       s16.readSlot n = sa.readSlot n := fun n n1 n2 n3 n4 n5 =>
     w16 (.slot n) (by simpa using n1) (by simpa using n2) (by simpa using n3) (by simpa using n4) (by simpa using n5)
-  peel adjw s18 h18
-  obtain ⟨rfl, e⟩ := getStorage_inv h18; subst s18
-  peel adj s18b h18b
-  obtain ⟨rfl, rfl⟩ := pure_success.mp h18b
-  peel adjd s19 h19
-  obtain ⟨hadj, e⟩ := addI_success.mp h19; subst s19
-  split at h
-  all_goals
-    rename_i hlt
-    peelu
-    peel pf s20 h20
-    obtain ⟨rfl, e⟩ := getStorage_inv h20; subst s20
-    peel ex s21 h21
-    obtain ⟨hex, e⟩ := addU_success.mp h21; subst s21
-    peel u9 s22 h22
-    have e22 := setStorage_inv h22; subst s22
-    peel u10 s23 h23
-    have e23 := setStorage_inv h23; subst s23
-    have a12 : ∀ n, s12.readAddrSlot n = sa.readAddrSlot n := fun n => by
-      have := a16 n; rw [readAddrSlot_of_words e16w] at this; simpa [readAddrSlot_writeSlot] using this
-    simp only [readAddrSlot_writeSlot, a12, hIa.strat_eq] at h
-    have hpost := StartPost.apply'
-      (strat := strat) (tok := tok)
-      ?hc ?hI h
-    case hI =>
-      show CdoInv _ _ _
-      have ws : ∀ k', s16.storageWords (.scoped strat.toNat k') =
-          sa.storageWords (.scoped strat.toNat k') := fun k' =>
-        w16 _ (by simp) (by simp) (by simp) (by simp) (by simp)
-      exact {
-        strat_eq := by simp only [readAddrSlot_writeSlot]; exact (a16 _).trans hIa.strat_eq
-        tok_eq := by simp only [readAddrSlot_writeSlot]; exact (a16 _).trans hIa.tok_eq
-        this_ne_strat := by show s16.thisAddress ≠ _; rw [t16]; exact hIa.this_ne_strat
-        this_ne_tok := by show s16.thisAddress ≠ _; rw [t16]; exact hIa.this_ne_tok
-        tok_ne_strat := hts
-        wired := by
-          unfold StratWired
-          simp only [ContractState.writeSlot, StorageKey.scoped_ne_slot, beq_iff_eq, if_false]
-          show (wordToAddress (s16.storageWords _)).toNat ≠ s16.thisAddress.toNat ∧
-            (wordToAddress (s16.storageWords _)).toNat ≠ s16.thisAddress.toNat
-          rw [ws, ws, t16]; exact hIa.wired
-        pb0 := by
-          rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_other _ (by decide)]
-          show s16.readSlot _ = 0
-          rw [r16 _ (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hIa.pb0 }
-    case hc =>
+  peel avail s18 h18
+  obtain ⟨-, hs18⟩ := availableInterest_value h18
+  subst s18
+  peel pf s20 h20
+  obtain ⟨rfl, e⟩ := getStorage_inv h20; subst s20
+  peel ex s21 h21
+  obtain ⟨hex, e⟩ := addU_success.mp h21; subst s21
+  peel u9 s22 h22
+  have e22 := setStorage_inv h22; subst s22
+  peel u10 s23 h23
+  have e23 := setStorage_inv h23; subst s23
+  have a12 : ∀ n, s12.readAddrSlot n = sa.readAddrSlot n := fun n => by
+    have := a16 n; rw [readAddrSlot_of_words e16w] at this; simpa [readAddrSlot_writeSlot] using this
+  simp only [readAddrSlot_writeSlot, a12, hIa.strat_eq] at h
+  have hpost := StartPost.apply'
+    (strat := strat) (tok := tok)
+    ?hc ?hI h
+  case hI =>
+    show CdoInv _ _ _
+    have ws : ∀ k', s16.storageWords (.scoped strat.toNat k') =
+        sa.storageWords (.scoped strat.toNat k') := fun k' =>
+      w16 _ (by simp) (by simp) (by simp) (by simp) (by simp)
+    exact {
+      strat_eq := by simp only [readAddrSlot_writeSlot]; exact (a16 _).trans hIa.strat_eq
+      tok_eq := by simp only [readAddrSlot_writeSlot]; exact (a16 _).trans hIa.tok_eq
+      this_ne_strat := by show s16.thisAddress ≠ _; rw [t16]; exact hIa.this_ne_strat
+      this_ne_tok := by show s16.thisAddress ≠ _; rw [t16]; exact hIa.this_ne_tok
+      tok_ne_strat := hts
+      wired := by
+        unfold StratWired
+        simp only [ContractState.writeSlot, StorageKey.scoped_ne_slot, beq_iff_eq, if_false]
+        show (wordToAddress (s16.storageWords _)).toNat ≠ s16.thisAddress.toNat ∧
+          (wordToAddress (s16.storageWords _)).toNat ≠ s16.thisAddress.toNat
+        rw [ws, ws, t16]; exact hIa.wired
+      pb0 := by
+        rw [ContractState.readSlot_writeSlot_other _ (by decide), ContractState.readSlot_writeSlot_other _ (by decide)]
+        show s16.readSlot _ = 0
+        rw [r16 _ (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hIa.pb0 }
+  case hc =>
+    repeat' (first
+      | exact StartPost.handleBorrowerDefault _ _
+      | exact StartPost.startEpochProgrammableBorrower _ _
+      | refine StartPost.tryWith ?_ (fun _ => ?_) (fun _ => ?_)
+      | refine StartPost.ite ?_ ?_
+      | refine StartPost.bind ?_ (fun _ => ?_))
+    all_goals
+      (try simp only [IdleCDOEpochVariant._strategyTotEpochDeposits, IdleCDOEpochVariant._strategySendInterestAndDeposits,
+        IdleCDOEpochVariant._pendingInstant, IdleCDOEpochVariant._strategyPendingInstantWithdraws,
+        IdleCDOEpochVariant._collectInstantWithdrawFunds,
+        IdleCDOEpochVariant._contractTokenBalance, IdleCDOEpochVariant._strategyPendingWithdraws,
+        IdleCDOEpochVariant._strategyCollectInstantWithdrawFunds, IdleCDOEpochVariant._transferUnderlyings,
+        IdleCDOEpochVariant._safeTransfer, IdleCDOEpochVariant._strategyReserveDefaultRecovery,
+        IdleCDOEpochVariant.sendFundsToBorrower, IdleCDOEpochVariant._borrower,
+        IdleCDOEpochVariant._strategyBorrower, IdleCDOEpochVariant._checkNotAllowed,
+        IdleCDOEpochVariant._startEpochProgrammableBorrower, if_true]);
       repeat' (first
-        | exact StartPost.handleBorrowerDefault _ _
-        | exact StartPost.startEpochProgrammableBorrower _ _
-        | refine StartPost.tryWith ?_ (fun _ => ?_) (fun _ => ?_)
-        | refine StartPost.ite ?_ ?_
-        | refine StartPost.bind ?_ (fun _ => ?_))
-      all_goals
-        (try simp only [IdleCDOEpochVariant._strategyTotEpochDeposits, IdleCDOEpochVariant._strategySendInterestAndDeposits,
-          IdleCDOEpochVariant._pendingInstant, IdleCDOEpochVariant._strategyPendingInstantWithdraws,
-          IdleCDOEpochVariant._contractTokenBalance, IdleCDOEpochVariant._strategyPendingWithdraws,
-          IdleCDOEpochVariant._strategyCollectInstantWithdrawFunds, IdleCDOEpochVariant._transferUnderlyings,
-          IdleCDOEpochVariant._safeTransfer, IdleCDOEpochVariant._strategyReserveDefaultRecovery,
-          IdleCDOEpochVariant.sendFundsToBorrower, IdleCDOEpochVariant._borrower,
-          IdleCDOEpochVariant._strategyBorrower, IdleCDOEpochVariant._checkNotAllowed,
-          IdleCDOEpochVariant._startEpochProgrammableBorrower, if_true]);
-        repeat' (first
-          | exact cdo_hop_strategy (fun x => sendInterestAndDeposits_frame x _ _)
-          | exact cdo_hop_strategy (fun x => collectInstantWithdrawFunds_frame x _ _)
-          | exact cdo_hop_strategy (fun x => reserveDefaultRecovery_frame x _)
-          | exact cdo_hop_token (erc20_transfer_mapOnly _ _) ‹_›
-          | (refine bind_pb0 ?_; simp only [bne_self_eq_false, Bool.false_eq_true, ↓reduceIte])
-          | refine cdo_selfCall ?_
-          | exact cdo_writeSlot _ _ (by decide) (by decide)
-          | exact cdo_withEvent
-          | exact cdo_withCallsRd
-          | exact cdo_viewRet
-          | hoare_step)
-    obtain ⟨hB, hex_end, hpf_end⟩ := hpost
-    rcases hB with hstop | ⟨haa_end, hbb_end⟩
-    · exact feeFloorInv_of_stopped hstop
-    · intro _
-      refine ⟨?_, ?_, ?_⟩
-      · rw [haa_end, ContractState.readSlot_writeSlot_other _ (by decide),
-            ContractState.readSlot_writeSlot_other _ (by decide)]
-        exact haa16
-      · rw [hbb_end, ContractState.readSlot_writeSlot_other _ (by decide),
-            ContractState.readSlot_writeSlot_other _ (by decide)]
-        exact hbb16
-      · rw [hpf_end, hex_end,
-            ContractState.readSlot_writeSlot_other _ (by decide),
-            ContractState.readSlot_writeSlot_other _ (by decide),
-            ContractState.readSlot_writeSlot_other _ (by decide),
-            ContractState.readSlot_writeSlot_same]
-        obtain ⟨hexv, -⟩ := safeAddU_some hex
-        rw [hexv]
-        exact Nat.le_add_right _ _
+        | exact cdo_hop_strategy (fun x => sendInterestAndDeposits_frame x _ _)
+        | exact cdo_hop_strategy (fun x => collectInstantWithdrawFunds_frame x _ _)
+        | (obtain ⟨s0, hi0, rfl⟩ := (by assumption : ∃ s, (cdoFrm strat tok _).I s ∧ _ = s.readAddrSlot IdleCDOEpochVariant.strategy.slot);
+           rw [hi0.strat_eq]; exact cdo_hop_strategy (fun x => collectInstantWithdrawFunds_frame x _ _))
+        | exact cdo_hop_strategy (fun x => reserveDefaultRecovery_frame x _)
+        | exact cdo_hop_token (erc20_transfer_mapOnly _ _) ‹_›
+        | (refine bind_pb0 ?_; simp only [bne_self_eq_false, Bool.false_eq_true, ↓reduceIte])
+        | refine cdo_selfCall ?_
+        | exact cdo_writeSlot _ _ (by decide) (by decide)
+        | exact cdo_withEvent
+        | exact cdo_withCallsRd
+        | exact cdo_viewRet
+        | hoare_step)
+  obtain ⟨hB, hex_end, hpf_end⟩ := hpost
+  rcases hB with hstop | ⟨haa_end, hbb_end⟩
+  · exact feeFloorInv_of_stopped hstop
+  · intro _
+    refine ⟨?_, ?_, ?_⟩
+    · rw [haa_end, ContractState.readSlot_writeSlot_other _ (by decide),
+          ContractState.readSlot_writeSlot_other _ (by decide)]
+      exact haa16
+    · rw [hbb_end, ContractState.readSlot_writeSlot_other _ (by decide),
+          ContractState.readSlot_writeSlot_other _ (by decide)]
+      exact hbb16
+    · rw [hpf_end, hex_end,
+          ContractState.readSlot_writeSlot_other _ (by decide),
+          ContractState.readSlot_writeSlot_other _ (by decide),
+          ContractState.readSlot_writeSlot_other _ (by decide),
+          ContractState.readSlot_writeSlot_same]
+      obtain ⟨hexv, -⟩ := safeAddU_some hex
+      rw [hexv]
+      exact Nat.le_add_right _ _
 
 end ParetoCreditVault.Audit.Verity.Source

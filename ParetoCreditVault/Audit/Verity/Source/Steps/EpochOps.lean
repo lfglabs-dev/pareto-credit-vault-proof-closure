@@ -396,6 +396,16 @@ theorem strategyUnscaledApr_value {strat : Address} {s t : ContractState} {v : U
   · obtain rfl := ht
     exact hj
 
+theorem getUnscaledApr_value {strat : Address} {s t : ContractState} {v : Uint256}
+    (hne : s.thisAddress ≠ strat)
+    (h : IdleCDOEpochVariant._getUnscaledApr strat s = .success v t) :
+    v = strategyUnscaledAprValue s strat ∧ Jrnl s t := by
+  unfold IdleCDOEpochVariant._getUnscaledApr at h
+  peel a s1 h1
+  obtain ⟨hv, hj⟩ := strategyUnscaledApr_value hne h1
+  obtain ⟨rfl, rfl⟩ := pure_success.mp h
+  exact ⟨hv, hj⟩
+
 
 @[simp] theorem trancheToUnderlyingsValue_withJ (X : ContractState) e c r a tr :
     trancheToUnderlyingsValue (withJ X e c r) a tr = trancheToUnderlyingsValue X a tr := rfl
@@ -444,21 +454,64 @@ theorem calcInterest_value {strat : Address} {amount : Uint256} {s t : ContractS
   · rw [← ht]; exact jrnl_withJ _ _ _ _
 
 
+/-- `_availableInterest`: gross interest adjusted by `interestForOverUnderPerformance`, clamped at `0`. -/
+def availableInterestValue (s : ContractState) (grossInterest : Uint256) : Uint256 :=
+  let adj := toInt256 (s.readSlot adjustmentSlot)
+  let adjusted := Core.Int256.add (toInt256 grossInterest) adj
+  if adjusted > toInt256 0 then toUint256 adjusted else 0
+
+@[simp] theorem availableInterestValue_withJ (X : ContractState) e c r g :
+    availableInterestValue (withJ X e c r) g = availableInterestValue X g := rfl
+
+theorem availableInterest_value {grossInterest : Uint256} {s t : ContractState} {v : Uint256}
+    (h : IdleCDOEpochVariant._availableInterest grossInterest s = .success v t) :
+    v = availableInterestValue s grossInterest ∧ t = s := by
+  unfold IdleCDOEpochVariant._availableInterest at h
+  peel adjw s1 h1
+  obtain ⟨hadjw, hs1⟩ := getStorage_inv h1
+  subst s1
+  peel adj s1b h1b
+  obtain ⟨hadj, hs1b⟩ := pure_success.mp h1b
+  subst s1b
+  peel ad s2 had
+  obtain ⟨hadval, hs2⟩ := addI_success.mp had
+  subst s2
+  have hadEq := accounting_addI_value hadval
+  unfold availableInterestValue
+  dsimp only
+  subst hadj hadjw
+  rw [hadEq] at h
+  by_cases hc : Core.Int256.add (toInt256 grossInterest)
+      (toInt256 (s.readSlot adjustmentSlot)) > toInt256 0
+  · have hc' : Core.Int256.add (toInt256 grossInterest)
+        (Core.Int256.ofUint256 (s.readSlot IdleCDOEpochVariant.interestForOverUnderPerformance.slot)) > toInt256 0 := hc
+    rw [if_pos hc'] at h
+    rw [if_pos hc]
+    obtain ⟨hv, ht⟩ := pure_success.mp h
+    exact ⟨hv.symm, ht.symm⟩
+  · have hc' : ¬ Core.Int256.add (toInt256 grossInterest)
+        (Core.Int256.ofUint256 (s.readSlot IdleCDOEpochVariant.interestForOverUnderPerformance.slot)) > toInt256 0 := hc
+    rw [if_neg hc'] at h
+    rw [if_neg hc]
+    obtain ⟨hv, ht⟩ := pure_success.mp h
+    exact ⟨hv.symm, ht.symm⟩
+
 /-- The pro-rata interest (`_interest`) of `_calcInterestWithdrawRequest`. -/
 def withdrawInterestValue (s : ContractState) (strat : Address) (amount : Uint256) (tr : Address) : Uint256 :=
-  if s.readSlot epochDurationSlot == 0 then 0
+  if s.readSlot epochDurationSlot == 0 || strategyUnscaledAprValue s strat == 0 then 0
   else
     let dur := s.readSlot epochDurationSlot
     let period := EVM.Uint256.add dur (s.readSlot bufferPeriodSlot)
     let vaultInterest := calcInterestWithAprValue s (managedValue s strat) (strategyAprValue s strat)
-    let totInterest := EVM.Uint256.div (EVM.Uint256.mul vaultInterest dur) period
-    let trancheInterest := trancheInterestShareValue s totInterest tr
+    let grossVault := EVM.Uint256.div (EVM.Uint256.mul vaultInterest dur) period
+    let availVault := availableInterestValue s grossVault
+    let trancheInterest := trancheInterestShareValue s availVault tr
     if lastSavedNAVValue s tr == 0 then 0
     else EVM.Uint256.div (EVM.Uint256.mul amount trancheInterest) (lastSavedNAVValue s tr)
 
 /-- The signed split-ratio adjustment (`_diff`) of `_calcInterestWithdrawRequest`. -/
 def withdrawInterestDiff (s : ContractState) (strat : Address) (amount : Uint256) (tr : Address) : Int256 :=
-  if s.readSlot epochDurationSlot == 0 then toInt256 0
+  if s.readSlot epochDurationSlot == 0 || strategyUnscaledAprValue s strat == 0 then toInt256 0
   else
     let dur := s.readSlot epochDurationSlot
     let period := EVM.Uint256.add dur (s.readSlot bufferPeriodSlot)
@@ -485,58 +538,80 @@ theorem calcInterestWithdrawRequest_value {ctx : Contracts.ExecutableCallContext
     subst hv
     refine ⟨?_, by rw [← ht]; exact Jrnl.refl _⟩
     subst hdur
-    simp only [withdrawInterestValue, withdrawInterestDiff, hz, if_true]
+    simp only [withdrawInterestValue, withdrawInterestDiff, hz, Bool.true_or, if_true]
   · rw [if_neg hz] at h
-    simp only [pure_bind_c] at h
-    ggetK buf hbuf
-    peel mv s1 hmv
-    obtain ⟨hmvv, hf⟩ := managedContractValue_value href hw.ne_strat hw.strat_ne_tok hw.stratTok_eq hmv
-    obtain ⟨c1, r1, rfl⟩ := frame_withJ hf
-    peel vi s2 hvi
-    obtain ⟨hviv, hj2⟩ := calcInterest_value (strat := strat) (by exact hw.ne_strat) (by exact hw.strat_eq) hvi
-    obtain ⟨e2, c2, r2, rfl⟩ := hj2.of_withJ.exists'
-    astepE sv hsv
-    astepE per hper
-    astepE tot htot
-    peel tt s3 htt
-    obtain ⟨httv, htth⟩ := calcTrancheInterestShare_value htt
-    obtain rfl := htth
-    peel nav s4 hnav
-    obtain ⟨hnavv, hnavt⟩ := lastSavedNAV_value hnav
-    obtain rfl := hnavt
-    simp only [calcInterestWithAprValue_withJ, strategyAprValue_withJ, trancheInterestShareValue_withJ,
-      lastSavedNAVValue_withJ] at hviv httv hnavv
-    subst hmvv hviv hsv hper htot httv hnavv
-    subst hdur hbuf
-    by_cases hb0 : (lastSavedNAVValue s tr == 0) = true
-    · rw [if_pos hb0] at h
-      peel ai s5 hai
-      obtain ⟨haiv, hj5⟩ := calcInterest_value (strat := strat) (by exact hw.ne_strat) (by exact hw.strat_eq) hai
-      obtain ⟨e3, c3, r3, rfl⟩ := hj5.of_withJ.exists'
-      astepE sa hsa
-      astepE iws hiws
-      astepE df hdf
+    gaddrK st hst
+    have hst' : st = strat := hst.trans hw.strat_eq
+    peel unscaled s0 hunsc
+    rw [hst'] at hunsc
+    obtain ⟨hunscv, hunscj⟩ := getUnscaledApr_value hw.ne_strat hunsc
+    obtain ⟨e0, c0, r0, rfl⟩ := hunscj.exists'
+    by_cases hu0 : (unscaled == 0) = true
+    · rw [if_pos hu0] at h
       obtain ⟨hv, ht⟩ := pure_success.mp h
       subst hv
       refine ⟨?_, by rw [← ht]; exact jrnl_withJ _ _ _ _⟩
-      simp only [calcInterestWithAprValue_withJ, strategyAprValue_withJ] at haiv
-      subst hdf hiws hsa haiv
-      simp only [withdrawInterestValue, withdrawInterestDiff, hz, hb0, if_true, Bool.false_eq_true, if_false]
-    · rw [if_neg hb0] at h
-      astepE pr hpr
-      astepE ii hii
-      peel ai s5 hai
-      obtain ⟨haiv, hj5⟩ := calcInterest_value (strat := strat) (by exact hw.ne_strat) (by exact hw.strat_eq) hai
-      obtain ⟨e3, c3, r3, rfl⟩ := hj5.of_withJ.exists'
-      astepE sa hsa
-      astepE iws hiws
-      astepE df hdf
-      obtain ⟨hv, ht⟩ := pure_success.mp h
-      subst hv
-      refine ⟨?_, by rw [← ht]; exact jrnl_withJ _ _ _ _⟩
-      simp only [calcInterestWithAprValue_withJ, strategyAprValue_withJ] at haiv
-      subst hdf hiws hsa haiv hii hpr
-      simp only [withdrawInterestValue, withdrawInterestDiff, hz, hb0, if_true, Bool.false_eq_true, if_false]
+      have hu0' : (strategyUnscaledAprValue s strat == 0) = true := by
+        simpa [hunscv, strategyUnscaledAprValue_withJ] using hu0
+      simp only [withdrawInterestValue, withdrawInterestDiff, hu0', Bool.or_true, if_true]
+    · rw [if_neg hu0] at h
+      simp only [pure_bind_c] at h
+      ggetK buf hbuf
+      astepE per hper
+      peel mv s1 hmv
+      obtain ⟨hmvv, hf⟩ := managedContractValue_value (s := withJ s e0 c0 r0) href hw.ne_strat hw.strat_ne_tok hw.stratTok_eq hmv
+      obtain ⟨c1, r1, hs1⟩ := hf
+      subst s1
+      peel vi s2 hvi
+      obtain ⟨hviv, hj2⟩ := calcInterest_value (strat := strat) (by exact hw.ne_strat) (by exact hw.strat_eq) hvi
+      obtain ⟨e2, c2, r2, rfl⟩ := hj2.of_withJ.exists'
+      astepE sv hsv
+      astepE tot htot
+      peel av s2b hav
+      obtain ⟨havv, rfl⟩ := availableInterest_value hav
+      peel tt s3 htt
+      obtain ⟨httv, htth⟩ := calcTrancheInterestShare_value htt
+      obtain rfl := htth
+      peel nav s4 hnav
+      obtain ⟨hnavv, hnavt⟩ := lastSavedNAV_value hnav
+      obtain rfl := hnavt
+      simp only [calcInterestWithAprValue_withJ, strategyAprValue_withJ, availableInterestValue_withJ,
+        trancheInterestShareValue_withJ, lastSavedNAVValue_withJ, strategyUnscaledAprValue_withJ] at hviv havv httv hnavv hunscv
+      subst hmvv hviv hsv hper htot havv httv hnavv
+      subst hdur hbuf
+      have hu0' : (strategyUnscaledAprValue s strat == 0) = false := by
+        simpa [hunscv] using hu0
+      by_cases hb0 : (lastSavedNAVValue s tr == 0) = true
+      · rw [if_pos hb0] at h
+        peel ai s5 hai
+        obtain ⟨haiv, hj5⟩ := calcInterest_value (strat := strat) (by exact hw.ne_strat) (by exact hw.strat_eq) hai
+        obtain ⟨e3, c3, r3, rfl⟩ := hj5.of_withJ.exists'
+        astepE sa hsa
+        astepE iws hiws
+        astepE df hdf
+        obtain ⟨hv, ht⟩ := pure_success.mp h
+        subst hv
+        refine ⟨?_, by rw [← ht]; exact jrnl_withJ _ _ _ _⟩
+        simp only [calcInterestWithAprValue_withJ, strategyAprValue_withJ] at haiv
+        subst hdf hiws hsa haiv
+        simp only [withdrawInterestValue, withdrawInterestDiff, hz, hu0', Bool.or_self, hb0,
+          if_true, Bool.false_eq_true, if_false]; rfl
+      · rw [if_neg hb0] at h
+        astepE pr hpr
+        astepE ii hii
+        peel ai s5 hai
+        obtain ⟨haiv, hj5⟩ := calcInterest_value (strat := strat) (by exact hw.ne_strat) (by exact hw.strat_eq) hai
+        obtain ⟨e3, c3, r3, rfl⟩ := hj5.of_withJ.exists'
+        astepE sa hsa
+        astepE iws hiws
+        astepE df hdf
+        obtain ⟨hv, ht⟩ := pure_success.mp h
+        subst hv
+        refine ⟨?_, by rw [← ht]; exact jrnl_withJ _ _ _ _⟩
+        simp only [calcInterestWithAprValue_withJ, strategyAprValue_withJ] at haiv
+        subst hdf hiws hsa haiv hii hpr
+        simp only [withdrawInterestValue, withdrawInterestDiff, hz, hu0', Bool.or_self, hb0,
+          Bool.false_eq_true, if_false]; rfl
 
 
 /-- Post-state of `_trancheBurn` plus the saved-NAV decrement of `_withdrawOps`. -/

@@ -6,6 +6,7 @@ import ParetoCreditVault.Audit.Verity.Source.Steps.RequestLinks
 import ParetoCreditVault.Audit.Verity.Source.Steps.EpochOps
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopEpoch
 import ParetoCreditVault.Audit.Verity.Source.Steps.StopFinish
+import ParetoCreditVault.Audit.Verity.Source.Steps.StopApr0Read
 
 /-!
 M3c: success summaries and frames for the generated claims/default bodies.
@@ -491,7 +492,8 @@ theorem finalizeDefaultRecovery_wiring_frame (x : Address)
       (IdleCreditVault.finalizeDefaultRecovery ctx amount source) := by
   simp -zeta only [IdleCreditVault.finalizeDefaultRecovery, IdleCreditVault._onlyIdleCDO,
     IdleCreditVault._ensureDefaultRecoveryInitialized, IdleCreditVault._cdoEpochEndDate,
-    IdleCreditVault._cdoDefaulted, IdleCreditVault._defaultActiveInterestBasis,
+    IdleCreditVault._cdoDefaulted, IdleCreditVault._cdoGetContractValue,
+    IdleCreditVault._defaultActiveInterestBasis,
     IdleCreditVault._defaultBBBasis, IdleCreditVault._defaultPrefundedInstantReserve,
     IdleCreditVault.defaultPendingClaimBasis, IdleCreditVault._cdoExpectedEpochInterest,
     IdleCreditVault._cdoPendingWithdrawFees, IdleCreditVault._cdoFee,
@@ -542,8 +544,16 @@ theorem hoare_divI (F : Frm) (a b : Core.Int256) :
 /-- The CDO scalar footprint of default finalization, including accounting
 and the emergency-shutdown branch of the inherited accounting helper. -/
 def FinalizeCdoKeep (n : Nat) : Prop :=
-  n ∉ [51, 204, 220, 221, 222, 223, 225, 227, 241, 243, 1211023,
+  n ∉ [51, 204, 218, 220, 221, 222, 223, 225, 227, 241, 243, 1211023,
     1286001, 1286002, 287, 289, 290, 294, 296, 1296001]
+
+private theorem _updateSplitRatio_cdo_frame (strat tok : Address) (keep : Nat → Prop)
+    (h218 : ¬ keep 218) (ratio : Uint256) :
+    Hoare (StepsCdo.cdoFrm strat tok keep) (Cdo.IdleCDOEpochVariant._updateSplitRatio ratio) := by
+  simp -zeta only [Cdo.IdleCDOEpochVariant._updateSplitRatio,
+    Cdo.IdleCDOCreditVault._updateSplitRatio]
+  repeat' hoare_step
+  all_goals exact StepsCdo.cdo_writeSlot _ _ h218 (by decide)
 
 /-- Skimming donated underlying assets preserves CDO-local accounting and wiring. -/
 theorem _skimDonatedAssets_frame (strat tok : Address) (keep : Nat → Prop)
@@ -573,7 +583,7 @@ theorem _forceUpdateAccounting_frame (strat tok : Address)
     Cdo.IdleCDOEpochVariant._trancheSupply, Cdo.IdleCDOEpochVariant._tranchePrice,
     Cdo.IdleCDOEpochVariant._emergencyShutdown, Cdo.IdleCDOEpochVariant.paused,
     Cdo.IdleCDOEpochVariant._pause, Cdo.IdleCDOEpochVariant._msgSender]
-  repeat' (first | apply_assumption | exact hoare_mulI _ _ _ | exact hoare_divI _ _ _ | hoare_jp | hoare_step)
+  repeat' (first | apply_assumption | exact _updateSplitRatio_cdo_frame _ _ _ (by unfold FinalizeCdoKeep; decide) _ | exact hoare_mulI _ _ _ | exact hoare_divI _ _ _ | hoare_jp | hoare_step)
   all_goals first
     | exact StepsCdo.cdo_withCallsRd
     | exact StepsCdo.cdo_viewRet
@@ -2798,19 +2808,230 @@ theorem claimWithdrawRequest_finalized {ctx : Contracts.ExecutableCallContext}
     IdleCreditVault.defaultRecoveryFinalized,IdleCreditVault.defaultInstantWithdrawsFinalized]
 
 
+def cdoContractValueAt (s : ContractState) (C : Address) : Uint256 :=
+  match Cdo.IdleCDOEpochVariant.getContractValue
+      (Links.paretoTokenCtx s.thisAddress (s.readAddrSlot 204))
+      (s.enterHop s.thisAddress C) with
+  | .success v _ => v
+  | .revert _ _ => 0
+
+private def resultVal {α : Type} : ContractResult α → Option α
+  | .success v _ => some v
+  | .revert _ _ => none
+
+private theorem bind_resultVal_congr {α β : Type} {m1 m2 : Contract α} {f1 f2 : α → Contract β}
+    {s1 s2 : ContractState}
+    (hm : resultVal (m1 s1) = resultVal (m2 s2))
+    (hf : ∀ a p1 p2, m1 s1 = .success a p1 → m2 s2 = .success a p2 →
+      resultVal (f1 a p1) = resultVal (f2 a p2)) :
+    resultVal ((m1 >>= f1) s1) = resultVal ((m2 >>= f2) s2) := by
+  change resultVal (Verity.bind m1 f1 s1) = resultVal (Verity.bind m2 f2 s2)
+  unfold Verity.bind
+  cases h1 : m1 s1 <;> cases h2 : m2 s2 <;> simp_all [resultVal]
+
+private theorem contractAddress_bind {α : Type} (f : Address → Contract α) (s : ContractState) :
+    (contractAddress >>= f) s = f s.thisAddress s := by
+  simp [Bind.bind, Verity.bind, contractAddress]
+
+private theorem getStorageAddr_bind {α : Type} (sl : StorageSlot Address)
+    (f : Address → Contract α) (s : ContractState) :
+    (getStorageAddr sl >>= f) s = f (s.readAddrSlot sl.slot) s := by
+  simp [Bind.bind, Verity.bind, getStorageAddr, ContractState.readAddrSlot]
+
+private theorem getStorage_bind {α : Type} (sl : StorageSlot Uint256)
+    (f : Uint256 → Contract α) (s : ContractState) :
+    (getStorage sl >>= f) s = f (s.readSlot sl.slot) s := by
+  simp [Bind.bind, Verity.bind, getStorage, ContractState.readSlot]
+
+private theorem staticBalanceOf_paretoTokenCtx_congr
+    {inst : Contracts.ExternalResult Uint256}
+    (strat tok target account : Address) {s1 s2 : ContractState} {sid : Nat}
+    (hw : s1.storageWords = s2.storageWords) (hthis : s1.thisAddress = s2.thisAddress) :
+    resultVal (@Contracts.externalStaticCallContractWordsTo Uint256 inst
+        "IERC20Upgradeable.balanceOf" target
+        [Contracts.ExternalArg.toWords account].flatten
+        (Links.paretoTokenCtx strat tok).adversary 1 sid s1) =
+    resultVal (@Contracts.externalStaticCallContractWordsTo Uint256 inst
+        "IERC20Upgradeable.balanceOf" target
+        [Contracts.ExternalArg.toWords account].flatten
+        (Links.paretoTokenCtx strat tok).adversary 1 sid s2) := by
+  let site := Contracts.linkedCallSite "IERC20Upgradeable.balanceOf"
+    [Contracts.ExternalArg.toWords account].flatten 1 .staticcall target.toNat 0 [] sid
+  have he : [Contracts.ExternalArg.toWords account].flatten = [Core.Uint256.ofNat account.toNat] := rfl
+  have hres : (Links.paretoTokenCtx strat tok).adversary.result site s1 =
+      (Links.paretoTokenCtx strat tok).adversary.result site s2 := by
+    simp only [site, Links.paretoTokenCtx, Contracts.ExecutableCallContext.withLinks_adversary,
+      Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withLinks,
+      Contracts.linkedCallSite, StepsLinks.addr_ofNat_toNat]
+    by_cases htok : target = tok
+    · subst htok
+      simp only [Links.tokenLinks, ↓reduceIte, he]
+      unfold Contract.hopCallView
+      simp only [hthis]
+      split_ifs <;>
+        simp [Links.addrArgLink, Contracts.viewLinkWord, Tokens.ERC20.balanceOf,
+          getMapping, ContractState.readMap, ContractState.storageMap, hw, hthis,
+          ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords,
+          StorageKey.isPlainNonSlot, Verity.bind, Verity.pure, Bind.bind, Pure.pure]
+    · by_cases hstrat : target = strat
+      · subst hstrat
+        simp only [Links.tokenLinks, htok, ↓reduceIte, he]
+        unfold Contract.hopCallView
+        simp only [hthis]
+        split_ifs <;>
+          simp [Links.addrArgLink, Contracts.viewLinkWord, Strategy.IdleCreditVault.balanceOf,
+            getMapping, ContractState.readMap, ContractState.storageMap, hw, hthis,
+            ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords,
+            StorageKey.isPlainNonSlot, Verity.bind, Verity.pure, Bind.bind, Pure.pure]
+      · simp only [Links.tokenLinks, htok, hstrat, ↓reduceIte]
+        rfl
+  change (Links.paretoTokenCtx strat tok).adversary.result
+      (Contracts.linkedCallSite "IERC20Upgradeable.balanceOf"
+        [Contracts.ExternalArg.toWords account].flatten 1 .staticcall target.toNat 0 [] sid) s1 =
+      (Links.paretoTokenCtx strat tok).adversary.result
+      (Contracts.linkedCallSite "IERC20Upgradeable.balanceOf"
+        [Contracts.ExternalArg.toWords account].flatten 1 .staticcall target.toNat 0 [] sid) s2 at hres
+  simp only [Contracts.externalStaticCallContractWordsTo, Contract.run,
+    Contracts.commonExternalCall_apply, hres]
+  cases (Links.paretoTokenCtx strat tok).adversary.result
+      (Contracts.linkedCallSite "IERC20Upgradeable.balanceOf"
+        [Contracts.ExternalArg.toWords account].flatten 1 .staticcall target.toNat 0 [] sid) s2 <;>
+    dsimp only
+  all_goals first | rfl | (split_ifs <;> rfl) | (split <;> split <;> simp_all [resultVal])
+
+set_option maxHeartbeats 2000000 in
+private theorem getContractValue_paretoTokenCtx_congr (strat tok : Address)
+    {e1 e2 : ContractState} (hw : e1.storageWords = e2.storageWords)
+    (hthis : e1.thisAddress = e2.thisAddress) :
+    resultVal (Cdo.IdleCDOEpochVariant.getContractValue (Links.paretoTokenCtx strat tok) e1) =
+    resultVal (Cdo.IdleCDOEpochVariant.getContractValue (Links.paretoTokenCtx strat tok) e2) := by
+  simp only [Cdo.IdleCDOEpochVariant.getContractValue,
+    Cdo.IdleCDOEpochVariant._erc20BalanceOf, Cdo.IdleCDOCreditVault._erc20BalanceOf,
+    Cdo.GuardedLaunchUpgradable._erc20BalanceOf, bind_assoc_c, pure_bind_c]
+  simp only [contractAddress_bind, getStorageAddr_bind,
+    ContractState.readAddrSlot, ContractState.storageAddr, hw, hthis]
+  refine bind_resultVal_congr (staticBalanceOf_paretoTokenCtx_congr strat tok _ _ hw hthis) ?_
+  intro sb p1 p2 hp1 hp2
+  have hf1 := staticCall_frame _ _ _ _ _ _ _ _ _ hp1
+  have hf2 := staticCall_frame _ _ _ _ _ _ _ _ _ hp2
+  have hw12 : p1.storageWords = p2.storageWords :=
+    (frame_storageWords hf1).trans (hw.trans (frame_storageWords hf2).symm)
+  have hthis12 : p1.thisAddress = p2.thisAddress := by
+    obtain ⟨c1, r1, rfl⟩ := hf1
+    obtain ⟨c2, r2, rfl⟩ := hf2
+    exact hthis
+  simp only [getStorageAddr_bind, ContractState.readAddrSlot,
+    ContractState.storageAddr, hw12, hthis12]
+  refine bind_resultVal_congr (staticBalanceOf_paretoTokenCtx_congr strat tok _ _ hw12 hthis12) ?_
+  intro tb q1 q2 hq1 hq2
+  have hf3 := staticCall_frame _ _ _ _ _ _ _ _ _ hq1
+  have hf4 := staticCall_frame _ _ _ _ _ _ _ _ _ hq2
+  have hw34 : q1.storageWords = q2.storageWords :=
+    (frame_storageWords hf3).trans (hw12.trans (frame_storageWords hf4).symm)
+  simp only [getStorage_bind, ContractState.readSlot, ContractState.storage, hw34,
+    Cdo.IdleCDOEpochVariant.unclaimedFees, Cdo.IdleCDOCreditVault.unclaimedFees]
+  simp only [Bind.bind, Verity.bind, Stdlib.Math.addPanic, Stdlib.Math.subPanic,
+    Stdlib.Math.requireSomeUint, Verity.require]
+  cases Stdlib.Math.safeAdd sb tb <;>
+    simp [resultVal, Verity.pure, Pure.pure, Verity.require, Verity.bind, Bind.bind]
+  rename_i gross
+  cases Stdlib.Math.safeSub gross (q2.storageWords (.slot 225)) <;>
+    simp [resultVal, Verity.pure, Pure.pure, Verity.require, Verity.bind, Bind.bind]
+
+theorem cdoContractValueAt_congr {s1 s2 : ContractState}
+    (hw : s1.storageWords = s2.storageWords) (hthis : s1.thisAddress = s2.thisAddress)
+    (C : Address) :
+    cdoContractValueAt s1 C = cdoContractValueAt s2 C := by
+  have htok : s1.readAddrSlot 204 = s2.readAddrSlot 204 := by
+    simp [ContractState.readAddrSlot, ContractState.storageAddr, hw]
+  have hew : (s1.enterHop s1.thisAddress C).storageWords =
+      (s2.enterHop s2.thisAddress C).storageWords := by
+    simp [ContractState.enterHop, ContractState.switchSlotWorld,
+      ContractState.withStorageWords, hw, hthis]
+  have hcongr := getContractValue_paretoTokenCtx_congr s2.thisAddress (s2.readAddrSlot 204)
+    hew (by rfl)
+  unfold cdoContractValueAt
+  rw [hthis, htok]
+  cases ha : Cdo.IdleCDOEpochVariant.getContractValue
+      (Links.paretoTokenCtx s2.thisAddress (s2.readAddrSlot 204))
+      (s1.enterHop s2.thisAddress C) <;>
+  cases hb : Cdo.IdleCDOEpochVariant.getContractValue
+      (Links.paretoTokenCtx s2.thisAddress (s2.readAddrSlot 204))
+      (s2.enterHop s2.thisAddress C) <;>
+  simp_all [resultVal]
+
+@[simp] theorem cdoContractValueAt_journal (s : ContractState) (C : Address) c r :
+    cdoContractValueAt (withCallsRd s c r) C = cdoContractValueAt s C :=
+  cdoContractValueAt_congr (withCallsRd_storageWords s c r) (withCallsRd_thisAddress s c r) C
+
+theorem _cdoGetContractValue_refined_success {ctx : Contracts.ExecutableCallContext}
+    {C S U : Address} {s t : ContractState} {v : Uint256}
+    (hl : RefinesPareto ctx C S U) (hne : s.thisAddress ≠ C)
+    (hS : s.thisAddress = S) (hU : s.readAddrSlot 204 = U)
+    (h : IdleCreditVault._cdoGetContractValue ctx C s = ContractResult.success v t) :
+    v = cdoContractValueAt s C ∧ Frame s t := by
+  unfold IdleCreditVault._cdoGetContractValue at h
+  peel w u hw
+  obtain ⟨hr, ht⟩ := pure_success.mp h
+  have hlink := Links.paretoLinks_getContractValue C S U
+  let site := Contracts.linkedCallSite "IIdleCDOEpochVariant.getContractValue" [].flatten 1 .staticcall C.toNat 0 [] 7
+  have hs := (hl site s (by simp [site, Contracts.linkedCallSite, StepsLinks.addr_ofNat_toNat, hlink])).1
+  have hsimp : ctx.adversary.result site s =
+      (match Cdo.IdleCDOEpochVariant.getContractValue (Links.paretoTokenCtx S U)
+        (s.enterHop s.thisAddress C) with
+       | .success v _ => .success [v.val]
+       | .revert _ _ => .revert []) := by
+    rw [hs]
+    simp only [site, Links.paretoCtx, Contracts.ExecutableCallContext.withLinks_adversary,
+      Compiler.CompilationModel.DenoteExternalCalls.AdversaryModel.withLinks,
+      Contracts.linkedCallSite, StepsLinks.addr_ofNat_toNat, hlink]
+    rw [Contract.hopCallView_of_ne _ _ _ hne]
+    simp only [Contracts.viewLinkWord, Verity.bind]
+    cases hb : Cdo.IdleCDOEpochVariant.getContractValue (Links.paretoTokenCtx S U)
+      (s.enterHop s.thisAddress C) <;> simp [Verity.pure]
+  cases hb : Cdo.IdleCDOEpochVariant.getContractValue (Links.paretoTokenCtx S U)
+      (s.enterHop s.thisAddress C) with
+  | success val post =>
+    simp only [hb] at hsimp
+    have hval := staticCall_value _ _ _ _ _ _ _ _ _ _ hsimp hw
+    have hval' : w = val := by
+      change w = Core.Uint256.ofNat val.val at hval
+      rw [hval]
+      apply Core.Uint256.ext
+      exact Nat.mod_eq_of_lt val.isLt
+    refine ⟨?_, ?_⟩
+    · unfold cdoContractValueAt
+      rw [hS] at hb
+      rw [hS, hU, hb, ← hr, hval']
+    · rw [← ht]
+      exact staticCall_frame _ _ _ _ _ _ _ _ _ hw
+  | «revert» msg post =>
+    simp only [hb] at hsimp
+    unfold Contracts.externalStaticCallContractWordsTo at hw
+    simp only [Contract.run, Contracts.commonExternalCall_apply] at hw
+    rw [hsimp] at hw
+    cases hw
+
+theorem apr0Tvl_congr {s1 s2 : ContractState}
+    (hw : s1.storageWords = s2.storageWords) (hthis : s1.thisAddress = s2.thisAddress)
+    (cdo strat tok : Address) :
+    apr0Tvl s1 cdo strat tok = apr0Tvl s2 cdo strat tok := by
+  simp only [apr0Tvl, contractValue, ContractState.enterHop, ContractState.switchSlotWorld,
+    ContractState.withStorageWords, ContractState.readSlot, ContractState.storage, hw, hthis]
+
 def finalRecoveryReserve (s : ContractState) (recovered : Uint256) : Uint256 :=
   (recovered + prefundedInstantReserve s) + s.readSlot 222
 
 def finalRecoveryPrice (s : ContractState) (C : Address) (recovered : Uint256) : Uint256 :=
   finalRecoveryReserve s recovered * IdleCreditVault.RECOVERY_FULL /
-    ((s.readMap 101 C + activeInterestBasis s C) + pendingClaimBasis s)
+    ((cdoContractValueAt s C + activeInterestBasis s C) + pendingClaimBasis s)
 
 def finalActiveNAV (s : ContractState) (C : Address) (recovered : Uint256) : Uint256 :=
-  (s.readMap 101 C + activeInterestBasis s C) * finalRecoveryPrice s C recovered /
+  (cdoContractValueAt s C + activeInterestBasis s C) * finalRecoveryPrice s C recovered /
     IdleCreditVault.RECOVERY_FULL
 
 def finalBBNAV (s : ContractState) (C : Address) (recovered : Uint256) : Uint256 :=
-  bbRecoveryBasis s C (s.readMap 101 C) (activeInterestBasis s C) *
+  bbRecoveryBasis s C (cdoContractValueAt s C) (activeInterestBasis s C) *
     finalRecoveryPrice s C recovered / IdleCreditVault.RECOVERY_FULL
 
 theorem finalRecoveryReserve_eq (s : ContractState) (recovered : Uint256) :
@@ -2818,14 +3039,14 @@ theorem finalRecoveryReserve_eq (s : ContractState) (recovered : Uint256) :
 
 theorem finalRecoveryPrice_eq (s : ContractState) (C : Address) (recovered : Uint256) :
     finalRecoveryPrice s C recovered = finalRecoveryReserve s recovered * IdleCreditVault.RECOVERY_FULL /
-      ((s.readMap 101 C + activeInterestBasis s C) + pendingClaimBasis s) := rfl
+      ((cdoContractValueAt s C + activeInterestBasis s C) + pendingClaimBasis s) := rfl
 
 theorem finalActiveNAV_eq (s : ContractState) (C : Address) (recovered : Uint256) :
-    finalActiveNAV s C recovered = (s.readMap 101 C + activeInterestBasis s C) *
+    finalActiveNAV s C recovered = (cdoContractValueAt s C + activeInterestBasis s C) *
       finalRecoveryPrice s C recovered / IdleCreditVault.RECOVERY_FULL := rfl
 
 theorem finalBBNAV_eq (s : ContractState) (C : Address) (recovered : Uint256) :
-    finalBBNAV s C recovered = bbRecoveryBasis s C (s.readMap 101 C) (activeInterestBasis s C) *
+    finalBBNAV s C recovered = bbRecoveryBasis s C (cdoContractValueAt s C) (activeInterestBasis s C) *
       finalRecoveryPrice s C recovered / IdleCreditVault.RECOVERY_FULL := rfl
 
 def finalRecoveryWords (s : ContractState) (C : Address) (recovered : Uint256)
@@ -2861,6 +3082,16 @@ def RecoveryCollection (s t : ContractState) (source : Address) (amount : Uint25
 def recoverySnapshot (s : ContractState) : ContractState :=
   { s with storageWords := recoveryInitializedWords s }
 
+theorem apr0Tvl_recoverySnapshot (s : ContractState) (cdo strat tok : Address)
+    (hne : s.thisAddress ≠ cdo) (hSU : s.thisAddress ≠ tok) (hct : cdo ≠ tok)
+    (hS : s.thisAddress = strat) :
+    apr0Tvl (recoverySnapshot s) cdo strat tok = apr0Tvl s cdo strat tok := by
+  subst hS
+  simp [apr0Tvl, contractValue, ContractState.readSlot, ContractState.storage,
+    ContractState.enterHop, ContractState.switchSlotWorld, ContractState.withStorageWords,
+    StorageKey.isPlainNonSlot, natne hne, natne hSU.symm, natne hct.symm,
+    recoverySnapshot, recoveryInitializedWords]
+
 def RecoveryFinalPostWorld (s t : ContractState) (source : Address) (recovered nav : Uint256) : Prop :=
   s.sender = s.readAddrSlot 205 ∧
   ∃ i m : ContractState, (∀ k, i.storageWords k = recoveryInitializedWords s k) ∧
@@ -2875,7 +3106,7 @@ def RecoveryFinalGuards (s : ContractState) (source : Address) (recovered : Uint
   s.readSlot IdleCreditVault.defaultRecoveryFinalized.slot = 0 ∧
   cdoWord s (s.readAddrSlot 205) Cdo.IdleCDOEpochVariant.defaulted.slot ≠ 0 ∧
   (recovered ≠ 0 → source ≠ zeroAddress) ∧
-  (((recoverySnapshot s).readMap IdleCreditVault._balances.slot (s.readAddrSlot 205) +
+  ((cdoContractValueAt (recoverySnapshot s) (s.readAddrSlot 205) +
     activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)) +
     pendingClaimBasis (recoverySnapshot s)) ≠ 0
 
@@ -2961,7 +3192,12 @@ macro "recovery_finish_shares" : tactic => `(tactic| first
      have he : ∃ m : ContractState, m = _ ∧ TokenHop m _ _ _ _ := ⟨_,rfl,ht.2.2.2.2⟩
      obtain ⟨m,hm,hpaid⟩ := he
      refine ⟨hcaller,j,m,hinit.1,hinit.2.1,hinit.2.2,?_,?_,?_,?_,?_⟩
-     on_goal 5 => refine Or.inr ⟨by simpa using hc,?_⟩; simpa only [hm,IdleCreditVault.underlyingToken] using hpaid
+     on_goal 5 =>
+       refine Or.inr ⟨by first
+         | (have hrec : (recovered != 0) = true := (by assumption); exact bne_iff_ne.mp hrec)
+         | (have hrec : ¬ recovered = 0 := (by assumption); exact hrec)
+         | (have hrec : recovered ≠ 0 := (by assumption); exact hrec), ?_⟩
+       simpa only [hm,IdleCreditVault.underlyingToken] using hpaid
      all_goals recovery_clear_context
      all_goals simp [hm,ha,hs,hw,wi.2.2 205,wi.1,wi.2.1,finalRecoveryWords,
        ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,
@@ -2977,7 +3213,11 @@ macro "recovery_finish_shares" : tactic => `(tactic| first
        have ho : ∀ x : Uint256, Core.Uint256.ofNat x.val = x := fun x =>
          Core.Uint256.ext (Nat.mod_eq_of_lt x.isLt)
        simp only [ho]))
-  | (refine recoveryFinalPostWorld_zero hcaller hinit (by simpa using hc) ?_ ?_ ?_ ?_
+  | (refine recoveryFinalPostWorld_zero hcaller hinit
+       (by first
+         | (have hrec : ¬ (recovered != 0) = true := (by assumption); by_contra hne0; exact hrec (bne_iff_ne.mpr hne0))
+         | (have hrec : recovered = 0 := (by assumption); exact hrec))
+       ?_ ?_ ?_ ?_
      all_goals recovery_clear_context
      all_goals simp [ha,hs,hw,wi.2.2 205,wi.1,wi.2.1,finalRecoveryWords,
        ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,
@@ -2994,7 +3234,6 @@ macro "recovery_finish_shares" : tactic => `(tactic| first
          Core.Uint256.ext (Nat.mod_eq_of_lt x.isLt)
        simp only [ho])))
 set_option hygiene false in
-set_option hygiene false in
 macro "recovery_finish_plain_paid" : tactic => `(tactic| first
   | (have ht0 := safeTransferFrom_spec (h := by assumption)
      have hSUj : j.thisAddress.toNat ≠ (j.readAddrSlot 204).toNat := by
@@ -3004,7 +3243,12 @@ macro "recovery_finish_plain_paid" : tactic => `(tactic| first
      have he : ∃ m : ContractState, m = _ ∧ TokenHop m _ _ _ _ := ⟨_,rfl,ht.2.2.2.2⟩
      obtain ⟨m,hm,hpaid⟩ := he
      refine ⟨hcaller,j,m,hinit.1,hinit.2.1,hinit.2.2,?_,?_,?_,?_,?_⟩
-     on_goal 5 => refine Or.inr ⟨by simpa using hc,?_⟩; simpa only [hm,IdleCreditVault.underlyingToken] using hpaid
+     on_goal 5 =>
+       refine Or.inr ⟨by first
+         | (have hrec : (recovered != 0) = true := (by assumption); exact bne_iff_ne.mp hrec)
+         | (have hrec : ¬ recovered = 0 := (by assumption); exact hrec)
+         | (have hrec : recovered ≠ 0 := (by assumption); exact hrec), ?_⟩
+       simpa only [hm,IdleCreditVault.underlyingToken] using hpaid
      all_goals recovery_clear_context
      all_goals simp [hm,wi.2.2 205,wi.1,wi.2.1,finalRecoveryWords,
        ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,
@@ -3031,7 +3275,12 @@ macro "recovery_finish_plain" : tactic => `(tactic| first
      have he : ∃ m : ContractState, m = _ ∧ TokenHop m _ _ _ _ := ⟨_,rfl,ht.2.2.2.2⟩
      obtain ⟨m,hm,hpaid⟩ := he
      refine ⟨hcaller,j,m,hinit.1,hinit.2.1,hinit.2.2,?_,?_,?_,?_,?_⟩
-     on_goal 5 => refine Or.inr ⟨by simpa using hc,?_⟩; simpa only [hm,IdleCreditVault.underlyingToken] using hpaid
+     on_goal 5 =>
+       refine Or.inr ⟨by first
+         | (have hrec : (recovered != 0) = true := (by assumption); exact bne_iff_ne.mp hrec)
+         | (have hrec : ¬ recovered = 0 := (by assumption); exact hrec)
+         | (have hrec : recovered ≠ 0 := (by assumption); exact hrec), ?_⟩
+       simpa only [hm,IdleCreditVault.underlyingToken] using hpaid
      all_goals recovery_clear_context
      all_goals simp [hm,wi.2.2 205,wi.1,wi.2.1,finalRecoveryWords,
        ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,
@@ -3047,7 +3296,11 @@ macro "recovery_finish_plain" : tactic => `(tactic| first
        have ho : ∀ x : Uint256, Core.Uint256.ofNat x.val = x := fun x =>
          Core.Uint256.ext (Nat.mod_eq_of_lt x.isLt)
        simp only [ho]))
-  | (refine recoveryFinalPostWorld_zero hcaller hinit (by simpa using hc) ?_ ?_ ?_ ?_
+  | (refine recoveryFinalPostWorld_zero hcaller hinit
+       (by first
+         | (have hrec : ¬ (recovered != 0) = true := (by assumption); by_contra hne0; exact hrec (bne_iff_ne.mpr hne0))
+         | (have hrec : recovered = 0 := (by assumption); exact hrec))
+       ?_ ?_ ?_ ?_
      all_goals recovery_clear_context
      all_goals simp [wi.2.2 205,wi.1,wi.2.1,finalRecoveryWords,
        ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,
@@ -3102,21 +3355,22 @@ theorem finalizeDefaultRecovery_world {ctx : Contracts.ExecutableCallContext}
       obtain ⟨hsource,h⟩ | ⟨hsource,h⟩ := hh
       · peel bad j3 hbad
         exact absurd hbad revertCustomError_not_success
-      · peel activeBalance j3 hbal
-        obtain ⟨rfl,rfl⟩ := getMapping_inv hbal
-        peel activeInterest j3 hinterest
+      · peel activeBalance0 j3 hbal0
         have wi := recoveryInitialized_wiring hinit
         have hr : RefinesPareto ctx (j.readAddrSlot 205) j.thisAddress (j.readAddrSlot 204) := by
           simpa only [wi.1,wi.2.2 205,wi.2.2 204] using href
         have hneJ : j.thisAddress ≠ j.readAddrSlot 205 := by
           simpa only [wi.1,wi.2.2 205] using hne
-        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd j cs rs) hr hneJ hinterest
+        have heB0 := _cdoGetContractValue_refined_success (s := withCallsRd j cs rs) hr hneJ rfl rfl hbal0
+        obtain ⟨rfl,cB0,rB0,rfl⟩ := heB0
+        peel activeInterest j3 hinterest
+        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd (withCallsRd j cs rs) cB0 rB0) hr hneJ hinterest
         obtain ⟨rfl,cI,rI,rfl⟩ := heI
         peel activeBasis j3 hactive
         claims_prim hactive
         peel bbBasis j3 hbb
         have heBB := _defaultBBBasis_refined_success
-          (s := withCallsRd (withCallsRd j cs rs) cI rI) hr hneJ hbb
+          (s := withCallsRd (withCallsRd (withCallsRd j cs rs) cB0 rB0) cI rI) hr hneJ hbb
         obtain ⟨rfl,cB,rB,rfl⟩ := heBB
         peel pending j3 hpending
         obtain ⟨rfl,rfl⟩ := defaultPendingClaimBasis_success hpending
@@ -3130,7 +3384,7 @@ theorem finalizeDefaultRecovery_world {ctx : Contracts.ExecutableCallContext}
         · peel prefunded j3 hprefunded
           obtain ⟨rfl,rfl⟩ := _defaultPrefundedInstantReserve_success hprefunded
           recovery_run
-          all_goals simp only [activeInterestBasis_journal,bbRecoveryBasis_journal,
+          all_goals simp only [cdoContractValueAt_journal,activeInterestBasis_journal,bbRecoveryBasis_journal,
             pendingClaimBasis_journal,prefundedInstantReserve_journal,claimJournal_readMap,
             withCallsRd_readSlot,withCallsRd_thisAddress,withCallsRd_sender,
             IdleCreditVault._balances,IdleCreditVault.idleCDO,IdleCreditVault.defaultRecoveryReserve,
@@ -3193,7 +3447,7 @@ theorem finalizeDefaultRecovery_guards {ctx : Contracts.ExecutableCallContext}
     s.readSlot IdleCreditVault.defaultRecoveryFinalized.slot = 0 ∧
     cdoWord s (s.readAddrSlot 205) Cdo.IdleCDOEpochVariant.defaulted.slot ≠ 0 ∧
     (recovered ≠ 0 → source ≠ zeroAddress) ∧
-    (((recoverySnapshot s).readMap 101 (s.readAddrSlot 205) +
+    (((cdoContractValueAt (recoverySnapshot s) (s.readAddrSlot 205)) +
       activeInterestBasis (recoverySnapshot s) (s.readAddrSlot 205)) + pendingClaimBasis (recoverySnapshot s)) ≠ 0 := by
   simp only [IdleCreditVault.finalizeDefaultRecovery,bind_assoc_c,pure_bind_c] at h
   peel auth a ha
@@ -3234,21 +3488,22 @@ theorem finalizeDefaultRecovery_guards {ctx : Contracts.ExecutableCallContext}
       obtain ⟨hsource,h⟩ | ⟨hsource,h⟩ := hh
       · peel bad j3 hbad
         exact absurd hbad revertCustomError_not_success
-      · peel activeBalance j3 hbal
-        obtain ⟨rfl,rfl⟩ := getMapping_inv hbal
-        peel activeInterest j3 hinterest
+      · peel activeBalance0 j3 hbal0
         have wi := recoveryInitialized_wiring hinit
         have hr : RefinesPareto ctx (j.readAddrSlot 205) j.thisAddress (j.readAddrSlot 204) := by
           simpa only [wi.1,wi.2.2 205,wi.2.2 204] using href
         have hneJ : j.thisAddress ≠ j.readAddrSlot 205 := by
           simpa only [wi.1,wi.2.2 205] using hne
-        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd j cs rs) hr hneJ hinterest
+        have heB0 := _cdoGetContractValue_refined_success (s := withCallsRd j cs rs) hr hneJ rfl rfl hbal0
+        obtain ⟨rfl,cB0,rB0,rfl⟩ := heB0
+        peel activeInterest j3 hinterest
+        have heI := _defaultActiveInterestBasis_refined_success (s := withCallsRd (withCallsRd j cs rs) cB0 rB0) hr hneJ hinterest
         obtain ⟨rfl,cI,rI,rfl⟩ := heI
         peel activeBasis j3 hactive
         claims_prim hactive
         peel bbBasis j3 hbb
         have heBB := _defaultBBBasis_refined_success
-          (s := withCallsRd (withCallsRd j cs rs) cI rI) hr hneJ hbb
+          (s := withCallsRd (withCallsRd (withCallsRd j cs rs) cB0 rB0) cI rI) hr hneJ hbb
         obtain ⟨rfl,cB,rB,rfl⟩ := heBB
         peel pending j3 hpending
         obtain ⟨rfl,rfl⟩ := defaultPendingClaimBasis_success hpending
@@ -3270,14 +3525,99 @@ theorem finalizeDefaultRecovery_guards {ctx : Contracts.ExecutableCallContext}
             simpa [cdoWord,wi.2.2 205,hinit.1,recoveryInitializedWords] using hwDef
           · intro hn hz
             simp [hn,hz] at hsource
-          · have hTotal : ((j.readMap 101 (j.readAddrSlot 205) + activeInterestBasis j (j.readAddrSlot 205)) +
+          · have hTotal : ((cdoContractValueAt j (j.readAddrSlot 205) + activeInterestBasis j (j.readAddrSlot 205)) +
                 pendingClaimBasis j) ≠ 0 := by
-              simpa [activeInterestBasis_journal,pendingClaimBasis_journal,claimJournal_readMap,
-                IdleCreditVault._balances,IdleCreditVault.idleCDO] using hzero
+              simpa [cdoContractValueAt_journal,activeInterestBasis_journal,pendingClaimBasis_journal,
+                claimJournal_readMap,IdleCreditVault.idleCDO] using hzero
             have hWords : j.storageWords = (recoverySnapshot s).storageWords := funext hinit.1
+            have hCv := cdoContractValueAt_congr hWords wi.1 (j.readAddrSlot 205)
+            rw [hCv, wi.2.2 205] at hTotal
             simpa [recoverySnapshot,activeInterestBasis,pendingClaimBasis,cdoWord,wi.2.2 205,
               ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,
               ContractState.readMapUint,ContractState.storageMapUint,hinit.1] using hTotal
+theorem cdoContractValueAt_eq_apr0Tvl_of_call {ctx : Contracts.ExecutableCallContext}
+    {cdo strat tok : Address} {s t : ContractState} {v : Uint256}
+    (href : RefinesPareto ctx cdo strat tok) (hne : s.thisAddress ≠ cdo)
+    (hcs : cdo ≠ strat) (hct : cdo ≠ tok) (hst : strat ≠ tok)
+    (hS : s.thisAddress = strat) (hU : s.readAddrSlot 204 = tok)
+    (hST : (s.enterHop s.thisAddress cdo).readAddrSlot Cdo.IdleCDOEpochVariant.strategyToken.slot = strat)
+    (hTok : (s.enterHop s.thisAddress cdo).readAddrSlot Cdo.IdleCDOEpochVariant.token.slot = tok)
+    (h : IdleCreditVault._cdoGetContractValue ctx cdo s = .success v t) :
+    cdoContractValueAt s cdo = apr0Tvl s cdo strat tok :=
+  ((_cdoGetContractValue_refined_success href hne hS hU h).1).symm.trans
+    (apr0CdoTvl_value href hne hcs hct hst hST hTok h).1
+
+set_option maxHeartbeats 2000000 in
+theorem cdoContractValueAt_eq_apr0Tvl_of_finalize {ctx : Contracts.ExecutableCallContext}
+    {s t : ContractState} {source : Address} {recovered nav : Uint256}
+    (href : RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204))
+    (hne : s.thisAddress ≠ s.readAddrSlot 205)
+    (hSU : s.thisAddress.toNat ≠ (s.readAddrSlot 204).toNat)
+    (hct : s.readAddrSlot 205 ≠ s.readAddrSlot 204)
+    (hST : (s.enterHop s.thisAddress (s.readAddrSlot 205)).readAddrSlot Cdo.IdleCDOEpochVariant.strategyToken.slot = s.thisAddress)
+    (hTok : (s.enterHop s.thisAddress (s.readAddrSlot 205)).readAddrSlot Cdo.IdleCDOEpochVariant.token.slot = s.readAddrSlot 204)
+    (h : IdleCreditVault.finalizeDefaultRecovery ctx recovered source s = .success nav t) :
+    cdoContractValueAt (recoverySnapshot s) (s.readAddrSlot 205) =
+      apr0Tvl (recoverySnapshot s) (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204) := by
+  simp only [IdleCreditVault.finalizeDefaultRecovery,bind_assoc_c,pure_bind_c] at h
+  peel auth a ha
+  obtain ⟨_,hAuth⟩ := _onlyIdleCDO_success ha
+  subst a
+  peel initialized i hi
+  have hinit := _ensureDefaultRecoveryInitialized_success hi
+  peel cdo j hcdo
+  obtain ⟨rfl,rfl⟩ := getStorageAddr_inv hcdo
+  peel finalized j hfinalized
+  obtain ⟨rfl,rfl⟩ := getStorage_inv hfinalized
+  obtain ⟨hg,h⟩ | ⟨hg,h⟩ := contractIte_success h
+  · peel bad j hbad
+    exact absurd hbad revertCustomError_not_success
+  · peel defaulted j2 hd
+    simp only [IdleCreditVault._cdoDefaulted,bind_assoc_c,pure_bind_c] at hd
+    rw [bindM_success] at hd
+    obtain ⟨b,j3,hread,hpure⟩ := hd
+    obtain ⟨rfl,rfl⟩ := pure_success.mp hpure
+    obtain ⟨cs,rs,rfl⟩ := staticCall_frame _ _ _ _ _ _ _ _ _ hread
+    obtain ⟨hb,h⟩ | ⟨hb,h⟩ := contractIte_success h
+    · peel bad j3 hbad
+      exact absurd hbad revertCustomError_not_success
+    · obtain ⟨hsource,h⟩ | ⟨hsource,h⟩ := contractIte_success h
+      · peel bad j3 hbad
+        exact absurd hbad revertCustomError_not_success
+      · peel activeBalance0 j3 hbal0
+        have wi := recoveryInitialized_wiring hinit
+        have hr : RefinesPareto ctx (j.readAddrSlot 205) j.thisAddress (j.readAddrSlot 204) := by
+          simpa only [wi.1,wi.2.2 205,wi.2.2 204] using href
+        have hneJ : j.thisAddress ≠ j.readAddrSlot 205 := by
+          simpa only [wi.1,wi.2.2 205] using hne
+        have hst : j.thisAddress ≠ j.readAddrSlot 204 := fun e =>
+          hSU (by simpa only [wi.1,wi.2.2 204] using congrArg Core.Address.toNat e)
+        have hctJ : j.readAddrSlot 205 ≠ j.readAddrSlot 204 := by
+          simpa only [wi.2.2 205,wi.2.2 204] using hct
+        have hWords : j.storageWords = (recoverySnapshot s).storageWords := funext hinit.1
+        have hWords' : (withCallsRd j cs rs).storageWords = (recoverySnapshot s).storageWords :=
+          (withCallsRd_storageWords j cs rs).trans hWords
+        have hThis' : (withCallsRd j cs rs).thisAddress = (recoverySnapshot s).thisAddress :=
+          (withCallsRd_thisAddress j cs rs).trans wi.1
+        have hSTJ : ((withCallsRd j cs rs).enterHop j.thisAddress (j.readAddrSlot 205)).readAddrSlot
+            Cdo.IdleCDOEpochVariant.strategyToken.slot = j.thisAddress := by
+          simp only [ContractState.readAddrSlot, ContractState.storageAddr, ContractState.enterHop,
+            ContractState.switchSlotWorld, ContractState.withStorageWords, StorageKey.isPlainNonSlot,
+            withCallsRd_storageWords, wi.1, wi.2.2 205] at hST ⊢
+          simpa [recoveryInitializedWords, hinit.1] using hST
+        have hTokJ : ((withCallsRd j cs rs).enterHop j.thisAddress (j.readAddrSlot 205)).readAddrSlot
+            Cdo.IdleCDOEpochVariant.token.slot = j.readAddrSlot 204 := by
+          simp only [ContractState.readAddrSlot, ContractState.storageAddr, ContractState.enterHop,
+            ContractState.switchSlotWorld, ContractState.withStorageWords, StorageKey.isPlainNonSlot,
+            withCallsRd_storageWords, wi.1, wi.2.2 205, wi.2.2 204] at hTok ⊢
+          simpa [recoveryInitializedWords, hinit.1] using hTok
+        have heq := cdoContractValueAt_eq_apr0Tvl_of_call (s := withCallsRd j cs rs)
+          hr (by simpa only [withCallsRd_thisAddress] using hneJ) hneJ.symm hctJ hst
+          (withCallsRd_thisAddress j cs rs) (withCallsRd_readAddrSlot j cs rs 204)
+          hSTJ hTokJ hbal0
+        rw [cdoContractValueAt_congr hWords' hThis' (j.readAddrSlot 205),
+          apr0Tvl_congr hWords' hThis' (j.readAddrSlot 205) j.thisAddress (j.readAddrSlot 204)] at heq
+        simpa only [wi.1, wi.2.2 205, wi.2.2 204] using heq
 theorem finalizeDefaultRecovery_success {ctx : Contracts.ExecutableCallContext}
     {s t : ContractState} {source : Address} {recovered nav : Uint256}
     (href : RefinesPareto ctx (s.readAddrSlot 205) s.thisAddress (s.readAddrSlot 204))
@@ -3289,19 +3629,21 @@ theorem finalizeDefaultRecovery_success {ctx : Contracts.ExecutableCallContext}
     finalizeDefaultRecovery_guards href hne hSU h⟩
 
 theorem recoveryCalculators_congr {s t : ContractState} (hw : s.storageWords = t.storageWords)
-    (C : Address) (recovered : Uint256) :
+    (hthis : s.thisAddress = t.thisAddress) (C : Address) (recovered : Uint256) :
     finalBBNAV s C recovered = finalBBNAV t C recovered ∧
     ∀ k, finalRecoveryWords s C recovered k = finalRecoveryWords t C recovered k := by
+  have hcv : cdoContractValueAt s C = cdoContractValueAt t C :=
+    cdoContractValueAt_congr hw hthis C
   constructor
   · simp only [finalBBNAV,finalActiveNAV,finalRecoveryPrice,finalRecoveryReserve,finalRecoveryWords,
     activeInterestBasis,bbRecoveryBasis,pendingClaimBasis,prefundedInstantReserve,cdoWord,
     ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,
-    ContractState.readMapUint,ContractState.storageMapUint,hw]
+    ContractState.readMapUint,ContractState.storageMapUint,hw,hcv]
   · intro k
     simp only [finalBBNAV,finalActiveNAV,finalRecoveryPrice,finalRecoveryReserve,finalRecoveryWords,
     activeInterestBasis,bbRecoveryBasis,pendingClaimBasis,prefundedInstantReserve,cdoWord,
     ContractState.readSlot,ContractState.storage,ContractState.readMap,ContractState.storageMap,
-    ContractState.readMapUint,ContractState.storageMapUint,hw]
+    ContractState.readMapUint,ContractState.storageMapUint,hw,hcv]
     all_goals rfl
 
 theorem recoveryFinalPost_accounting {s t : ContractState} {source : Address} {recovered nav : Uint256}
@@ -3309,9 +3651,9 @@ theorem recoveryFinalPost_accounting {s t : ContractState} {source : Address} {r
     nav = finalBBNAV (recoverySnapshot s) (s.readAddrSlot 205) recovered ∧
     ∀ k, IsPlain k → t.storageWords k =
       finalRecoveryWords (recoverySnapshot s) (s.readAddrSlot 205) recovered k := by
-  obtain ⟨_,i,m,hi,_,_,hv,hm,_,_,hp⟩ := hf.1
+  obtain ⟨_,i,m,hi,hthis,_,hv,hm,_,_,hp⟩ := hf.1
   have he : i.storageWords = (recoverySnapshot s).storageWords := funext hi
-  have hc := recoveryCalculators_congr he (s.readAddrSlot 205) recovered
+  have hc := recoveryCalculators_congr he hthis (s.readAddrSlot 205) recovered
   refine ⟨hv.trans hc.1,?_⟩
   intro k hk
   have ht : t.storageWords k = m.storageWords k := by
@@ -3428,7 +3770,7 @@ theorem _forceUpdateAccounting_fee_frame (strat tok : Address)
     Cdo.IdleCDOEpochVariant._trancheSupply, Cdo.IdleCDOEpochVariant._tranchePrice,
     Cdo.IdleCDOEpochVariant._emergencyShutdown, Cdo.IdleCDOEpochVariant.paused,
     Cdo.IdleCDOEpochVariant._pause, Cdo.IdleCDOEpochVariant._msgSender]
-  repeat' (first | apply_assumption | exact hoare_mulI _ _ _ | exact hoare_divI _ _ _ | hoare_jp | hoare_step)
+  repeat' (first | apply_assumption | exact _updateSplitRatio_cdo_frame _ _ _ (by decide) _ | exact hoare_mulI _ _ _ | exact hoare_divI _ _ _ | hoare_jp | hoare_step)
   all_goals first
     | exact StepsCdo.cdo_withCallsRd
     | exact StepsCdo.cdo_viewRet
@@ -3694,6 +4036,14 @@ theorem _emergencyShutdown_fee_frame (allowed : Bool) :
     Cdo.IdleCDOEpochVariant.skipDefaultCheck,Cdo.IdleCDOEpochVariant.allowAAWithdrawRequest,
     Cdo.IdleCDOEpochVariant.allowBBWithdrawRequest]
 
+theorem _updateSplitRatio_fee_frame (ratio : Uint256) :
+    Hoare protectedFeesFrm (Cdo.IdleCDOEpochVariant._updateSplitRatio ratio) := by
+  simp -zeta only [Cdo.IdleCDOEpochVariant._updateSplitRatio]
+  repeat' (first | apply_assumption | hoare_jp | hoare_step)
+  all_goals simp [protectedFeesFrm, ContractState.readSlot, ContractState.storage,
+    ContractState.writeSlot, ContractState.withStorageWords,
+    Cdo.IdleCDOEpochVariant.trancheAPRSplitRatio, Cdo.IdleCDOCreditVault.trancheAPRSplitRatio]
+
 set_option hygiene false in
 macro "fees_run" : tactic => `(tactic| repeat' (first
   | (have hh := hoare_result (_emergencyShutdown_fee_frame true) hs trivial
@@ -3701,6 +4051,9 @@ macro "fees_run" : tactic => `(tactic| repeat' (first
      clear hs)
   | (have hh := hoare_result _pause_fee_frame hs trivial
      obtain ⟨hp225,hp204,hp227,hp241⟩ := hh.1
+     clear hs)
+  | (have hh := hoare_result (_updateSplitRatio_fee_frame _) hs trivial
+     obtain ⟨hs225,hs204,hs227,hs241⟩ := hh.1
      clear hs)
   | (have hh := hoare_result (_virtualPriceAux_readonly _ _ _ _ _) hs trivial
      obtain ⟨hw,ht,hsender,htime⟩ := hh.1
@@ -3892,6 +4245,12 @@ theorem _setScaledApr_clock {ctx : Contracts.ExecutableCallContext} {s t : Contr
   have hh := hoare_result (setAprsWithBuffer_clock _ _ _ _) hq trivial
   exact hh.1
 
+theorem _updateSplitRatio_clock (ratio : Uint256) :
+    Hoare clockFrm (Cdo.IdleCDOEpochVariant._updateSplitRatio ratio) := by
+  simp -zeta only [Cdo.IdleCDOEpochVariant._updateSplitRatio]
+  repeat' (first | apply_assumption | hoare_jp | hoare_step)
+  all_goals intros; exact ⟨rfl, trivial⟩
+
 set_option maxHeartbeats 4000000 in
 theorem _forceUpdateAccounting_clock (ctx : Contracts.ExecutableCallContext) :
     Hoare clockFrm (Cdo.IdleCDOEpochVariant._forceUpdateAccounting ctx) := by
@@ -3904,7 +4263,7 @@ theorem _forceUpdateAccounting_clock (ctx : Contracts.ExecutableCallContext) :
     Cdo.IdleCDOEpochVariant._trancheSupply,Cdo.IdleCDOEpochVariant._tranchePrice,
     Cdo.IdleCDOEpochVariant._emergencyShutdown,Cdo.IdleCDOEpochVariant.paused,
     Cdo.IdleCDOEpochVariant._pause,Cdo.IdleCDOEpochVariant._msgSender]
-  repeat' (first | apply_assumption | exact hoare_mulI _ _ _ | exact hoare_divI _ _ _ | hoare_jp | hoare_step)
+  repeat' (first | apply_assumption | exact _updateSplitRatio_clock _ | exact hoare_mulI _ _ _ | exact hoare_divI _ _ _ | hoare_jp | hoare_step)
   all_goals intros; exact ⟨rfl,trivial⟩
 
 
@@ -4248,11 +4607,39 @@ theorem skimState_this (s : ContractState) (tok : Address) :
   unfold skimState underlyingsToState
   split <;> rfl
 
+private theorem uaPostSplit_this (s : ContractState) (strat tok : Address) :
+    (uaPostSplit s strat tok).thisAddress = s.thisAddress := by
+  unfold uaPostSplit uaFullSplitState uaNavState uaFeeState managementAccruedState
+  split_ifs <;> rfl
+
+private theorem uaPostSplit_nav222 (s : ContractState) (strat tok : Address) :
+    (uaPostSplit s strat tok).storageWords (.slot 222) = uaNewNavAA s strat tok := by
+  unfold uaPostSplit uaFullSplitState uaNavState
+  split_ifs <;>
+    simp [trancheAPRSplitRatioSlot, IdleCDOCreditVault.trancheAPRSplitRatio,
+      pendingManagementFeesSlot, IdleCDOCreditVault.pendingManagementFees,
+      lastNAVAASlot, lastNAVBBSlot, IdleCDOCreditVault.lastNAVAA, IdleCDOCreditVault.lastNAVBB,
+      ContractState.writeSlot, ContractState.withStorageWords]
+
+private theorem uaPostSplit_nav223 (s : ContractState) (strat tok : Address) :
+    (uaPostSplit s strat tok).storageWords (.slot 223) = uaNewNavBB s strat tok := by
+  unfold uaPostSplit uaFullSplitState uaNavState
+  split_ifs <;>
+    simp [trancheAPRSplitRatioSlot, IdleCDOCreditVault.trancheAPRSplitRatio,
+      pendingManagementFeesSlot, IdleCDOCreditVault.pendingManagementFees,
+      lastNAVAASlot, lastNAVBBSlot, IdleCDOCreditVault.lastNAVAA, IdleCDOCreditVault.lastNAVBB,
+      ContractState.writeSlot, ContractState.withStorageWords]
+
+private theorem uaPostSplit_scoped (s : ContractState) (strat tok : Address) (c : Nat) (k : StorageKey) :
+    (uaPostSplit s strat tok).storageWords (.scoped c k) = s.storageWords (.scoped c k) := by
+  unfold uaPostSplit uaFullSplitState uaNavState uaFeeState managementAccruedState
+  split_ifs <;> simp [ContractState.writeSlot, ContractState.withStorageWords]
+
 theorem forcedAccountingState_this (s : ContractState) (strat tok : Address) :
     (forcedAccountingState s strat tok).thisAddress = s.thisAddress := by
-  unfold forcedAccountingState updateAccountingState uaNavState uaFeeState managementAccruedState sdEpoch
+  unfold forcedAccountingState updateAccountingState sdEpoch
   dsimp only
-  split_ifs <;> rfl
+  split_ifs <;> simp [ContractState.writeSlot, uaPostSplit_this, uaNavState, uaFeeState, managementAccruedState]
 
 theorem forcedAccountingState_readNAV (s : ContractState) (strat tok : Address) :
     let q := s.writeSlot 1211023 1
@@ -4265,12 +4652,13 @@ theorem forcedAccountingState_readNAV (s : ContractState) (strat tok : Address) 
   unfold forcedAccountingState updateAccountingState uaNavState sdEpoch
   dsimp only
   split_ifs <;>
-    simp [pendingManagementFeesSlot, IdleCDOCreditVault.pendingManagementFees,
-      skipDefaultCheckSlot,pausedSlot,allowBBWithdrawRequestSlot,lastNAVAASlot,lastNAVBBSlot,
-      priceAASlot,priceBBSlot,IdleCDOCreditVault.skipDefaultCheck,
-      IdleCDOCreditVault.lastNAVAA,IdleCDOCreditVault.lastNAVBB,IdleCDOCreditVault.priceAA,
-      IdleCDOCreditVault.priceBB,IdleCDOEpochVariant.allowBBWithdrawRequest,
-      ContractState.readSlot,ContractState.storage,ContractState.writeSlot,ContractState.withStorageWords]
+    simp [uaPostSplit_nav222, uaPostSplit_nav223,
+      pendingManagementFeesSlot, IdleCDOCreditVault.pendingManagementFees,
+      skipDefaultCheckSlot, pausedSlot, allowBBWithdrawRequestSlot, lastNAVAASlot, lastNAVBBSlot,
+      priceAASlot, priceBBSlot, IdleCDOCreditVault.skipDefaultCheck,
+      IdleCDOCreditVault.lastNAVAA, IdleCDOCreditVault.lastNAVBB, IdleCDOCreditVault.priceAA,
+      IdleCDOCreditVault.priceBB, IdleCDOEpochVariant.allowBBWithdrawRequest,
+      ContractState.readSlot, ContractState.storage, ContractState.writeSlot, ContractState.withStorageWords]
 
 theorem defaultEpochTail_accounting (s : ContractState) (n : Nat)
     (hkeep : n = 222 ∨ n = 223 ∨ n = 220 ∨ n = 221) :
@@ -4363,7 +4751,7 @@ theorem forcedAccountingState_scoped (s : ContractState) (strat tok : Address) (
     (forcedAccountingState s strat tok).storageWords (.scoped c k) = s.storageWords (.scoped c k) := by
   unfold forcedAccountingState updateAccountingState uaNavState uaFeeState managementAccruedState sdEpoch
   dsimp only
-  split_ifs <;> simp [ContractState.writeSlot,ContractState.withStorageWords]
+  split_ifs <;> simp [uaPostSplit_scoped, ContractState.writeSlot, ContractState.withStorageWords]
 
 theorem defaultAccountingSeed_scoped (s : ContractState) (strat : Address) (bb : Uint256) (c : Nat) (k : StorageKey) :
     (defaultAccountingSeed s strat bb).storageWords (.scoped c k) = s.storageWords (.scoped c k) := by

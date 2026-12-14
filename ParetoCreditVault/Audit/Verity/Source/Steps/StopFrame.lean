@@ -272,7 +272,7 @@ def stopKeep (n : Nat) : Prop := n ∉
    IdleCDOEpochVariant.isEpochRunning.slot, IdleCDOEpochVariant.allowInstantWithdraw.slot,
    IdleCDOEpochVariant.disableInstantWithdraw.slot, IdleCDOEpochVariant.epochDuration.slot,
    IdleCDOEpochVariant.epochEndDate.slot, IdleCDOEpochVariant.defaulted.slot,
-   IdleCDOEpochVariant.trancheAPRSplitRatio.slot]
+   IdleCDOEpochVariant.trancheAPRSplitRatio.slot, IdleCDOEpochVariant.managementFee.slot]
 
 /-- The accounting write set is contained in the stop write set. -/
 theorem stopKeep_le_accounting : ∀ n, stopKeep n → stopAccountingKeep n := by
@@ -281,7 +281,8 @@ theorem stopKeep_le_accounting : ∀ n, stopKeep n → stopAccountingKeep n := b
   simp only [stopAccountingKeep, List.mem_cons, List.not_mem_nil, or_false, not_or]
   exact ⟨hn.1, hn.2.1, hn.2.2.1, hn.2.2.2.1, hn.2.2.2.2.1, hn.2.2.2.2.2.1,
     hn.2.2.2.2.2.2.1, hn.2.2.2.2.2.2.2.1, hn.2.2.2.2.2.2.2.2.1,
-    hn.2.2.2.2.2.2.2.2.2.1, hn.2.2.2.2.2.2.2.2.2.2.1⟩
+    hn.2.2.2.2.2.2.2.2.2.1, hn.2.2.2.2.2.2.2.2.2.2.1,
+    hn.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1⟩
 
 /-- `stopKeep` excludes none of the slots the frame rules need to be free. -/
 macro "stop_slot" : tactic =>
@@ -369,6 +370,26 @@ theorem stop_stratMaxApr_frame (a : Address) :
     Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._strategyMaxApr a) := by
   simp -zeta only [IdleCDOEpochVariant._strategyMaxApr]
   repeat' (first | exact stop_viewRet | hoare_step)
+
+theorem stop_stratApr0TotalPrincipal_frame (a : Address) :
+    Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._strategyApr0TotalPrincipal a) := by
+  simp -zeta only [IdleCDOEpochVariant._strategyApr0TotalPrincipal]
+  repeat' (first | exact stop_viewRet | hoare_step)
+
+theorem stop_getUnscaledApr_frame (a : Address) :
+    Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._getUnscaledApr a) := by
+  simp -zeta only [IdleCDOEpochVariant._getUnscaledApr]
+  repeat' (first | exact stop_stratUnscaled_frame _ | hoare_step)
+
+theorem stop_isSingleTrancheFixedRate_frame (a : Address) :
+    Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._isSingleTrancheFixedRate a) := by
+  simp -zeta only [IdleCDOEpochVariant._isSingleTrancheFixedRate,
+    IdleCDOEpochVariant._trancheSupply]
+  repeat' (first
+    | exact stop_getUnscaledApr_frame _
+    | exact stop_viewRet
+    | hoare_jp
+    | hoare_step)
 
 theorem stop_stratBorrower_frame (a : Address) :
     Hoare (stopFrm strat tok aa stopKeep) (IdleCDOEpochVariant._strategyBorrower a) := by
@@ -645,6 +666,14 @@ theorem stop_stratDeposit_frame (ctx : Contracts.ExecutableCallContext) (amt : U
   simp -zeta only [IdleCDOEpochVariant._strategyDeposit]
   repeat' (first
     | exact stop_hop_strategy ha (fun x => StepsStrategy.deposit_frame x ctx amt)
+    | hoare_step)
+
+theorem stop_depositInStrategy_frame (ctx : Contracts.ExecutableCallContext) (amt : Uint256) :
+    Hoare (stopFrm strat tok aa stopKeep)
+      (IdleCDOEpochVariant._depositInStrategy ctx amt) := by
+  simp -zeta only [IdleCDOEpochVariant._depositInStrategy]
+  repeat' (first
+    | exact stop_stratDeposit_frame _ _ _ (by assumption)
     | hoare_step)
 
 end

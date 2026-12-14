@@ -141,14 +141,20 @@ theorem cashFrm_virtualPriceAux (tok strat tr : Address)
   all_goals first | exact cashFrm_withCallsRd _ _ | exact cashFrm_viewRet _ _
 
 
+private theorem cashFrm_updateSplitRatio' (tok strat : Address) (ratio : Uint256) :
+    Hoare (cashFrm tok strat) (IdleCDOCreditVault._updateSplitRatio ratio) := by
+  simp -zeta only [IdleCDOCreditVault._updateSplitRatio]
+  repeat' (first | apply_assumption | hoare_jp | hoare_step)
+  all_goals exact cashFrm_writeSlot _ _ _ _ (by decide +kernel)
+
 theorem cashFrm_updateAccounting (tok strat : Address) (ctx : Contracts.ExecutableCallContext) :
     Hoare (cashFrm tok strat) (IdleCDOCreditVault._updateAccounting ctx) := by
-  simp -zeta only [IdleCDOCreditVault._updateAccounting, IdleCDOCreditVault._emergencyShutdown,
-    IdleCDOCreditVault._performanceFee]
+  simp -zeta only [IdleCDOCreditVault._updateAccounting, IdleCDOCreditVault._emergencyShutdown]
   repeat' (first
     | exact cashFrm_accrueManagementFee _ _ _
     | exact cashFrm_getContractValue _ _ _
     | exact cashFrm_virtualPriceAux _ _ _ _ _ _ _
+    | exact cashFrm_updateSplitRatio' _ _ _
     | apply_assumption | hoare_jp | hoare_step)
   all_goals exact cashFrm_writeSlot _ _ _ _ (by decide +kernel)
 
@@ -233,6 +239,7 @@ theorem cashFixedFrm_deposit (cdo tok strat tr : Address)
     (ctx : Contracts.ExecutableCallContext) (amount : Uint256) (hne : cdo ≠ tr) (href : RefinesPareto ctx cdo strat tok) :
     Hoare (cashFixedFrm cdo tok strat) (IdleCDOCreditVault._deposit ctx amount tr) := by
   simp -zeta only [IdleCDOCreditVault._deposit,
+    IdleCDOCreditVault._depositInStrategy,
     IdleCDOCreditVault._contractTokenBalance]
   repeat' (first
     | with_reducible exact cashFixedFrm_mintSharesAtCurrPrice _ _ _ _ _ _ _ hne
@@ -249,7 +256,7 @@ theorem cashFixedFrm_deposit (cdo tok strat tr : Address)
 theorem cashFixedFrm_epoch_deposit (cdo tok strat tr : Address)
     (ctx : Contracts.ExecutableCallContext) (amount : Uint256) (hne : cdo ≠ tr) (href : RefinesPareto ctx cdo strat tok) :
     Hoare (cashFixedFrm cdo tok strat) (IdleCDOEpochVariant._deposit ctx amount tr) := by
-  simp -zeta only [IdleCDOEpochVariant._deposit]
+  simp -zeta only [IdleCDOEpochVariant._deposit, IdleCDOEpochVariant._depositInStrategy]
   repeat' (first
     | with_reducible exact cashFixedFrm_epoch_mintSharesAtCurrPrice _ _ _ _ _ _ _ hne
     | (deploy_call IdleCDOEpochVariant._guarded => with_reducible exact cashFixedFrm_lift _ _ _ _ (cashFrm_epoch_guarded _ _ _ _))

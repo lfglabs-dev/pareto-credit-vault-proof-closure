@@ -243,6 +243,8 @@ theorem scalarEpochEntries_frame (entry : EpochScalarEntry) :
     IdleCDOEpochVariant.virtualPrice, IdleCDOEpochVariant._virtualPriceAux,
     IdleCDOEpochVariant._lastSavedNAV, IdleCDOEpochVariant._strategyGetApr,
     IdleCDOEpochVariant._getAARatio, IdleCDOEpochVariant._getStrategyApr,
+    IdleCDOEpochVariant._getUnscaledApr, IdleCDOEpochVariant._strategyUnscaledApr,
+    IdleCDOEpochVariant._availableInterest,
     IdleCDOEpochVariant._setLimit,
     IdleCDOEpochVariant.setEpochParams,
     IdleCDOEpochVariant.setInstantWithdrawParams,

@@ -91,13 +91,16 @@ theorem cdoDeployFrm_epoch_totalWithdrawFees (tok strat : Address) (principal in
 theorem cdoDeployFrm_epoch_calcInterestWithdrawRequest (tok strat tr : Address)
     (ctx : Contracts.ExecutableCallContext) (amount : Uint256) :
     Hoare (cdoDeployFrm tok strat) (IdleCDOEpochVariant._calcInterestWithdrawRequest ctx amount tr) := by
-  simp -zeta only [IdleCDOEpochVariant._calcInterestWithdrawRequest]
+  simp -zeta only [IdleCDOEpochVariant._calcInterestWithdrawRequest,
+    IdleCDOEpochVariant._getUnscaledApr, IdleCDOEpochVariant._strategyUnscaledApr,
+    IdleCDOEpochVariant._availableInterest]
   repeat' (first
     | (deploy_call IdleCDOEpochVariant._managedContractValue => exact cdoDeployFrm_epoch_managedContractValue _ _ _)
     | (deploy_call IdleCDOEpochVariant._calcInterest => exact cdoDeployFrm_epoch_calcInterest _ _ _)
     | (deploy_call IdleCDOEpochVariant._calcTrancheInterestShare => exact cdoDeployFrm_epoch_calcTrancheInterestShare _ _ _ _)
     | (deploy_call IdleCDOEpochVariant._lastSavedNAV => exact cdoDeployFrm_epoch_lastSavedNAV _ _ _)
     | deploy_assumption | deploy_join | with_reducible hoare_step)
+  all_goals exact cdoDeployFrm_viewRet _ _
 
 theorem cdoFixedDeployFrm_epoch_strategyRequestWithdraw_read (cdo tok strat target user : Address)
     (ctx : Contracts.ExecutableCallContext) (amount principal : Uint256)
@@ -124,7 +127,7 @@ theorem cdoFixedDeployFrm_requestWithdraw (cdo tok strat tr : Address)
     Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant.requestWithdraw ctx amount tr) := by
   simp -zeta only [IdleCDOEpochVariant.requestWithdraw, IdleCDOEpochVariant._checkTranche,
     IdleCDOEpochVariant._checkNotAllowed, IdleCDOEpochVariant._isInstantWithdrawEnabled,
-    IdleCDOEpochVariant._strategyUnscaledApr]
+    IdleCDOEpochVariant._getUnscaledApr, IdleCDOEpochVariant._strategyUnscaledApr]
   repeat' (first
     | (deploy_call IdleCDOEpochVariant._withdrawOps => exact cdoFixedDeployFrm_epoch_withdrawOps _ _ _ _ _ _ _ hne)
     | (deploy_call IdleCDOEpochVariant._skimDonatedAssets => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_skimDonatedAssets _ _ _))
@@ -558,8 +561,11 @@ elab "deploy_pb" : tactic => do
 theorem cdoFixedDeployFrm_stopEpoch_internal (cdo tok strat : Address)
     (ctx : Contracts.ExecutableCallContext) (apr interest loss : Uint256) :
     Hoare (cdoFixedDeployFrm cdo tok strat) (IdleCDOEpochVariant._stopEpoch ctx apr interest loss) := by
-  simp -zeta -zetaHave only [IdleCDOEpochVariant._stopEpoch, IdleCDOEpochVariant._performanceFee]
+  simp -zeta -zetaHave only [IdleCDOEpochVariant._stopEpoch, IdleCDOEpochVariant._performanceFee,
+    IdleCDOEpochVariant._getUnscaledApr, IdleCDOEpochVariant._depositInStrategy,
+    IdleCDOEpochVariant._strategyApr0TotalPrincipal]
   repeat' (first
+    | (deploy_stop_call IdleCDOEpochVariant._isSingleTrancheFixedRate => exact cdoFixedDeployFrm_lift _ _ _ _ (cdoDeployFrm_epoch_isSingleTrancheFixedRate _ _ _))
     | (deploy_stop_call IdleCDOEpochVariant._pendingInstant => exact cdoFixedDeployFrm_stop_pendingInstant _ _ _ )
     | (deploy_stop_call IdleCDOEpochVariant._pendingWithdrawals => exact cdoFixedDeployFrm_stop_pendingWithdrawals _ _ _ )
     | (deploy_stop_call IdleCDOEpochVariant._strategyPendingWithdraws => exact cdoFixedDeployFrm_strategyPendingWithdraws _ _ _ _ )
@@ -1189,7 +1195,8 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
 def before : ContractState :=
-  CE4Deployed.before.writeSlot IdleCDOEpochVariant.isEpochRunning.slot 0
+  (CE4Deployed.before.writeSlot IdleCDOEpochVariant.isBBDepositEnabled.slot 1).writeSlot
+    IdleCDOEpochVariant.isEpochRunning.slot 0
 
 theorem underlying_words (k : StorageKey) :
     before.storageWords (.scoped tok.toNat k) = CE4Deployed.before.storageWords (.scoped tok.toNat k) := by
@@ -2245,26 +2252,32 @@ theorem params_success {s : ContractState}
     getStorage, getStorageAddr, setStorage, msgSender, _root_.Verity.bind, _root_.Verity.pure, Pure.pure, Bind.bind, SeqRight.seqRight,
     ho,hd,hr,ht, ContractState.readSlot, ContractState.readAddrSlot, ContractState.writeSlot, show (1 : Uint256) ≠ 0 from by decide +kernel]
 
+private theorem finish_apr0 :
+ finished.storageWords (.contractSlot stratAddr.toNat IdleCreditVault.apr0TotalPrincipal.slot) = 0 := by decide +kernel
+
 theorem apr_success {s : ContractState}
     (hc : s.sender = s.readAddrSlot IdleCreditVault.idleCDO.slot)
-    (hm : s.readSlot IdleCreditVault.maxApr.slot = 0) :
+    (hm : s.readSlot IdleCreditVault.maxApr.slot = 0)
+    (hapr0 : s.readSlot IdleCreditVault.apr0TotalPrincipal.slot = 0) :
     IdleCreditVault.setAprsWithBuffer ctx 7 1 0 s =
       .success () ((s.writeSlot IdleCreditVault.unscaledApr.slot 7).writeSlot IdleCreditVault.lastApr.slot 7) := by
   simp only [ContractState.readSlot,ContractState.readAddrSlot,ContractState.storage,ContractState.storageAddr,
-    IdleCreditVault.idleCDO,IdleCreditVault.maxApr] at hc hm
+    IdleCreditVault.idleCDO,IdleCreditVault.maxApr,IdleCreditVault.apr0TotalPrincipal] at hc hm hapr0
   have hAdd : Verity.Stdlib.Math.AddPanic.addPanic (1 : Uint256) 0 = Verity.pure 1 := by rfl
   have hMul : Verity.Stdlib.Math.MulPanic.mulPanic (7 : Uint256) 1 = Verity.pure 7 := by rfl
   have hDiv : Verity.Stdlib.Math.DivPanic.divPanic (7 : Uint256) 1 = Verity.pure 7 := by rfl
   simp [IdleCreditVault.setAprsWithBuffer,IdleCreditVault._setApr,
     getStorage,getStorageAddr,setStorage,msgSender,_root_.Verity.bind,_root_.Verity.pure,
     Pure.pure,Bind.bind,ContractState.writeSlot,ContractState.readSlot,ContractState.readAddrSlot,
-    ContractState.storage,ContractState.storageAddr,hc,hm,
+    ContractState.storage,ContractState.storageAddr,hc,hm,hapr0,
     hAdd,hMul,hDiv, show (1 : Uint256) ≠ 0 from by decide +kernel,
-    IdleCreditVault.idleCDO,IdleCreditVault.maxApr,IdleCreditVault.unscaledApr,IdleCreditVault.lastApr,wordToAddress]
+    IdleCreditVault.idleCDO,IdleCreditVault.maxApr,IdleCreditVault.apr0TotalPrincipal,
+    IdleCreditVault.unscaledApr,IdleCreditVault.lastApr,wordToAddress]
   all_goals split_ifs <;> simp_all [getStorage,getStorageAddr,setStorage,msgSender,
     _root_.Verity.bind,_root_.Verity.pure,Pure.pure,Bind.bind,ContractState.readSlot,
     ContractState.readAddrSlot,ContractState.storage,ContractState.storageAddr,ContractState.writeSlot,
-    wordToAddress,IdleCreditVault.idleCDO,IdleCreditVault.maxApr,IdleCreditVault.unscaledApr,IdleCreditVault.lastApr]
+    wordToAddress,IdleCreditVault.idleCDO,IdleCreditVault.maxApr,IdleCreditVault.apr0TotalPrincipal,
+    IdleCreditVault.unscaledApr,IdleCreditVault.lastApr]
 
 def paramsAfter := (finished.writeSlot IdleCDOEpochVariant.epochDuration.slot 1).writeSlot IdleCDOEpochVariant.bufferPeriod.slot 0
 def aprActive := paramsAfter.enterHop paramsAfter.thisAddress stratAddr
@@ -2298,11 +2311,16 @@ theorem scaled_success : IdleCDOEpochVariant._setScaledApr ctx 7 paramsAfter = .
     change (paramsAfter.enterHop paramsAfter.thisAddress stratAddr).storageWords (.slot 221) = 0
     rw [ClaimCore.enterHop_slot]
     simpa [paramsAfter,ContractState.writeSlot,IdleCreditVault.maxApr] using finish_fields.2.2.2.2.2.2.2.2
-  try dsimp only [aprActive] at hc hm
+  have hapr0 : aprActive.readSlot IdleCreditVault.apr0TotalPrincipal.slot = 0 := by
+    unfold aprActive
+    change (paramsAfter.enterHop paramsAfter.thisAddress stratAddr).storageWords (.slot 218) = 0
+    rw [ClaimCore.enterHop_slot]
+    simpa [paramsAfter,ContractState.writeSlot,IdleCreditVault.apr0TotalPrincipal] using finish_apr0
+  try dsimp only [aprActive] at hc hm hapr0
   have hop : Contract.hopCall stratAddr (IdleCreditVault.setAprsWithBuffer ctx 7 1 0) paramsAfter = .success () durationAfter := by
     apply (hopCall_success hne).mpr
     refine ⟨aprAfter, ?_, ?_⟩
-    · simpa only [aprAfter, aprActive] using (apr_success (s := aprActive) hc hm)
+    · simpa only [aprAfter, aprActive] using (apr_success (s := aprActive) hc hm hapr0)
     · unfold durationAfter
       rfl
   simpa only [IdleCDOEpochVariant._setScaledApr,IdleCDOEpochVariant._strategySetAprsWithBuffer,
@@ -2496,7 +2514,7 @@ set_option Elab.async false
 set_option maxRecDepth 20000
 set_option maxHeartbeats 8000000
 
-def before := (AprPrepareCE.before.writeAddrSlot IdleCDOEpochVariant._owner.slot user).writeSlot IdleCDOEpochVariant.epochEndDate.slot 1000
+def before := ((AprPrepareCE.before.writeAddrSlot IdleCDOEpochVariant._owner.slot user).writeSlot IdleCDOEpochVariant.isBBDepositEnabled.slot 1).writeSlot IdleCDOEpochVariant.epochEndDate.slot 1000
 
 theorem scoped_words (a : Address) (k : StorageKey) : before.storageWords (.scoped a.toNat k) = AprPrepareCE.before.storageWords (.scoped a.toNat k) := by
  simp [before,ContractState.writeAddrSlot,ContractState.writeSlot]
@@ -4408,7 +4426,7 @@ set_option maxHeartbeats 8000000
  theorem after_deploy : DeployState after := by
   obtain ⟨v,h⟩ := actual_success
   exact cdo_requestWithdraw_preserves_DeployState before_deploy h
- theorem aggregate : after.storageWords (.contractSlot strat.toNat 218) = 1000281 := by decide +kernel
+ theorem aggregate : after.storageWords (.contractSlot strat.toNat 218) = 999999 := by decide +kernel
  theorem user_open_zero : openAPR0Principal after user = 0 := by decide +kernel
  theorem before_wired : Steps.CdoWired strat tok aa bb before := by constructor <;> decide +kernel
  theorem principal_other_zero (u : Address) (hu : u ≠ user) :
@@ -4442,7 +4460,7 @@ set_option maxHeartbeats 8000000
   simp_rw [open_principal_zero] at h
   rw [aggregate] at h
   simp only [Finset.sum_const_zero] at h
-  exact (by decide +kernel : (1000281 : Uint256).val ≠ 0) h
+  exact (by decide +kernel : (999999 : Uint256).val ≠ 0) h
 
 end ParetoCreditVault.Audit.Verity.Source.Invariant.FutureCdoRequestCE
 

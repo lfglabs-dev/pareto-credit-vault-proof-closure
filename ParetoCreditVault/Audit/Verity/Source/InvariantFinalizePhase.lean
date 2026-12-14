@@ -18,7 +18,7 @@ theorem defaultAprState_phase_word {s : ContractState} {strat : Address} (n : Na
 
 theorem forcedAccountingState_contractSlot (s : ContractState) (strat tok : Address) (c n : Nat) :
     (forcedAccountingState s strat tok).storageWords (.contractSlot c n) = s.storageWords (.contractSlot c n) := by
-  unfold forcedAccountingState updateAccountingState uaNavState uaFeeState managementAccruedState sdEpoch
+  unfold forcedAccountingState updateAccountingState uaPostSplit uaFullSplitState uaNavState uaFeeState managementAccruedState sdEpoch
   dsimp only
   split_ifs <;> simp [ContractState.writeSlot,ContractState.withStorageWords]
 
